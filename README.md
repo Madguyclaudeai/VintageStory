@@ -1,5 +1,7 @@
 # Vintage Story overhaul mods
 
+A series of Vintage Story overhaul mods. Each mod lives in its own folder under `mods/` and is merged through its own pull request.
+
 | Mod | Folder | Status |
 |---|---|---|
 | Water Wheel Overhaul | [`mods/WaterWheelOverhaul`](mods/WaterWheelOverhaul) | 0.1.0 test build (JSON only) |
