@@ -59,7 +59,7 @@ namespace DebugExport
             string name = "inspect/look_" + ExportFiles.Stamp() + ".json";
             files.WriteJson(name, result);
             files.WriteJson("inspect/latest.json", result);
-            return TextCommandResult.Success("Exported " + label + " -> " + name);
+            return TextCommandResult.Success("Exported " + label + " to " + name);
         }
 
         public JObject DescribeBlock(BlockPos pos, Dumper dumper)

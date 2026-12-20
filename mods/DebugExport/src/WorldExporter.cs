@@ -66,7 +66,7 @@ namespace DebugExport
                     }
                 }
             }
-            return $"{rows} columns" + (skipped > 0 ? $" ({skipped} in unloaded chunks skipped)" : "") + " -> " + name;
+            return $"{rows} columns" + (skipped > 0 ? $" ({skipped} in unloaded chunks skipped)" : "") + ", written to " + name;
         }
 
         /// <summary>
@@ -138,7 +138,7 @@ namespace DebugExport
                 ["fluidCounts"] = JObject.FromObject(fluidCounts.OrderByDescending(kv => kv.Value).ToDictionary(kv => kv.Key, kv => kv.Value)),
                 ["blockCounts"] = JObject.FromObject(counts.OrderByDescending(kv => kv.Value).ToDictionary(kv => kv.Key, kv => kv.Value)),
             });
-            return $"{columns} chunk columns, {fluids} fluid blocks -> {dir}";
+            return $"{columns} chunk columns, {fluids} fluid blocks, written to {dir}";
         }
 
         /// <summary>The worldgen maps of the map region holding the position (landform, climate, ocean, rivers...).</summary>
@@ -178,7 +178,7 @@ namespace DebugExport
             };
             string name = $"world/region_{rx}_{rz}_{ExportFiles.Stamp()}.json";
             files.WriteJson(name, obj);
-            return "region " + rx + "," + rz + " -> " + name;
+            return "region " + rx + "," + rz + ", written to " + name;
         }
     }
 }

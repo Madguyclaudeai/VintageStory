@@ -98,8 +98,11 @@ namespace DebugExport
         private TextCommandResult Reply(string what, System.Func<string> action)
         {
             string msg = Safe(what, action);
-            return msg.StartsWith("failed:") ? TextCommandResult.Error(what + " " + msg) : TextCommandResult.Success(what + ": " + msg);
+            return msg.StartsWith("failed:") ? TextCommandResult.Error(ChatSafe(what + " " + msg)) : TextCommandResult.Success(ChatSafe(what + ": " + msg));
         }
+
+        /// <summary>Chat text is parsed as VTML, so angle brackets (from exception messages, for example) would break it.</summary>
+        public static string ChatSafe(string text) => text?.Replace('<', '(').Replace('>', ')');
 
         private void RegisterCommands()
         {
@@ -124,8 +127,8 @@ namespace DebugExport
                     .RequiresPlayer()
                     .HandleWith(args =>
                     {
-                        try { return inspect.Look(args.Caller.Player as IServerPlayer); }
-                        catch (Exception e) { Mod.Logger.Error(e.ToString()); return TextCommandResult.Error("look failed: " + e.Message); }
+                        try { var r = inspect.Look(args.Caller.Player as IServerPlayer); r.StatusMessage = ChatSafe(r.StatusMessage); return r; }
+                        catch (Exception e) { Mod.Logger.Error(e.ToString()); return TextCommandResult.Error(ChatSafe("look failed: " + e.Message)); }
                     })
                 .EndSubCommand()
 
@@ -173,7 +176,7 @@ namespace DebugExport
                             if (player.CurrentBlockSelection != null || player.CurrentEntitySelection != null)
                                 parts.Add("look: " + inspect.Look(player).StatusMessage);
                         }
-                        return TextCommandResult.Success(string.Join("\n", parts));
+                        return TextCommandResult.Success(ChatSafe(string.Join("\n", parts)));
                     })
                 .EndSubCommand();
         }
@@ -195,7 +198,7 @@ namespace DebugExport
             string safe = Regex.Replace(code, @"[^A-Za-z0-9_\-]+", "_");
             string name = "find/" + safe + "_" + ExportFiles.Stamp() + ".json";
             files.WriteJson(name, arr);
-            return $"{matches.Length} matches" + (matches.Length > 200 ? " (first 200 written)" : "") + " -> " + name;
+            return $"{matches.Length} matches" + (matches.Length > 200 ? " (first 200 written)" : "") + ", written to " + name;
         }
     }
 }
