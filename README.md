@@ -2,6 +2,6 @@
 
 | Mod | Folder | Status |
 |---|---|---|
-| Water Wheel Overhaul | [`mods/waterwheeloverhaul`](mods/waterwheeloverhaul) | 0.1.0 test build (JSON only) |
+| Water Wheel Overhaul | [`mods/WaterWheelOverhaul`](mods/WaterWheelOverhaul) | 0.1.0 test build (JSON only) |
 
 `tools/` holds helper scripts used to build mod assets.
