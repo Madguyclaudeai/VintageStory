@@ -1,4 +1,4 @@
-# Water Wheel Overhaul (test build 0.1.0)
+# Water Wheel Overhaul (test build 0.1.1)
 
 A JSON-only first version of the water wheel mod. Plan: `Mods/Water wheel overhaul.md` in the Obsidian vault.
 
@@ -6,7 +6,7 @@ A JSON-only first version of the water wheel mod. Plan: `Mods/Water wheel overha
 | Thing | File | Notes |
 |---|---|---|
 | Our wheel family | `assets/waterwheeloverhaul/blocktypes/waterwheel.json` | Bronze 3m, iron 3m, iron 5m. Runs on the vanilla `BlockWaterwheel` / `MPWaterWheel` classes. |
-| 5m model | `assets/waterwheeloverhaul/shapes/block/waterwheel5m.json` | **Placeholder**: the vanilla 3m model stretched by 5/3, made with `tools/gen_waterwheel5m.py`. |
+| 5m model | `assets/waterwheeloverhaul/shapes/block/waterwheel5m.json` | **Placeholder**: the vanilla 3m model stretched by 5/3, made with `tools/gen_waterwheel_shapes.py`. |
 | Recipes | `assets/waterwheeloverhaul/recipes/grid/waterwheel.json` | Axle-blocks for each wheel |
 | Bronze hubs | `assets/waterwheeloverhaul/patches/bronze-hubs.json` | Adds tin, bismuth and black bronze to the small 4-way hub and its smithing recipe |
 | Hide vanilla wheel | `assets/waterwheeloverhaul/patches/hide-vanilla-waterwheel.json` | Removes it from the creative menu and handbook and disables its recipe |

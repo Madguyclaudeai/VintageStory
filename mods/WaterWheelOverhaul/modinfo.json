@@ -2,7 +2,7 @@
 	"type": "content",
 	"modid": "waterwheeloverhaul",
 	"name": "Water Wheel Overhaul",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"authors": ["Madguyclaudeai"],
 	"description": "Water wheels that run on ordinary rivers, in bronze and iron tiers and two sizes. Replaces the vanilla water wheel.",
 	"side": "Universal",
