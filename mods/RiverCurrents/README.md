@@ -2,18 +2,22 @@
 
 River water whose **source blocks carry a current**. The surface visibly moves, swimmers, items and boats drift downstream, and water wheels turn in it. Design and research: `Mods/River currents.md` in the knowledge base vault.
 
-**Milestone 1 (this version, 0.1.0):** the river water blocks and the patch that keeps them flowing. No worldgen yet.
+**Milestone 1 (0.1.x):** the river water blocks and the patch that keeps them flowing. No worldgen yet.
 
 ## What's in it
 | Block | Code | Current | Push per axis | flowSpeed | Turns vanilla water wheels |
 |---|---|---|---|---|---|
-| River water (calm) | `rivercurrents:riverwater-{flow}-{height}` | slow | 0.0015 (same as vanilla water) | 1 | No (needs the water wheel mod to lower its minimum) |
+| River water (calm) | `rivercurrents:riverwater-{flow}-{height}` | slow, about 0.7 blocks/s | 0.0007 | 1 | No (needs the water wheel mod to lower its minimum) |
 | River rapids | `rivercurrents:riverrapids-{flow}-{height}` | fast | 0.004 (same as rapid water) | 2 | Yes |
 
 - Same variants as vanilla water (`flow` = n, ne, e, se, s, sw, w, nw, d, still; `height` = 1-7) and `liquidCode: "water"`, so river water merges with lakes, and buckets fill with ordinary water.
 - A Harmony postfix on `BlockBehaviorFiniteSpreadingLiquid.GetLiquidBlockId` stops vanilla from turning river sources still, and refilled gaps take the current of the river around them.
 - Calm river sources spawn no surface particles (a river has thousands of blocks). Rapids keep them.
 - Water wheels don't use up river water (unlike vanilla rapid water), because river water keeps `multiplySpread: true`.
+
+## Changes
+- 0.1.1: calm river water gets `flowSpeed: 1` (water wheels read 0 without it and never turned). Calm drift slowed from 0.0015 to 0.0007 per axis, since ~1.75 blocks/s was measured in game.
+- 0.1.0: first test build.
 
 ## Install
 Drop `RiverCurrents.zip` into `%AppData%\VintagestoryData\Mods`. Needed on both client and server. Game 1.22.7.
