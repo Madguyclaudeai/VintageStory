@@ -1,0 +1,5 @@
+// Bronze versions of the small 4-way hub, needed for the bronze water wheel.
+[
+	{ op: "addmerge", path: "/variantgroups/1/states", value: ["tinbronze", "bismuthbronze", "blackbronze"], file: "game:itemtypes/part/hub.json" },
+	{ op: "addmerge", path: "/ingredient/allowedVariants", value: ["tinbronze", "bismuthbronze", "blackbronze"], file: "game:recipes/smithing/hub-metal.json" }
+]
