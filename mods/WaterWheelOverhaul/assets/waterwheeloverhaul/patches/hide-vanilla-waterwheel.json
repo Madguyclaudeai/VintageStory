@@ -1,0 +1,8 @@
+// Hide the vanilla water wheel. Our iron 3m wheel replaces it.
+// Wheels already built in existing worlds are untouched and keep working as before.
+[
+	{ op: "remove", path: "/creativeinventory", file: "game:blocktypes/mechanics/waterwheel.json" },
+	{ op: "add", path: "/attributes/handbook/exclude", value: true, file: "game:blocktypes/mechanics/waterwheel.json" },
+	// Index 21 is the vanilla water wheel recipe in 1.22.7. Re-check this index after game updates.
+	{ op: "add", path: "/21/enabled", value: false, file: "game:recipes/grid/mechpowerblocks.json" }
+]

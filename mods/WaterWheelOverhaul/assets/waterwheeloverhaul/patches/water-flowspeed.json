@@ -1,0 +1,6 @@
+// Give ordinary flowing water a flow speed so our wheels (requiresMinFlowSpeed 0.5) can use it.
+// Rapid water stays at 2. Its push vectors are about 2.7x stronger, so it still gives more power.
+// A value of 1 does not change how water pushes entities (BlockWaterFlowing only scales the push above 1).
+[
+	{ op: "add", path: "/attributes/flowSpeed", value: 1, file: "game:blocktypes/liquid/water.json" }
+]

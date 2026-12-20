@@ -4,5 +4,6 @@ A series of Vintage Story overhaul mods. Each mod lives in its own folder under 
 
 | Mod | Folder | Status |
 |---|---|---|
+| Water Wheel Overhaul | [`mods/WaterWheelOverhaul`](mods/WaterWheelOverhaul) | 0.1.1 test build (JSON only) |
 
 `tools/` holds helper scripts used to build mod assets.
