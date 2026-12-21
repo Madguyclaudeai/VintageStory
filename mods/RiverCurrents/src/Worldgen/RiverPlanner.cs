@@ -78,7 +78,7 @@ namespace RiverCurrents.Worldgen
             n.X = i * Grid + 8 + (int)(Hash01(i, j, 1) * (Grid - 16));
             n.Z = j * Grid + 8 + (int)(Hash01(i, j, 2) * (Grid - 16));
             n.Height = terrain.Height(n.X, n.Z);
-            n.Sea = n.Height <= terrain.SeaLevel - 1;
+            n.Sea = terrain.IsSea(n.X, n.Z, n.Height);
             float d = (float)drainage.Noise(n.X, n.Z);
             n.Order = n.Height + 6f * d + Hash01(i, j, 3) * 0.01f;
             n.RawNext = long.MinValue;
@@ -110,7 +110,7 @@ namespace RiverCurrents.Worldgen
             p.X = i * Grid + 8 + (int)(Hash01(i, j, 1) * (Grid - 16));
             p.Z = j * Grid + 8 + (int)(Hash01(i, j, 2) * (Grid - 16));
             p.Height = terrain.Height(p.X, p.Z);
-            p.Sea = p.Height <= terrain.SeaLevel - 1;
+            p.Sea = terrain.IsSea(p.X, p.Z, p.Height);
             p.Order = p.Height + 6f * (float)drainage.Noise(p.X, p.Z) + Hash01(i, j, 3) * 0.01f;
             return p;
         }

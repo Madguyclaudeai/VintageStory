@@ -201,9 +201,29 @@ namespace RiverCurrents.Worldgen
             }
         }
 
+        // Counters for /rivergen stats.
+        public long StatChunks, StatNotReady, StatWithRivers, StatColumnsCarved, StatErrors;
+        public string LastError;
+
         void OnChunkColumnGen(IChunkColumnGenerateRequest request)
         {
-            if (!RiverRules.Config.Worldgen || !EnsureInit()) return;
+            if (!RiverRules.Config.Worldgen) return;
+            System.Threading.Interlocked.Increment(ref StatChunks);
+            if (!EnsureInit()) { System.Threading.Interlocked.Increment(ref StatNotReady); return; }
+            try
+            {
+                Generate(request);
+            }
+            catch (Exception e)
+            {
+                System.Threading.Interlocked.Increment(ref StatErrors);
+                LastError = e.ToString();
+                sapi.Logger.Error("[rivercurrents] River generation failed in chunk {0},{1}: {2}", request.ChunkX, request.ChunkZ, e);
+            }
+        }
+
+        void Generate(IChunkColumnGenerateRequest request)
+        {
             const int cs = GlobalConstants.ChunkSize;
             int x0 = request.ChunkX * cs, z0 = request.ChunkZ * cs;
             var samples = new List<Sample>();
@@ -215,6 +235,7 @@ namespace RiverCurrents.Worldgen
             const float reach = RiverPlanner.MaxWidth / 2f + 14;
             samples.RemoveAll(s => s.X < x0 - reach || s.X > x0 + cs + reach || s.Z < z0 - reach || s.Z > z0 + cs + reach);
             if (samples.Count == 0 && lakes.Count == 0) return;
+            System.Threading.Interlocked.Increment(ref StatWithRivers);
 
             IServerChunk[] chunks = request.Chunks;
             IMapChunk mapChunk = chunks[0].MapChunk;
@@ -278,6 +299,7 @@ namespace RiverCurrents.Worldgen
                             continue;
                         }
                         CarveColumn(chunks, lx, lz, y, depth, waterId, ground, maxY, seaTop, terrainH, rainH, mapIndex);
+                        System.Threading.Interlocked.Increment(ref StatColumnsCarved);
                     }
                     else if (bestD <= 1.5f)
                     {

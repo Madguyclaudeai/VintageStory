@@ -65,6 +65,12 @@ namespace RiverCurrents.Worldgen
         /// <summary>Ocean map value 0-255 (0 = inland).</summary>
         public int Ocean(double x, double z) => Sample(maps.oceanGen, oceanBlocks, x, z);
 
+        /// <summary>
+        /// Sea: the ocean map says so and the estimated ground is below sea level. Low inland ground the estimate puts
+        /// under sea level is not sea (real terrain there is land or a lake).
+        /// </summary>
+        public bool IsSea(int x, int z, float height) => height <= SeaLevel - 1 && Ocean(x, z) > 0;
+
         /// <summary>Estimated surface Y (top of the land, or of the sea bed) at a block position.</summary>
         public float Height(int x, int z)
         {

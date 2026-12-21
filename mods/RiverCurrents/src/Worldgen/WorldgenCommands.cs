@@ -36,6 +36,17 @@ namespace RiverCurrents.Worldgen
                     .WithArgs(parsers.OptionalInt("radius", 3000))
                     .HandleWith(args => Test(sapi, gen, Where(sapi, args), GameMath.Clamp((int)args[0], 64, 4000)))
                 .EndSubCommand()
+                .BeginSubCommand("stats")
+                    .WithDescription("What the river generator has done since the server started")
+                    .HandleWith(args =>
+                    {
+                        string t = string.Format("River worldgen since start: {0} chunk columns seen, {1} before the generator was ready, {2} with a river nearby, {3} river columns carved, {4} errors.{5}",
+                            gen.StatChunks, gen.StatNotReady, gen.StatWithRivers, gen.StatColumnsCarved, gen.StatErrors,
+                            gen.LastError != null ? " Last error: " + gen.LastError.Split('\n')[0] : "");
+                        sapi.Logger.Notification("[rivercurrents] " + t);
+                        return TextCommandResult.Success(t);
+                    })
+                .EndSubCommand()
                 .BeginSubCommand("map")
                     .WithDescription("Draw the planned rivers and estimated terrain around you to a PNG in the game's data folder")
                     .WithArgs(parsers.OptionalInt("radius", 2048), parsers.OptionalInt("blocksPerPixel", 4))
@@ -95,7 +106,10 @@ namespace RiverCurrents.Worldgen
                         OnLoaded = () =>
                         {
                             if (--pending > 0) return;
-                            sapi.Logger.Notification("[rivercurrents] /rivergen test: " + Inspect(sapi, best, bx, bz, watch.ElapsedMilliseconds));
+                            sapi.Logger.Notification("[rivercurrents] /rivergen test: " + Inspect(sapi, best, bx, bz, watch.ElapsedMilliseconds)
+                                + string.Format(" Generator: {0} columns seen, {1} not ready, {2} with rivers, {3} carved, {4} errors{5}",
+                                    gen.StatChunks, gen.StatNotReady, gen.StatWithRivers, gen.StatColumnsCarved, gen.StatErrors,
+                                    gen.LastError != null ? ": " + gen.LastError.Split('\n')[0] : "."));
                         }
                     });
                 }
@@ -174,7 +188,7 @@ namespace RiverCurrents.Worldgen
                 {
                     float h = gen.Terrain.Height(x0 + px * bpp, z0 + py * bpp);
                     byte r, g, b;
-                    if (h < sea - 1) { r = 30; g = 60; b = (byte)GameMath.Clamp(120 + (h - sea) * 2, 60, 160); }
+                    if (gen.Terrain.IsSea(x0 + px * bpp, z0 + py * bpp, h)) { r = 30; g = 60; b = (byte)GameMath.Clamp(120 + (h - sea) * 2, 60, 160); }
                     else { int v = GameMath.Clamp((int)(80 + (h - sea) * 1.6f), 60, 250); r = (byte)(v * 0.75); g = (byte)v; b = (byte)(v * 0.55); }
                     for (int yy = py; yy < Math.Min(size, py + step); yy++)
                         for (int xx = px; xx < Math.Min(size, px + step); xx++)

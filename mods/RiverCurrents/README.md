@@ -45,6 +45,7 @@ River water whose **source blocks carry a current**. The surface visibly moves, 
 - Config: `Worldgen` (on), `WorldgenSpringChance`, `WorldgenHeightOffset` (-9).
 
 ## Changes
+- 0.4.2: sea needs the ocean map too (0.4.1 treated low inland ground as sea and cut rivers short); generator counters and error logging, `/rivergen stats`.
 - 0.4.1: pits (basins with no way down) are breached at their lowest rim like real water, so rivers run on instead of stopping in small lakes; traces up to 64 grid cells; terrain estimate corrected 9 blocks down (measured) and water set 5 below it; `/rivergen test` generates the chunks around the nearest river and logs what was carved.
 - 0.4.0: river generator for new chunks, `/rivergen` tools.
 - 0.3.1: salt-water river tiers (riversaltslow, riversalt, riversaltrapids) for estuaries and mouths, sea fish in them; `/rivertest ... salt`.
