@@ -42,7 +42,7 @@ River water whose **source blocks carry a current**. The surface visibly moves, 
 - Water level only falls downstream: two blocks under the estimated ground, steps of up to 6 blocks per grid cell where the land drops (rapids below), flat across plains.
 - Carving runs right after GenTerra: channel, watertight banks one block above the water (a levee where the river crosses a dip), valley sides cut back, river springs at each head. Heightmaps are updated for the later passes.
 - Commands (also from the server console, at spawn): `/rivergen near [radius]` (nearest river and a /tp line), `/rivergen probe` (estimate vs real ground), `/rivergen test` (generate around the nearest river and log the carved column), `/rivergen map [radius] [blocksPerPixel]` (PNG of the planned network, written to the game data folder under `RiverCurrents/`).
-- Config: `Worldgen` (on), `WorldgenSpringChance`, `WorldgenHeightOffset` (-9).
+- Config: `Worldgen` (on), `WorldgenSpringChance`, `WorldgenHeightAdjust` (0; heights are exact since 0.4.4).
 
 ## Changes
 - 0.4.4: worldgen rivers no longer vanish: vanilla water stands in for river water until the soil pass is done (that pass read river water as ground and buried it), and river levels use GenTerra's exact column heights instead of the rough estimate (0.4.3 was about 13 blocks low). Canals carry their current all the way down, the deep centre of a calm river no longer hides a rapids layer, and a summer clears the ice frost tally.
