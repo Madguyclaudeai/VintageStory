@@ -48,6 +48,7 @@ namespace RiverCurrents.Worldgen
                 rockId = GlobalConfig.GetInstance(sapi).defaultRockId;
                 springId = sapi.World.GetBlock(new AssetLocation(RiverTiers.Domain, "riverspring"))?.BlockId ?? rockId;
                 lakeWaterId = sapi.World.GetBlock(new AssetLocation("game", "water-still-7")).BlockId;
+                est.Offset = RiverRules.Config.WorldgenHeightOffset;
                 terrain = est;
                 planner = new RiverPlanner(est, sapi.World.Seed) { SpringChance = RiverRules.Config.WorldgenSpringChance };
                 return true;

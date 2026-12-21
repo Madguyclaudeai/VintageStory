@@ -41,10 +41,11 @@ River water whose **source blocks carry a current**. The surface visibly moves, 
 - Springs are a sprinkling of high, rainy grid nodes (`WorldgenSpringChance`, default 0.05). Rivers follow the lowest neighbour, with a gentle large-scale drainage slope so they cross plains; they merge, widen with the number of springs upstream (3 to 15 wide), and end in the sea (salt estuary and plume) or a lake.
 - Water level only falls downstream: two blocks under the estimated ground, steps of up to 6 blocks per grid cell where the land drops (rapids below), flat across plains.
 - Carving runs right after GenTerra: channel, watertight banks one block above the water (a levee where the river crosses a dip), valley sides cut back, river springs at each head. Heightmaps are updated for the later passes.
-- Commands (also from the server console, at spawn): `/rivergen near [radius]` (nearest river and a /tp line), `/rivergen probe` (estimate vs real ground), `/rivergen map [radius] [blocksPerPixel]` (PNG of the planned network, written to the game data folder under `RiverCurrents/`).
-- Config: `Worldgen` (on), `WorldgenSpringChance`.
+- Commands (also from the server console, at spawn): `/rivergen near [radius]` (nearest river and a /tp line), `/rivergen probe` (estimate vs real ground), `/rivergen test` (generate around the nearest river and log the carved column), `/rivergen map [radius] [blocksPerPixel]` (PNG of the planned network, written to the game data folder under `RiverCurrents/`).
+- Config: `Worldgen` (on), `WorldgenSpringChance`, `WorldgenHeightOffset` (-9).
 
 ## Changes
+- 0.4.1: pits (basins with no way down) are breached at their lowest rim like real water, so rivers run on instead of stopping in small lakes; traces up to 64 grid cells; terrain estimate corrected 9 blocks down (measured) and water set 5 below it; `/rivergen test` generates the chunks around the nearest river and logs what was carved.
 - 0.4.0: river generator for new chunks, `/rivergen` tools.
 - 0.3.1: salt-water river tiers (riversaltslow, riversalt, riversaltrapids) for estuaries and mouths, sea fish in them; `/rivertest ... salt`.
 - 0.3.0: fed rivers (dams drain the reach below, refills when removed), canals, speed retuning from the channel, rapids below falls, sluice gate, flume, river spring; `/rivertest` puts a spring at the head and has dam, gate, canal and report tools.

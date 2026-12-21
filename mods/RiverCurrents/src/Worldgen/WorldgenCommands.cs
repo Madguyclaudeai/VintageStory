@@ -31,6 +31,11 @@ namespace RiverCurrents.Worldgen
                     .WithArgs(parsers.OptionalInt("chunks", 4))
                     .HandleWith(args => Probe(sapi, gen, Where(sapi, args), GameMath.Clamp((int)args[0], 1, 12)))
                 .EndSubCommand()
+                .BeginSubCommand("test")
+                    .WithDescription("Generate the chunks around the nearest planned river and report what was carved (works from the console)")
+                    .WithArgs(parsers.OptionalInt("radius", 3000))
+                    .HandleWith(args => Test(sapi, gen, Where(sapi, args), GameMath.Clamp((int)args[0], 64, 4000)))
+                .EndSubCommand()
                 .BeginSubCommand("map")
                     .WithDescription("Draw the planned rivers and estimated terrain around you to a PNG in the game's data folder")
                     .WithArgs(parsers.OptionalInt("radius", 2048), parsers.OptionalInt("blocksPerPixel", 4))
@@ -63,6 +68,66 @@ namespace RiverCurrents.Worldgen
                 bestD, sx, sz, sx - spawn.X, sz - spawn.Z, best.Y, best.Width, best.Salt ? ", estuary" : "", samples.Count, lakes.Count, radius, best.Y + 3));
         }
 
+        static TextCommandResult Test(ICoreServerAPI sapi, RiverWorldgen gen, BlockPos p, int radius)
+        {
+            if (!gen.EnsureInit()) return TextCommandResult.Error("World generator not ready");
+            var samples = new List<RiverWorldgen.Sample>();
+            var lakes = new List<RiverWorldgen.Lake>();
+            gen.Collect(p.X - radius, p.Z - radius, p.X + radius, p.Z + radius, samples, lakes);
+            if (samples.Count == 0) return TextCommandResult.Success("No river planned within " + radius + " blocks.");
+            RiverWorldgen.Sample best = default;
+            double bestD = double.MaxValue;
+            foreach (var s in samples)
+            {
+                if (s.Salt) continue;
+                double d = Math.Sqrt((s.X - p.X) * (s.X - p.X) + (s.Z - p.Z) * (s.Z - p.Z));
+                if (d < bestD) { bestD = d; best = s; }
+            }
+            int cs = GlobalConstants.ChunkSize;
+            int bx = (int)best.X, bz = (int)best.Z, cx = bx / cs, cz = bz / cs;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            int pending = 25;
+            for (int dx = -2; dx <= 2; dx++)
+                for (int dz = -2; dz <= 2; dz++)
+                {
+                    sapi.WorldManager.LoadChunkColumnPriority(cx + dx, cz + dz, new ChunkLoadOptions
+                    {
+                        OnLoaded = () =>
+                        {
+                            if (--pending > 0) return;
+                            sapi.Logger.Notification("[rivercurrents] /rivergen test: " + Inspect(sapi, best, bx, bz, watch.ElapsedMilliseconds));
+                        }
+                    });
+                }
+            return TextCommandResult.Success(string.Format("Loading 5x5 chunk columns around the river at x={0} z={1} (planned surface y={2}, width {3:0}); the result goes to the server log as '[rivercurrents] /rivergen test'.", bx, bz, best.Y, best.Width));
+        }
+
+        static string Inspect(ICoreServerAPI sapi, RiverWorldgen.Sample s, int x, int z, long ms)
+        {
+            var ba = sapi.World.BlockAccessor;
+            var lines = new List<string>();
+            var pos = new BlockPos(0);
+            for (int y = s.Y + 3; y >= s.Y - 4; y--)
+            {
+                pos.Set(x, y, z);
+                Block solid = ba.GetBlock(pos, BlockLayersAccess.Solid);
+                Block fluid = ba.GetBlock(pos, BlockLayersAccess.Fluid);
+                lines.Add(string.Format("y{0}: {1}{2}", y, solid.Id == 0 ? "air" : solid.Code.ToShortString(), fluid.Id == 0 ? "" : " + " + fluid.Code.ToShortString()));
+            }
+            // Count river blocks in the centre chunk column's surface band.
+            int river = 0, cs = GlobalConstants.ChunkSize;
+            int x0 = x / cs * cs, z0 = z / cs * cs;
+            for (int lx = 0; lx < cs; lx++)
+                for (int lz = 0; lz < cs; lz++)
+                    for (int y = s.Y - 3; y <= s.Y; y++)
+                    {
+                        pos.Set(x0 + lx, y, z0 + lz);
+                        if (RiverFlow.IsRiver(ba.GetBlock(pos, BlockLayersAccess.Fluid))) river++;
+                    }
+            return string.Format("25 columns loaded in {0} ms. Centre column at x={1} z={2}, planned surface y={3}: {4}. River blocks in that chunk column: {5}.",
+                ms, x, z, s.Y, string.Join("; ", lines), river);
+        }
+
         static TextCommandResult Probe(ICoreServerAPI sapi, RiverWorldgen gen, BlockPos p, int chunkRadius)
         {
             if (!gen.EnsureInit()) return TextCommandResult.Error("World generator not ready");
@@ -91,7 +156,6 @@ namespace RiverCurrents.Worldgen
             double sd = Math.Sqrt(var / diffs.Count);
             string text = string.Format("Terrain estimate vs real ground, {0} points: real minus estimate mean {1:0.0}, mean abs {2:0.0}, sd {3:0.0}, min {4:0}, max {5:0}. Sea level {6}.",
                 diffs.Count, mean, abs, sd, min, max, sapi.World.SeaLevel);
-            sapi.Logger.Notification("[rivercurrents] " + text);
             return TextCommandResult.Success(text);
         }
 

@@ -29,6 +29,9 @@ namespace RiverCurrents.Worldgen
 
         public int SeaLevel { get; }
 
+        /// <summary>Added to every estimate: measured 2026-12-21 the estimate sat about 9 blocks above real ground (sd 6).</summary>
+        public float Offset = -9f;
+
         public TerrainEstimate(ICoreServerAPI sapi)
         {
             this.sapi = sapi;
@@ -67,7 +70,7 @@ namespace RiverCurrents.Worldgen
         {
             long key = ((long)x << 32) ^ (uint)z;
             if (cache.TryGetValue(key, out float h)) return h;
-            h = Compute(x, z);
+            h = Compute(x, z) + Offset;
             if (cache.Count > 200000) cache.Clear();
             cache[key] = h;
             return h;

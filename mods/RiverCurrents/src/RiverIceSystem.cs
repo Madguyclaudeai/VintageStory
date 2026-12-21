@@ -31,6 +31,9 @@ namespace RiverCurrents
 
         /// <summary>Share of 64x64 grid cells (high and rainy enough) that start a river.</summary>
         public float WorldgenSpringChance = 0.05f;
+
+        /// <summary>Correction added to the terrain estimate rivers are planned on (real ground runs lower than the estimate).</summary>
+        public float WorldgenHeightOffset = -9f;
     }
 
     /// <summary>

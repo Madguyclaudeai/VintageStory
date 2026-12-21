@@ -20,8 +20,10 @@ namespace RiverCurrents.Worldgen
     public class RiverPlanner
     {
         public const int Grid = 64;
-        public const int MaxNodes = 40;
+        public const int MaxNodes = 64;
         public const int MaxRisePerNode = 6;
+        /// <summary>Water surface below the estimated ground: deep enough that the river is cut in where the estimate runs high.</summary>
+        public const int BelowGround = 5;
         public const int MaxWidth = 15;
 
         readonly TerrainEstimate terrain;
@@ -50,8 +52,10 @@ namespace RiverCurrents.Worldgen
             public float Order;       // drainage key (strictly falls downstream)
             public bool Sea;          // at or below sea level
             public bool Spring;
-            public long Next;         // downstream node key, or long.MinValue at an end
-            public bool IsEnd => Next == long.MinValue;
+            public long RawNext;      // steepest-descent neighbour, or long.MinValue at a pit or the sea
+            public long Next = long.MinValue;   // downstream node after breaching pits (see NextOf)
+            public bool NextResolved;
+            public long Pit = long.MinValue;     // where plain descent from here ends
         }
 
         uint Hash(int i, int j, int salt)
@@ -77,7 +81,7 @@ namespace RiverCurrents.Worldgen
             n.Sea = n.Height <= terrain.SeaLevel - 1;
             float d = (float)drainage.Noise(n.X, n.Z);
             n.Order = n.Height + 6f * d + Hash01(i, j, 3) * 0.01f;
-            n.Next = long.MinValue;
+            n.RawNext = long.MinValue;
             if (nodes.Count > 400000) nodes.Clear();
             nodes[key] = n;
 
@@ -91,7 +95,7 @@ namespace RiverCurrents.Worldgen
                         var m = Peek(i + di, j + dj);
                         if (best == null || m.Order < best.Order) best = m;
                     }
-                if (best != null && best.Order < n.Order) n.Next = Key(best.I, best.J);
+                if (best != null && best.Order < n.Order) n.RawNext = Key(best.I, best.J);
                 n.Spring = Hash01(i, j, 4) < SpringChance && n.Height >= terrain.SeaLevel + 8 && terrain.Rain(n.X, n.Z) >= 60;
             }
             return n;
@@ -111,18 +115,114 @@ namespace RiverCurrents.Worldgen
             return p;
         }
 
+        readonly ConcurrentDictionary<long, Dictionary<long, long>> breaches = new ConcurrentDictionary<long, Dictionary<long, long>>();
+
+        /// <summary>Where plain steepest descent from n ends (a pit or the sea), memoised along the way.</summary>
+        long PitOf(NodeInfo n)
+        {
+            if (n.Pit != long.MinValue) return n.Pit;
+            var path = new List<NodeInfo>();
+            var cur = n;
+            long pit;
+            while (true)
+            {
+                if (cur.Pit != long.MinValue) { pit = cur.Pit; break; }
+                path.Add(cur);
+                if (cur.RawNext == long.MinValue || path.Count > 300) { pit = Key(cur.I, cur.J); break; }
+                cur = NodeByKey(cur.RawNext);
+            }
+            foreach (var p in path) p.Pit = pit;
+            return pit;
+        }
+
+        /// <summary>
+        /// Downstream node of n. Plain descent, except that a pit (a basin with no way down) is breached the way water
+        /// would: it fills to its lowest rim and spills over it. The spill route is found by a priority flood from the
+        /// pit (lowest drainage key first) until it reaches a node that drains somewhere else; the route's nodes then
+        /// point along it. Each pit's route depends only on the pit, so every chunk agrees.
+        /// </summary>
+        public long NextOf(NodeInfo n)
+        {
+            if (n.NextResolved) return n.Next;
+            long result = n.RawNext;
+            if (!n.Sea)
+            {
+                long pitKey = PitOf(n);
+                var pit = NodeByKey(pitKey);
+                if (!pit.Sea)
+                {
+                    var route = Breach(pit);
+                    if (route != null && route.TryGetValue(Key(n.I, n.J), out long over)) result = over;
+                }
+            }
+            n.Next = result;
+            n.NextResolved = true;
+            return result;
+        }
+
+        Dictionary<long, long> Breach(NodeInfo pit)
+        {
+            long pk = Key(pit.I, pit.J);
+            if (breaches.TryGetValue(pk, out var route)) return route;
+            var parent = new Dictionary<long, long> { [pk] = long.MinValue };
+            var open = new SortedSet<(float, long)>();
+            open.Add((pit.Order, pk));
+            long spill = long.MinValue;
+            int visited = 0;
+            while (open.Count > 0 && visited < 400)
+            {
+                var (ord, key) = open.Min;
+                open.Remove(open.Min);
+                visited++;
+                var x = NodeByKey(key);
+                if (key != pk && (x.Sea || PitOf(x) != pk)) { spill = key; break; }
+                for (int di = -1; di <= 1; di++)
+                    for (int dj = -1; dj <= 1; dj++)
+                    {
+                        if (di == 0 && dj == 0) continue;
+                        long nk = Key(x.I + di, x.J + dj);
+                        if (parent.ContainsKey(nk)) continue;
+                        parent[nk] = key;
+                        var nb = Node(x.I + di, x.J + dj);
+                        open.Add((nb.Order, nk));
+                    }
+            }
+
+            route = null;
+            if (spill != long.MinValue)
+            {
+                // Walk back from the spill point to the pit; each node on the way points one step toward the spill.
+                route = new Dictionary<long, long>();
+                long child = spill, cur = parent[spill];
+                while (cur != long.MinValue)
+                {
+                    route[cur] = child;
+                    child = cur;
+                    cur = parent[cur];
+                }
+            }
+            breaches[pk] = route;
+            return route;
+        }
+
         NodeInfo NodeByKey(long key) => Node((int)(key >> 32), (int)(key & 0xffffffff));
 
         /// <summary>Water surface Y at a node (fixed by the path below it).</summary>
         public int WaterY(NodeInfo n)
         {
+            lock (this) return WaterYLocked(n);
+        }
+
+        int WaterYLocked(NodeInfo n)
+        {
             // Walk down to the end, then come back up setting levels.
             var path = new List<NodeInfo> { n };
             var cur = n;
-            while (!cur.IsEnd && path.Count < 400)
+            while (NextOf(cur) != long.MinValue && path.Count < 400)
             {
                 if (waterY.TryGetValue(Key(cur.I, cur.J), out _)) break;
-                cur = NodeByKey(cur.Next);
+                cur = NodeByKey(NextOf(cur));
+                if (path.Contains(cur)) break;
                 path.Add(cur);
             }
 
@@ -131,14 +231,14 @@ namespace RiverCurrents.Worldgen
             if (waterY.TryGetValue(Key(last.I, last.J), out int[] known)) level = known[0];
             else
             {
-                level = last.Sea ? terrain.SeaLevel - 1 : Math.Max(terrain.SeaLevel - 1, (int)Math.Floor(last.Height) - 2);
+                level = last.Sea ? terrain.SeaLevel - 1 : Math.Max(terrain.SeaLevel - 1, (int)Math.Floor(last.Height) - BelowGround);
                 waterY[Key(last.I, last.J)] = new[] { level };
             }
 
             for (int k = path.Count - 2; k >= 0; k--)
             {
                 var p = path[k];
-                int own = p.Sea ? terrain.SeaLevel - 1 : (int)Math.Floor(p.Height) - 2;
+                int own = p.Sea ? terrain.SeaLevel - 1 : (int)Math.Floor(p.Height) - BelowGround;
                 level = GameMath.Clamp(own, level, level + MaxRisePerNode);
                 waterY[Key(p.I, p.J)] = new[] { level };
             }
@@ -170,6 +270,11 @@ namespace RiverCurrents.Worldgen
         /// </summary>
         public RegionPlan PlanFor(int i0, int j0, int i1, int j1)
         {
+            lock (this) return PlanForLocked(i0, j0, i1, j1);
+        }
+
+        RegionPlan PlanForLocked(int i0, int j0, int i1, int j1)
+        {
             long key = Key(i0, j0) ^ ((long)(i1 - i0) << 56);
             if (regions.TryGetValue(key, out var plan)) return plan;
 
@@ -184,9 +289,11 @@ namespace RiverCurrents.Worldgen
                     var s = Node(i, j);
                     if (!s.Spring) continue;
                     var cur = s;
-                    for (int step = 0; step < MaxNodes && !cur.IsEnd; step++)
+                    var seen = new HashSet<long>();
+                    for (int step = 0; step < MaxNodes && NextOf(cur) != long.MinValue; step++)
                     {
-                        var next = NodeByKey(cur.Next);
+                        if (!seen.Add(Key(cur.I, cur.J))) break;
+                        var next = NodeByKey(NextOf(cur));
                         long ek = Key(cur.I, cur.J);
                         discharge[ek] = discharge.TryGetValue(ek, out int q) ? q + 1 : 1;
                         edgeNodes[ek] = (cur, next);
