@@ -16,6 +16,7 @@ River water whose **source blocks carry a current**. The surface visibly moves, 
 - Water wheels don't use up river water (unlike vanilla rapid water), because river water keeps `multiplySpread: true`.
 
 ## Changes
+- 0.1.2: freshwater fish now spawn in, and can be caught from, calm river water (vanilla only allowed still water). Rapids still have no fish.
 - 0.1.1: calm river water gets `flowSpeed: 1` (water wheels read 0 without it and never turned). Calm drift slowed from 0.0015 to 0.0007 per axis, since ~1.75 blocks/s was measured in game.
 - 0.1.0: first test build.
 
@@ -32,6 +33,7 @@ Drop `RiverCurrents.zip` into `%AppData%\VintagestoryData\Mods`. Needed on both 
    - [ ] Place and break a block inside the river. The blocks around it keep their current.
    - [ ] Break a bank wall. Water spills out like normal water, and the river blocks stay flowing.
    - [ ] Rapids: put a vanilla water wheel in them. It turns, and the river downstream is not turned into normal water.
+   - [ ] Fish: wait or fish in calm river water. Freshwater fish appear (none in rapids).
    - [ ] Pour a bucket into a dry hole. It places vanilla water, not river water.
 4. River blocks are also in the creative inventory (General and Terrain tabs), one per direction.
 
