@@ -1,4 +1,8 @@
 {
+	"block-riverslow-*": "Slow river water",
 	"block-riverwater-*": "River water",
-	"block-riverrapids-*": "River rapids"
+	"block-riverrapids-*": "River rapids",
+	"block-riverice-still-*": "Still river ice",
+	"block-riverice-slow-*": "Slow river ice",
+	"block-riverice-calm-*": "River ice"
 }

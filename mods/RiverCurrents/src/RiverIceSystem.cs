@@ -1,0 +1,200 @@
+using System;
+using System.Collections.Concurrent;
+using Vintagestory.API.Common;
+using Vintagestory.API.Config;
+using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
+using Vintagestory.GameContent;
+
+namespace RiverCurrents
+{
+    public class RiverCurrentsConfig
+    {
+        /// <summary>Also bring vanilla pond and lake ice up to date when a chunk loads (vanilla never does).</summary>
+        public bool CatchUpVanillaIce = true;
+    }
+
+    /// <summary>
+    /// Server side of river ice: owns the <see cref="IceModel"/> and brings the surface ice of every chunk column up to date
+    /// when it loads, because random ticks only run near players. A chunk that was last seen in winter and is loaded in June
+    /// thaws at once; one last seen in summer and loaded in December freezes; early spring loads part-frozen.
+    /// </summary>
+    public class RiverIceSystem : ModSystem
+    {
+        const string CheckedKey = "rivercurrents:iceCheckedDay";
+
+        ICoreServerAPI sapi;
+        RiverCurrentsConfig config;
+        readonly ConcurrentQueue<Vec2i> queue = new ConcurrentQueue<Vec2i>();
+        Block vanillaStill;
+        Block vanillaIce;
+
+        public override bool ShouldLoad(EnumAppSide forSide) => forSide == EnumAppSide.Server;
+
+        public override void StartServerSide(ICoreServerAPI api)
+        {
+            sapi = api;
+            try
+            {
+                config = api.LoadModConfig<RiverCurrentsConfig>("rivercurrents.json");
+            }
+            catch (Exception e)
+            {
+                api.Logger.Warning("[rivercurrents] Bad rivercurrents.json, using defaults: {0}", e.Message);
+            }
+            if (config == null)
+            {
+                config = new RiverCurrentsConfig();
+                api.StoreModConfig(config, "rivercurrents.json");
+            }
+
+            RiverIce.Model = new IceModel(api.World);
+            api.Event.ChunkColumnLoaded += (coord, chunks) => queue.Enqueue(new Vec2i(coord.X, coord.Y));
+            api.Event.RegisterGameTickListener(_ => ProcessQueue(8), 250);
+            api.Event.SaveGameLoaded += () =>
+            {
+                vanillaStill = api.World.GetBlock(new AssetLocation("game", "water-still-7"));
+                vanillaIce = api.World.GetBlock(new AssetLocation("game", "lakeice"));
+            };
+
+            RegisterCommands(api);
+        }
+
+        public override void Dispose()
+        {
+            RiverIce.Model = null;
+        }
+
+        void ProcessQueue(int max)
+        {
+            if (!GlobalConstants.MeltingFreezingEnabled) { while (queue.TryDequeue(out _)) { } return; }
+            for (int i = 0; i < max && queue.TryDequeue(out Vec2i c); i++)
+            {
+                CatchUpColumn(c.X, c.Y, false);
+            }
+        }
+
+        /// <summary>Freeze or thaw the surface water of one chunk column to match the ice model. Returns blocks changed.</summary>
+        public int CatchUpColumn(int cx, int cz, bool force)
+        {
+            IMapChunk mapChunk = sapi.WorldManager.GetMapChunk(cx, cz);
+            if (mapChunk == null) return 0;
+            double now = sapi.World.Calendar.TotalDays;
+            if (!force && now - mapChunk.GetModdata(CheckedKey, -1000.0) < 0.5) return 0;
+
+            IBlockAccessor ba = sapi.World.BlockAccessor;
+            IceModel model = RiverIce.Model;
+            ushort[] heights = mapChunk.RainHeightMap;
+            int size = GlobalConstants.ChunkSize;
+            var pos = new BlockPos(0);
+            var above = new BlockPos(0);
+            int changed = 0;
+
+            for (int lz = 0; lz < size; lz++)
+            {
+                for (int lx = 0; lx < size; lx++)
+                {
+                    int rainY = heights[lz * size + lx];
+                    // The rain map may stop on the water or on the bed under it; look a few blocks up for the topmost fluid.
+                    for (int y = rainY + 3; y >= Math.Max(1, rainY - 1); y--)
+                    {
+                        pos.Set(cx * size + lx, y, cz * size + lz);
+                        Block fluid = ba.GetBlock(pos, BlockLayersAccess.Fluid);
+                        if (fluid.Id == 0) continue;
+                        above.Set(pos.X, y + 1, pos.Z);
+                        if (ba.GetBlock(above, BlockLayersAccess.Fluid).Id != 0 || ba.GetBlock(above, BlockLayersAccess.Solid).Id != 0) break;
+                        if (ba.GetBlock(pos, BlockLayersAccess.Solid).Id != 0) break;
+                        changed += Reconcile(ba, model, pos, fluid);
+                        break;
+                    }
+                }
+            }
+
+            mapChunk.SetModdata(CheckedKey, now);
+            mapChunk.MarkDirty();
+            return changed;
+        }
+
+        int Reconcile(IBlockAccessor ba, IceModel model, BlockPos pos, Block fluid)
+        {
+            if (fluid is BlockRiverIce ice)
+            {
+                if (model.ShouldBeIce(pos, ice.Tier)) return 0;
+                Block water = ice.WaterBlock(sapi.World);
+                if (water == null) return 0;
+                ba.SetBlock(water.Id, pos, BlockLayersAccess.Fluid);
+                return 1;
+            }
+
+            RiverTier? tier = RiverIce.TierOf(fluid);
+            if (tier != null)
+            {
+                if (!model.ShouldBeIce(pos, tier.Value)) return 0;
+                Block riverIce = RiverIce.IceFor(sapi.World, fluid);
+                if (riverIce == null) return 0;
+                ba.SetBlock(riverIce.Id, pos, BlockLayersAccess.Fluid);
+                return 1;
+            }
+
+            if (!config.CatchUpVanillaIce || vanillaStill == null || vanillaIce == null) return 0;
+            if (fluid.Id == vanillaStill.Id)
+            {
+                if (!model.ShouldBeIce(pos, RiverTier.Still)) return 0;
+                ba.SetBlock(vanillaIce.Id, pos, BlockLayersAccess.Fluid);
+                return 1;
+            }
+            if (fluid.Id == vanillaIce.Id)
+            {
+                if (model.ShouldBeIce(pos, RiverTier.Still)) return 0;
+                ba.SetBlock(vanillaStill.Id, pos, BlockLayersAccess.Fluid);
+                return 1;
+            }
+            return 0;
+        }
+
+        void RegisterCommands(ICoreServerAPI api)
+        {
+            var parsers = api.ChatCommands.Parsers;
+            api.ChatCommands.Create("riverice")
+                .WithDescription("River ice model: info shows ice thickness here, check re-runs the chunk-load catch-up around you")
+                .RequiresPrivilege(Privilege.controlserver)
+                .RequiresPlayer()
+                .BeginSubCommand("info")
+                    .WithDescription("Ice thickness and freezing degree-days at your position for each tier")
+                    .HandleWith(args =>
+                    {
+                        BlockPos p = args.Caller.Player.Entity.Pos.AsBlockPos;
+                        IceModel m = RiverIce.Model;
+                        string s = string.Format("Day {0:0.0}, temperature now {1:0.0}C, freezing {2}.",
+                            api.World.Calendar.TotalDays,
+                            api.World.BlockAccessor.GetClimateAt(p, EnumGetClimateMode.NowValues).Temperature,
+                            GlobalConstants.MeltingFreezingEnabled ? "on" : "off (snow accumulation is off)");
+                        foreach (RiverTier t in IceModel.Tiers)
+                        {
+                            s += string.Format("\n{0}: ice {1:0.0} cm, AFDD {2:0}, shows here: {3}",
+                                RiverIce.TierCode(t), m.ThicknessCm(p, t), m.Afdd(p, t), m.ShouldBeIce(p, t) ? "yes" : "no");
+                        }
+                        return TextCommandResult.Success(s);
+                    })
+                .EndSubCommand()
+                .BeginSubCommand("check")
+                    .WithDescription("Bring surface ice up to date in chunk columns around you, as if they had just loaded")
+                    .WithArgs(parsers.OptionalInt("radius", 2))
+                    .HandleWith(args =>
+                    {
+                        int r = GameMath.Clamp((int)args[0], 0, 8);
+                        BlockPos p = args.Caller.Player.Entity.Pos.AsBlockPos;
+                        int ccx = p.X / GlobalConstants.ChunkSize, ccz = p.Z / GlobalConstants.ChunkSize;
+                        int changed = 0, columns = 0;
+                        for (int dx = -r; dx <= r; dx++)
+                            for (int dz = -r; dz <= r; dz++)
+                            {
+                                changed += CatchUpColumn(ccx + dx, ccz + dz, true);
+                                columns++;
+                            }
+                        return TextCommandResult.Success(string.Format("Checked {0} chunk columns, changed {1} blocks.", columns, changed));
+                    })
+                .EndSubCommand();
+        }
+    }
+}

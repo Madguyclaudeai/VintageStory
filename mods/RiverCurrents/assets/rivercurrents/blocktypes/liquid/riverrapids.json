@@ -3,7 +3,7 @@
 	// BlockWaterfall and BlockWaterflowing merely contain some extra code for particle spawning, BlockWater contains code for extra checks on ambient sounds
 	classByType: {
 		"riverrapids-d-*": "BlockWaterfall",
-		"riverrapids-still-*": "BlockWater",
+		"riverrapids-still-*": "RiverCurrents.BlockRiverStill",
 		"*": "RiverCurrents.BlockRiverWater",
 	},
 	behaviors:
@@ -24,6 +24,8 @@
 		smothersFire: true,
 		// Marks this block as river water: the RiverCurrents Harmony patch keeps its current instead of letting it go still.
 		riverCurrent: true,
+		// Speed tier for freezing (RiverCurrents.IceModel): rapids never freeze, slower water freezes sooner. The still variant of riverslow is the "still" tier.
+		riverTier: "rapids",
 		// Spawn surface splash particles on full (height 7) blocks. Off for calm rivers: thousands of river blocks would each spawn them.
 		surfaceParticles: true,
 		iceBlockCode: "game:lakeice",

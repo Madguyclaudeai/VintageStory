@@ -11,7 +11,7 @@ namespace RiverCurrents
     /// sees no difference and turns <c>still</c>, which is why rivers lose their current.
     ///
     /// For river water at source height this postfix:
-    /// 1. keeps the current of a river source that already has one, and
+    /// 1. keeps the current of a river source that already has one (or keeps a still river source still), and
     /// 2. when a block becomes a source (a gap refilling) or would otherwise go still,
     ///    takes the majority current of the neighbouring river sources ("self-healing").
     /// Falling water ("d") and anything that is not river water are left to vanilla.
@@ -26,8 +26,14 @@ namespace RiverCurrents
             string ownFlow = RiverFlow.FlowOf(block);
             string flow;
 
-            if (block.LiquidLevel == RiverFlow.SourceLevel && RiverFlow.IsHorizontal(ownFlow))
+            if (block.LiquidLevel == RiverFlow.SourceLevel && (RiverFlow.IsHorizontal(ownFlow) || ownFlow == "still"))
             {
+                // An existing river source keeps what it has: its current, or stillness (still shallows of slow rivers).
+                if (ownFlow == "still")
+                {
+                    __result = block.BlockId;
+                    return;
+                }
                 flow = ownFlow;
             }
             else

@@ -1,6 +1,6 @@
 [
 	// Freshwater fish only spawn (and are only caught) in blocks listed in insideBlockCodes, which vanilla limits to
-	// "water-still-7". Add calm river water so rivers have fish. Rapids are left out on purpose for now.
+	// "water-still-7". Add slow and calm river water so rivers have fish. Rapids are left out on purpose for now.
 	{
 		"op": "add",
 		"path": "/server/spawnconditions/worldgen/insideBlockCodes/-",
@@ -9,8 +9,20 @@
 	},
 	{
 		"op": "add",
+		"path": "/server/spawnconditions/worldgen/insideBlockCodes/-",
+		"value": "rivercurrents:riverslow-*-7",
+		"file": "game:entities/animal/fish/freshwater-adult.json"
+	},
+	{
+		"op": "add",
 		"path": "/server/spawnconditions/runtime/insideBlockCodes/-",
 		"value": "rivercurrents:riverwater-*-7",
+		"file": "game:entities/animal/fish/freshwater-adult.json"
+	},
+	{
+		"op": "add",
+		"path": "/server/spawnconditions/runtime/insideBlockCodes/-",
+		"value": "rivercurrents:riverslow-*-7",
 		"file": "game:entities/animal/fish/freshwater-adult.json"
 	}
 ]

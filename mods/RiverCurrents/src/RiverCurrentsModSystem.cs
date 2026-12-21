@@ -13,6 +13,8 @@ namespace RiverCurrents
         public override void Start(ICoreAPI api)
         {
             api.RegisterBlockClass("RiverCurrents.BlockRiverWater", typeof(BlockRiverWater));
+            api.RegisterBlockClass("RiverCurrents.BlockRiverStill", typeof(BlockRiverStill));
+            api.RegisterBlockClass("RiverCurrents.BlockRiverIce", typeof(BlockRiverIce));
         }
 
         public override void StartServerSide(ICoreServerAPI sapi)

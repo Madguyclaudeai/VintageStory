@@ -28,5 +28,18 @@ namespace RiverCurrents
             }
             return base.ShouldReceiveClientParticleTicks(world, player, pos, out isWindAffected);
         }
+
+        // Full-height moving river water freezes by its speed tier (RiverIce / IceModel); vanilla only freezes still water.
+        public override bool ShouldReceiveServerGameTicks(IWorldAccessor world, BlockPos pos, System.Random offThreadRandom, out object extra)
+        {
+            extra = null;
+            return RiverIce.ShouldFreeze(world, pos, this, offThreadRandom);
+        }
+
+        public override void OnServerGameTick(IWorldAccessor world, BlockPos pos, object extra = null)
+        {
+            Block ice = RiverIce.IceFor(world, this);
+            if (ice != null) world.BlockAccessor.SetBlock(ice.Id, pos, BlockLayersAccess.Fluid);
+        }
     }
 }
