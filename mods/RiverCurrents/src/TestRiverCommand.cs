@@ -35,11 +35,14 @@ namespace RiverCurrents
         {
             var parsers = sapi.ChatCommands.Parsers;
             sapi.ChatCommands.Create("rivertest")
-                .WithDescription("Build a test river in front of you, flowing the way you look")
+                .WithDescription("Test river tools: build, dam, undam, gate, gates, canal, report")
                 .RequiresPrivilege(Privilege.controlserver)
                 .RequiresPlayer()
-                .WithArgs(parsers.OptionalWordRange("speed", "auto", "slow", "calm", "rapids"), parsers.OptionalInt("length", 48), parsers.OptionalInt("width", 5), parsers.OptionalWordRange("water", "fresh", "salt"))
-                .HandleWith(args => Build(sapi, args))
+                .BeginSubCommand("build")
+                    .WithDescription("Build a test river in front of you, flowing the way you look")
+                    .WithArgs(parsers.OptionalWordRange("speed", "auto", "slow", "calm", "rapids"), parsers.OptionalInt("length", 48), parsers.OptionalInt("width", 5), parsers.OptionalWordRange("water", "fresh", "salt"))
+                    .HandleWith(args => Build(sapi, args))
+                .EndSubCommand()
                 .BeginSubCommand("dam")
                     .WithDescription("Wall off the last test river across its full width and depth at row i")
                     .WithArgs(parsers.Int("row"))

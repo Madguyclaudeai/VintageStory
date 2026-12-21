@@ -129,6 +129,7 @@ namespace RiverCurrents
                 foreach (BlockFacing f in BlockFacing.HORIZONTALS)
                 {
                     npos.Set(pos.X + f.Normali.X, pos.Y, pos.Z + f.Normali.Z);
+                    if (springBlock != null && ba.GetBlock(npos, BlockLayersAccess.SolidBlocks).Id == springBlock.Id) return true;
                     if (Blocked(ba, npos, pos)) continue;
                     if (Feeds(ba, npos, pos, ours)) return true;
                     Block n = ba.GetBlock(npos, BlockLayersAccess.Fluid);
@@ -143,6 +144,8 @@ namespace RiverCurrents
             {
                 Vec3i o = FlowVec(Rotate(back, rot));
                 npos.Set(pos.X + o.X, pos.Y, pos.Z + o.Z);
+                // A spring feeds through its own (solid) face.
+                if (springBlock != null && ba.GetBlock(npos, BlockLayersAccess.SolidBlocks).Id == springBlock.Id) return true;
                 if (!Passable(ba, npos, pos)) continue;
                 if (Feeds(ba, npos, pos, ours)) return true;
             }
@@ -276,14 +279,23 @@ namespace RiverCurrents
                 string flow;
                 if (nflow == "d")
                 {
-                    if (c.IsDiagonal) continue;
+                    // Foot of a fall: carry on the way the water was going when it went over the edge
+                    // (a river source behind the falling column, a few blocks up, flowing this way).
+                    if (c.IsDiagonal || !FellThisWay(ba, npos, c)) continue;
                     flow = c.Initial;
                 }
                 else if (n.LiquidLevel == RiverFlow.SourceLevel && RiverFlow.IsHorizontal(nflow))
                 {
                     int dot = Dot(FlowVec(nflow), c.Normali.X, c.Normali.Z);
                     if (dot > 0) flow = nflow;
-                    else if (dot == 0 && !c.IsDiagonal) flow = c.Initial;
+                    else if (dot == 0 && !c.IsDiagonal)
+                    {
+                        // Turning out of the river sideways: only into a narrow channel (a side canal or a bend),
+                        // never along the river's own bed, or a draining reach would refill itself sideways.
+                        flow = c.Initial;
+                        int w = ChannelWidth(ba, pos, flow);
+                        if (w < 0 || w > Config.MaxCanalWidth) continue;
+                    }
                     else continue;
                 }
                 else continue;
@@ -297,6 +309,20 @@ namespace RiverCurrents
                 if (result != null) return result;
             }
             return null;
+        }
+
+        static bool FellThisWay(IBlockAccessor ba, BlockPos fallPos, Cardinal c)
+        {
+            BlockPos p = new BlockPos(fallPos.dimension);
+            for (int dy = 1; dy <= 6; dy++)
+            {
+                p.Set(fallPos.X - c.Normali.X, fallPos.Y + dy, fallPos.Z - c.Normali.Z);
+                Block b = ba.GetBlock(p, BlockLayersAccess.Fluid);
+                if (!IsRiverSource(b)) continue;
+                Vec3i f = FlowVec(RiverFlow.FlowOf(b));
+                if (f != null && Dot(f, c.Normali.X, c.Normali.Z) > 0) return true;
+            }
+            return false;
         }
 
         public static RiverTier TierOfBlock(Block b)

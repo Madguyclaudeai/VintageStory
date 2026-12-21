@@ -89,9 +89,13 @@ namespace RiverCurrents
         public float DailyMean(BlockPos pos, int day)
         {
             var ba = world.BlockAccessor;
-            float a = ba.GetClimateAt(pos, EnumGetClimateMode.ForSuppliedDate_TemperatureOnly, day + 0.25).Temperature;
-            float b = ba.GetClimateAt(pos, EnumGetClimateMode.ForSuppliedDate_TemperatureOnly, day + 0.75).Temperature;
-            return (a + b) / 2f;
+            // Four samples (midnight, 6, noon, 18): two at 6 and 18 missed the midday peak and read summers too cold.
+            float sum = 0;
+            for (int i = 0; i < 4; i++)
+            {
+                sum += ba.GetClimateAt(pos, EnumGetClimateMode.ForSuppliedDate_TemperatureOnly, day + i * 0.25).Temperature;
+            }
+            return sum / 4f;
         }
 
         Entry Get(BlockPos pos)

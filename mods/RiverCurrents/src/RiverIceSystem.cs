@@ -23,6 +23,9 @@ namespace RiverCurrents
         /// <summary>How far to each side a channel's bank may be (blocks). Wider open water is not a channel and doesn't become canal.</summary>
         public int MaxChannelHalfWidth = 16;
 
+        /// <summary>Widest channel water may turn sideways into out of a river (side canals, bends).</summary>
+        public int MaxCanalWidth = 7;
+
         /// <summary>Server-wide cap on river blocks drained per second when a river loses its feed.</summary>
         public int MaxDrainsPerSecond = 200;
 

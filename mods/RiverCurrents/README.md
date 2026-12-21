@@ -34,7 +34,7 @@ River water whose **source blocks carry a current**. The surface visibly moves, 
 - **Sluice gate** (`sluicegate`, recipe: planks and sticks): placed open, lined up across the current. Right-click closes or opens it and every gate stacked above and below. Closed it is watertight.
 - **Flume** (`flume`, recipe: 5 planks make 3): a wooden trough with a floor and walls; water in it is a 1-wide race, so it runs as rapids.
 - Config `ModConfig/rivercurrents.json`: `FedRivers`, `WidthTiers`, `MaxChannelHalfWidth`, `MaxDrainsPerSecond`.
-- Test tools: `/rivertest dam|undam|gate <row>`, `/rivertest gates open|closed`, `/rivertest canal <row> [length] [width] [step]`, `/rivertest report` (row-by-row map of the water, also written to the server log).
+- Test tools: `/rivertest build [speed] [length] [width] [fresh|salt]`, `/rivertest dam|undam|gate <row>`, `/rivertest gates open|closed`, `/rivertest canal <row> [length] [width] [step]`, `/rivertest report` (row-by-row map of the water, also written to the server log).
 
 ## River generator (new chunks, standard worlds)
 - Planned on a 64-block grid from the region maps GenTerra uses (landform height curves, oceanicity, upheaval), so every chunk agrees on where rivers run without generating its neighbours (`Worldgen/TerrainEstimate.cs`, `Worldgen/RiverPlanner.cs`).
@@ -45,6 +45,7 @@ River water whose **source blocks carry a current**. The surface visibly moves, 
 - Config: `Worldgen` (on), `WorldgenSpringChance`, `WorldgenHeightOffset` (-9).
 
 ## Changes
+- 0.4.3: springs feed the river head (0.4.1 test rivers ran backwards near the spring), sideways refill only into canals up to 7 wide (gates and dams now hold), fall-fed promotion only below a real upstream fall, `/rivertest build ...` replaces bare `/rivertest` (number arguments crashed subcommands), ice day mean uses four samples.
 - 0.4.2: sea needs the ocean map too (0.4.1 treated low inland ground as sea and cut rivers short); generator counters and error logging, `/rivergen stats`.
 - 0.4.1: pits (basins with no way down) are breached at their lowest rim like real water, so rivers run on instead of stopping in small lakes; traces up to 64 grid cells; terrain estimate corrected 9 blocks down (measured) and water set 5 below it; `/rivergen test` generates the chunks around the nearest river and logs what was carved.
 - 0.4.0: river generator for new chunks, `/rivergen` tools.
@@ -60,7 +61,7 @@ Drop `RiverCurrents.zip` into `%AppData%\VintagestoryData\Mods`. Needed on both 
 
 ## Test it (creative world)
 1. Make a creative world, or use `/gamemode creative`.
-2. Look the way you want the river to flow and run `/rivertest` (tier from width) or `/rivertest slow|calm|rapids`. Optional size: `/rivertest calm 48 7` (length, width). It builds a walled channel in front of you: 2 deep in the middle, with 1-deep shallows one tier slower on each side.
+2. Look the way you want the river to flow and run `/rivertest build` (tier from width) or `/rivertest build slow|calm|rapids`. Optional size: `/rivertest build calm 48 7` (length, width). It builds a walled channel in front of you: 2 deep in the middle, with 1-deep shallows one tier slower on each side.
 3. Check:
    - [ ] The surface animates in the flow direction and keeps doing so after ~10 seconds.
    - [ ] Swimming or dropping an item, you drift downstream. Rapids push harder.
@@ -70,7 +71,7 @@ Drop `RiverCurrents.zip` into `%AppData%\VintagestoryData\Mods`. Needed on both 
    - [ ] Rapids: put a vanilla water wheel in them. It turns, and the river downstream is not turned into normal water.
    - [ ] Fish: wait or fish in calm river water. Freshwater fish appear (none in rapids).
    - [ ] Pour a bucket into a dry hole. It places vanilla water, not river water.
-   - [ ] Fed rivers: `/rivertest calm 48 5`, then `/rivertest dam 20`: rows below 20 drain. `/rivertest undam 20`: they refill and flow again. `/rivertest gate 30`, `/rivertest gates closed` / `open`: the same with gates. `/rivertest report` after each step.
+   - [ ] Fed rivers: `/rivertest build calm 48 5`, then `/rivertest dam 20`: rows below 20 drain. `/rivertest undam 20`: they refill and flow again. `/rivertest gate 30`, `/rivertest gates closed` / `open`: the same with gates. `/rivertest report` after each step.
    - [ ] Canals: `/rivertest canal 10 16 1` fills a 1-wide rapids canal; `/rivertest canal 30 16 3 8` a 3-wide canal with a one-block step: rapids below the step.
    - [ ] Ice: `/time set` to midwinter (or `/time add` a season), then `/riverice check`. Slow water and the shallows freeze first, rapids stay open. Break the ice: the water under it still flows. Skip to summer and `/riverice check`: it thaws back to flowing water.
 4. River blocks are also in the creative inventory (General and Terrain tabs), one per direction.
