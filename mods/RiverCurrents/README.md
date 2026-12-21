@@ -2,7 +2,7 @@
 
 River water whose **source blocks carry a current**. The surface visibly moves, swimmers, items and boats drift downstream, and water wheels turn in it. Design and research: `Mods/River currents.md` in the knowledge base vault.
 
-**0.3.x:** river water in three speed tiers, river ice that keeps the current (with chunk-load catch-up), and fed rivers that players can dam, gate and lead into canals. No worldgen yet.
+**0.4.x:** a river generator for new worlds, river water in three speed tiers (fresh and salt), river ice that keeps the current (with chunk-load catch-up), and fed rivers that players can dam, gate and lead into canals.
 
 ## What's in it
 | Block | Code | Current | Push per axis | flowSpeed | Turns vanilla water wheels |
@@ -36,7 +36,17 @@ River water whose **source blocks carry a current**. The surface visibly moves, 
 - Config `ModConfig/rivercurrents.json`: `FedRivers`, `WidthTiers`, `MaxChannelHalfWidth`, `MaxDrainsPerSecond`.
 - Test tools: `/rivertest dam|undam|gate <row>`, `/rivertest gates open|closed`, `/rivertest canal <row> [length] [width] [step]`, `/rivertest report` (row-by-row map of the water, also written to the server log).
 
+## River generator (new chunks, standard worlds)
+- Planned on a 64-block grid from the region maps GenTerra uses (landform height curves, oceanicity, upheaval), so every chunk agrees on where rivers run without generating its neighbours (`Worldgen/TerrainEstimate.cs`, `Worldgen/RiverPlanner.cs`).
+- Springs are a sprinkling of high, rainy grid nodes (`WorldgenSpringChance`, default 0.05). Rivers follow the lowest neighbour, with a gentle large-scale drainage slope so they cross plains; they merge, widen with the number of springs upstream (3 to 15 wide), and end in the sea (salt estuary and plume) or a lake.
+- Water level only falls downstream: two blocks under the estimated ground, steps of up to 6 blocks per grid cell where the land drops (rapids below), flat across plains.
+- Carving runs right after GenTerra: channel, watertight banks one block above the water (a levee where the river crosses a dip), valley sides cut back, river springs at each head. Heightmaps are updated for the later passes.
+- Commands (also from the server console, at spawn): `/rivergen near [radius]` (nearest river and a /tp line), `/rivergen probe` (estimate vs real ground), `/rivergen map [radius] [blocksPerPixel]` (PNG of the planned network, written to the game data folder under `RiverCurrents/`).
+- Config: `Worldgen` (on), `WorldgenSpringChance`.
+
 ## Changes
+- 0.4.0: river generator for new chunks, `/rivergen` tools.
+- 0.3.1: salt-water river tiers (riversaltslow, riversalt, riversaltrapids) for estuaries and mouths, sea fish in them; `/rivertest ... salt`.
 - 0.3.0: fed rivers (dams drain the reach below, refills when removed), canals, speed retuning from the channel, rapids below falls, sluice gate, flume, river spring; `/rivertest` puts a spring at the head and has dam, gate, canal and report tools.
 - 0.2.0: slow river tier, width and depth tiers in `/rivertest`, river ice with the AFDD model and chunk-load catch-up.
 - 0.1.2: freshwater fish now spawn in, and can be caught from, calm river water (vanilla only allowed still water). Rapids still have no fish.

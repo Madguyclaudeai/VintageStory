@@ -25,6 +25,12 @@ namespace RiverCurrents
 
         /// <summary>Server-wide cap on river blocks drained per second when a river loses its feed.</summary>
         public int MaxDrainsPerSecond = 200;
+
+        /// <summary>Generate rivers in newly generated chunks (standard world type).</summary>
+        public bool Worldgen = true;
+
+        /// <summary>Share of 64x64 grid cells (high and rainy enough) that start a river.</summary>
+        public float WorldgenSpringChance = 0.05f;
     }
 
     /// <summary>

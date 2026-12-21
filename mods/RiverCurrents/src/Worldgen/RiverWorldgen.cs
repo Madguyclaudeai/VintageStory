@@ -1,0 +1,393 @@
+using System;
+using System.Collections.Generic;
+using Vintagestory.API.Common;
+using Vintagestory.API.Config;
+using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
+using Vintagestory.ServerMods;
+using Vintagestory.ServerMods.NoObf;
+
+namespace RiverCurrents.Worldgen
+{
+    /// <summary>
+    /// Carves the planned rivers into each new chunk column right after GenTerra (before rock strata, caves and soil),
+    /// and fills them with flowing river water. Runs only for newly generated chunks.
+    /// </summary>
+    public class RiverWorldgen : ModSystem
+    {
+        ICoreServerAPI sapi;
+        TerrainEstimate terrain;
+        RiverPlanner planner;
+        int rockId, springId, lakeWaterId;
+        readonly object initLock = new object();
+        readonly Dictionary<(bool, RiverTier, string), int> waterIds = new Dictionary<(bool, RiverTier, string), int>();
+
+        public RiverPlanner Planner => planner;
+        public TerrainEstimate Terrain => terrain;
+
+        public override bool ShouldLoad(EnumAppSide forSide) => forSide == EnumAppSide.Server;
+
+        // After GenTerra (0) and its post process (0.01), before rock strata (0.1): our bank rock is the placeholder that strata replace.
+        public override double ExecuteOrder() => 0.05;
+
+        public override void StartServerSide(ICoreServerAPI api)
+        {
+            sapi = api;
+            api.Event.ChunkColumnGeneration(OnChunkColumnGen, EnumWorldGenPass.Terrain, "standard");
+            WorldgenCommands.Register(api, this);
+        }
+
+        public bool EnsureInit()
+        {
+            if (planner != null) return true;
+            lock (initLock)
+            {
+                if (planner != null) return true;
+                var est = new TerrainEstimate(sapi);
+                if (!est.Ready) return false;
+                rockId = GlobalConfig.GetInstance(sapi).defaultRockId;
+                springId = sapi.World.GetBlock(new AssetLocation(RiverTiers.Domain, "riverspring"))?.BlockId ?? rockId;
+                lakeWaterId = sapi.World.GetBlock(new AssetLocation("game", "water-still-7")).BlockId;
+                terrain = est;
+                planner = new RiverPlanner(est, sapi.World.Seed) { SpringChance = RiverRules.Config.WorldgenSpringChance };
+                return true;
+            }
+        }
+
+        int WaterId(bool salt, RiverTier tier, string flow)
+        {
+            var key = (salt, tier, tier == RiverTier.Still ? "still" : flow);
+            lock (waterIds)
+            {
+                if (waterIds.TryGetValue(key, out int id)) return id;
+                id = RiverTiers.SourceBlock(sapi.World, tier, flow, salt)?.BlockId ?? lakeWaterId;
+                waterIds[key] = id;
+                return id;
+            }
+        }
+
+        /// <summary>A point along a river's centre line.</summary>
+        public struct Sample
+        {
+            public float X, Z, Tx, Tz, Width;
+            public int Y;
+            public bool Salt;        // estuary or plume
+            public bool Rapids;      // just below a step, or a steep reach
+            public bool SpringStart; // the very first sample of a river
+        }
+
+        public struct Lake
+        {
+            public float X, Z, Radius;
+            public int Y;
+        }
+
+        static float Lerp(float a, float b, float t) => a + (b - a) * t;
+
+        /// <summary>Centre-line samples (and end lakes) of all rivers within reach of a block area.</summary>
+        public void Collect(int x0, int z0, int x1, int z1, List<Sample> samples, List<Lake> lakes)
+        {
+            int region = sapi.WorldManager.RegionSize;
+            int g = RiverPlanner.Grid;
+            // A piece can reach about 1.5 nodes from the node that owns it, so look at regions that far around the area.
+            int rx0 = Math.Max(0, (x0 - 160) / region), rz0 = Math.Max(0, (z0 - 160) / region);
+            int rx1 = (x1 + 160) / region, rz1 = (z1 + 160) / region;
+            int sea = terrain.SeaLevel - 1;
+            const int pad = 48;
+
+            for (int rx = rx0; rx <= rx1; rx++)
+            {
+                for (int rz = rz0; rz <= rz1; rz++)
+                {
+                    int ni0 = rx * region / g, nj0 = rz * region / g;
+                    var plan = planner.PlanFor(ni0, nj0, ni0 + region / g - 1, nj0 + region / g - 1);
+                    foreach (var e in plan.Edges)
+                    {
+                        var n = e.To;
+                        var u = e.From;
+                        // Each edge u->n draws the piece around n coming from u; springs also draw their first half edge.
+                        if (Math.Max(u.X, n.X) < x0 - pad - g || Math.Min(u.X, n.X) > x1 + pad + g) continue;
+                        if (Math.Max(u.Z, n.Z) < z0 - pad - g || Math.Min(u.Z, n.Z) > z1 + pad + g) continue;
+                        // Only the region that owns node u adds the piece, so pieces aren't drawn twice.
+                        if (u.I * g / region != rx || u.J * g / region != rz) continue;
+
+                        int yU = planner.WaterY(u);
+                        int yN = n.Sea ? sea : planner.WaterY(n);
+                        float wIn = RiverPlanner.WidthFor(e.Discharge);
+                        float mx = (u.X + n.X) / 2f, mz = (u.Z + n.Z) / 2f;
+
+                        if (!plan.Into.ContainsKey(RiverPlanner.Key(u.I, u.J)))
+                        {
+                            // Spring: straight from the spring to the edge's midpoint, at the spring's level.
+                            AddLine(samples, u.X, u.Z, mx, mz, 3, wIn, yU, false, false, true);
+                        }
+
+                        plan.OutOf.TryGetValue(RiverPlanner.Key(n.I, n.J), out var outEdge);
+                        bool steep = yU - yN >= 3;
+                        if (outEdge == null || n.Sea)
+                        {
+                            // End: into the sea (estuary and plume in salt water) or a lake.
+                            AddLine(samples, mx, mz, n.X, n.Z, wIn, wIn, yN, n.Sea, steep || yU > yN, false);
+                            if (!n.Sea) lakes.Add(new Lake { X = n.X, Z = n.Z, Radius = wIn + 3, Y = yN });
+                            continue;
+                        }
+
+                        var m = outEdge.To;
+                        float wOut = RiverPlanner.WidthFor(outEdge.Discharge);
+                        float ox = (n.X + m.X) / 2f, oz = (n.Z + m.Z) / 2f;
+                        AddCurve(samples, mx, mz, n.X, n.Z, ox, oz, wIn, wOut, yN, m.Sea, steep, yU > yN);
+                    }
+                }
+            }
+        }
+
+        static void AddLine(List<Sample> list, float ax, float az, float bx, float bz, float wa, float wb, int y, bool salt, bool rapidsStart, bool spring)
+        {
+            float len = (float)Math.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
+            int steps = Math.Max(1, (int)(len * 2));
+            float tx = (bx - ax) / Math.Max(len, 0.001f), tz = (bz - az) / Math.Max(len, 0.001f);
+            for (int s = 0; s <= steps; s++)
+            {
+                float t = s / (float)steps;
+                float along = t * len;
+                list.Add(new Sample
+                {
+                    X = Lerp(ax, bx, t), Z = Lerp(az, bz, t), Tx = tx, Tz = tz, Width = Lerp(wa, wb, t), Y = y,
+                    Salt = salt, Rapids = rapidsStart && along < 3, SpringStart = spring && s == 0
+                });
+            }
+        }
+
+        static void AddCurve(List<Sample> list, float ax, float az, float cx, float cz, float bx, float bz, float wa, float wb, int y, bool saltEnd, bool steep, bool fallAtStart)
+        {
+            // Quadratic Bezier from midpoint to midpoint with the node as control point.
+            float approx = (float)(Math.Sqrt((cx - ax) * (cx - ax) + (cz - az) * (cz - az)) + Math.Sqrt((bx - cx) * (bx - cx) + (bz - cz) * (bz - cz)));
+            int steps = Math.Max(2, (int)(approx * 2));
+            float along = 0, px = ax, pz = az;
+            for (int s = 0; s <= steps; s++)
+            {
+                float t = s / (float)steps;
+                float u = 1 - t;
+                float x = u * u * ax + 2 * u * t * cx + t * t * bx;
+                float z = u * u * az + 2 * u * t * cz + t * t * bz;
+                float dx = 2 * u * (cx - ax) + 2 * t * (bx - cx);
+                float dz = 2 * u * (cz - az) + 2 * t * (bz - cz);
+                float dl = (float)Math.Sqrt(dx * dx + dz * dz);
+                along += (float)Math.Sqrt((x - px) * (x - px) + (z - pz) * (z - pz));
+                px = x; pz = z;
+                list.Add(new Sample
+                {
+                    X = x, Z = z, Tx = dx / Math.Max(dl, 0.001f), Tz = dz / Math.Max(dl, 0.001f), Width = Lerp(wa, wb, t), Y = y,
+                    Salt = saltEnd && t > 0.75f, Rapids = (fallAtStart && along < 3) || (steep && along < 8)
+                });
+            }
+        }
+
+        static string FlowOf(float tx, float tz)
+        {
+            double ang = Math.Atan2(tz, tx);   // 0 = east, +pi/2 = south (z grows south)
+            int idx = ((int)Math.Round(ang / (Math.PI / 4)) % 8 + 8) % 8;
+            switch (idx)
+            {
+                case 0: return "e";
+                case 1: return "se";
+                case 2: return "s";
+                case 3: return "sw";
+                case 4: return "w";
+                case 5: return "nw";
+                case 6: return "n";
+                default: return "ne";
+            }
+        }
+
+        void OnChunkColumnGen(IChunkColumnGenerateRequest request)
+        {
+            if (!RiverRules.Config.Worldgen || !EnsureInit()) return;
+            const int cs = GlobalConstants.ChunkSize;
+            int x0 = request.ChunkX * cs, z0 = request.ChunkZ * cs;
+            var samples = new List<Sample>();
+            var lakes = new List<Lake>();
+            Collect(x0, z0, x0 + cs - 1, z0 + cs - 1, samples, lakes);
+            if (samples.Count == 0 && lakes.Count == 0) return;
+
+            // Keep only samples that can affect this chunk.
+            const float reach = RiverPlanner.MaxWidth / 2f + 14;
+            samples.RemoveAll(s => s.X < x0 - reach || s.X > x0 + cs + reach || s.Z < z0 - reach || s.Z > z0 + cs + reach);
+            if (samples.Count == 0 && lakes.Count == 0) return;
+
+            IServerChunk[] chunks = request.Chunks;
+            IMapChunk mapChunk = chunks[0].MapChunk;
+            ushort[] terrainH = mapChunk.WorldGenTerrainHeightMap;
+            ushort[] rainH = mapChunk.RainHeightMap;
+            int maxY = chunks.Length * cs - 2;
+            int seaTop = terrain.SeaLevel - 1;
+
+            for (int lz = 0; lz < cs; lz++)
+            {
+                for (int lx = 0; lx < cs; lx++)
+                {
+                    float wx = x0 + lx + 0.5f, wz = z0 + lz + 0.5f;
+                    int bestIdx = -1;
+                    float bestD = float.MaxValue;
+                    for (int k = 0; k < samples.Count; k++)
+                    {
+                        var s = samples[k];
+                        float dx = wx - s.X, dz = wz - s.Z;
+                        // Distance relative to the river's own half width, so a big river wins over a small one it swallows.
+                        float d = (float)Math.Sqrt(dx * dx + dz * dz) - s.Width / 2f;
+                        if (d < bestD) { bestD = d; bestIdx = k; }
+                    }
+
+                    int mapIndex = lz * cs + lx;
+                    int ground = terrainH[mapIndex];
+
+                    // Lakes at river ends.
+                    foreach (var lake in lakes)
+                    {
+                        float dx = wx - lake.X, dz = wz - lake.Z;
+                        float d = (float)Math.Sqrt(dx * dx + dz * dz) - lake.Radius;
+                        if (d < bestD && d < 0)
+                        {
+                            CarveColumn(chunks, lx, lz, lake.Y, 3, lakeWaterId, ground, maxY, seaTop, terrainH, rainH, mapIndex);
+                            bestIdx = -2;
+                            break;
+                        }
+                    }
+                    if (bestIdx < 0) continue;
+
+                    var smp = samples[bestIdx];
+                    float half = smp.Width / 2f;
+                    int y = smp.Y;
+                    if (bestD <= 0)
+                    {
+                        // In the river.
+                        bool shallow = smp.Width >= 3 && bestD > -1f;
+                        RiverTier tier = RiverTiers.FromWidth((int)Math.Round(smp.Width));
+                        if (smp.Rapids) tier = RiverTier.Rapids;
+                        int depth = smp.Width > 8 ? 3 : 2;
+                        if (shallow) { tier = RiverTiers.Slower(tier); depth = 1; }
+                        bool overSea = ground < seaTop;
+                        if (smp.Salt && overSea && tier < RiverTier.Slow) tier = RiverTiers.Slower(tier);   // the plume slows in the sea
+                        if (smp.Salt && tier == RiverTier.Still) tier = RiverTier.Slow;
+                        int waterId = WaterId(smp.Salt, tier, FlowOf(smp.Tx, smp.Tz));
+                        if (overSea)
+                        {
+                            // River mouth over the sea: only the top layer carries the plume; leave the sea bed alone.
+                            SetFluid(chunks, lx, seaTop, lz, waterId);
+                            continue;
+                        }
+                        CarveColumn(chunks, lx, lz, y, depth, waterId, ground, maxY, seaTop, terrainH, rainH, mapIndex);
+                    }
+                    else if (bestD <= 1.5f)
+                    {
+                        // The bank right beside the water: watertight up to one above the surface.
+                        if (ground < seaTop) continue;
+                        bool spring = IsSpringBank(samples, wx, wz);
+                        Bank(chunks, lx, lz, y, spring, ground, maxY, terrainH, rainH, mapIndex);
+                    }
+                    else
+                    {
+                        // The valley side: cut the slope back so the river sits in a valley, not a slot.
+                        float top = y + 1 + (bestD - 1.5f) * (ground - y > 12 ? 2f : 1f);
+                        int topY = (int)Math.Ceiling(top);
+                        if (topY < ground && bestD < 14) Cut(chunks, lx, lz, topY + 1, ground, terrainH, rainH, mapIndex);
+                    }
+                }
+            }
+
+            ushort ymax = 0;
+            for (int i = 0; i < rainH.Length; i++) ymax = Math.Max(ymax, rainH[i]);
+            mapChunk.YMax = ymax;
+        }
+
+        static bool IsSpringBank(List<Sample> samples, float wx, float wz)
+        {
+            foreach (var s in samples)
+            {
+                if (!s.SpringStart) continue;
+                float dx = wx - s.X, dz = wz - s.Z;
+                if (dx * dx + dz * dz > (s.Width / 2f + 2) * (s.Width / 2f + 2)) continue;
+                if (dx * s.Tx + dz * s.Tz < 0.5f) return true;
+            }
+            return false;
+        }
+
+        static int Index(int lx, int y, int lz) => ((y % GlobalConstants.ChunkSize) * GlobalConstants.ChunkSize + lz) * GlobalConstants.ChunkSize + lx;
+
+        static void SetSolid(IServerChunk[] chunks, int lx, int y, int lz, int id)
+        {
+            int cy = y / GlobalConstants.ChunkSize;
+            if (cy < 0 || cy >= chunks.Length) return;
+            chunks[cy].Data[Index(lx, y, lz)] = id;
+        }
+
+        static int GetSolid(IServerChunk[] chunks, int lx, int y, int lz)
+        {
+            int cy = y / GlobalConstants.ChunkSize;
+            if (cy < 0 || cy >= chunks.Length) return 0;
+            return chunks[cy].Data[Index(lx, y, lz)];
+        }
+
+        static void SetFluid(IServerChunk[] chunks, int lx, int y, int lz, int id)
+        {
+            int cy = y / GlobalConstants.ChunkSize;
+            if (cy < 0 || cy >= chunks.Length) return;
+            chunks[cy].Data.SetFluid(Index(lx, y, lz), id);
+        }
+
+        void CarveColumn(IServerChunk[] chunks, int lx, int lz, int y, int depth, int waterId, int ground, int maxY, int seaTop,
+            ushort[] terrainH, ushort[] rainH, int mapIndex)
+        {
+            int floor = y - depth;
+            // Clear everything above the water surface up to the old ground.
+            for (int yy = y + 1; yy <= Math.Min(Math.Max(ground, y + 1), maxY); yy++)
+            {
+                SetSolid(chunks, lx, yy, lz, 0);
+                if (yy > seaTop) SetFluid(chunks, lx, yy, lz, 0);
+            }
+            // Water.
+            for (int yy = floor + 1; yy <= y; yy++)
+            {
+                SetSolid(chunks, lx, yy, lz, 0);
+                SetFluid(chunks, lx, yy, lz, waterId);
+            }
+            // A solid bed (fills caves and valleys under a raised reach, up to 12 deep).
+            for (int yy = floor; yy >= Math.Max(1, floor - 12); yy--)
+            {
+                if (GetSolid(chunks, lx, yy, lz) != 0) break;
+                SetSolid(chunks, lx, yy, lz, rockId);
+                SetFluid(chunks, lx, yy, lz, 0);
+            }
+            terrainH[mapIndex] = (ushort)floor;
+            rainH[mapIndex] = (ushort)y;
+        }
+
+        void Bank(IServerChunk[] chunks, int lx, int lz, int y, bool spring, int ground, int maxY, ushort[] terrainH, ushort[] rainH, int mapIndex)
+        {
+            int top = y + 1;
+            for (int yy = top + 1; yy <= Math.Min(ground, maxY); yy++) { SetSolid(chunks, lx, yy, lz, 0); SetFluid(chunks, lx, yy, lz, 0); }
+            // Solid from one above the water down to the ground (a levee where the river runs above a valley floor, at most 16 deep).
+            int bottom = Math.Max(1, Math.Max(Math.Min(y - 4, ground), y - 16));
+            for (int yy = top; yy >= bottom; yy--)
+            {
+                if (spring && yy <= y && yy >= y - 3)
+                {
+                    SetSolid(chunks, lx, yy, lz, springId);
+                    SetFluid(chunks, lx, yy, lz, 0);
+                    continue;
+                }
+                if (GetSolid(chunks, lx, yy, lz) == 0) SetSolid(chunks, lx, yy, lz, rockId);
+                SetFluid(chunks, lx, yy, lz, 0);
+            }
+            terrainH[mapIndex] = (ushort)top;
+            rainH[mapIndex] = (ushort)top;
+        }
+
+        static void Cut(IServerChunk[] chunks, int lx, int lz, int fromY, int ground, ushort[] terrainH, ushort[] rainH, int mapIndex)
+        {
+            for (int yy = fromY; yy <= ground; yy++) { SetSolid(chunks, lx, yy, lz, 0); SetFluid(chunks, lx, yy, lz, 0); }
+            terrainH[mapIndex] = (ushort)(fromY - 1);
+            if (rainH[mapIndex] >= fromY) rainH[mapIndex] = (ushort)(fromY - 1);
+        }
+    }
+}

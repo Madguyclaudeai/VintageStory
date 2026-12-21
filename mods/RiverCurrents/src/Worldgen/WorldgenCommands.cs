@@ -1,0 +1,228 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using Vintagestory.API.Common;
+using Vintagestory.API.Config;
+using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
+
+namespace RiverCurrents.Worldgen
+{
+    /// <summary>
+    /// <c>/rivergen near|probe|map</c>: find the nearest planned river, compare the terrain estimate with real terrain,
+    /// and draw the planned network around you as a PNG.
+    /// </summary>
+    public static class WorldgenCommands
+    {
+        public static void Register(ICoreServerAPI sapi, RiverWorldgen gen)
+        {
+            var parsers = sapi.ChatCommands.Parsers;
+            sapi.ChatCommands.Create("rivergen")
+                .WithDescription("River generator tools: near, probe, map")
+                .RequiresPrivilege(Privilege.controlserver)
+                .BeginSubCommand("near")
+                    .WithDescription("Nearest planned river to you")
+                    .WithArgs(parsers.OptionalInt("radius", 1500))
+                    .HandleWith(args => Near(sapi, gen, Where(sapi, args), GameMath.Clamp((int)args[0], 64, 4000)))
+                .EndSubCommand()
+                .BeginSubCommand("probe")
+                    .WithDescription("Compare the terrain estimate rivers are planned on with the real terrain around you")
+                    .WithArgs(parsers.OptionalInt("chunks", 4))
+                    .HandleWith(args => Probe(sapi, gen, Where(sapi, args), GameMath.Clamp((int)args[0], 1, 12)))
+                .EndSubCommand()
+                .BeginSubCommand("map")
+                    .WithDescription("Draw the planned rivers and estimated terrain around you to a PNG in the game's data folder")
+                    .WithArgs(parsers.OptionalInt("radius", 2048), parsers.OptionalInt("blocksPerPixel", 4))
+                    .HandleWith(args => Map(sapi, gen, Where(sapi, args), GameMath.Clamp((int)args[0], 128, 8192), GameMath.Clamp((int)args[1], 1, 32)))
+                .EndSubCommand();
+        }
+
+        /// <summary>The player's position, or the world spawn when run from the server console.</summary>
+        static BlockPos Where(ICoreServerAPI sapi, TextCommandCallingArgs args)
+            => args.Caller.Player?.Entity?.Pos.AsBlockPos ?? sapi.World.DefaultSpawnPosition.AsBlockPos;
+
+        static TextCommandResult Near(ICoreServerAPI sapi, RiverWorldgen gen, BlockPos p, int radius)
+        {
+            if (!gen.EnsureInit()) return TextCommandResult.Error("World generator not ready");
+            var samples = new List<RiverWorldgen.Sample>();
+            var lakes = new List<RiverWorldgen.Lake>();
+            gen.Collect(p.X - radius, p.Z - radius, p.X + radius, p.Z + radius, samples, lakes);
+            if (samples.Count == 0) return TextCommandResult.Success("No river planned within " + radius + " blocks.");
+            RiverWorldgen.Sample best = default;
+            double bestD = double.MaxValue;
+            foreach (var s in samples)
+            {
+                double d = Math.Sqrt((s.X - p.X) * (s.X - p.X) + (s.Z - p.Z) * (s.Z - p.Z));
+                if (d < bestD) { bestD = d; best = s; }
+            }
+            int sx = (int)best.X, sz = (int)best.Z;
+            var spawn = sapi.World.DefaultSpawnPosition.AsBlockPos;
+            return TextCommandResult.Success(string.Format(
+                "Nearest river: {0:0} blocks away at x={1} z={2} (relative to spawn {3}, {4}), water surface y={5}, width {6:0}{7}. {8} centre-line samples and {9} lakes within {10} blocks. Teleport: /tp ={1} {11} ={2}",
+                bestD, sx, sz, sx - spawn.X, sz - spawn.Z, best.Y, best.Width, best.Salt ? ", estuary" : "", samples.Count, lakes.Count, radius, best.Y + 3));
+        }
+
+        static TextCommandResult Probe(ICoreServerAPI sapi, RiverWorldgen gen, BlockPos p, int chunkRadius)
+        {
+            if (!gen.EnsureInit()) return TextCommandResult.Error("World generator not ready");
+            int cs = GlobalConstants.ChunkSize;
+            int ccx = p.X / cs, ccz = p.Z / cs;
+            var diffs = new List<double>();
+            for (int dx = -chunkRadius; dx <= chunkRadius; dx++)
+                for (int dz = -chunkRadius; dz <= chunkRadius; dz++)
+                {
+                    var mc = sapi.WorldManager.GetMapChunk(ccx + dx, ccz + dz);
+                    if (mc == null) continue;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        int lx = (k % 2) * 16 + 8, lz = (k / 2) * 16 + 8;
+                        int real = mc.WorldGenTerrainHeightMap[lz * cs + lx];
+                        float est = gen.Terrain.Height((ccx + dx) * cs + lx, (ccz + dz) * cs + lz);
+                        diffs.Add(real - est);
+                    }
+                }
+            if (diffs.Count == 0) return TextCommandResult.Error("No loaded chunks around you");
+            double mean = 0, abs = 0, min = double.MaxValue, max = double.MinValue;
+            foreach (var d in diffs) { mean += d; abs += Math.Abs(d); min = Math.Min(min, d); max = Math.Max(max, d); }
+            mean /= diffs.Count; abs /= diffs.Count;
+            double var = 0;
+            foreach (var d in diffs) var += (d - mean) * (d - mean);
+            double sd = Math.Sqrt(var / diffs.Count);
+            string text = string.Format("Terrain estimate vs real ground, {0} points: real minus estimate mean {1:0.0}, mean abs {2:0.0}, sd {3:0.0}, min {4:0}, max {5:0}. Sea level {6}.",
+                diffs.Count, mean, abs, sd, min, max, sapi.World.SeaLevel);
+            sapi.Logger.Notification("[rivercurrents] " + text);
+            return TextCommandResult.Success(text);
+        }
+
+        static TextCommandResult Map(ICoreServerAPI sapi, RiverWorldgen gen, BlockPos p, int radius, int bpp)
+        {
+            if (!gen.EnsureInit()) return TextCommandResult.Error("World generator not ready");
+            int size = 2 * radius / bpp;
+            if (size > 4096) return TextCommandResult.Error("Map too large; use a bigger blocks-per-pixel");
+            var rgb = new byte[size * size * 3];
+            int sea = sapi.World.SeaLevel;
+            int x0 = p.X - radius, z0 = p.Z - radius;
+            // Terrain shading from the estimate (sampled every 4 pixels to keep it quick).
+            int step = Math.Max(1, 16 / bpp);
+            for (int py = 0; py < size; py += step)
+                for (int px = 0; px < size; px += step)
+                {
+                    float h = gen.Terrain.Height(x0 + px * bpp, z0 + py * bpp);
+                    byte r, g, b;
+                    if (h < sea - 1) { r = 30; g = 60; b = (byte)GameMath.Clamp(120 + (h - sea) * 2, 60, 160); }
+                    else { int v = GameMath.Clamp((int)(80 + (h - sea) * 1.6f), 60, 250); r = (byte)(v * 0.75); g = (byte)v; b = (byte)(v * 0.55); }
+                    for (int yy = py; yy < Math.Min(size, py + step); yy++)
+                        for (int xx = px; xx < Math.Min(size, px + step); xx++)
+                        {
+                            int i = (yy * size + xx) * 3;
+                            rgb[i] = r; rgb[i + 1] = g; rgb[i + 2] = b;
+                        }
+                }
+
+            var samples = new List<RiverWorldgen.Sample>();
+            var lakes = new List<RiverWorldgen.Lake>();
+            gen.Collect(x0, z0, x0 + 2 * radius, z0 + 2 * radius, samples, lakes);
+            foreach (var s in samples)
+            {
+                int w = Math.Max(1, (int)(s.Width / bpp));
+                for (int oy = -w / 2; oy <= w / 2; oy++)
+                    for (int ox = -w / 2; ox <= w / 2; ox++)
+                    {
+                        int px = (int)((s.X - x0) / bpp) + ox, py = (int)((s.Z - z0) / bpp) + oy;
+                        if (px < 0 || py < 0 || px >= size || py >= size) continue;
+                        int i = (py * size + px) * 3;
+                        rgb[i] = (byte)(s.Rapids ? 255 : s.Salt ? 0 : 20);
+                        rgb[i + 1] = (byte)(s.Rapids ? 255 : s.Salt ? 200 : 90);
+                        rgb[i + 2] = (byte)(s.Rapids ? 255 : 255);
+                    }
+            }
+            foreach (var l in lakes)
+            {
+                int r = Math.Max(1, (int)(l.Radius / bpp));
+                for (int oy = -r; oy <= r; oy++)
+                    for (int ox = -r; ox <= r; ox++)
+                    {
+                        if (ox * ox + oy * oy > r * r) continue;
+                        int px = (int)((l.X - x0) / bpp) + ox, py = (int)((l.Z - z0) / bpp) + oy;
+                        if (px < 0 || py < 0 || px >= size || py >= size) continue;
+                        int i = (py * size + px) * 3;
+                        rgb[i] = 60; rgb[i + 1] = 120; rgb[i + 2] = 255;
+                    }
+            }
+            // You are here: red cross.
+            for (int k = -6; k <= 6; k++)
+            {
+                Plot(rgb, size, size / 2 + k, size / 2, 255, 0, 0);
+                Plot(rgb, size, size / 2, size / 2 + k, 255, 0, 0);
+            }
+
+            string dir = sapi.GetOrCreateDataPath("RiverCurrents");
+            string file = Path.Combine(dir, string.Format("rivermap-{0}-{1}.png", p.X, p.Z));
+            File.WriteAllBytes(file, Png(size, size, rgb));
+            return TextCommandResult.Success(string.Format("Wrote {0} ({1}x{1} px, {2} blocks per pixel, north up). {3} river samples, {4} lakes. Light blue = river, white = rapids, cyan = estuary, blue disc = lake.",
+                file, size, bpp, samples.Count, lakes.Count));
+        }
+
+        static void Plot(byte[] rgb, int size, int x, int y, byte r, byte g, byte b)
+        {
+            if (x < 0 || y < 0 || x >= size || y >= size) return;
+            int i = (y * size + x) * 3;
+            rgb[i] = r; rgb[i + 1] = g; rgb[i + 2] = b;
+        }
+
+        // Minimal PNG writer (8-bit RGB, no filter).
+        static byte[] Png(int w, int h, byte[] rgb)
+        {
+            using var ms = new MemoryStream();
+            ms.Write(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 });
+            var ihdr = new byte[13];
+            WriteBE(ihdr, 0, w); WriteBE(ihdr, 4, h);
+            ihdr[8] = 8; ihdr[9] = 2; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
+            Chunk(ms, "IHDR", ihdr);
+            using (var raw = new MemoryStream())
+            {
+                using (var z = new ZLibStream(raw, CompressionLevel.Fastest, true))
+                {
+                    for (int y = 0; y < h; y++)
+                    {
+                        z.WriteByte(0);
+                        z.Write(rgb, y * w * 3, w * 3);
+                    }
+                }
+                Chunk(ms, "IDAT", raw.ToArray());
+            }
+            Chunk(ms, "IEND", Array.Empty<byte>());
+            return ms.ToArray();
+        }
+
+        static void WriteBE(byte[] b, int o, int v) { b[o] = (byte)(v >> 24); b[o + 1] = (byte)(v >> 16); b[o + 2] = (byte)(v >> 8); b[o + 3] = (byte)v; }
+
+        static uint[] crcTable;
+
+        static void Chunk(Stream s, string type, byte[] data)
+        {
+            var len = new byte[4]; WriteBE(len, 0, data.Length); s.Write(len);
+            var t = System.Text.Encoding.ASCII.GetBytes(type);
+            s.Write(t); s.Write(data);
+            uint crc = Crc(Crc(0xffffffff, t), data) ^ 0xffffffff;
+            var c = new byte[4]; WriteBE(c, 0, (int)crc); s.Write(c);
+        }
+
+        static uint Crc(uint crc, byte[] data)
+        {
+            if (crcTable == null)
+            {
+                crcTable = new uint[256];
+                for (uint n = 0; n < 256; n++)
+                {
+                    uint c = n;
+                    for (int k = 0; k < 8; k++) c = (c & 1) != 0 ? 0xedb88320 ^ (c >> 1) : c >> 1;
+                    crcTable[n] = c;
+                }
+            }
+            foreach (byte b in data) crc = crcTable[(crc ^ b) & 0xff] ^ (crc >> 8);
+            return crc;
+        }
+    }
+}
