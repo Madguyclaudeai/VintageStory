@@ -94,7 +94,9 @@ namespace RiverCurrents
             Block n = ba.GetBlock(npos, BlockLayersAccess.Fluid);
             // A frozen surface: the water runs on under the ice.
             if (n is BlockLakeIce) return true;
-            if (n.Id == 0 || !SameLiquid(n, ours)) return false;
+            // An estuary's salt river water is fed by the fresh river above it.
+            bool estuary = RiverTiers.IsSalt(ours) && n.LiquidCode == "water" && RiverFlow.IsRiver(n);
+            if (n.Id == 0 || (!SameLiquid(n, ours) && !estuary)) return false;
             string nflow = RiverFlow.FlowOf(n);
             if (RiverFlow.IsRiver(n))
             {
@@ -291,7 +293,7 @@ namespace RiverCurrents
                 if (!IsFed(ba, pos, n, flow)) continue;
 
                 RiverTier tier = TierFor(ba, pos, n, flow) ?? TierOfBlock(n);
-                Block result = RiverTiers.SourceBlock(world, tier, flow);
+                Block result = RiverTiers.SourceBlock(world, tier, flow, RiverTiers.IsSalt(n));
                 if (result != null) return result;
             }
             return null;

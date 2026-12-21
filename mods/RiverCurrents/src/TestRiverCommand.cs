@@ -38,7 +38,7 @@ namespace RiverCurrents
                 .WithDescription("Build a test river in front of you, flowing the way you look")
                 .RequiresPrivilege(Privilege.controlserver)
                 .RequiresPlayer()
-                .WithArgs(parsers.OptionalWordRange("speed", "auto", "slow", "calm", "rapids"), parsers.OptionalInt("length", 48), parsers.OptionalInt("width", 5))
+                .WithArgs(parsers.OptionalWordRange("speed", "auto", "slow", "calm", "rapids"), parsers.OptionalInt("length", 48), parsers.OptionalInt("width", 5), parsers.OptionalWordRange("water", "fresh", "salt"))
                 .HandleWith(args => Build(sapi, args))
                 .BeginSubCommand("dam")
                     .WithDescription("Wall off the last test river across its full width and depth at row i")
@@ -76,6 +76,7 @@ namespace RiverCurrents
             string speed = args[0] as string ?? "auto";
             int length = GameMath.Clamp((int)args[1], 4, 256);
             int width = GameMath.Clamp((int)args[2], 1, 31);
+            bool salt = (args[3] as string) == "salt";
 
             IServerPlayer player = args.Caller.Player as IServerPlayer;
             Vec3f view = player.Entity.Pos.GetViewVector();
@@ -88,8 +89,8 @@ namespace RiverCurrents
             IWorldAccessor world = sapi.World;
             RiverTier centreTier = speed == "auto" ? RiverTiers.FromWidth(width) : (RiverTiers.TryParse(speed, out RiverTier parsed) ? parsed : RiverTier.Calm);
             RiverTier shallowTier = RiverTiers.Slower(centreTier);
-            Block centreWater = RiverTiers.SourceBlock(world, centreTier, flow);
-            Block shallowWater = RiverTiers.SourceBlock(world, shallowTier, flow);
+            Block centreWater = RiverTiers.SourceBlock(world, centreTier, flow, salt);
+            Block shallowWater = RiverTiers.SourceBlock(world, shallowTier, flow, salt);
             Block rock = world.GetBlock(new AssetLocation("game", "rock-granite"));
             Block spring = world.GetBlock(new AssetLocation(RiverTiers.Domain, "riverspring"));
             if (centreWater == null || shallowWater == null || rock == null || spring == null) return TextCommandResult.Error("River, spring or rock block not found");
@@ -305,13 +306,14 @@ namespace RiverCurrents
             return TextCommandResult.Success(text);
         }
 
-        /// <summary>Compact cell code: tier letter (S slow, C calm, R rapids, V vanilla, I ice), flow, level. "." = no water.</summary>
+        /// <summary>Compact cell code: tier letter (S slow, C calm, R rapids; lower case = salt; V vanilla, I ice), flow, level. "." = no water.</summary>
         static string Short(Block b)
         {
             if (b.Id == 0) return ".";
             if (b is BlockRiverIce) return "I";
             string path = b.Code.Path;
-            string tier = path.StartsWith("riverslow") ? "S" : path.StartsWith("riverwater") ? "C" : path.StartsWith("riverrapids") ? "R" : "V";
+            string tier = path.StartsWith("riversaltslow") ? "s" : path.StartsWith("riversaltrapids") ? "r" : path.StartsWith("riversalt") ? "c"
+                : path.StartsWith("riverslow") ? "S" : path.StartsWith("riverwater") ? "C" : path.StartsWith("riverrapids") ? "R" : "V";
             string flow = b.Variant["flow"] ?? "?";
             if (flow == "still") flow = "o";
             return tier + flow + b.LiquidLevel;

@@ -14,7 +14,7 @@ namespace RiverCurrents
         /// <summary>Freezing tier of a river water block, or null if it never freezes (rapids, partial-height water, waterfalls).</summary>
         public static RiverTier? TierOf(Block block)
         {
-            if (block == null || block.LiquidLevel != RiverFlow.SourceLevel || !RiverFlow.IsRiver(block)) return null;
+            if (block == null || block.LiquidLevel != RiverFlow.SourceLevel || !RiverFlow.IsRiver(block) || RiverTiers.IsSalt(block)) return null;
             string flow = RiverFlow.FlowOf(block);
             if (flow == "d") return null;
             string tierName = block.Attributes?["riverTier"].AsString(null);

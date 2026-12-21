@@ -48,7 +48,7 @@ namespace RiverCurrents
                 RiverTier? tier = RiverRules.TierFor(ba, pos, block, ownFlow);
                 if (tier != null && tier.Value != RiverRules.TierOfBlock(block))
                 {
-                    Block target = RiverTiers.SourceBlock(world, tier.Value, ownFlow);
+                    Block target = RiverTiers.SourceBlock(world, tier.Value, ownFlow, RiverTiers.IsSalt(block));
                     if (target != null) __result = target.BlockId;
                 }
                 return;
@@ -67,7 +67,7 @@ namespace RiverCurrents
 
             RiverTier newTier = (config.WidthTiers ? RiverRules.TierFor(ba, pos, block, flow) : null) ?? RiverRules.TierOfBlock(block);
             if (newTier == RiverTier.Still && RiverRules.TierOfBlock(block) != RiverTier.Slow && RiverRules.TierOfBlock(block) != RiverTier.Still) newTier = RiverTier.Slow;
-            Block result = RiverTiers.SourceBlock(world, newTier, flow) ?? world.GetBlock(block.CodeWithParts(flow, "7"));
+            Block result = RiverTiers.SourceBlock(world, newTier, flow, RiverTiers.IsSalt(block)) ?? world.GetBlock(block.CodeWithParts(flow, "7"));
             if (result != null) __result = result.BlockId;
         }
     }

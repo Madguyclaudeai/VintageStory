@@ -9,5 +9,8 @@
 	"block-flume-*": "Flume",
 	"block-riverspring": "River spring",
 	"blockhelp-sluicegate-close": "Close gate",
-	"blockhelp-sluicegate-open": "Open gate"
+	"blockhelp-sluicegate-open": "Open gate",
+	"block-riversaltslow-*": "Slow salt river water",
+	"block-riversalt-*": "Salt river water",
+	"block-riversaltrapids-*": "Salt river rapids"
 }
