@@ -252,7 +252,7 @@ namespace RiverCurrents.Worldgen
                 int fluid = chunks[cy].Data.GetFluid(idx);
                 // Only where our placeholder is still there (nothing later filled or drained it).
                 if (fluid != freshPlaceholderId && fluid != saltPlaceholderId) continue;
-                if (chunks[cy].Data[idx] != 0) continue;
+                if (chunks[cy].Data.GetBlockId(idx, BlockLayersAccess.Solid) != 0) continue;   // the indexer falls back to the fluid
                 chunks[cy].Data.SetFluid(idx, id);
             }
         }
@@ -383,7 +383,7 @@ namespace RiverCurrents.Worldgen
         {
             int cy = y / GlobalConstants.ChunkSize;
             if (cy < 0 || cy >= chunks.Length) return 0;
-            return chunks[cy].Data[Index(lx, y, lz)];
+            return chunks[cy].Data.GetBlockId(Index(lx, y, lz), BlockLayersAccess.Solid);
         }
 
         void SetRiverFluid(IServerChunk[] chunks, int lx, int y, int lz, int riverId)

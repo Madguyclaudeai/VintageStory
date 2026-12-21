@@ -45,6 +45,7 @@ River water whose **source blocks carry a current**. The surface visibly moves, 
 - Config: `Worldgen` (on), `WorldgenSpringChance`, `WorldgenHeightAdjust` (0; heights are exact since 0.4.4).
 
 ## Changes
+- 0.4.5: the placeholder swap now reads the solid layer (the chunk indexer returns the fluid when there is no solid, so 0.4.4 left every river as vanilla water).
 - 0.4.4: worldgen rivers no longer vanish: vanilla water stands in for river water until the soil pass is done (that pass read river water as ground and buried it), and river levels use GenTerra's exact column heights instead of the rough estimate (0.4.3 was about 13 blocks low). Canals carry their current all the way down, the deep centre of a calm river no longer hides a rapids layer, and a summer clears the ice frost tally.
 - 0.4.3: springs feed the river head (0.4.1 test rivers ran backwards near the spring), sideways refill only into canals up to 7 wide (gates and dams now hold), fall-fed promotion only below a real upstream fall, `/rivertest build ...` replaces bare `/rivertest` (number arguments crashed subcommands), ice day mean uses four samples.
 - 0.4.2: sea needs the ocean map too (0.4.1 treated low inland ground as sea and cut rivers short); generator counters and error logging, `/rivergen stats`.
