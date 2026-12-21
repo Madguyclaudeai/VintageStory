@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Newtonsoft.Json.Linq;
 using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Server;
 
 namespace DebugExport
@@ -16,6 +17,8 @@ namespace DebugExport
         public bool AutoExportOnStart = true;
         /// <summary>Export mods and logs again when the server shuts down (catches errors from the session).</summary>
         public bool ExportLogsOnShutdown = true;
+        /// <summary>Run command scripts dropped into the inbox folder (see inbox/README.txt).</summary>
+        public bool EnableCommandInbox = true;
     }
 
     public class DebugExportModSystem : ModSystem
@@ -27,6 +30,8 @@ namespace DebugExport
         private WorldExporter world;
         private InspectExporter inspect;
         private LogExporter logs;
+        private Recorder recorder;
+        private CommandInbox inbox;
 
         public override bool ShouldLoad(EnumAppSide forSide) => forSide == EnumAppSide.Server;
 
@@ -44,6 +49,12 @@ namespace DebugExport
             world = new WorldExporter(api, files);
             inspect = new InspectExporter(api, files, registry);
             logs = new LogExporter(api, files);
+            recorder = new Recorder(api, files);
+            if (config.EnableCommandInbox)
+            {
+                inbox = new CommandInbox(api, files, recorder, Mod.Logger);
+                api.Event.ServerRunPhase(EnumServerRunPhase.RunGame, () => inbox.Start());
+            }
             Mod.Logger.Notification("Debug exports go to " + files.Root);
 
             if (config.AutoExportOnStart)
@@ -58,6 +69,11 @@ namespace DebugExport
             {
                 api.Event.ServerRunPhase(EnumServerRunPhase.Shutdown, () => Safe("logs", () => logs.Run()));
             }
+            api.Event.ServerRunPhase(EnumServerRunPhase.Shutdown, () =>
+            {
+                inbox?.Stop();
+                recorder.StopAllQuietly();
+            });
 
             RegisterCommands();
         }
@@ -110,7 +126,7 @@ namespace DebugExport
             sapi.ChatCommands.Create("dbx")
                 .WithDescription("Debug exports: write game data to the Debug exports folder")
                 .RequiresPrivilege(Privilege.controlserver)
-                .HandleWith(_ => TextCommandResult.Success("Exports go to " + files.Root + ". Subcommands: all, registries, logs, look, climate, chunks, region, find"))
+                .HandleWith(_ => TextCommandResult.Success("Exports go to " + files.Root + ". Subcommands: all, registries, logs, look, inspect, entities, record, climate, chunks, region, find"))
 
                 .BeginSubCommand("registries")
                     .WithDescription("Every block, item, entity type and recipe as loaded (after patches)")
@@ -130,6 +146,65 @@ namespace DebugExport
                         try { var r = inspect.Look(args.Caller.Player as IServerPlayer); r.StatusMessage = ChatSafe(r.StatusMessage); return r; }
                         catch (Exception e) { Mod.Logger.Error(e.ToString()); return TextCommandResult.Error(ChatSafe("look failed: " + e.Message)); }
                     })
+                .EndSubCommand()
+
+                .BeginSubCommand("inspect")
+                    .WithDescription("Like look, for a position: /dbx inspect =X =Y =Z (absolute), ~ ~-1 ~ (relative to you)")
+                    .WithArgs(p.WorldPosition("pos"))
+                    .HandleWith(args =>
+                    {
+                        try { var r = inspect.InspectAt(((Vintagestory.API.MathTools.Vec3d)args[0]).AsBlockPos); r.StatusMessage = ChatSafe(r.StatusMessage); return r; }
+                        catch (Exception e) { Mod.Logger.Error(e.ToString()); return TextCommandResult.Error(ChatSafe("inspect failed: " + e.Message)); }
+                    })
+                .EndSubCommand()
+
+                .BeginSubCommand("entities")
+                    .WithDescription("List entities near you with their ids, nearest first")
+                    .RequiresPlayer()
+                    .WithArgs(p.OptionalIntRange("radius", 1, 256, 32))
+                    .HandleWith(args => Reply("entities", () => inspect.ListEntities(args.Caller.Entity.Pos.XYZ, (int)args[0])))
+                .EndSubCommand()
+
+                .BeginSubCommand("record")
+                    .WithDescription("Sample a block or entity over time to recordings/*.csv")
+                    .BeginSubCommand("block")
+                        .WithDescription("/dbx record block <pos> [seconds=30] [intervalMs=100]: block entity, behaviors and mechanical network")
+                        .WithArgs(p.WorldPosition("pos"), p.OptionalDouble("seconds", 30), p.OptionalIntRange("intervalMs", 10, 60000, 100))
+                        .HandleWith(args => Reply("record", () => recorder.StartBlock(((Vintagestory.API.MathTools.Vec3d)args[0]).AsBlockPos, (double)args[1], (int)args[2])))
+                    .EndSubCommand()
+                    .BeginSubCommand("entity")
+                        .WithDescription("/dbx record entity <selector> [seconds=30] [intervalMs=100]: position, motion, speed; selector like e[type=boat,range=20] or s for yourself")
+                        .WithArgs(p.Entities("target"), p.OptionalDouble("seconds", 30), p.OptionalIntRange("intervalMs", 10, 60000, 100))
+                        .HandleWith(args =>
+                        {
+                            var targets = (args[0] as Entity[]) ?? Array.Empty<Entity>();
+                            if (targets.Length == 0) return TextCommandResult.Error("No entity matches");
+                            return Reply("record", () => string.Join("\n", targets.Take(10).Select(e => recorder.StartEntity(e, (double)args[1], (int)args[2]))));
+                        })
+                    .EndSubCommand()
+                    .BeginSubCommand("look")
+                        .WithDescription("/dbx record look [seconds=30] [intervalMs=100]: the block or entity you look at")
+                        .RequiresPlayer()
+                        .WithArgs(p.OptionalDouble("seconds", 30), p.OptionalIntRange("intervalMs", 10, 60000, 100))
+                        .HandleWith(args =>
+                        {
+                            var player = args.Caller.Player;
+                            if (player.CurrentEntitySelection?.Entity != null)
+                                return Reply("record", () => recorder.StartEntity(player.CurrentEntitySelection.Entity, (double)args[0], (int)args[1]));
+                            if (player.CurrentBlockSelection?.Position != null)
+                                return Reply("record", () => recorder.StartBlock(player.CurrentBlockSelection.Position, (double)args[0], (int)args[1]));
+                            return TextCommandResult.Error("Look at a block or an entity first");
+                        })
+                    .EndSubCommand()
+                    .BeginSubCommand("stop")
+                        .WithDescription("/dbx record stop [name|all]: finish recordings now and write them")
+                        .WithArgs(p.OptionalWord("name"))
+                        .HandleWith(args => Reply("record stop", () => recorder.Stop(args[0] as string)))
+                    .EndSubCommand()
+                    .BeginSubCommand("list")
+                        .WithDescription("Active recordings")
+                        .HandleWith(_ => TextCommandResult.Success(recorder.ActiveCount == 0 ? "No active recordings" : string.Join(", ", recorder.ActiveNames)))
+                    .EndSubCommand()
                 .EndSubCommand()
 
                 .BeginSubCommand("climate")

@@ -62,6 +62,36 @@ namespace DebugExport
             return TextCommandResult.Success("Exported " + label + " to " + name);
         }
 
+        /// <summary>Like Look, for a given position (for scripts, which cannot aim).</summary>
+        public TextCommandResult InspectAt(BlockPos pos)
+        {
+            var dumper = new Dumper { MaxDepth = 4, MaxItems = 300 };
+            JObject result = DescribeBlock(pos, dumper);
+            result["exportedAt"] = DateTime.Now.ToString("s");
+            string name = "inspect/block_" + pos.X + "_" + pos.Y + "_" + pos.Z + "_" + ExportFiles.Stamp() + ".json";
+            files.WriteJson(name, result);
+            files.WriteJson("inspect/latest.json", result);
+            return TextCommandResult.Success("Exported block " + result["block"]?["code"] + " to " + name);
+        }
+
+        /// <summary>Entities near a position, nearest first, as CSV (for finding ids to record).</summary>
+        public string ListEntities(Vintagestory.API.MathTools.Vec3d center, int radius)
+        {
+            var list = sapi.World.GetEntitiesAround(center, radius, radius, e => e != null)
+                .OrderBy(e => e.Pos.XYZ.DistanceTo(center)).ToList();
+            string name = "inspect/entities_" + ExportFiles.Stamp() + ".csv";
+            using (var w = files.OpenText(name))
+            {
+                w.WriteLine("entityId,code,distance,x,y,z,alive");
+                foreach (var e in list)
+                {
+                    w.WriteLine(string.Join(",", new object[] { e.EntityId, e.Code, e.Pos.XYZ.DistanceTo(center), e.Pos.X, e.Pos.Y, e.Pos.Z, e.Alive }.Select(ExportFiles.Csv)));
+                }
+            }
+            string top = string.Join("; ", list.Take(8).Select(e => e.Code?.Path + " #" + e.EntityId + " at " + Math.Round(e.Pos.XYZ.DistanceTo(center), 1)));
+            return list.Count + " entities within " + radius + " (" + top + "), written to " + name;
+        }
+
         public JObject DescribeBlock(BlockPos pos, Dumper dumper)
         {
             IBlockAccessor ba = sapi.World.BlockAccessor;

@@ -4,7 +4,7 @@
   "name": "Debug Export",
   "description": "Developer tool: exports what the game actually has loaded (blocks, items, entities and recipes after all patches, worldgen climate and terrain, the block or entity you look at, mod list and logs) as JSON and CSV files. Server side only; use /dbx.",
   "authors": ["Ginest"],
-  "version": "0.1.1",
+  "version": "0.2.0",
   "side": "Server",
   "requiredOnClient": false,
   "requiredOnServer": false,
