@@ -30,7 +30,10 @@ namespace RiverCurrents.Worldgen
         public int SeaLevel { get; }
 
         /// <summary>Added to every estimate: measured 2026-12-21 the estimate sat about 9 blocks above real ground (sd 6).</summary>
-        public float Offset = -9f;
+        public float Offset = 0f;
+
+        /// <summary>GenTerra's own column maths (0.4.4); the landform-curve estimate below is only a fallback.</summary>
+        public ExactTerrain Exact;
 
         public TerrainEstimate(ICoreServerAPI sapi)
         {
@@ -48,6 +51,7 @@ namespace RiverCurrents.Worldgen
             var genTerra = sapi.ModLoader.GetModSystem<GenTerra>();
             var field = typeof(GenTerra).GetField("geoUpheavalNoise", BindingFlags.NonPublic | BindingFlags.Instance);
             upheavalNoise = genTerra != null ? field?.GetValue(genTerra) as NormalizedSimplexNoise : null;
+            Exact = new ExactTerrain(sapi, maps, genLock);
         }
 
         public bool Ready => maps?.landformsGen != null && maps.oceanGen != null && NoiseLandforms.landforms?.LandFormsByIndex != null;
@@ -69,14 +73,19 @@ namespace RiverCurrents.Worldgen
         /// Sea: the ocean map says so and the estimated ground is below sea level. Low inland ground the estimate puts
         /// under sea level is not sea (real terrain there is land or a lake).
         /// </summary>
-        public bool IsSea(int x, int z, float height) => height <= SeaLevel - 1 && Ocean(x, z) > 0;
+        public bool IsSea(int x, int z, float height)
+        {
+            if (height > SeaLevel - 1) return false;
+            if (Exact != null && Exact.Ready) return Exact.Oceanicity(x, z) > 1;   // GenTerra's salt water rule
+            return Ocean(x, z) > 0;
+        }
 
         /// <summary>Estimated surface Y (top of the land, or of the sea bed) at a block position.</summary>
         public float Height(int x, int z)
         {
             long key = ((long)x << 32) ^ (uint)z;
             if (cache.TryGetValue(key, out float h)) return h;
-            h = Compute(x, z) + Offset;
+            h = (Exact != null && Exact.Ready ? Exact.Height(x, z) : Compute(x, z)) + Offset;
             if (cache.Count > 200000) cache.Clear();
             cache[key] = h;
             return h;

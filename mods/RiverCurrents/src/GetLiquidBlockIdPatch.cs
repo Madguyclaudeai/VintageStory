@@ -56,6 +56,13 @@ namespace RiverCurrents
 
             // Becoming a source (a gap refilling between sources).
             if (RiverFlow.FlowOf(world.Blocks[__result]) == "d") return;
+            if (config.FedRivers)
+            {
+                // Carried on from a feeder (straight on, or turning into a canal): same rule as spreading water.
+                // 0.4.3: a canal's first cell became a source here, took the still vote and stopped the canal.
+                Block carried = RiverRules.TryPromote(world, pos, block);
+                if (carried != null) { __result = carried.BlockId; return; }
+            }
             string flow = RiverFlow.VoteNeighbourFlow(ba, pos, block) ?? (RiverFlow.IsHorizontal(ownFlow) ? ownFlow : null);
             if (flow == null) return;
             if (config.FedRivers && !RiverRules.IsFed(ba, pos, block, flow))

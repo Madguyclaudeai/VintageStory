@@ -151,7 +151,9 @@ namespace RiverCurrents
                 else
                 {
                     e.H[i] = Math.Max(0, e.H[i] - Melt[i] * t);
-                    if (e.H[i] <= 0) e.Afdd[i] = Math.Max(0, e.Afdd[i] - t);
+                    // Open water warms back up: thaw days count four times against the frost tally, so a summer
+                    // clears it and next winter's cover starts from scratch (0.4.3 test: still 300 in July).
+                    if (e.H[i] <= 0) e.Afdd[i] = Math.Max(0, e.Afdd[i] - 4 * t);
                 }
             }
         }

@@ -36,7 +36,8 @@ namespace RiverCurrents
         public float WorldgenSpringChance = 0.05f;
 
         /// <summary>Correction added to the terrain estimate rivers are planned on (real ground runs lower than the estimate).</summary>
-        public float WorldgenHeightOffset = -9f;
+        /// <summary>Added to the planned ground height (0.4.4: exact heights, so 0; the old WorldgenHeightOffset key is ignored).</summary>
+        public float WorldgenHeightAdjust = 0f;
     }
 
     /// <summary>

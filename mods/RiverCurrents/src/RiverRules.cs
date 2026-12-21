@@ -224,6 +224,22 @@ namespace RiverCurrents
             return depth;
         }
 
+        /// <summary>Top water cell of the column at pos (same liquid, up to 4 above).</summary>
+        static BlockPos SurfaceOf(IBlockAccessor ba, BlockPos pos, Block ours)
+        {
+            BlockPos p = pos.UpCopy();
+            int k = 0;
+            while (k < 4)
+            {
+                Block b = ba.GetBlock(p, BlockLayersAccess.Fluid);
+                if (b.Id == 0 || !SameLiquid(b, ours)) break;
+                p.Y++;
+                k++;
+            }
+            p.Y--;
+            return p;
+        }
+
         /// <summary>Falling river water within 3 blocks upstream (same level or one up): the foot of a weir or step.</summary>
         static bool BelowFall(IBlockAccessor ba, BlockPos pos, string flow)
         {
@@ -250,7 +266,9 @@ namespace RiverCurrents
         {
             if (!RiverFlow.IsHorizontal(flow)) return null;
             if (BelowFall(ba, pos, flow)) return RiverTier.Rapids;
-            int width = ChannelWidth(ba, pos, flow);
+            // Measure the width at the surface: lower layers are narrower where the shallows step up, and a 3-wide
+            // bottom layer under a 5-wide calm river read as rapids (0.4.3 test).
+            int width = ChannelWidth(ba, SurfaceOf(ba, pos, ours), flow);
             if (width < 0) return null;
             RiverTier tier = RiverTiers.FromWidth(width);
             if (width >= 3 && Depth(ba, pos, ours) == 1) tier = RiverTiers.Slower(tier);
@@ -269,6 +287,9 @@ namespace RiverCurrents
             if (!HasFloor(ba, pos, spreading)) return null;
 
             BlockPos npos = new BlockPos(pos.dimension);
+            // Pass 0: water carried straight on (or off a fall). Pass 1: water turning sideways into a canal.
+            // Straight-on wins, so a gap in a river refills with the river's own current.
+            for (int pass = 0; pass < 2; pass++)
             foreach (Cardinal c in Cardinal.ALL)
             {
                 npos.Set(pos.X - c.Normali.X, pos.Y, pos.Z - c.Normali.Z);   // neighbour on the side opposite c, so pos lies in direction c from it
@@ -281,14 +302,14 @@ namespace RiverCurrents
                 {
                     // Foot of a fall: carry on the way the water was going when it went over the edge
                     // (a river source behind the falling column, a few blocks up, flowing this way).
-                    if (c.IsDiagonal || !FellThisWay(ba, npos, c)) continue;
+                    if (pass != 0 || c.IsDiagonal || !FellThisWay(ba, npos, c)) continue;
                     flow = c.Initial;
                 }
                 else if (n.LiquidLevel == RiverFlow.SourceLevel && RiverFlow.IsHorizontal(nflow))
                 {
                     int dot = Dot(FlowVec(nflow), c.Normali.X, c.Normali.Z);
-                    if (dot > 0) flow = nflow;
-                    else if (dot == 0 && !c.IsDiagonal)
+                    if (dot > 0) { if (pass != 0) continue; flow = nflow; }
+                    else if (dot == 0 && !c.IsDiagonal && pass == 1)
                     {
                         // Turning out of the river sideways: only into a narrow channel (a side canal or a bend),
                         // never along the river's own bed, or a draining reach would refill itself sideways.

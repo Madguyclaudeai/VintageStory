@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System;
 using System.Collections.Generic;
 using Vintagestory.API.Common;
@@ -18,7 +19,16 @@ namespace RiverCurrents.Worldgen
         ICoreServerAPI sapi;
         TerrainEstimate terrain;
         RiverPlanner planner;
-        int rockId, springId, lakeWaterId;
+        int rockId, springId, lakeWaterId, freshPlaceholderId, saltPlaceholderId;
+
+        /// <summary>
+        /// River water waiting to be put in place. Vanilla's block layer pass (soil, sand, gravel) only looks through
+        /// vanilla water and treats any other fluid as ground, so it buried 0.4.3's rivers under soil. The terrain pass
+        /// writes vanilla water as a placeholder and records the river block for each cell; the terrain features pass,
+        /// after the block layers, swaps them in.
+        /// </summary>
+        readonly ConcurrentDictionary<long, List<int[]>> pending = new ConcurrentDictionary<long, List<int[]>>();
+        [ThreadStatic] static List<int[]> current;
         readonly object initLock = new object();
         readonly Dictionary<(bool, RiverTier, string), int> waterIds = new Dictionary<(bool, RiverTier, string), int>();
 
@@ -34,6 +44,7 @@ namespace RiverCurrents.Worldgen
         {
             sapi = api;
             api.Event.ChunkColumnGeneration(OnChunkColumnGen, EnumWorldGenPass.Terrain, "standard");
+            api.Event.ChunkColumnGeneration(OnPlaceRiverWater, EnumWorldGenPass.TerrainFeatures, "standard");
             WorldgenCommands.Register(api, this);
         }
 
@@ -44,11 +55,14 @@ namespace RiverCurrents.Worldgen
             {
                 if (planner != null) return true;
                 var est = new TerrainEstimate(sapi);
-                if (!est.Ready) return false;
-                rockId = GlobalConfig.GetInstance(sapi).defaultRockId;
+                if (!est.Ready || !est.Exact.Ready) return false;
+                var gcfg = GlobalConfig.GetInstance(sapi);
+                rockId = gcfg.defaultRockId;
+                freshPlaceholderId = gcfg.waterBlockId;
+                saltPlaceholderId = gcfg.saltWaterBlockId;
                 springId = sapi.World.GetBlock(new AssetLocation(RiverTiers.Domain, "riverspring"))?.BlockId ?? rockId;
                 lakeWaterId = sapi.World.GetBlock(new AssetLocation("game", "water-still-7")).BlockId;
-                est.Offset = RiverRules.Config.WorldgenHeightOffset;
+                est.Offset = RiverRules.Config.WorldgenHeightAdjust;
                 terrain = est;
                 planner = new RiverPlanner(est, sapi.World.Seed) { SpringChance = RiverRules.Config.WorldgenSpringChance };
                 return true;
@@ -212,13 +226,34 @@ namespace RiverCurrents.Worldgen
             if (!EnsureInit()) { System.Threading.Interlocked.Increment(ref StatNotReady); return; }
             try
             {
+                current = new List<int[]>();
                 Generate(request);
+                if (current.Count > 0) pending[ChunkKey(request.ChunkX, request.ChunkZ)] = current;
+                current = null;
             }
             catch (Exception e)
             {
                 System.Threading.Interlocked.Increment(ref StatErrors);
                 LastError = e.ToString();
                 sapi.Logger.Error("[rivercurrents] River generation failed in chunk {0},{1}: {2}", request.ChunkX, request.ChunkZ, e);
+            }
+        }
+
+        static long ChunkKey(int cx, int cz) => ((long)cx << 32) ^ (uint)cz;
+
+        void OnPlaceRiverWater(IChunkColumnGenerateRequest request)
+        {
+            if (!pending.TryRemove(ChunkKey(request.ChunkX, request.ChunkZ), out var list)) return;
+            var chunks = request.Chunks;
+            foreach (var c in list)
+            {
+                int cy = c[0], idx = c[1], id = c[2];
+                if (cy < 0 || cy >= chunks.Length) continue;
+                int fluid = chunks[cy].Data.GetFluid(idx);
+                // Only where our placeholder is still there (nothing later filled or drained it).
+                if (fluid != freshPlaceholderId && fluid != saltPlaceholderId) continue;
+                if (chunks[cy].Data[idx] != 0) continue;
+                chunks[cy].Data.SetFluid(idx, id);
             }
         }
 
@@ -295,7 +330,7 @@ namespace RiverCurrents.Worldgen
                         if (overSea)
                         {
                             // River mouth over the sea: only the top layer carries the plume; leave the sea bed alone.
-                            SetFluid(chunks, lx, seaTop, lz, waterId);
+                            SetRiverFluid(chunks, lx, seaTop, lz, waterId);
                             continue;
                         }
                         CarveColumn(chunks, lx, lz, y, depth, waterId, ground, maxY, seaTop, terrainH, rainH, mapIndex);
@@ -351,6 +386,16 @@ namespace RiverCurrents.Worldgen
             return chunks[cy].Data[Index(lx, y, lz)];
         }
 
+        void SetRiverFluid(IServerChunk[] chunks, int lx, int y, int lz, int riverId)
+        {
+            int cy = y / GlobalConstants.ChunkSize;
+            if (cy < 0 || cy >= chunks.Length) return;
+            Block b = sapi.World.Blocks[riverId];
+            int idx = Index(lx, y, lz);
+            chunks[cy].Data.SetFluid(idx, RiverTiers.IsSalt(b) ? saltPlaceholderId : freshPlaceholderId);
+            current?.Add(new[] { cy, idx, riverId });
+        }
+
         static void SetFluid(IServerChunk[] chunks, int lx, int y, int lz, int id)
         {
             int cy = y / GlobalConstants.ChunkSize;
@@ -372,7 +417,8 @@ namespace RiverCurrents.Worldgen
             for (int yy = floor + 1; yy <= y; yy++)
             {
                 SetSolid(chunks, lx, yy, lz, 0);
-                SetFluid(chunks, lx, yy, lz, waterId);
+                if (waterId == lakeWaterId) SetFluid(chunks, lx, yy, lz, waterId);
+                else SetRiverFluid(chunks, lx, yy, lz, waterId);
             }
             // A solid bed (fills caves and valleys under a raised reach, up to 12 deep).
             for (int yy = floor; yy >= Math.Max(1, floor - 12); yy--)
@@ -381,7 +427,9 @@ namespace RiverCurrents.Worldgen
                 SetSolid(chunks, lx, yy, lz, rockId);
                 SetFluid(chunks, lx, yy, lz, 0);
             }
-            terrainH[mapIndex] = (ushort)floor;
+            // The block layer pass puts soil, sand or gravel on the bed below the (placeholder) water. Below sea level
+            // it would also raise dry basins by filling them with rock, so there it gets an air top and skips the column.
+            terrainH[mapIndex] = (ushort)(floor >= terrain.SeaLevel ? floor : y);
             rainH[mapIndex] = (ushort)y;
         }
 
