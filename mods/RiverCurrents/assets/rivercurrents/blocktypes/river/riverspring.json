@@ -1,0 +1,18 @@
+{
+	// River spring: where a river starts. River water next to it is always fed (fed rivers).
+	// Placed by worldgen at river heads (and by /rivertest); in creative for building test rivers.
+	code: "riverspring",
+	blockmaterial: "Stone",
+	creativeinventory: { "general": ["*"] },
+	textures: {
+		all: { base: "game:block/stone/rock/granite1" }
+	},
+	resistance: 6,
+	sounds: {
+		place: "game:block/rock-hit-pickaxe",
+		break: "game:block/rock-break-pickaxe",
+		hit: "game:block/rock-hit-pickaxe",
+		walk: "game:walk/stone"
+	},
+	drops: []
+}

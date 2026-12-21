@@ -2,7 +2,7 @@
 
 River water whose **source blocks carry a current**. The surface visibly moves, swimmers, items and boats drift downstream, and water wheels turn in it. Design and research: `Mods/River currents.md` in the knowledge base vault.
 
-**0.2.x:** river water in three speed tiers, river ice that keeps the current, and ice that catches up when a chunk loads. No worldgen yet.
+**0.3.x:** river water in three speed tiers, river ice that keeps the current (with chunk-load catch-up), and fed rivers that players can dam, gate and lead into canals. No worldgen yet.
 
 ## What's in it
 | Block | Code | Current | Push per axis | flowSpeed | Turns vanilla water wheels |
@@ -26,7 +26,18 @@ River water whose **source blocks carry a current**. The surface visibly moves, 
 - Needs the world's snow accumulation setting on (same switch as vanilla freezing).
 - Commands: `/riverice info` (thickness and AFDD per tier where you stand), `/riverice check [radius]` (re-run the catch-up around you).
 
+## Fed rivers, canals and gates
+- **Feed:** a river source stays full only while water reaches it from upstream: from one of the three cells behind it (straight back or the back diagonals), from a full source or a fall above, or from a head (a `rivercurrents:riverspring` block, a lake/pond/sea source of the same liquid, or a waterfall). Ice counts as water (rivers run on under it), and cells in unloaded chunks count as fed.
+- **Dams:** only a barrier across the whole channel and its full depth starves the reach below. That reach then drains row by row (capped at `MaxDrainsPerSecond`, default 200). A single block, a gap, or a wall that leaves the bottom layer open is flowed round, over or under. Removing the dam lets the bed refill as moving river water.
+- **Canals:** river water spreading into a channel (a floor under it, banks on both sides within `MaxChannelHalfWidth`, default 16) becomes a river source that carries the current on; where water turns out of a river or round a corner it flows away from the water feeding it. Open land with no banks gets plain vanilla spill water.
+- **Speed follows the channel:** up to 3 wide rapids, up to 8 calm, wider slow; one tier slower where the water is only 1 deep in a channel at least 3 wide; rapids for 3 blocks below a fall (a weir or a step in a canal). Existing river blocks retune when something next to them changes.
+- **Sluice gate** (`sluicegate`, recipe: planks and sticks): placed open, lined up across the current. Right-click closes or opens it and every gate stacked above and below. Closed it is watertight.
+- **Flume** (`flume`, recipe: 5 planks make 3): a wooden trough with a floor and walls; water in it is a 1-wide race, so it runs as rapids.
+- Config `ModConfig/rivercurrents.json`: `FedRivers`, `WidthTiers`, `MaxChannelHalfWidth`, `MaxDrainsPerSecond`.
+- Test tools: `/rivertest dam|undam|gate <row>`, `/rivertest gates open|closed`, `/rivertest canal <row> [length] [width] [step]`, `/rivertest report` (row-by-row map of the water, also written to the server log).
+
 ## Changes
+- 0.3.0: fed rivers (dams drain the reach below, refills when removed), canals, speed retuning from the channel, rapids below falls, sluice gate, flume, river spring; `/rivertest` puts a spring at the head and has dam, gate, canal and report tools.
 - 0.2.0: slow river tier, width and depth tiers in `/rivertest`, river ice with the AFDD model and chunk-load catch-up.
 - 0.1.2: freshwater fish now spawn in, and can be caught from, calm river water (vanilla only allowed still water). Rapids still have no fish.
 - 0.1.1: calm river water gets `flowSpeed: 1` (water wheels read 0 without it and never turned). Calm drift slowed from 0.0015 to 0.0007 per axis, since ~1.75 blocks/s was measured in game.
@@ -47,6 +58,8 @@ Drop `RiverCurrents.zip` into `%AppData%\VintagestoryData\Mods`. Needed on both 
    - [ ] Rapids: put a vanilla water wheel in them. It turns, and the river downstream is not turned into normal water.
    - [ ] Fish: wait or fish in calm river water. Freshwater fish appear (none in rapids).
    - [ ] Pour a bucket into a dry hole. It places vanilla water, not river water.
+   - [ ] Fed rivers: `/rivertest calm 48 5`, then `/rivertest dam 20`: rows below 20 drain. `/rivertest undam 20`: they refill and flow again. `/rivertest gate 30`, `/rivertest gates closed` / `open`: the same with gates. `/rivertest report` after each step.
+   - [ ] Canals: `/rivertest canal 10 16 1` fills a 1-wide rapids canal; `/rivertest canal 30 16 3 8` a 3-wide canal with a one-block step: rapids below the step.
    - [ ] Ice: `/time set` to midwinter (or `/time add` a season), then `/riverice check`. Slow water and the shallows freeze first, rapids stay open. Break the ice: the water under it still flows. Skip to summer and `/riverice check`: it thaws back to flowing water.
 4. River blocks are also in the creative inventory (General and Terrain tabs), one per direction.
 

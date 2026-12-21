@@ -1,0 +1,310 @@
+using System;
+using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
+using Vintagestory.GameContent;
+
+namespace RiverCurrents
+{
+    /// <summary>
+    /// Fed rivers: the local rules that decide whether a river block is fed, how water entering a channel becomes river
+    /// water, and which speed tier a river block runs at. Everything here runs only inside vanilla's own liquid update
+    /// (when a block in or next to the water changes), so an untouched river costs nothing.
+    ///
+    /// Feed: a river source is fed if water reaches it from upstream, that is from one of the three cells behind it
+    /// (straight back and the two back diagonals), from water above, or from a head (a river spring, a lake or other
+    /// non-river water of the same liquid, or a waterfall). Only "behind" counts, never the sides, so a dam across the
+    /// whole channel starves the reach below it and it drains row by row, while a single block or a gap is flowed around.
+    /// </summary>
+    public static class RiverRules
+    {
+        public static RiverCurrentsConfig Config = new RiverCurrentsConfig();
+
+        static Block springBlock;
+
+        public static void OnAssetsLoaded(IWorldAccessor world)
+        {
+            springBlock = world.GetBlock(new AssetLocation(RiverTiers.Domain, "riverspring"));
+        }
+
+        public static Vec3i FlowVec(string flow) => flow == null ? null : Cardinal.FromInitial(flow)?.Normali;
+
+        static int Dot(Vec3i a, int dx, int dz) => a.X * dx + a.Z * dz;
+
+        static string Rotate(string flow, int steps)
+        {
+            int i = Array.IndexOf(RiverFlow.HorizontalFlows, flow);
+            if (i < 0) return null;
+            return RiverFlow.HorizontalFlows[(i + steps + 8) % 8];
+        }
+
+        static BlockFacing FacingOf(int dx, int dz)
+        {
+            if (dx > 0) return BlockFacing.EAST;
+            if (dx < 0) return BlockFacing.WEST;
+            if (dz > 0) return BlockFacing.SOUTH;
+            return BlockFacing.NORTH;
+        }
+
+        /// <summary>True if water cannot pass from <paramref name="a"/> to the orthogonal neighbour <paramref name="b"/>.</summary>
+        public static bool Blocked(IBlockAccessor ba, BlockPos a, BlockPos b)
+        {
+            BlockFacing face = FacingOf(b.X - a.X, b.Z - a.Z);
+            if (ba.GetBlock(a, BlockLayersAccess.SolidBlocks).GetLiquidBarrierHeightOnSide(face, a) >= 1f) return true;
+            return ba.GetBlock(b, BlockLayersAccess.SolidBlocks).GetLiquidBarrierHeightOnSide(face.Opposite, b) >= 1f;
+        }
+
+        /// <summary>Like <see cref="Blocked"/> but for any horizontal neighbour; a diagonal is open if either corner path is.</summary>
+        static bool Passable(IBlockAccessor ba, BlockPos from, BlockPos to)
+        {
+            int dx = to.X - from.X, dz = to.Z - from.Z;
+            if (dx == 0 || dz == 0) return !Blocked(ba, from, to);
+            BlockPos c1 = new BlockPos(from.X + dx, from.Y, from.Z, from.dimension);
+            BlockPos c2 = new BlockPos(from.X, from.Y, from.Z + dz, from.dimension);
+            bool p1 = !Blocked(ba, from, c1) && !Blocked(ba, c1, to) && !IsSolidCell(ba, c1);
+            bool p2 = !Blocked(ba, from, c2) && !Blocked(ba, c2, to) && !IsSolidCell(ba, c2);
+            return p1 || p2;
+        }
+
+        /// <summary>A cell that is a bank: its solid block holds water back on every horizontal side.</summary>
+        static bool IsSolidCell(IBlockAccessor ba, BlockPos pos)
+        {
+            Block solid = ba.GetBlock(pos, BlockLayersAccess.SolidBlocks);
+            if (solid.Id == 0) return false;
+            foreach (BlockFacing f in BlockFacing.HORIZONTALS)
+            {
+                if (solid.GetLiquidBarrierHeightOnSide(f, pos) < 1f) return false;
+            }
+            return true;
+        }
+
+        static bool SameLiquid(Block a, Block b) => a.LiquidCode != null && a.LiquidCode == b.LiquidCode;
+
+        static bool IsRiverSource(Block b) => RiverFlow.IsRiver(b) && b.LiquidLevel == RiverFlow.SourceLevel;
+
+        /// <summary>
+        /// Does the neighbour at <paramref name="npos"/> feed water into <paramref name="pos"/>?
+        /// River sources feed cells they flow toward or beside (not ones behind them); falling river water and
+        /// non-river sources of the same liquid (lakes, ponds, the sea) feed every neighbour; a river spring feeds its neighbours.
+        /// </summary>
+        static bool Feeds(IBlockAccessor ba, BlockPos npos, BlockPos pos, Block ours)
+        {
+            if (springBlock != null && ba.GetBlock(npos, BlockLayersAccess.SolidBlocks).Id == springBlock.Id) return true;
+            // Not loaded yet: assume fed, so rivers never drain at the edge of the loaded world.
+            if (ba.GetChunkAtBlockPos(npos) == null) return true;
+            Block n = ba.GetBlock(npos, BlockLayersAccess.Fluid);
+            // A frozen surface: the water runs on under the ice.
+            if (n is BlockLakeIce) return true;
+            if (n.Id == 0 || !SameLiquid(n, ours)) return false;
+            string nflow = RiverFlow.FlowOf(n);
+            if (RiverFlow.IsRiver(n))
+            {
+                if (nflow == "d") return true;
+                if (n.LiquidLevel != RiverFlow.SourceLevel || !RiverFlow.IsHorizontal(nflow)) return false;
+                return Dot(FlowVec(nflow), pos.X - npos.X, pos.Z - npos.Z) >= 0;
+            }
+            // Vanilla water: a full source (lake, pond, sea) is a head; vanilla falling water feeds too.
+            return n.LiquidLevel == RiverFlow.SourceLevel || nflow == "d";
+        }
+
+        /// <summary>Is the river block at pos, flowing <paramref name="flow"/>, fed from upstream, above or a head?</summary>
+        public static bool IsFed(IBlockAccessor ba, BlockPos pos, Block ours, string flow)
+        {
+            // A full source or falling water above (a deeper layer, or a fall) keeps the block below full; partial water does not.
+            BlockPos up = pos.UpCopy();
+            Block above = ba.GetBlock(up, BlockLayersAccess.Fluid);
+            if (above is BlockLakeIce) return true;
+            if (above.Id != 0 && SameLiquid(above, ours) && (above.LiquidLevel == RiverFlow.SourceLevel || RiverFlow.FlowOf(above) == "d")
+                && ba.GetBlock(pos, BlockLayersAccess.SolidBlocks).GetLiquidBarrierHeightOnSide(BlockFacing.UP, pos) < 1f
+                && ba.GetBlock(up, BlockLayersAccess.SolidBlocks).GetLiquidBarrierHeightOnSide(BlockFacing.DOWN, up) < 1f)
+            {
+                return true;
+            }
+
+            BlockPos npos = new BlockPos(pos.dimension);
+            if (flow == "still")
+            {
+                // Still shallows: fed by any orthogonal neighbour that is fed water (a moving river source, a head or another still cell).
+                foreach (BlockFacing f in BlockFacing.HORIZONTALS)
+                {
+                    npos.Set(pos.X + f.Normali.X, pos.Y, pos.Z + f.Normali.Z);
+                    if (Blocked(ba, npos, pos)) continue;
+                    if (Feeds(ba, npos, pos, ours)) return true;
+                    Block n = ba.GetBlock(npos, BlockLayersAccess.Fluid);
+                    if (IsRiverSource(n) && RiverFlow.FlowOf(n) == "still" && SameLiquid(n, ours)) return true;
+                }
+                return false;
+            }
+
+            string back = Rotate(flow, 4);
+            if (back == null) return true;
+            foreach (int rot in new[] { 0, -1, 1 })
+            {
+                Vec3i o = FlowVec(Rotate(back, rot));
+                npos.Set(pos.X + o.X, pos.Y, pos.Z + o.Z);
+                if (!Passable(ba, npos, pos)) continue;
+                if (Feeds(ba, npos, pos, ours)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Water can stand here as river water: something holds it from below (ground, a flume floor, or water).</summary>
+        static bool HasFloor(IBlockAccessor ba, BlockPos pos, Block ours)
+        {
+            if (ba.GetBlock(pos, BlockLayersAccess.SolidBlocks).GetLiquidBarrierHeightOnSide(BlockFacing.DOWN, pos) >= 1f) return true;
+            BlockPos down = pos.DownCopy();
+            if (ba.GetMostSolidBlock(down).GetLiquidBarrierHeightOnSide(BlockFacing.UP, down) >= 1f) return true;
+            Block below = ba.GetBlock(down, BlockLayersAccess.Fluid);
+            return below.Id != 0 && SameLiquid(below, ours) && below.LiquidLevel == RiverFlow.SourceLevel;
+        }
+
+        /// <summary>
+        /// Cells from pos to the bank in direction (dx, dz), not counting pos; -1 if no bank within the configured reach.
+        /// A bank is anything that holds water back on that side.
+        /// </summary>
+        static int ReachToBank(IBlockAccessor ba, BlockPos pos, int dx, int dz)
+        {
+            int max = Config.MaxChannelHalfWidth;
+            BlockPos a = pos.Copy();
+            BlockPos b = new BlockPos(pos.dimension);
+            for (int i = 0; i <= max; i++)
+            {
+                b.Set(a.X + dx, a.Y, a.Z + dz);
+                if (Blocked(ba, a, b) || IsSolidCell(ba, b)) return i;
+                a.Set(b);
+            }
+            return -1;
+        }
+
+        /// <summary>Bank-to-bank width of the channel at pos, across the flow; -1 if it is not a channel (open on a side).</summary>
+        public static int ChannelWidth(IBlockAccessor ba, BlockPos pos, string flow)
+        {
+            Vec3i f = FlowVec(flow);
+            if (f == null) return -1;
+            // For diagonal flow, measure across both axes and take the narrower.
+            int best = -1;
+            if (f.X != 0) best = Across(ba, pos, 0, 1);
+            if (f.Z != 0)
+            {
+                int w = Across(ba, pos, 1, 0);
+                if (w >= 0 && (best < 0 || w < best)) best = w;
+            }
+            return best;
+        }
+
+        static int Across(IBlockAccessor ba, BlockPos pos, int dx, int dz)
+        {
+            int a = ReachToBank(ba, pos, dx, dz);
+            if (a < 0) return -1;
+            int b = ReachToBank(ba, pos, -dx, -dz);
+            if (b < 0) return -1;
+            return a + b + 1;
+        }
+
+        /// <summary>Depth of the water column at pos (water cells above and below, counting pos), up to 4.</summary>
+        static int Depth(IBlockAccessor ba, BlockPos pos, Block ours)
+        {
+            int depth = 1;
+            BlockPos p = pos.DownCopy();
+            for (int dir = -1; dir <= 1; dir += 2)
+            {
+                p.Set(pos.X, pos.Y + dir, pos.Z);
+                while (depth < 4)
+                {
+                    Block b = ba.GetBlock(p, BlockLayersAccess.Fluid);
+                    if (b.Id == 0 || (!SameLiquid(b, ours) && !(b is BlockLakeIce))) break;
+                    depth++;
+                    p.Y += dir;
+                }
+            }
+            return depth;
+        }
+
+        /// <summary>Falling river water within 3 blocks upstream (same level or one up): the foot of a weir or step.</summary>
+        static bool BelowFall(IBlockAccessor ba, BlockPos pos, string flow)
+        {
+            Vec3i f = FlowVec(flow);
+            BlockPos p = new BlockPos(pos.dimension);
+            for (int k = 1; k <= 3; k++)
+            {
+                for (int dy = 0; dy <= 1; dy++)
+                {
+                    p.Set(pos.X - f.X * k, pos.Y + dy, pos.Z - f.Z * k);
+                    Block b = ba.GetBlock(p, BlockLayersAccess.Fluid);
+                    if (RiverFlow.IsRiver(b) && RiverFlow.FlowOf(b) == "d") return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Speed tier for a river block: rapids below a fall; otherwise from the channel width (narrow fast, wide slow),
+        /// one tier slower where the water is only one block deep in a channel at least 3 wide (the shallows).
+        /// Returns null when the width can't be measured (open water), meaning "keep the current tier".
+        /// </summary>
+        public static RiverTier? TierFor(IBlockAccessor ba, BlockPos pos, Block ours, string flow)
+        {
+            if (!RiverFlow.IsHorizontal(flow)) return null;
+            if (BelowFall(ba, pos, flow)) return RiverTier.Rapids;
+            int width = ChannelWidth(ba, pos, flow);
+            if (width < 0) return null;
+            RiverTier tier = RiverTiers.FromWidth(width);
+            if (width >= 3 && Depth(ba, pos, ours) == 1) tier = RiverTiers.Slower(tier);
+            return tier;
+        }
+
+        /// <summary>
+        /// Water spreading into pos from a river: should it become a river source here, and flowing which way?
+        /// Yes when a neighbour feeds it, the cell has a floor, and it lies in a channel across the new flow.
+        /// The flow carries on in the feeder's direction; where water turns sideways out of a river (into a side canal,
+        /// or round a corner) it flows away from the feeder. Returns the block to place, or null to leave it to vanilla.
+        /// </summary>
+        public static Block TryPromote(IWorldAccessor world, BlockPos pos, Block spreading)
+        {
+            IBlockAccessor ba = world.BlockAccessor;
+            if (!HasFloor(ba, pos, spreading)) return null;
+
+            BlockPos npos = new BlockPos(pos.dimension);
+            foreach (Cardinal c in Cardinal.ALL)
+            {
+                npos.Set(pos.X - c.Normali.X, pos.Y, pos.Z - c.Normali.Z);   // neighbour on the side opposite c, so pos lies in direction c from it
+                Block n = ba.GetBlock(npos, BlockLayersAccess.Fluid);
+                if (!RiverFlow.IsRiver(n) || !SameLiquid(n, spreading)) continue;
+                string nflow = RiverFlow.FlowOf(n);
+
+                string flow;
+                if (nflow == "d")
+                {
+                    if (c.IsDiagonal) continue;
+                    flow = c.Initial;
+                }
+                else if (n.LiquidLevel == RiverFlow.SourceLevel && RiverFlow.IsHorizontal(nflow))
+                {
+                    int dot = Dot(FlowVec(nflow), c.Normali.X, c.Normali.Z);
+                    if (dot > 0) flow = nflow;
+                    else if (dot == 0 && !c.IsDiagonal) flow = c.Initial;
+                    else continue;
+                }
+                else continue;
+
+                if (!Passable(ba, npos, pos)) continue;
+                if (ChannelWidth(ba, pos, flow) < 0) continue;
+                if (!IsFed(ba, pos, n, flow)) continue;
+
+                RiverTier tier = TierFor(ba, pos, n, flow) ?? TierOfBlock(n);
+                Block result = RiverTiers.SourceBlock(world, tier, flow);
+                if (result != null) return result;
+            }
+            return null;
+        }
+
+        public static RiverTier TierOfBlock(Block b)
+        {
+            switch (b.Attributes?["riverTier"].AsString("calm"))
+            {
+                case "rapids": return RiverTier.Rapids;
+                case "slow": return RiverFlow.FlowOf(b) == "still" ? RiverTier.Still : RiverTier.Slow;
+                default: return RiverTier.Calm;
+            }
+        }
+    }
+}

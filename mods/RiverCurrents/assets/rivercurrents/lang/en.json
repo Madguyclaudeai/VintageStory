@@ -4,5 +4,10 @@
 	"block-riverrapids-*": "River rapids",
 	"block-riverice-still-*": "Still river ice",
 	"block-riverice-slow-*": "Slow river ice",
-	"block-riverice-calm-*": "River ice"
+	"block-riverice-calm-*": "River ice",
+	"block-sluicegate-*": "Sluice gate",
+	"block-flume-*": "Flume",
+	"block-riverspring": "River spring",
+	"blockhelp-sluicegate-close": "Close gate",
+	"blockhelp-sluicegate-open": "Open gate"
 }

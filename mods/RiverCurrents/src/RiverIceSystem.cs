@@ -12,6 +12,19 @@ namespace RiverCurrents
     {
         /// <summary>Also bring vanilla pond and lake ice up to date when a chunk loads (vanilla never does).</summary>
         public bool CatchUpVanillaIce = true;
+
+        /// <summary>Fed rivers: river blocks need water from upstream; dams and closed gates drain the reach below,
+        /// and river water spreading into a dug channel becomes a flowing canal.</summary>
+        public bool FedRivers = true;
+
+        /// <summary>River speed follows the channel: width (narrow fast, wide slow), depth (shallows slower) and falls (rapids below).</summary>
+        public bool WidthTiers = true;
+
+        /// <summary>How far to each side a channel's bank may be (blocks). Wider open water is not a channel and doesn't become canal.</summary>
+        public int MaxChannelHalfWidth = 16;
+
+        /// <summary>Server-wide cap on river blocks drained per second when a river loses its feed.</summary>
+        public int MaxDrainsPerSecond = 200;
     }
 
     /// <summary>
@@ -48,6 +61,7 @@ namespace RiverCurrents
                 api.StoreModConfig(config, "rivercurrents.json");
             }
 
+            RiverRules.Config = config;
             RiverIce.Model = new IceModel(api.World);
             api.Event.ChunkColumnLoaded += (coord, chunks) => queue.Enqueue(new Vec2i(coord.X, coord.Y));
             api.Event.RegisterGameTickListener(_ => ProcessQueue(8), 250);
@@ -55,6 +69,7 @@ namespace RiverCurrents
             {
                 vanillaStill = api.World.GetBlock(new AssetLocation("game", "water-still-7"));
                 vanillaIce = api.World.GetBlock(new AssetLocation("game", "lakeice"));
+                RiverRules.OnAssetsLoaded(api.World);
             };
 
             RegisterCommands(api);

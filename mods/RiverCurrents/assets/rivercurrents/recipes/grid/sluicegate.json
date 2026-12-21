@@ -1,0 +1,10 @@
+{
+	ingredientPattern: "PSP,PSP",
+	width: 3,
+	height: 2,
+	ingredients: {
+		"P": { type: "item", code: "game:plank-*" },
+		"S": { type: "item", code: "game:stick" }
+	},
+	output: { type: "block", code: "rivercurrents:sluicegate-we-open", quantity: 1 }
+}
