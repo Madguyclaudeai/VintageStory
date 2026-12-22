@@ -47,6 +47,14 @@ namespace RiverCurrents.Worldgen
             sapi = api;
             // The shared river plan (Overhaul Core): Terrain Overhaul carves its valleys from the same plan.
             routing = api.ModLoader.GetModSystem<RiverRouting>();
+            // Set the shared plan's options once every mod has started (our config loads in RiverIceSystem) and before
+            // the first chunk: Terrain Overhaul may make the plan first, after which options are fixed.
+            api.Event.InitWorldGenerator(() =>
+            {
+                if (routing == null || routing.Planner != null) return;
+                routing.SpringChance = RiverRules.Config.WorldgenSpringChance;
+                routing.HeightAdjust = RiverRules.Config.WorldgenHeightAdjust;
+            }, "standard");
             api.Event.ChunkColumnGeneration(OnChunkColumnGen, EnumWorldGenPass.Terrain, "standard");
             api.Event.ChunkColumnGeneration(OnPlaceRiverWater, EnumWorldGenPass.TerrainFeatures, "standard");
             WorldgenCommands.Register(api, this);
@@ -59,13 +67,6 @@ namespace RiverCurrents.Worldgen
             {
                 if (planner != null) return true;
                 if (routing == null) return false;
-                // Options are read here, not in StartServerSide: our config loads later (RiverIceSystem), and they
-                // only take effect when the plan is first made.
-                if (routing.Planner == null)
-                {
-                    routing.SpringChance = RiverRules.Config.WorldgenSpringChance;
-                    routing.HeightAdjust = RiverRules.Config.WorldgenHeightAdjust;
-                }
                 if (!routing.EnsureReady()) return false;
                 var gcfg = GlobalConfig.GetInstance(sapi);
                 rockId = gcfg.defaultRockId;

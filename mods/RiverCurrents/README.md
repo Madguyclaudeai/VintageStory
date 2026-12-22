@@ -45,6 +45,7 @@ River water whose **source blocks carry a current**. The surface visibly moves, 
 - Config: `Worldgen` (on), `WorldgenSpringChance`, `WorldgenHeightAdjust` (0; heights are exact since 0.4.4).
 
 ## Changes
+- 0.5.1: the shared plan's options (WorldgenSpringChance, WorldgenHeightAdjust) are set when the world generator starts, before any mod plans: with Terrain Overhaul installed they were ignored. Needs Overhaul Core 0.1.2 (loads on clients too, for multiplayer).
 - Building: the project references ../OverhaulCore/bin/Release/OverhaulCore.dll. Build mods/OverhaulCore first (from the Overhaul Core branch until it is merged).
 - 0.5.0: the river planner, terrain estimate and exact terrain heights moved to Overhaul Core (mod id overhaulcore, needs 0.1.1 or later), shared with Terrain Overhaul so valleys and rivers come from one plan. Without Terrain Overhaul rivers are the same as 0.4.19.
 - 0.4.19: the settle pass also clears full falling water with nothing above it (two such blocks were left after a dam was removed and kept the reach below them rapids). 0.4.18 headless: no more refill loop at the sink; canal, reservoir, spill and drain all pass.
