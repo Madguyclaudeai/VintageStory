@@ -19,6 +19,8 @@ namespace DebugExport
         public bool ExportLogsOnShutdown = true;
         /// <summary>Run command scripts dropped into the inbox folder (see inbox/README.txt).</summary>
         public bool EnableCommandInbox = true;
+        /// <summary>Always append server ticks slower than this to perf/spikes.csv (0 turns it off).</summary>
+        public int SpikeWatchMs = 250;
     }
 
     public class DebugExportModSystem : ModSystem
@@ -32,8 +34,17 @@ namespace DebugExport
         private LogExporter logs;
         private Recorder recorder;
         private CommandInbox inbox;
+        private PerfMonitor perf;
+        private ClientPerf clientPerf;
 
-        public override bool ShouldLoad(EnumAppSide forSide) => forSide == EnumAppSide.Server;
+        public override bool ShouldLoad(EnumAppSide forSide) => true;
+
+        public override void StartClientSide(Vintagestory.API.Client.ICoreClientAPI capi)
+        {
+            // Only frame timing lives on the client; see ClientPerf.
+            clientPerf = new ClientPerf(capi);
+            capi.Event.RegisterRenderer(clientPerf, Vintagestory.API.Client.EnumRenderStage.Before, "debugexport-perf");
+        }
 
         public override double ExecuteOrder() => 0; // start early so the log hook sees as much as possible
 
@@ -50,6 +61,8 @@ namespace DebugExport
             inspect = new InspectExporter(api, files, registry);
             logs = new LogExporter(api, files);
             recorder = new Recorder(api, files);
+            perf = new PerfMonitor(api, files, config.SpikeWatchMs);
+            api.Event.ServerRunPhase(EnumServerRunPhase.RunGame, () => perf.StartWatching());
             if (config.EnableCommandInbox)
             {
                 inbox = new CommandInbox(api, files, recorder, Mod.Logger);
@@ -72,6 +85,7 @@ namespace DebugExport
             api.Event.ServerRunPhase(EnumServerRunPhase.Shutdown, () =>
             {
                 inbox?.Stop();
+                perf.StopWatching();
                 recorder.StopAllQuietly();
             });
 
@@ -80,6 +94,7 @@ namespace DebugExport
 
         public override void Dispose()
         {
+            clientPerf?.Dispose();
             logs?.Dispose();
         }
 
@@ -126,7 +141,7 @@ namespace DebugExport
             sapi.ChatCommands.Create("dbx")
                 .WithDescription("Debug exports: write game data to the Debug exports folder")
                 .RequiresPrivilege(Privilege.controlserver)
-                .HandleWith(_ => TextCommandResult.Success("Exports go to " + files.Root + ". Subcommands: all, registries, logs, look, inspect, entities, record, climate, chunks, region, find"))
+                .HandleWith(_ => TextCommandResult.Success("Exports go to " + files.Root + ". Subcommands: all, registries, logs, look, inspect, entities, record, perf, climate, chunks, region, find"))
 
                 .BeginSubCommand("registries")
                     .WithDescription("Every block, item, entity type and recipe as loaded (after patches)")
@@ -204,6 +219,20 @@ namespace DebugExport
                     .BeginSubCommand("list")
                         .WithDescription("Active recordings")
                         .HandleWith(_ => TextCommandResult.Success(recorder.ActiveCount == 0 ? "No active recordings" : string.Join(", ", recorder.ActiveNames)))
+                    .EndSubCommand()
+                .EndSubCommand()
+
+                .BeginSubCommand("perf")
+                    .WithDescription("/dbx perf [seconds=60] [intervalMs=1000] [spikeMs=100]: TPS, tick times, lag spikes, CPU, memory, GC, loaded counts, and client FPS in single player")
+                    .WithArgs(p.OptionalDouble("seconds", 60), p.OptionalIntRange("intervalMs", 100, 60000, 1000), p.OptionalIntRange("spikeMs", 1, 60000, 100))
+                    .HandleWith(args => Reply("perf", () => perf.Start((double)args[0], (int)args[1], (int)args[2])))
+                    .BeginSubCommand("stop")
+                        .WithDescription("Finish the perf run now and write it")
+                        .HandleWith(_ => Reply("perf", () => perf.Stop()))
+                    .EndSubCommand()
+                    .BeginSubCommand("snapshot")
+                        .WithDescription("Counts of loaded chunks, entities and block entities by type")
+                        .HandleWith(_ => Reply("perf snapshot", () => perf.WriteSnapshot()))
                     .EndSubCommand()
                 .EndSubCommand()
 

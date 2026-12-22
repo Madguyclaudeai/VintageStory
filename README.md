@@ -4,6 +4,6 @@ A series of Vintage Story overhaul mods. Each mod lives in its own folder under 
 
 | Mod | Folder | Status |
 |---|---|---|
-| Debug Export (dev tool) | [`mods/DebugExport`](mods/DebugExport) | 0.2.0 test build |
+| Debug Export (dev tool) | [`mods/DebugExport`](mods/DebugExport) | 0.3.0 test build |
 
 `tools/` holds helper scripts used to build mod assets.

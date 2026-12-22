@@ -2,7 +2,7 @@
 
 A developer tool for this mod series. It exports what Vintage Story actually has loaded, so mod work can be based on real game data instead of source code alone: every block, item, entity type and recipe after all JSON patches and other mods, worldgen climate and terrain, the live state of the block or entity you look at, and the mod list with logs.
 
-Server side only (it also runs in single player). Commands need the `controlserver` privilege.
+It runs on the server (also in single player); its client side only times frames for the performance monitor and is optional for players joining a server. Commands need the `controlserver` privilege.
 
 ## Where files go
 
@@ -27,11 +27,17 @@ With `AutoExportOnStart` (default on), registries, recipes, the mod list and log
 | `/dbx record entity <selector> [seconds] [intervalMs]` | Same for entities: position, motion, measured speed (`speedHorizontal`, blocks per second), fluid at feet, health; the summary has net displacement and average speed. Selectors: `s` (you), `l` (looked at), `e[type=boat,range=20]`, `e[id=123]` |
 | `/dbx record look [seconds] [intervalMs]` | Records whatever you look at |
 | `/dbx record stop [name\|all]`, `/dbx record list` | Finish early / list active recordings |
+| `/dbx perf [seconds=60] [intervalMs=1000] [spikeMs=100]` | `perf/server_<time>.csv` + `.summary.json` (and `perf/latest.summary.json`): TPS, server tick time mean/p50/p95/p99/max, every tick slower than spikeMs, process CPU, memory, garbage collections, loaded chunks/entities, and a load snapshot. In single player also `perf/client_<time>.csv` + `.summary.json`: every frame time, mean FPS, 1% low FPS, frames over 50/100ms |
+| `/dbx perf stop`, `/dbx perf snapshot` | Finish a run early / just the load snapshot: chunks, entities and block entities counted by type |
 | `/dbx climate [radius=128] [step=4]` | `world/climate_*.csv`: per column worldgen terrain height, rain height, surface block and fluid, worldgen temperature and rainfall, fertility, forest, shrub, geologic activity, and current temperature and rainfall |
 | `/dbx chunks [chunkRadius=0]` | `world/chunks_*/`: `fluids.csv` (every fluid block with position), `heightmaps.csv`, `summary.json` (block and fluid counts) |
 | `/dbx region` | `world/region_*.json`: the map region's worldgen maps (landform, climate, ocean, beach, forest, shrub, upheaval, geologic province) and generated structures |
 | `/dbx find <code>` | `find/<code>_<time>.json`: full reflection dump of matching blocks and items, wildcards allowed (`/dbx find game:waterwheel-*`) |
 | `/dbx all` | registries and logs, plus climate, chunks, region and look when run by a player |
+
+## Lag spike watcher
+
+Always on (config `SpikeWatchMs`, default 250, 0 turns it off): every server tick slower than that is appended to `perf/spikes.csv` with the time and what was loaded, so lag during normal play is caught without starting a run.
 
 ## Command inbox (scripted tests)
 
