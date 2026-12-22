@@ -12,6 +12,7 @@ namespace TerrainOverhaul.Valleys
         {
             var before = new int[size * size];
             var after = new int[size * size];
+            var dry = new bool[size * size];
             const int tile = 32;
             for (int tz = 0; tz < size; tz += tile)
                 for (int tx = 0; tx < size; tx += tile)
@@ -24,17 +25,19 @@ namespace TerrainOverhaul.Valleys
                             int x = x0 + px * bpp, z = z0 + pz * bpp;
                             int h = rawHeight(x, z);
                             before[pz * size + px] = h;
-                            after[pz * size + px] = field.NewHeight(segments, x, z, h);
+                            float wetness = field.Wetness(x, z);
+                            after[pz * size + px] = field.NewHeight(segments, x, z, h, wetness);
+                            dry[pz * size + px] = wetness < 0;
                         }
                 }
 
             int w = size * 2 + Gap;
             rgb = new byte[w * size * 3];
-            Shade(before, size, bpp, sea, rgb, w, 0);
-            Shade(after, size, bpp, sea, rgb, w, size + Gap);
+            Shade(before, null, size, bpp, sea, rgb, w, 0);
+            Shade(after, dry, size, bpp, sea, rgb, w, size + Gap);
         }
 
-        static void Shade(int[] h, int size, int bpp, int sea, byte[] rgb, int w, int offset)
+        static void Shade(int[] h, bool[] dry, int size, int bpp, int sea, byte[] rgb, int w, int offset)
         {
             for (int z = 0; z < size; z++)
                 for (int x = 0; x < size; x++)
@@ -46,7 +49,13 @@ namespace TerrainOverhaul.Valleys
                     float light = (0.8f + 0.4f * (gx + gz)) / (float)Math.Sqrt(1 + gx * gx + gz * gz);
                     light = GameMath.Clamp(light, 0.35f, 1.15f);
                     float r, g, b;
-                    if (c < sea) { r = 45; g = 85; b = 150; light = 1; }
+                    if (c < sea - 1 && !(dry?[z * size + x] ?? false)) { r = 45; g = 85; b = 150; light = 1; }
+                    else if (c < sea)
+                    {
+                        // Dry land below sea level: sand to dark brown.
+                        float t = GameMath.Clamp((sea - c) / 25f, 0, 1);
+                        r = 215 - 90 * t; g = 185 - 100 * t; b = 125 - 75 * t;
+                    }
                     else
                     {
                         float t = GameMath.Clamp((c - sea) / 90f, 0, 1);

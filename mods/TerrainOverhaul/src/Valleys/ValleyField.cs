@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OverhaulCore.Routing;
+using TerrainOverhaul.Water;
 using Vintagestory.API.MathTools;
 
 namespace TerrainOverhaul.Valleys
@@ -13,6 +14,8 @@ namespace TerrainOverhaul.Valleys
     {
         const int Region = 512;
         const int PiecesPerCurve = 8;
+        /// <summary>Canyons without water may cut this much deeper than ones with a river.</summary>
+        const float DryCanyonExtra = 16;
         /// <summary>How far a curve can lie from the node that owns it, plus the widest valley.</summary>
         const int Reach = 180 + (int)(ValleyShape.MaxHalfWidth * FadeEnd);
 
@@ -43,6 +46,7 @@ namespace TerrainOverhaul.Valleys
         readonly RiverPlanner planner;
         readonly IRoutingTerrain terrain;
         readonly ValleyClimate climate;
+        readonly Hydrology hydro;
         readonly TerrainOverhaulConfig config;
         readonly bool stepped;
         readonly NormalizedSimplexNoise edgeNoise, floorNoise;
@@ -55,8 +59,10 @@ namespace TerrainOverhaul.Valleys
         /// True when River Currents fills the valleys: its water drops in steps between planner nodes, so the floor steps
         /// with it. Without water the floor slopes evenly instead.
         /// </param>
-        public ValleyField(RiverPlanner planner, IRoutingTerrain terrain, ValleyClimate climate, TerrainOverhaulConfig config, long seed, bool stepped)
+        /// <param name="hydro">Which low ground is dry; null when the game floods all of it.</param>
+        public ValleyField(RiverPlanner planner, IRoutingTerrain terrain, ValleyClimate climate, Hydrology hydro, TerrainOverhaulConfig config, long seed, bool stepped)
         {
+            this.hydro = hydro;
             this.planner = planner;
             this.terrain = terrain;
             this.climate = climate;
@@ -67,8 +73,20 @@ namespace TerrainOverhaul.Valleys
             wobbleNoise = new SimplexNoise(new[] { 0.7, 0.3 }, new[] { 1 / 22.0, 1 / 9.0 }, seed + 51202);
         }
 
-        /// <summary>Valley floor at a node: one above the water, like the river's own bank.</summary>
-        float Floor(RiverPlanner.NodeInfo n) => (n.Sea ? terrain.SeaLevel - 1 : planner.WaterY(n)) + 1;
+        /// <summary>
+        /// Valley floor at a node: one above the water, like the river's own bank. Far from any water, dry channels aren't
+        /// held up by the water they lead to and cut down to their full depth, below sea level if need be.
+        /// </summary>
+        float Floor(RiverPlanner.NodeInfo n)
+        {
+            if (n.Sea) return terrain.SeaLevel;
+            float floor = planner.WaterY(n) + 1;
+            float inland = hydro?.Inland(n.X, n.Z) ?? 0;
+            if (inland <= 0) return floor;
+            float full = n.Height + 1 - RiverPlanner.BelowGround - climate.ExtraDepth(n) - DryCanyonExtra * climate.Canyon(n.X, n.Z);
+            full = Math.Max(hydro.LowestDry, full);
+            return full < floor ? floor + (full - floor) * inland : floor;
+        }
 
         NodeShape ShapeOf(RiverPlanner.NodeInfo n)
         {
@@ -272,18 +290,28 @@ namespace TerrainOverhaul.Valleys
 
         static double Primitive(double s, double d) => s / (2 * d * d * (s * s + d * d)) + Math.Atan(s / d) / (2 * d * d * d);
 
-        /// <summary>Ground height (top solid block) a column should have, given what the game made. Never below sea level for land.</summary>
-        public int NewHeight(List<Segment> segments, int x, int z, int ground, float strength = 1)
+        /// <summary>More than 0: low ground at this column is under water. 1 where the game's own flooding is kept.</summary>
+        public float Wetness(int x, int z, float strength = 1) => hydro == null ? 1 : 1 + (hydro.Wetness(x, z) - 1) * strength;
+
+        /// <summary>Ground height (top solid block) a column should have, given what the game made and the column's <see cref="Wetness"/>.</summary>
+        public int NewHeight(List<Segment> segments, int x, int z, int ground, float wetness, float strength = 1)
+        {
+            float h = ValleyHeight(segments, x, z, ground, wetness < 0, strength);
+            if (hydro != null) h = hydro.LowGround(x, z, h, wetness);
+            return (int)Math.Round(h);
+        }
+
+        float ValleyHeight(List<Segment> segments, int x, int z, int ground, bool dry, float strength)
         {
             int sea = terrain.SeaLevel;
-            if (ground < sea || strength <= 0) return ground;   // lakes and sea keep their beds
+            if (!config.Valleys || strength <= 0 || ground < sea && !dry) return ground;   // lakes and sea keep their beds
             var hit = At(segments, x, z);
             if (!hit.Any) return ground;
             // The floor rises a little away from the river and rolls gently, up to about 3 blocks.
             float bumps = ValleyClimate.Smooth(0.4f, 1, hit.Across) * GameMath.Clamp(((float)floorNoise.Noise(x, z) - 0.25f) * 6, 0, 3);
-            float h = ValleyShape.Height(ground, Math.Max(sea, hit.Floor), bumps, hit.Mix, hit.U, climate.Terrace(x, z), GameMath.Clamp((float)wobbleNoise.Noise(x, z), -1, 1));
+            float h = ValleyShape.Height(ground, dry ? hit.Floor : Math.Max(sea, hit.Floor), bumps, hit.Mix, hit.U, climate.Terrace(x, z), GameMath.Clamp((float)wobbleNoise.Noise(x, z), -1, 1));
             h = ground + (h - ground) * strength;
-            return Math.Max(sea, (int)Math.Round(h));
+            return dry ? h : Math.Max(sea, h);
         }
     }
 }

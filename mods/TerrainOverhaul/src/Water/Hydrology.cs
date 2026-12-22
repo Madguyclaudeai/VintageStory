@@ -1,0 +1,261 @@
+using System;
+using System.Collections.Generic;
+using OverhaulCore.Routing;
+using TerrainOverhaul.Valleys;
+using Vintagestory.API.MathTools;
+
+namespace TerrainOverhaul.Water
+{
+    /// <summary>
+    /// Which land below sea level holds water. The game floods all of it. Here water needs a source: the sea, a planned
+    /// river, or a climate wet enough to keep a lake filled. From a source it spreads through connected low ground, up to
+    /// <see cref="Spread"/> grid steps; other low ground is dry. Where the two meet in open low ground the land rises to
+    /// sea level, so no water stands next to a drop.
+    ///
+    /// Worked out on a grid of <see cref="Step"/> blocks from the planner's terrain and rivers only, so every chunk agrees.
+    /// </summary>
+    public class Hydrology
+    {
+        public const int Step = 32;
+        /// <summary>How far water spreads from its source through low ground, in grid steps.</summary>
+        const int Spread = 10;
+        /// <summary>Distances to water are counted up to here, in grid steps.</summary>
+        const int Far = 8;
+        /// <summary>Grid points this close to a river's line (in blocks) count as river.</summary>
+        const float RiverReach = 64;
+        const int Region = 512, Per = Region / Step;
+        /// <summary>How far the shore noise shifts the grid, in blocks.</summary>
+        const float Warp = 11;
+
+        class Tile
+        {
+            /// <summary>-1 (dry) to 1 (wet), and steps to the nearest water. One extra row and column on the far sides.</summary>
+            public readonly float[] Wet = new float[(Per + 1) * (Per + 1)], Distance = new float[(Per + 1) * (Per + 1)];
+        }
+
+        readonly RiverPlanner planner;
+        readonly IRoutingTerrain terrain;
+        readonly TerrainOverhaulConfig config;
+        readonly SimplexNoise warpX, warpZ;
+        readonly NormalizedSimplexNoise rimNoise;
+        readonly Dictionary<long, Tile> tiles = new Dictionary<long, Tile>();
+        readonly Dictionary<long, bool> rainy = new Dictionary<long, bool>();
+        readonly object sync = new object();
+
+        public Hydrology(RiverPlanner planner, IRoutingTerrain terrain, TerrainOverhaulConfig config, long seed)
+        {
+            this.planner = planner;
+            this.terrain = terrain;
+            this.config = config;
+            warpX = new SimplexNoise(new[] { 0.7, 0.3 }, new[] { 1 / 60.0, 1 / 22.0 }, seed + 51210);
+            warpZ = new SimplexNoise(new[] { 0.7, 0.3 }, new[] { 1 / 60.0, 1 / 22.0 }, seed + 51211);
+            rimNoise = NormalizedSimplexNoise.FromDefaultOctaves(2, 1 / 30.0, 0.5, seed + 51212);
+        }
+
+        /// <summary>The lowest dry ground may go.</summary>
+        public int LowestDry => Math.Max(8, terrain.SeaLevel - Math.Max(0, config.DryDepth));
+
+        /// <summary>More than 0: low ground here is under water. Less than 0: dry. Near 0 the land stays at sea level.</summary>
+        public float Wetness(int x, int z)
+        {
+            double wx = x + 0.5 + Warp * warpX.Noise(x, z), wz = z + 0.5 + Warp * warpZ.Noise(x, z);
+            return Sample(wx, wz, false);
+        }
+
+        /// <summary>0 to 1: how far this spot is from any water, for how deep dry channels may cut. 0 where low ground would be wet.</summary>
+        public float Inland(float x, float z)
+        {
+            if (Sample(x, z, false) >= 0) return 0;
+            return ValleyClimate.Smooth(3, Far, Sample(x, z, true));
+        }
+
+        /// <summary>
+        /// Height of the ground (top solid block) in low land: the rim between wet and dry, and dry ground no deeper than
+        /// the configured depth. Land at or above sea level is returned unchanged.
+        /// </summary>
+        public float LowGround(int x, int z, float ground, float wetness)
+        {
+            int sea = terrain.SeaLevel;
+            if (ground >= sea) return ground;
+            float h = ground;
+            if (wetness < 0)
+            {
+                // The last part is squeezed smoothly toward the greatest depth, so deep basins keep a rolling floor.
+                float depth = Math.Max(1, sea - LowestDry), free = 0.6f * depth, rest = depth - free;
+                if (sea - ground > free) h = sea - free - rest * (float)Math.Tanh((sea - ground - free) / rest);
+            }
+            float away = Math.Max(0, Math.Abs(wetness) - RimHalfWidth);
+            float rim = sea + 1 - away * (wetness < 0 ? 10 : 20) - 3 * (float)rimNoise.Noise(x, z) * Math.Min(1, away * 8);
+            return Math.Max(h, Math.Min(sea, rim));
+        }
+
+        /// <summary>Wetness closer to 0 than this is rim.</summary>
+        public const float RimHalfWidth = 0.06f;
+
+        float Sample(double x, double z, bool distance)
+        {
+            double gx = x / Step, gz = z / Step;
+            int i = (int)Math.Floor(gx), j = (int)Math.Floor(gz);
+            float fx = (float)(gx - i), fz = (float)(gz - j);
+            var tile = TileAt(Math.DivRem(i, Per, out int li), Math.DivRem(j, Per, out int lj));
+            if (li < 0 || lj < 0) return 1;   // outside the world
+            var v = distance ? tile.Distance : tile.Wet;
+            int a = lj * (Per + 1) + li;
+            return GameMath.BiLerp(v[a], v[a + 1], v[a + Per + 1], v[a + Per + 2], fx, fz);
+        }
+
+        Tile TileAt(int ti, int tj)
+        {
+            long key = RiverPlanner.Key(ti, tj);
+            lock (sync)
+            {
+                if (tiles.TryGetValue(key, out var t)) return t;
+                t = Build(ti, tj);
+                if (tiles.Count > 1024) tiles.Clear();
+                return tiles[key] = t;
+            }
+        }
+
+        /// <summary>
+        /// A climate that keeps a lake filled by rain alone. The hotter, the more rain that takes (evaporation). In hot
+        /// land the limit is 50% rainfall, below which the game itself starts filling in shallow lakes.
+        /// </summary>
+        bool Rainy(int x, int z)
+        {
+            long key = RiverPlanner.Key(x >> 7, z >> 7);
+            if (rainy.TryGetValue(key, out bool r)) return r;
+            int cx = (x >> 7 << 7) + 64, cz = (z >> 7 << 7) + 64;
+            float hot = ValleyClimate.Smooth(-5, 20, terrain.Temperature(cx, cz));
+            r = terrain.Rain(cx, cz) >= config.LakeRainfall * 255 * (0.55f + 0.45f * hot);
+            if (rainy.Count > 200000) rainy.Clear();
+            return rainy[key] = r;
+        }
+
+        Tile Build(int ti, int tj)
+        {
+            // Everything that can affect a point of this tile: water spreading to it, then distances to that water.
+            const int pad = Spread + Far + 2, n = Per + 1 + 2 * pad;
+            int i0 = ti * Per - pad, j0 = tj * Per - pad;
+            var low = new bool[n * n];
+            var sea = new bool[n * n];
+            for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++)
+                {
+                    int x = Math.Max(0, (i0 + i) * Step), z = Math.Max(0, (j0 + j) * Step), at = j * n + i;
+                    float h = terrain.Height(x, z);
+                    low[at] = h < terrain.SeaLevel - 1;   // GenTerra puts water on it
+                    sea[at] = low[at] && terrain.IsSea(x, z, h);
+                }
+            var river = Rivers(i0, j0, n);
+
+            // Water spreads through low ground.
+            var steps = new int[n * n];
+            var queue = new Queue<int>();
+            for (int at = 0; at < steps.Length; at++)
+            {
+                bool source = sea[at] || low[at] && (river[at] || Rainy((i0 + at % n) * Step, (j0 + at / n) * Step));
+                steps[at] = source ? 0 : int.MaxValue;
+                if (source) queue.Enqueue(at);
+            }
+            Flood(steps, queue, n, Spread, low);
+            var wet = new bool[n * n];
+            for (int at = 0; at < wet.Length; at++) wet[at] = steps[at] != int.MaxValue;
+
+            // Distance to water over any ground.
+            for (int at = 0; at < steps.Length; at++)
+            {
+                steps[at] = wet[at] || river[at] ? 0 : int.MaxValue;
+                if (steps[at] == 0) queue.Enqueue(at);
+            }
+            Flood(steps, queue, n, Far, null);
+
+            var tile = new Tile();
+            for (int lj = 0; lj <= Per; lj++)
+                for (int li = 0; li <= Per; li++)
+                {
+                    int i = li + pad, j = lj + pad, at = j * n + i, to = lj * (Per + 1) + li;
+                    tile.Distance[to] = Math.Min(Far, steps[at]);
+                    tile.Wet[to] = low[at] ? (wet[at] ? 1 : -1) : HighGround(i, j, n, low, wet, river, i0, j0);
+                }
+            return tile;
+        }
+
+        /// <summary>
+        /// Land above sea level is neither, but small hollows between grid points need an answer: the same as the low ground
+        /// beside it, or what the climate gives where there is none.
+        /// </summary>
+        float HighGround(int i, int j, int n, bool[] low, bool[] wet, bool[] river, int i0, int j0)
+        {
+            if (river[j * n + i]) return 0.6f;
+            bool besideWet = false, besideDry = false;
+            for (int dj = -1; dj <= 1; dj++)
+                for (int di = -1; di <= 1; di++)
+                {
+                    int at = (j + dj) * n + i + di;
+                    if (!low[at]) continue;
+                    if (wet[at]) besideWet = true; else besideDry = true;
+                }
+            if (besideWet) return besideDry ? 0 : 0.4f;
+            // Narrow bays of the sea stay bays, whatever the climate.
+            int x = Math.Max(0, (i0 + i) * Step), z = Math.Max(0, (j0 + j) * Step);
+            if (terrain.IsSea(x, z, terrain.SeaLevel - 10)) return besideDry ? 0 : 0.6f;
+            if (besideDry) return -0.4f;
+            return Rainy(x, z) ? 0.4f : -0.4f;
+        }
+
+        static void Flood(int[] steps, Queue<int> queue, int n, int limit, bool[] through)
+        {
+            while (queue.Count > 0)
+            {
+                int at = queue.Dequeue(), s = steps[at] + 1;
+                if (s > limit) continue;
+                int i = at % n, j = at / n;
+                for (int dj = -1; dj <= 1; dj++)
+                    for (int di = -1; di <= 1; di++)
+                    {
+                        int ni = i + di, nj = j + dj;
+                        if (ni < 0 || nj < 0 || ni >= n || nj >= n) continue;
+                        int to = nj * n + ni;
+                        if (steps[to] <= s || through != null && !through[to]) continue;
+                        steps[to] = s;
+                        queue.Enqueue(to);
+                    }
+            }
+        }
+
+        /// <summary>Grid points close to a planned river (not dry channels).</summary>
+        bool[] Rivers(int i0, int j0, int n)
+        {
+            var river = new bool[n * n];
+            int r0 = FloorDiv(i0 * Step - 128, Region), r1 = FloorDiv((i0 + n) * Step + 128, Region);
+            int s0 = FloorDiv(j0 * Step - 128, Region), s1 = FloorDiv((j0 + n) * Step + 128, Region);
+            const int per = Region / RiverPlanner.Grid;
+            for (int r = Math.Max(0, r0); r <= r1; r++)
+                for (int s = Math.Max(0, s0); s <= s1; s++)
+                {
+                    // Asked for exactly as the valleys do, so the plan is only made once.
+                    var plan = planner.PlanFor(r * per, s * per, r * per + per - 1, s * per + per - 1, config.DryValleys);
+                    foreach (var e in plan.Edges)
+                        if (e.Discharge > 0) MarkRiver(river, i0, j0, n, e.From.X, e.From.Z, e.To.X, e.To.Z);
+                }
+            return river;
+        }
+
+        static void MarkRiver(bool[] river, int i0, int j0, int n, float ax, float az, float bx, float bz)
+        {
+            int iFrom = Math.Max(0, (int)Math.Floor((Math.Min(ax, bx) - RiverReach) / Step) - i0), iTo = Math.Min(n - 1, (int)Math.Ceiling((Math.Max(ax, bx) + RiverReach) / Step) - i0);
+            int jFrom = Math.Max(0, (int)Math.Floor((Math.Min(az, bz) - RiverReach) / Step) - j0), jTo = Math.Min(n - 1, (int)Math.Ceiling((Math.Max(az, bz) + RiverReach) / Step) - j0);
+            float dx = bx - ax, dz = bz - az, len2 = Math.Max(1, dx * dx + dz * dz);
+            for (int j = jFrom; j <= jTo; j++)
+                for (int i = iFrom; i <= iTo; i++)
+                {
+                    float px = (i0 + i) * Step - ax, pz = (j0 + j) * Step - az;
+                    float t = GameMath.Clamp((px * dx + pz * dz) / len2, 0, 1);
+                    float ex = px - t * dx, ez = pz - t * dz;
+                    if (ex * ex + ez * ez <= RiverReach * RiverReach) river[j * n + i] = true;
+                }
+        }
+
+        static int FloorDiv(int a, int b) => (int)Math.Floor(a / (double)b);
+    }
+}

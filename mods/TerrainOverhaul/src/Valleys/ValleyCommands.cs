@@ -42,9 +42,9 @@ namespace TerrainOverhaul.Valleys
                 .BeginSubCommand("stats")
                     .WithDescription("What the valley generator has done since the server started")
                     .HandleWith(args => Say(sapi, string.Format(
-                        "Valleys since start: {0} chunk columns, {1} before the generator was ready, {2} near a valley, {3} ground columns changed ({4} lowered, {5} raised), {6:0.0} ms per chunk column, {7} errors.{8}",
+                        "Valleys since start: {0} chunk columns, {1} before the generator was ready, {2} near a valley, {3} ground columns changed ({4} lowered, {5} raised), {9} columns the game had flooded are dry, {10} columns end as dry ground below sea level, {6:0.0} ms per chunk column, {7} errors.{8}",
                         gen.StatChunks, gen.StatNotReady, gen.StatWithValleys, gen.StatColumns, gen.StatLowered, gen.StatRaised,
-                        gen.StatMs / (double)Math.Max(1, gen.StatChunks), gen.StatErrors, gen.LastError != null ? " Last error: " + gen.LastError.Split('\n')[0] : "")))
+                        gen.StatMs / (double)Math.Max(1, gen.StatChunks), gen.StatErrors, gen.LastError != null ? " Last error: " + gen.LastError.Split('\n')[0] : "", gen.StatDried, gen.StatLowGround)))
                 .EndSubCommand();
         }
 
@@ -58,6 +58,8 @@ namespace TerrainOverhaul.Valleys
             => args.Caller.Player?.Entity?.Pos.AsBlockPos ?? sapi.World.DefaultSpawnPosition.AsBlockPos;
 
         static readonly string[] Kinds = { "V-shaped", "U-shaped", "lowland", "canyon", "dry" };
+        const string DryLow = "dry low ground", InlandLake = "inland lake", Rim = "rim between lake and dry ground";
+
 
         /// <summary>The nearest clear example of each kind of valley (distance is double.MaxValue where there is none).</summary>
         static (double d, ValleyField.Segment s)[] Nearest(ValleyWorldgen gen, BlockPos p, int radius)
@@ -74,6 +76,35 @@ namespace TerrainOverhaul.Valleys
             return best;
         }
 
+        /// <summary>The nearest dry ground at least 5 below sea level, inland lake, and place where the two meet; from the plan, without generating chunks.</summary>
+        static List<(string kind, double d, int x, int z, int y)> NearestLow(ValleyWorldgen gen, BlockPos p, int radius)
+        {
+            var result = new List<(string, double, int, int, int)>();
+            if (gen.Hydro == null) return result;
+            var terrain = gen.Routing.Terrain;
+            const int step = 32, apart = 48;
+            var best = new Dictionary<string, (double d, int x, int z, int y)>();
+            void Offer(string kind, double d, int x, int z, int y)
+            {
+                if (!best.TryGetValue(kind, out var b) || d < b.d) best[kind] = (d, x, z, y);
+            }
+            for (int x = Math.Max(0, p.X - radius); x <= p.X + radius; x += step)
+                for (int z = Math.Max(0, p.Z - radius); z <= p.Z + radius; z += step)
+                {
+                    int h = (int)terrain.Height(x, z);
+                    if (h > terrain.SeaLevel - 6) continue;
+                    double d = Math.Sqrt((double)(x - p.X) * (x - p.X) + (double)(z - p.Z) * (z - p.Z));
+                    if (d > radius) continue;
+                    float w = gen.Hydro.Wetness(x, z);
+                    if (w < -0.5f) Offer(DryLow, d, x, z, h);
+                    if (w > 0.5f && !terrain.IsSea(x, z, h)) Offer(InlandLake, d, x, z, terrain.SeaLevel);
+                    if (gen.Hydro.Wetness(x + apart, z) * w < 0 && terrain.Height(x + apart, z) < terrain.SeaLevel - 5
+                        || gen.Hydro.Wetness(x, z + apart) * w < 0 && terrain.Height(x, z + apart) < terrain.SeaLevel - 5) Offer(Rim, d, x, z, terrain.SeaLevel);
+                }
+            foreach (var kv in best) result.Add((kv.Key, kv.Value.d, kv.Value.x, kv.Value.z, kv.Value.y));
+            return result;
+        }
+
         static TextCommandResult Near(ICoreServerAPI sapi, ValleyWorldgen gen, BlockPos p, int radius)
         {
             if (!gen.EnsureReady()) return TextCommandResult.Error("World generator not ready");
@@ -87,6 +118,8 @@ namespace TerrainOverhaul.Valleys
                 lines.Add(string.Format("Nearest {0} valley: {1:0} blocks away, map position {2:0}, {3:0}, floor y={4:0}, {5:0} wide rim to rim. /tp ={6:0} {7:0} ={8:0}",
                     Kinds[i], d, s.Ax - spawn.X, s.Az - spawn.Z, s.FloorA, 2 * s.WidthA, s.Ax, s.FloorA + 4, s.Az));
             }
+            foreach (var low in NearestLow(gen, p, radius))
+                lines.Add(string.Format("Nearest {0}: {1:0} blocks away, map position {2}, {3}. /tp ={4} {5} ={6}", low.kind, low.d, low.x - spawn.X, low.z - spawn.Z, low.x, low.y + 6, low.z));
             return Say(sapi, string.Join("\n", lines));
         }
 
@@ -95,14 +128,13 @@ namespace TerrainOverhaul.Valleys
             if (!gen.EnsureReady()) return TextCommandResult.Error("World generator not ready");
             const int cs = GlobalConstants.ChunkSize, r = 4;
             var best = Nearest(gen, p, radius);
-            int stops = 0;
+            var stops = new List<(string kind, BlockPos at)>();
             for (int i = 0; i < Kinds.Length; i++)
+                if (best[i].d <= radius) stops.Add((Kinds[i], new BlockPos((int)best[i].s.Ax, 0, (int)best[i].s.Az, 0)));
+            foreach (var low in NearestLow(gen, p, radius)) stops.Add((low.kind, new BlockPos(low.x, 0, low.z, 0)));
+            foreach (var (kind, at) in stops)
             {
-                if (best[i].d > radius) continue;
-                string kind = Kinds[i];
-                var at = new BlockPos((int)best[i].s.Ax, 0, (int)best[i].s.Az, 0);
                 int pending = (2 * r + 1) * (2 * r + 1);
-                stops++;
                 for (int dx = -r; dx <= r; dx++)
                     for (int dz = -r; dz <= r; dz++)
                         sapi.WorldManager.LoadChunkColumnPriority(at.X / cs + dx, at.Z / cs + dz, new ChunkLoadOptions
@@ -110,7 +142,7 @@ namespace TerrainOverhaul.Valleys
                             OnLoaded = () =>
                             {
                                 if (--pending > 0) return;
-                                sapi.Logger.Notification("[terrainoverhaul] Tour: {0} valley at x={1} z={2}. {3}", kind, at.X, at.Z, Section(sapi, gen, at));
+                                sapi.Logger.Notification("[terrainoverhaul] Tour: {0} at x={1} z={2}. {3}", kind, at.X, at.Z, Section(sapi, gen, at));
                                 Probe(sapi, gen, at, r - 1);
                                 Map(sapi, gen, at, 384, 1, kind);
                             }
@@ -152,7 +184,7 @@ namespace TerrainOverhaul.Valleys
                         int lx = (k % 2) * 16 + 8, lz = (k / 2) * 16 + 8;
                         int real = mc.WorldGenTerrainHeightMap[lz * cs + lx];
                         int raw = gen.Routing.Terrain.Exact.Height(cx * cs + lx, cz * cs + lz);
-                        int planned = gen.Field.NewHeight(segments, cx * cs + lx, cz * cs + lz, raw);
+                        int planned = gen.Field.NewHeight(segments, cx * cs + lx, cz * cs + lz, raw, gen.Field.Wetness(cx * cs + lx, cz * cs + lz));
                         int diff = Math.Abs(real - planned);
                         n++; abs += diff;
                         if (diff <= 1) same++;
@@ -162,8 +194,50 @@ namespace TerrainOverhaul.Valleys
                     }
                 }
             if (n == 0) return TextCommandResult.Error("No loaded chunks here");
-            return Say(sapi, string.Format("Planned vs real ground at {0} points: {1:0}% within 1 block, mean difference {2:0.00}, largest {3}. {4} points lie in valleys, cut {5:0.0} on average. Steepest single step {6}.",
-                n, 100.0 * same / n, abs / n, max, valley, valley == 0 ? 0 : cut / valley, steepest));
+            return Say(sapi, string.Format("Planned vs real ground at {0} points: {1:0}% within 1 block, mean difference {2:0.00}, largest {3}. {4} points lie in valleys, cut {5:0.0} on average. Steepest single step {6}. {7}",
+                n, 100.0 * same / n, abs / n, max, valley, valley == 0 ? 0 : cut / valley, steepest, Leaks(sapi, gen, ccx, ccz, radius)));
+        }
+
+        /// <summary>
+        /// Counts water below sea level that stands beside or above open air, which would start flowing once disturbed.
+        /// </summary>
+        static string Leaks(ICoreServerAPI sapi, ValleyWorldgen gen, int ccx, int ccz, int radius)
+        {
+            const int cs = GlobalConstants.ChunkSize;
+            var ba = sapi.World.BlockAccessor;
+            var pos = new BlockPos(0);
+            int sea = gen.Routing.Terrain.SeaLevel, lakes = 0, dry = 0, leaks = 0, deepest = sea;
+            string first = "";
+            for (int x = (ccx - radius) * cs + 1; x < (ccx + radius + 1) * cs - 1; x++)
+                for (int z = (ccz - radius) * cs + 1; z < (ccz + radius + 1) * cs - 1; z++)
+                {
+                    var mc = sapi.WorldManager.GetMapChunk(x / cs, z / cs);
+                    if (mc?.WorldGenTerrainHeightMap == null) continue;
+                    int ground = mc.WorldGenTerrainHeightMap[z % cs * cs + x % cs];
+                    if (ground >= sea - 1) continue;
+                    if (ba.GetBlock(pos.Set(x, sea - 1, z), BlockLayersAccess.Fluid).Id == 0)
+                    {
+                        dry++;
+                        deepest = Math.Min(deepest, ground);
+                        continue;
+                    }
+                    lakes++;
+                    for (int y = ground + 1; y < sea; y++)
+                    {
+                        if (ba.GetBlock(pos.Set(x, y, z), BlockLayersAccess.Fluid).Id == 0) continue;
+                        bool open = false;
+                        foreach (var f in BlockFacing.HORIZONTALS)
+                        {
+                            pos.Set(x + f.Normali.X, y, z + f.Normali.Z);
+                            if (ba.GetBlock(pos, BlockLayersAccess.Solid).Id == 0 && ba.GetBlock(pos, BlockLayersAccess.Fluid).Id == 0) open = true;
+                        }
+                        if (!open) continue;
+                        leaks++;
+                        if (first == "") first = string.Format(" (first at {0} {1} {2}, wetness {3:0.00})", x, y, z, gen.Field.Wetness(x, z));
+                        break;
+                    }
+                }
+            return string.Format("Low ground: {0} columns under water, {1} dry (lowest y={2}, sea level {3}), {4} water columns beside open air{5}.", lakes, dry, deepest, sea, leaks, first);
         }
 
         static TextCommandResult Map(ICoreServerAPI sapi, ValleyWorldgen gen, BlockPos p, int radius, int bpp, string name = "area")

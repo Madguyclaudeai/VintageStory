@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
 using OverhaulCore.Routing;
+using TerrainOverhaul.Water;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
@@ -30,11 +31,13 @@ namespace TerrainOverhaul.Valleys
         readonly object initLock = new object();
         readonly ConcurrentDictionary<long, float> cornerStrength = new ConcurrentDictionary<long, float>();
 
-        public long StatChunks, StatNotReady, StatWithValleys, StatColumns, StatLowered, StatRaised, StatErrors, StatMs;
+        public long StatChunks, StatNotReady, StatWithValleys, StatColumns, StatLowered, StatRaised, StatErrors, StatMs, StatDried, StatLowGround;
         public string LastError;
 
         public ValleyField Field => this.field;
         public ValleyClimate Climate { get; private set; }
+        /// <summary>Null until the first chunk, or when the game's own lakes are kept.</summary>
+        public Hydrology Hydro { get; private set; }
         public RiverRouting Routing => routing;
 
         public override bool ShouldLoad(EnumAppSide forSide) => forSide == EnumAppSide.Server;
@@ -79,14 +82,15 @@ namespace TerrainOverhaul.Valleys
                 if (!routing.EnsureReady()) return false;
                 rockId = GlobalConfig.GetInstance(sapi).defaultRockId;
                 bool rivers = sapi.ModLoader.IsModEnabled("rivercurrents");
-                field = new ValleyField(routing.Planner, routing.Terrain, Climate, config, sapi.WorldManager.Seed, rivers);
+                if (config.FedLakes) Hydro = new Hydrology(routing.Planner, routing.Terrain, config, sapi.WorldManager.Seed);
+                field = new ValleyField(routing.Planner, routing.Terrain, Climate, Hydro, config, sapi.WorldManager.Seed, rivers);
                 return true;
             }
         }
 
         void OnChunkColumnGen(IChunkColumnGenerateRequest request)
         {
-            if (!config.Valleys) return;
+            if (!config.Valleys && !config.FedLakes) return;
             Interlocked.Increment(ref StatChunks);
             if (!EnsureReady()) { Interlocked.Increment(ref StatNotReady); return; }
             var watch = System.Diagnostics.Stopwatch.StartNew();
@@ -103,9 +107,10 @@ namespace TerrainOverhaul.Valleys
         void Generate(IChunkColumnGenerateRequest request)
         {
             int x0 = request.ChunkX * Cs, z0 = request.ChunkZ * Cs;
-            var segments = field.Collect(x0, z0, x0 + Cs - 1, z0 + Cs - 1);
-            if (segments.Count == 0) return;
-            Interlocked.Increment(ref StatWithValleys);
+            var segments = config.Valleys ? field.Collect(x0, z0, x0 + Cs - 1, z0 + Cs - 1) : new List<ValleyField.Segment>();
+            if (segments.Count == 0 && Hydro == null) return;
+            if (segments.Count > 0) Interlocked.Increment(ref StatWithValleys);
+            int sea = routing.Terrain.SeaLevel;
 
             float s00 = CornerStrength(request.ChunkX, request.ChunkZ), s10 = CornerStrength(request.ChunkX + 1, request.ChunkZ);
             float s01 = CornerStrength(request.ChunkX, request.ChunkZ + 1), s11 = CornerStrength(request.ChunkX + 1, request.ChunkZ + 1);
@@ -120,13 +125,19 @@ namespace TerrainOverhaul.Valleys
                     int mapIndex = lz * Cs + lx;
                     int ground = terrainH[mapIndex];
                     float strength = GameMath.BiLerp(s00, s10, s01, s11, lx / (float)Cs, lz / (float)Cs) * BorderStrength(request, lx, lz);
-                    int target = field.NewHeight(segments, x0 + lx, z0 + lz, ground, strength);
+                    float wetness = field.Wetness(x0 + lx, z0 + lz, strength);
+                    int target = field.NewHeight(segments, x0 + lx, z0 + lz, ground, wetness, strength);
+                    if (wetness < Hydrology.RimHalfWidth) SealOrDry(chunks, lx, lz, ground, sea, wetness > -Hydrology.RimHalfWidth);
+                    bool dry = wetness < 0;
+                    if (dry && ground < sea - 1) { StatDried++; rainH[mapIndex] = (ushort)ground; changed++; }
+                    if (dry && target < sea - 1) StatLowGround++;
                     if (target == ground) continue;
 
                     if (target > ground) { Raise(chunks, lx, lz, ground, target); StatRaised++; }
                     else { Lower(chunks, lx, lz, ground, target); StatLowered++; }
                     terrainH[mapIndex] = (ushort)target;
-                    rainH[mapIndex] = (ushort)target;
+                    // Lake beds stay under water.
+                    rainH[mapIndex] = (ushort)(dry ? target : Math.Max(target, sea - 1));
                     changed++;
                 }
             if (changed == 0) return;
@@ -178,6 +189,22 @@ namespace TerrainOverhaul.Valleys
 
         static bool IsSolid(IServerChunk[] chunks, int lx, int y, int lz) => chunks[y / Cs].Data.GetBlockId(Index(lx, y, lz), BlockLayersAccess.Solid) != 0;
 
+        /// <summary>
+        /// Takes the water out of a dry column, also from hollows under its surface. On the rim between wet and dry the
+        /// hollows are filled with rock instead, so no water stands beside a drop.
+        /// </summary>
+        void SealOrDry(IServerChunk[] chunks, int lx, int lz, int ground, int sea, bool rim)
+        {
+            for (int y = sea - 1; y > 0; y--)
+            {
+                var data = chunks[y / Cs].Data;
+                int idx = Index(lx, y, lz);
+                if (data.GetFluid(idx) == 0) continue;
+                data.SetFluid(idx, 0);
+                if (rim && y < ground) data[idx] = rockId;
+            }
+        }
+
         void Raise(IServerChunk[] chunks, int lx, int lz, int ground, int target)
         {
             for (int y = ground + 1; y <= target; y++)
@@ -190,15 +217,14 @@ namespace TerrainOverhaul.Valleys
         }
 
         /// <summary>
-        /// Lowers the ground from <paramref name="ground"/> to <paramref name="target"/>, both at or above sea level.
+        /// Lowers the ground from <paramref name="ground"/> to <paramref name="target"/>.
         /// Overhangs and arches the game made are kept but squeezed into the lower height; close to the floor they are filled.
         /// </summary>
         void Lower(IServerChunk[] chunks, int lx, int lz, int ground, int target)
         {
-            int sea = routing.Terrain.SeaLevel;
-            // The lowest gap in the ground above sea level.
+            // The lowest gap in the ground above sea level, or above the new ground if that is lower.
             int gap = -1;
-            for (int y = sea; y < ground; y++)
+            for (int y = Math.Min(routing.Terrain.SeaLevel, target); y < ground; y++)
                 if (!IsSolid(chunks, lx, y, lz)) { gap = y; break; }
 
             if (gap >= 0 && gap < target)
