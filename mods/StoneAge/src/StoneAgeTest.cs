@@ -116,8 +116,11 @@ namespace StoneAge
 
         // Recipes ---------------------------------------------------------------------------------------------------------
 
-        static readonly MethodInfo MatchesAt = typeof(GridRecipe).GetMethod("MatchesAtPosition", BindingFlags.Instance | BindingFlags.NonPublic);
-        static readonly MethodInfo MatchesLoose = typeof(GridRecipe).GetMethod("MatchesShapeLess", BindingFlags.Instance | BindingFlags.NonPublic);
+        static readonly MethodInfo MatchesAt = Method("MatchesAtPosition", 6);
+        static readonly MethodInfo MatchesLoose = Method("MatchesShapeLess", 3);
+
+        static MethodInfo Method(string name, int parameters) => typeof(GridRecipe).GetMethods(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
+            .First(m => m.Name == name && m.GetParameters().Length == parameters);
 
         // GridRecipe.Matches without the player it wants
         static bool Matches(GridRecipe recipe, ItemSlot[] grid)

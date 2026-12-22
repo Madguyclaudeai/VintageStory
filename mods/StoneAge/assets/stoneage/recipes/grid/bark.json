@@ -1,6 +1,6 @@
 [
-	// The knife goes above the log: beside it makes a pan. The peeled log comes back.
 	{
+		// The knife goes above the log: beside it makes a pan. The peeled log comes back.
 		ingredientPattern: "K,L",
 		ingredients: {
 			"K": { type: "item", tags: ["tool-knife"], isTool: true },

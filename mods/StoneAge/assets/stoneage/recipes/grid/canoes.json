@@ -1,6 +1,6 @@
 [
-	// Burnt and hewn out of 9 logs
 	{
+		// Burnt and hewn out of 9 logs
 		ingredientPattern: "A_T,LLL",
 		ingredients: {
 			"A": { type: "item", tags: ["tool-axe"], isTool: true, toolDurabilityCost: 20 },

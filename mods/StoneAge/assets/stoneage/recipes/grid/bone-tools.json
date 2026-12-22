@@ -27,8 +27,8 @@
 		width: 1, height: 3,
 		output: { type: "item", code: "stoneage:harpoon-bone", quantity: 1 }
 	},
-	// The base game only lets clothiers make a sewing kit
 	{
+		// The base game only lets clothiers make a sewing kit
 		ingredientPattern: "NSS",
 		ingredients: {
 			"N": { type: "item", code: "stoneage:bonetool-needle" },

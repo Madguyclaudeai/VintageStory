@@ -11,7 +11,7 @@
 	{ mode: "smoke", input: "game:poultry-raw", output: "stoneage:driedfood-poultry-smoked", hours: 12 },
 	{ mode: "smoke", input: "stoneage:driedfood-*-dried", output: "stoneage:driedfood-{x}-smoked", hours: 12 },
 
-	// The game has smoked fish but no way to make it
-	{ mode: "smoke", input: "game:fish-raw", output: "game:fish-smoked", hours: 12 },
+	{ // The game has smoked fish but no way to make it
+		mode: "smoke", input: "game:fish-raw", output: "game:fish-smoked", hours: 12 },
 	{ mode: "smoke", input: "game:fish-cured", output: "game:fish-cured-smoked", hours: 12 }
 ]

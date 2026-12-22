@@ -1,6 +1,6 @@
 [
-	// Binding a stone tool: half as much durability again, see BehaviorHafted. The same recipe later repairs it.
 	{
+		// Binding a stone tool: half as much durability again, see BehaviorHafted. The same recipe later repairs it.
 		ingredientPattern: "TGC",
 		ingredients: {
 			"T": { type: "item", code: "game:axe-*", name: "stone", allowedVariants: ["chert", "granite", "andesite", "basalt", "obsidian", "peridotite", "flint"] },

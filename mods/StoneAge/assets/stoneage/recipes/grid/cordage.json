@@ -21,8 +21,8 @@
 		width: 2, height: 1,
 		output: { type: "item", code: "stoneage:cord-rawhide", quantity: 4 }
 	},
-	// Any cord twists into rope; grass takes twice as much
 	{
+		// Any cord twists into rope; grass takes twice as much
 		ingredientPattern: "CCC",
 		ingredients: { "C": { type: "item", code: "stoneage:cord-grass", quantity: 2 } },
 		width: 3, height: 1,
