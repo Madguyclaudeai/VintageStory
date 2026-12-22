@@ -4,7 +4,7 @@
   "name": "River Currents",
   "description": "River water whose source blocks carry a current: the surface moves, swimmers and boats drift, and water wheels turn. Milestone 1: the river water blocks only (no worldgen yet).",
   "authors": ["Ginest"],
-  "version": "0.4.6",
+  "version": "0.4.7",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,

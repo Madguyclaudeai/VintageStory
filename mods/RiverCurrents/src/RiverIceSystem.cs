@@ -27,6 +27,10 @@ namespace RiverCurrents
         public int MaxCanalWidth = 7;
         /// <summary>Reservoirs: water backs up behind a dam, fills its basin and spills over the lowest rim.</summary>
         public bool Reservoirs = true;
+        /// <summary>A channel dug out of a lake, pond or reservoir becomes a flowing river (an outlet).</summary>
+        public bool LakeOutlets = true;
+        /// <summary>Worldgen: chance that a reach of a river at least 5 wide gets a ford (half-height crossing).</summary>
+        public double WorldgenFordChance = 0.12;
         /// <summary>How far (blocks) a reservoir looks for the walls of its basin in each direction.</summary>
         public int MaxReservoirReach = 48;
         /// <summary>Delay before each new reservoir cell fills (plus up to a second), so a reservoir fills gradually.</summary>

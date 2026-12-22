@@ -53,6 +53,11 @@ namespace RiverCurrents
                     .WithArgs(parsers.Int("row"))
                     .HandleWith(args => Row(sapi, (int)args[0], "undam"))
                 .EndSubCommand()
+                .BeginSubCommand("ford")
+                    .WithDescription("Make a ford at rows i to i+2 of the last test river: raised bed, half-height water")
+                    .WithArgs(parsers.Int("row"))
+                    .HandleWith(args => Ford3(sapi, (int)args[0]))
+                .EndSubCommand()
                 .BeginSubCommand("gate")
                     .WithDescription("Put open sluice gates across the full width and depth at row i")
                     .WithArgs(parsers.Int("row"))
@@ -199,6 +204,31 @@ namespace RiverCurrents
             return TextCommandResult.Success(string.Format("{0} at row {1}: {2} blocks.", what, row, n));
         }
 
+        static TextCommandResult Ford3(ICoreServerAPI sapi, int row)
+        {
+            if (last == null) return TextCommandResult.Error("Build a river with /rivertest first");
+            if (row < 0 || row + 2 >= last.Length) return TextCommandResult.Error("Row must be 0 to " + (last.Length - 3));
+            IWorldAccessor world = sapi.World;
+            IBlockAccessor ba = world.BlockAccessor;
+            Block rock = world.GetBlock(new AssetLocation("game", "rock-granite"));
+            Block ford = RiverCurrents.Ford.Block(world, Cardinal.FromNormali(last.Dir).Initial);
+            if (ford == null) return TextCommandResult.Error("Ford block not found");
+            int n = 0;
+            for (int i = row; i <= row + 2; i++)
+                for (int j = -last.Half; j <= last.Half; j++)
+                {
+                    BlockPos bed = last.At(i, j, last.SurfaceY - 1);
+                    ba.SetBlock(0, bed, BlockLayersAccess.Fluid);
+                    ba.SetBlock(rock.BlockId, bed);
+                    BlockPos top = last.At(i, j, last.SurfaceY);
+                    ba.SetBlock(ford.BlockId, top, BlockLayersAccess.Fluid);
+                    ba.TriggerNeighbourBlockUpdate(bed);
+                    ba.TriggerNeighbourBlockUpdate(top);
+                    n++;
+                }
+            return TextCommandResult.Success(string.Format("Ford at rows {0}-{1}: {2} cells of half-height water on a raised bed.", row, row + 2, n));
+        }
+
         static TextCommandResult Gates(ICoreServerAPI sapi, string state)
         {
             if (last == null) return TextCommandResult.Error("Build a river with /rivertest first");
@@ -328,7 +358,7 @@ namespace RiverCurrents
             if (b is BlockRiverIce) return "I";
             string path = b.Code.Path;
             string tier = path.StartsWith("riversaltslow") ? "s" : path.StartsWith("riversaltrapids") ? "r" : path.StartsWith("riversalt") ? "c"
-                : path.StartsWith("riverpool") ? "P" : path.StartsWith("riverslow") ? "S" : path.StartsWith("riverwater") ? "C" : path.StartsWith("riverrapids") ? "R" : "V";
+                : path.StartsWith("riverpool") ? "P" : path.StartsWith("riverford") ? "F" : path.StartsWith("riverslow") ? "S" : path.StartsWith("riverwater") ? "C" : path.StartsWith("riverrapids") ? "R" : "V";
             string flow = b.Variant["flow"] ?? "?";
             if (flow == "still") flow = "o";
             return tier + flow + b.LiquidLevel;

@@ -25,8 +25,27 @@ namespace RiverCurrents
     {
         public static void Postfix(IWorldAccessor world, BlockPos pos, Block block, int liquidLevel, ref int __result)
         {
-            if (!RiverFlow.IsRiver(block)) return;
             var config = RiverRules.Config;
+            // A ford holds its level while fed, whatever spreads into it or tries to raise or lower it.
+            if (config.FedRivers && RiverFlow.IsRiver(block))
+            {
+                Block here = world.BlockAccessor.GetBlock(pos, BlockLayersAccess.Fluid);
+                if (Ford.IsFord(here) && here.LiquidCode == block.LiquidCode)
+                {
+                    Block held = Ford.Hold(world, pos, here);
+                    if (held != null) { __result = held.BlockId; return; }
+                }
+            }
+            if (!RiverFlow.IsRiver(block))
+            {
+                // Vanilla fresh water spreading out of a lake into a dug channel: an outlet.
+                if (config.FedRivers && config.LakeOutlets && liquidLevel >= 1 && liquidLevel < RiverFlow.SourceLevel && block.LiquidCode == "water")
+                {
+                    Block outlet = RiverRules.TryPromote(world, pos, block);
+                    if (outlet != null) __result = outlet.BlockId;
+                }
+                return;
+            }
 
             if (liquidLevel < RiverFlow.SourceLevel)
             {
@@ -98,6 +117,11 @@ namespace RiverCurrents
 
         public static bool Prefix(Block ourLiquid, IWorldAccessor world, BlockPos pos, ref bool __result)
         {
+            if (RiverRules.Config.FedRivers && Ford.IsFord(ourLiquid) && Ford.Hold(world, pos, ourLiquid) != null)
+            {
+                __result = false;   // a fed ford is not lowered; vanilla carries on spreading from it
+                return false;
+            }
             if (!RiverRules.Config.FedRivers || ourLiquid.LiquidLevel != RiverFlow.SourceLevel || !RiverFlow.IsRiver(ourLiquid)) return true;
             string flow = RiverFlow.FlowOf(ourLiquid);
             if (flow == "d") return true;

@@ -13,5 +13,6 @@
 	"block-riversaltslow-*": "Slow salt river water",
 	"block-riversalt-*": "Salt river water",
 	"block-riversaltrapids-*": "Salt river rapids",
-	"block-riverpool-*": "Reservoir water"
+	"block-riverpool-*": "Reservoir water",
+	"block-riverford-*": "Ford water"
 }

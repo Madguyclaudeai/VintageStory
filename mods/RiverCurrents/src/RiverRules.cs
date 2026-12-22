@@ -106,7 +106,10 @@ namespace RiverCurrents
             if (RiverFlow.IsRiver(n))
             {
                 if (nflow == "d") return true;
-                if (n.LiquidLevel != RiverFlow.SourceLevel || !RiverFlow.IsHorizontal(nflow)) return false;
+                // A reservoir (and its overflow) feeds every neighbour, like a lake.
+                if (Reservoir.IsPoolSource(n)) return true;
+                // A ford is shallow but carries the whole river: it feeds like a full source.
+                if ((n.LiquidLevel != RiverFlow.SourceLevel && !Ford.IsFord(n)) || !RiverFlow.IsHorizontal(nflow)) return false;
                 return Dot(FlowVec(nflow), pos.X - npos.X, pos.Z - npos.Z) >= 0;
             }
             // Vanilla water: a full source (lake, pond, sea) is a head; vanilla falling water feeds too.
@@ -299,8 +302,23 @@ namespace RiverCurrents
             {
                 npos.Set(pos.X - c.Normali.X, pos.Y, pos.Z - c.Normali.Z);   // neighbour on the side opposite c, so pos lies in direction c from it
                 Block n = ba.GetBlock(npos, BlockLayersAccess.Fluid);
-                if (!RiverFlow.IsRiver(n) || !SameLiquid(n, spreading)) continue;
+                if (!SameLiquid(n, spreading)) continue;
                 string nflow = RiverFlow.FlowOf(n);
+                if (!RiverFlow.IsRiver(n))
+                {
+                    // Outlet from a lake or pond: a full still vanilla fresh water source next to a dug channel.
+                    if (pass != 1 || c.IsDiagonal || !Config.LakeOutlets || n.LiquidCode != "water" || n.LiquidLevel != RiverFlow.SourceLevel || nflow != "still") continue;
+                    string oflow = c.Initial;
+                    int ow = ChannelWidth(ba, pos, oflow);
+                    if (ow < 1 || ow > Config.MaxCanalWidth) continue;
+                    if (!Passable(ba, npos, pos)) continue;
+                    if (!IsFed(ba, pos, spreading, oflow)) continue;
+                    RiverTier otier = TierFor(ba, pos, spreading, oflow) ?? RiverTier.Calm;
+                    if (otier == RiverTier.Still) otier = RiverTier.Slow;
+                    Block outlet = RiverTiers.SourceBlock(world, otier, oflow, false);
+                    if (outlet != null) return outlet;
+                    continue;
+                }
 
                 string flow;
                 if (nflow == "d")
@@ -309,6 +327,14 @@ namespace RiverCurrents
                     // (a river source behind the falling column, a few blocks up, flowing this way).
                     if (pass != 0 || c.IsDiagonal || !FellThisWay(ba, npos, c)) continue;
                     flow = c.Initial;
+                }
+                else if (pass == 1 && !c.IsDiagonal && n.LiquidLevel == RiverFlow.SourceLevel && nflow == "still"
+                    && (Reservoir.IsPoolSource(n) || RiverFlow.IsRiver(n)))
+                {
+                    // Outlet: river water leaving a reservoir or still water into a narrow channel runs away from it.
+                    flow = c.Initial;
+                    int w = ChannelWidth(ba, pos, flow);
+                    if (w < 1 || w > Config.MaxCanalWidth) continue;
                 }
                 else if (n.LiquidLevel == RiverFlow.SourceLevel && RiverFlow.IsHorizontal(nflow))
                 {

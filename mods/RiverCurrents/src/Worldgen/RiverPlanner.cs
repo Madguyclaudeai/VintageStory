@@ -68,7 +68,7 @@ namespace RiverCurrents.Worldgen
             }
         }
 
-        float Hash01(int i, int j, int salt) => (Hash(i, j, salt) & 0xffffff) / (float)0x1000000;
+        public float Hash01(int i, int j, int salt) => (Hash(i, j, salt) & 0xffffff) / (float)0x1000000;
 
         public NodeInfo Node(int i, int j)
         {

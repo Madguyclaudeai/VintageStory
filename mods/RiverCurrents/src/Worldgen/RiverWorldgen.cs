@@ -69,6 +69,19 @@ namespace RiverCurrents.Worldgen
             }
         }
 
+        readonly Dictionary<string, int> fordIds = new Dictionary<string, int>();
+
+        int FordId(string flow)
+        {
+            lock (fordIds)
+            {
+                if (fordIds.TryGetValue(flow, out int id)) return id;
+                id = Ford.Block(sapi.World, flow)?.BlockId ?? 0;
+                fordIds[flow] = id;
+                return id;
+            }
+        }
+
         int WaterId(bool salt, RiverTier tier, string flow)
         {
             var key = (salt, tier, tier == RiverTier.Still ? "still" : flow);
@@ -89,6 +102,7 @@ namespace RiverCurrents.Worldgen
             public bool Salt;        // estuary or plume
             public bool Rapids;      // just below a step, or a steep reach
             public bool SpringStart; // the very first sample of a river
+            public bool Ford;        // a half-height crossing
         }
 
         public struct Lake
@@ -150,7 +164,9 @@ namespace RiverCurrents.Worldgen
                         var m = outEdge.To;
                         float wOut = RiverPlanner.WidthFor(outEdge.Discharge);
                         float ox = (n.X + m.X) / 2f, oz = (n.Z + m.Z) / 2f;
-                        AddCurve(samples, mx, mz, n.X, n.Z, ox, oz, wIn, wOut, yN, m.Sea, steep, yU > yN);
+                        bool ford = !steep && !(yU > yN) && !m.Sea && Math.Min(wIn, wOut) >= 5
+                            && planner.Hash01(n.I, n.J, 77) < RiverRules.Config.WorldgenFordChance;
+                        AddCurve(samples, mx, mz, n.X, n.Z, ox, oz, wIn, wOut, yN, m.Sea, steep, yU > yN, ford);
                     }
                 }
             }
@@ -173,7 +189,7 @@ namespace RiverCurrents.Worldgen
             }
         }
 
-        static void AddCurve(List<Sample> list, float ax, float az, float cx, float cz, float bx, float bz, float wa, float wb, int y, bool saltEnd, bool steep, bool fallAtStart)
+        static void AddCurve(List<Sample> list, float ax, float az, float cx, float cz, float bx, float bz, float wa, float wb, int y, bool saltEnd, bool steep, bool fallAtStart, bool ford = false)
         {
             // Quadratic Bezier from midpoint to midpoint with the node as control point.
             float approx = (float)(Math.Sqrt((cx - ax) * (cx - ax) + (cz - az) * (cz - az)) + Math.Sqrt((bx - cx) * (bx - cx) + (bz - cz) * (bz - cz)));
@@ -193,7 +209,9 @@ namespace RiverCurrents.Worldgen
                 list.Add(new Sample
                 {
                     X = x, Z = z, Tx = dx / Math.Max(dl, 0.001f), Tz = dz / Math.Max(dl, 0.001f), Width = Lerp(wa, wb, t), Y = y,
-                    Salt = saltEnd && t > 0.75f, Rapids = (fallAtStart && along < 3) || (steep && along < 8)
+                    Salt = saltEnd && t > 0.75f, Rapids = (fallAtStart && along < 3) || (steep && along < 8),
+                    // A ford 4 blocks long round the node (the middle of the curve).
+                    Ford = ford && Math.Abs(along - approx / 2f) < 2f
                 });
             }
         }
@@ -327,6 +345,12 @@ namespace RiverCurrents.Worldgen
                         if (smp.Salt && overSea && tier < RiverTier.Slow) tier = RiverTiers.Slower(tier);   // the plume slows in the sea
                         if (smp.Salt && tier == RiverTier.Still) tier = RiverTier.Slow;
                         int waterId = WaterId(smp.Salt, tier, FlowOf(smp.Tx, smp.Tz));
+                        if (smp.Ford && !smp.Salt)
+                        {
+                            // Ford: one block deep everywhere, half-height water over the raised bed.
+                            int fordId = FordId(FlowOf(smp.Tx, smp.Tz));
+                            if (fordId != 0) { waterId = fordId; depth = 1; }
+                        }
                         if (overSea)
                         {
                             // River mouth over the sea: only the top layer carries the plume; leave the sea bed alone.
