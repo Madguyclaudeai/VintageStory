@@ -29,6 +29,21 @@
 	liquidCode: "riverlow",
 	replaceable: 4900,
 	liquidLevel: 2,
+	// BlockWaterflowing needs one particle entry (it sets SwimOnLiquid on the first); quiet, like still water.
+	particleProperties: [
+		{
+			hsvaColor: [{ avg: 110, var: 0 }, { avg: 80, var: 40 }, { avg: 210, var: 30 }, { avg: 150, var: 25 }],
+			opacityEvolve: { transform: "quadratic", factor: -16 },
+			gravityEffect: { avg: 0.2, var: 0 },
+			posOffset: [ { avg: 0.5, var: 0.5 }, { avg: 0.7, var: 0.2 }, { avg: 0.5, var: 0.5 }],
+			velocity: [ { avg: 0, var: 0.1 }, { avg: 0, var: 0 }, { avg: 0, var: 0.1 }],
+			quantity: { avg: 0.05 },
+			lifeLength: { avg: 0.33 },
+			size: { avg: 0.05, var: 0 },
+			sizeEvolve: { transform: "linear", factor: 0.8 },
+			particleModel: "Quad"
+		}
+	],
 	drawtype: "liquid",
 	renderpass: "liquid",
 	matterstate: "liquid",
