@@ -1,0 +1,7 @@
+// Grown sheep, angora goats and musk oxen carry a fleece. "yield" is a full one.
+[
+	{ file: "game:entities/animal/mammal/hooved/sheep-adult.json", op: "add", path: "/server/behaviors/-", value: { code: "industrymachines.shearable", wool: "wool", yield: 6, regrowDays: 18 }, side: "server", condition: { when: "industrymachinesShearing", isValue: "true" } },
+	{ file: "game:entities/animal/mammal/hooved/sheep-adult.json", op: "add", path: "/client/behaviors/-", value: { code: "industrymachines.shearable", wool: "wool", yield: 6, regrowDays: 18 }, side: "server", condition: { when: "industrymachinesShearing", isValue: "true" } },
+	{ file: "game:entities/animal/mammal/hooved/goat-adult.json", op: "add", path: "/server/behaviors/-", value: { code: "industrymachines.shearable", enabledByType: { "*-angora-*": true, "*-muskox-*": true, "*": false }, wool: "wool", yield: 6, regrowDays: 18 }, side: "server", condition: { when: "industrymachinesShearing", isValue: "true" } },
+	{ file: "game:entities/animal/mammal/hooved/goat-adult.json", op: "add", path: "/client/behaviors/-", value: { code: "industrymachines.shearable", enabledByType: { "*-angora-*": true, "*-muskox-*": true, "*": false }, wool: "wool", yield: 6, regrowDays: 18 }, side: "server", condition: { when: "industrymachinesShearing", isValue: "true" } }
+]

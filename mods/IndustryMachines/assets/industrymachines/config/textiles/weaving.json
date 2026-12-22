@@ -1,0 +1,18 @@
+// "input" is the warp, "weft" the second thread for cloth that needs one. When the threads on the
+// loom can become several cloths, the weaver steps through them in this order.
+[
+	// By hand in the crafting grid: 4 twine, and only a clothier can make the last three.
+	{ machine: "loom", input: { code: "game:flaxtwine", quantity: 3 }, output: { code: "game:linen-normal-down" }, seconds: 4 },
+	{ machine: "loom", input: { code: "game:flaxtwine", quantity: 5 }, output: { code: "sailcloth" }, seconds: 6 },
+	{ machine: "loom", input: { code: "game:flaxtwine", quantity: 3 }, output: { code: "game:linen-offset-down" }, seconds: 5 },
+	{ machine: "loom", input: { code: "game:flaxtwine", quantity: 3 }, output: { code: "game:linen-diamond-down" }, seconds: 5 },
+	{ machine: "loom", input: { code: "game:flaxtwine", quantity: 3 }, output: { code: "game:linen-square-down" }, seconds: 5 },
+
+	{ machine: "loom", input: { code: "yarn-plain", quantity: 3 }, output: { code: "woolcloth-white-down" }, seconds: 4 },
+	{ machine: "loom", input: { code: "yarn-*", quantity: 3 }, skipVariants: ["plain"], output: { code: "woolcloth-{color}-down" }, seconds: 4 },
+
+	{ machine: "loom", input: { code: "game:flaxtwine", quantity: 2 }, weft: { code: "yarn-*", quantity: 2 }, skipVariants: ["plain"], output: { code: "patternedcloth-striped-{color}-down" }, seconds: 6 },
+	{ machine: "loom", input: { code: "game:flaxtwine", quantity: 2 }, weft: { code: "yarn-*", quantity: 2 }, skipVariants: ["plain"], output: { code: "patternedcloth-checked-{color}-down" }, seconds: 6 },
+	{ machine: "loom", input: { code: "game:flaxtwine", quantity: 2 }, weft: { code: "yarn-*", quantity: 2 }, skipVariants: ["plain"], output: { code: "patternedcloth-diamond-{color}-down" }, seconds: 6 },
+	{ machine: "loom", input: { code: "game:flaxtwine", quantity: 2 }, weft: { code: "yarn-*", quantity: 2 }, skipVariants: ["plain"], output: { code: "patternedcloth-herringbone-{color}-down" }, seconds: 6 }
+]

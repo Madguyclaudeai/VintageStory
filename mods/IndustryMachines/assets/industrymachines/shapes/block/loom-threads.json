@@ -1,0 +1,1666 @@
+{
+ "textureWidth": 16,
+ "textureHeight": 16,
+ "textures": {
+  "wood": "game:block/wood/planks/generic",
+  "thread": "game:block/cloth/linen/normal1"
+ },
+ "elements": [
+  {
+   "name": "Cloth",
+   "from": [
+    3,
+    8.6,
+    10.6
+   ],
+   "to": [
+    13,
+    8.8,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      10,
+      0.2
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      10,
+      0.2
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      3.4,
+      0.2
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      3.4,
+      0.2
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      10,
+      3.4
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      10,
+      3.4
+     ]
+    }
+   }
+  },
+  {
+   "name": "Roll",
+   "from": [
+    2.8,
+    6.7,
+    13.1
+   ],
+   "to": [
+    13.2,
+    8.9,
+    15.3
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      10.4,
+      2.2
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      10.4,
+      2.2
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      2.2,
+      2.2
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      2.2,
+      2.2
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      10.4,
+      2.2
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      10.4,
+      2.2
+     ]
+    }
+   }
+  },
+  {
+   "name": "Warp0",
+   "from": [
+    3.05,
+    8.6,
+    1.8
+   ],
+   "to": [
+    3.35,
+    8.75,
+    10.6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      0.15
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      0.15
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      8.8,
+      0.15
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      8.8,
+      0.15
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      8.8
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      8.8
+     ]
+    }
+   }
+  },
+  {
+   "name": "Heald0",
+   "from": [
+    3.1,
+    5.7,
+    7.8
+   ],
+   "to": [
+    3.3,
+    11.5,
+    8.0
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      0.2
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      0.2
+     ]
+    }
+   }
+  },
+  {
+   "name": "Warp1",
+   "from": [
+    4.01,
+    8.6,
+    1.8
+   ],
+   "to": [
+    4.31,
+    8.75,
+    10.6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      0.15
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      0.15
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      8.8,
+      0.15
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      8.8,
+      0.15
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      8.8
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      8.8
+     ]
+    }
+   }
+  },
+  {
+   "name": "Heald1",
+   "from": [
+    4.06,
+    5.7,
+    5.5
+   ],
+   "to": [
+    4.26,
+    11.5,
+    5.7
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      0.2
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      0.2
+     ]
+    }
+   }
+  },
+  {
+   "name": "Warp2",
+   "from": [
+    4.97,
+    8.6,
+    1.8
+   ],
+   "to": [
+    5.27,
+    8.75,
+    10.6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      0.15
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      0.15
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      8.8,
+      0.15
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      8.8,
+      0.15
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      8.8
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      8.8
+     ]
+    }
+   }
+  },
+  {
+   "name": "Heald2",
+   "from": [
+    5.02,
+    5.7,
+    7.8
+   ],
+   "to": [
+    5.22,
+    11.5,
+    8.0
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      0.2
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      0.2
+     ]
+    }
+   }
+  },
+  {
+   "name": "Warp3",
+   "from": [
+    5.93,
+    8.6,
+    1.8
+   ],
+   "to": [
+    6.23,
+    8.75,
+    10.6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      0.15
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      0.15
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      8.8,
+      0.15
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      8.8,
+      0.15
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      8.8
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      8.8
+     ]
+    }
+   }
+  },
+  {
+   "name": "Heald3",
+   "from": [
+    5.98,
+    5.7,
+    5.5
+   ],
+   "to": [
+    6.18,
+    11.5,
+    5.7
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      0.2
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      0.2
+     ]
+    }
+   }
+  },
+  {
+   "name": "Warp4",
+   "from": [
+    6.89,
+    8.6,
+    1.8
+   ],
+   "to": [
+    7.19,
+    8.75,
+    10.6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      0.15
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      0.15
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      8.8,
+      0.15
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      8.8,
+      0.15
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      8.8
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      8.8
+     ]
+    }
+   }
+  },
+  {
+   "name": "Heald4",
+   "from": [
+    6.94,
+    5.7,
+    7.8
+   ],
+   "to": [
+    7.14,
+    11.5,
+    8.0
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      0.2
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      0.2
+     ]
+    }
+   }
+  },
+  {
+   "name": "Warp5",
+   "from": [
+    7.85,
+    8.6,
+    1.8
+   ],
+   "to": [
+    8.15,
+    8.75,
+    10.6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      0.15
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      0.15
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      8.8,
+      0.15
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      8.8,
+      0.15
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      8.8
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      8.8
+     ]
+    }
+   }
+  },
+  {
+   "name": "Heald5",
+   "from": [
+    7.9,
+    5.7,
+    5.5
+   ],
+   "to": [
+    8.1,
+    11.5,
+    5.7
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      0.2
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      0.2
+     ]
+    }
+   }
+  },
+  {
+   "name": "Warp6",
+   "from": [
+    8.81,
+    8.6,
+    1.8
+   ],
+   "to": [
+    9.11,
+    8.75,
+    10.6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      0.15
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      0.15
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      8.8,
+      0.15
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      8.8,
+      0.15
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      8.8
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      8.8
+     ]
+    }
+   }
+  },
+  {
+   "name": "Heald6",
+   "from": [
+    8.86,
+    5.7,
+    7.8
+   ],
+   "to": [
+    9.06,
+    11.5,
+    8.0
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      0.2
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      0.2
+     ]
+    }
+   }
+  },
+  {
+   "name": "Warp7",
+   "from": [
+    9.77,
+    8.6,
+    1.8
+   ],
+   "to": [
+    10.07,
+    8.75,
+    10.6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      0.15
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      0.15
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      8.8,
+      0.15
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      8.8,
+      0.15
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      8.8
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      8.8
+     ]
+    }
+   }
+  },
+  {
+   "name": "Heald7",
+   "from": [
+    9.82,
+    5.7,
+    5.5
+   ],
+   "to": [
+    10.02,
+    11.5,
+    5.7
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      0.2
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      0.2
+     ]
+    }
+   }
+  },
+  {
+   "name": "Warp8",
+   "from": [
+    10.73,
+    8.6,
+    1.8
+   ],
+   "to": [
+    11.03,
+    8.75,
+    10.6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      0.15
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      0.15
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      8.8,
+      0.15
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      8.8,
+      0.15
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      8.8
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      8.8
+     ]
+    }
+   }
+  },
+  {
+   "name": "Heald8",
+   "from": [
+    10.78,
+    5.7,
+    7.8
+   ],
+   "to": [
+    10.98,
+    11.5,
+    8.0
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      0.2
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      0.2
+     ]
+    }
+   }
+  },
+  {
+   "name": "Warp9",
+   "from": [
+    11.69,
+    8.6,
+    1.8
+   ],
+   "to": [
+    11.99,
+    8.75,
+    10.6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      0.15
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      0.15
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      8.8,
+      0.15
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      8.8,
+      0.15
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      8.8
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      8.8
+     ]
+    }
+   }
+  },
+  {
+   "name": "Heald9",
+   "from": [
+    11.74,
+    5.7,
+    5.5
+   ],
+   "to": [
+    11.94,
+    11.5,
+    5.7
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      0.2
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      0.2
+     ]
+    }
+   }
+  },
+  {
+   "name": "Warp10",
+   "from": [
+    12.65,
+    8.6,
+    1.8
+   ],
+   "to": [
+    12.95,
+    8.75,
+    10.6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      0.15
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      0.15
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      8.8,
+      0.15
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      8.8,
+      0.15
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      8.8
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.3,
+      8.8
+     ]
+    }
+   }
+  },
+  {
+   "name": "Heald10",
+   "from": [
+    12.7,
+    5.7,
+    7.8
+   ],
+   "to": [
+    12.9,
+    11.5,
+    8.0
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "south": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "east": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "west": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      5.8
+     ]
+    },
+    "up": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      0.2
+     ]
+    },
+    "down": {
+     "texture": "#thread",
+     "uv": [
+      0,
+      0,
+      0.2,
+      0.2
+     ]
+    }
+   }
+  }
+ ]
+}

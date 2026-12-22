@@ -1,0 +1,7 @@
+# Industry Machines 0.1.0: every line runs from the server console, no player needed.
+as console
+/machinetest build
+wait 40
+/machinetest report
+/machinetest clear
+stop
