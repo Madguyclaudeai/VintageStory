@@ -1,0 +1,13 @@
+{
+	enabled: true,
+	ingredientPattern: "SPS,TAS,P_P",
+	ingredients: {
+		"P": { type: "item", code: "game:plank-*", quantity: 2 },
+		"S": { type: "item", code: "game:stick", quantity: 2 },
+		"A": { type: "block", code: "game:woodenaxle-ud" },
+		"T": { type: "item", code: "game:flaxtwine" }
+	},
+	width: 3,
+	height: 3,
+	output: { type: "block", code: "industrymachines:spinningwheel-north" }
+}

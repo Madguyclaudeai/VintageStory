@@ -1,0 +1,29 @@
+// The game's own sail recipes with half as many sheets.
+[
+	{
+		ingredientPattern: "_BS,BSC,SC_",
+		ingredients: {
+			"B": { type: "block", code: "game:supportbeam-*", name: "wood", allowedVariants: ["birch", "oak", "maple", "pine", "acacia", "kapok", "baldcypress", "larch", "redwood", "ebony", "walnut", "purpleheart"], quantity: 2 },
+			"S": { type: "item", code: "game:stick", quantity: 2 },
+			"C": { type: "item", code: "sailcloth", quantity: 1 }
+		},
+		width: 3,
+		height: 3,
+		output: { type: "item", code: "game:sail", quantity: 4 }
+	},
+	{
+		ingredientPattern: "_BS,BSC,SC_",
+		ingredients: {
+			"B": { type: "block", code: "game:supportbeam-{wood}", quantity: 4 },
+			"S": { type: "item", code: "game:plank-{plank}", quantity: 4 },
+			"C": { type: "item", code: "sailcloth", quantity: 2 }
+		},
+		allowedVariants: {
+			wood: ["oak", "maple", "kapok", "redwood", "ebony", "walnut", "purpleheart"],
+			plank: ["birch", "oak", "maple", "pine", "acacia", "kapok", "baldcypress", "larch", "redwood", "ebony", "walnut", "purpleheart"]
+		},
+		width: 3,
+		height: 3,
+		output: { type: "item", code: "game:sail-large-oak", quantity: 4 }
+	}
+]

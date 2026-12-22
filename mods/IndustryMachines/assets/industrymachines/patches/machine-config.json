@@ -1,0 +1,5 @@
+// ModConfig/industrymachines.json can turn a machine off; that takes its recipe away.
+[
+	{ file: "industrymachines:recipes/grid/spinningwheel.json", op: "replace", path: "/enabled", value: false, side: "server", condition: { when: "industrymachinesSpinningWheel", isValue: "false" } },
+	{ file: "industrymachines:recipes/grid/loom.json", op: "replace", path: "/enabled", value: false, side: "server", condition: { when: "industrymachinesLoom", isValue: "false" } }
+]

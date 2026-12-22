@@ -1,0 +1,63 @@
+// Hand-worked spinning wheel. Turned a quarter, so that whoever places it sees the wheel from its side.
+{
+	code: "spinningwheel",
+	class: "IndustryMachines.BlockTextileMachine",
+	entityClass: "IndustryMachines.TextileMachine",
+	behaviors: [{ name: "HorizontalOrientable" }],
+	variantgroups: [
+		{ code: "side", loadFromProperties: "abstract/horizontalorientation" }
+	],
+	creativeinventory: { "general": ["*-north"], "decorative": ["*-north"] },
+	attributes: {
+		// Which recipes in config/textiles/ it works.
+		machine: "spinningwheel",
+		moving: { shape: "block/spinningwheel-wheel", pivot: [8, 10.5, 10], turnsPerSecond: 0.8 },
+		threadShape: "block/spinningwheel-threads",
+		workSound: { path: "game:sounds/block/grindingwheel", volume: 0.15, pitch: 0.8 },
+		handbook: {
+			groupBy: ["spinningwheel-*"],
+			extraSections: [
+				{ title: "industrymachines:handbook-spinningwheel-title", text: "industrymachines:handbook-spinningwheel-text" }
+			]
+		}
+	},
+	shapeInventory: { base: "industrymachines:block/spinningwheel", rotateY: 90 },
+	shapeByType: {
+		"*-north": { base: "industrymachines:block/spinningwheel-frame", rotateY: 90 },
+		"*-east": { base: "industrymachines:block/spinningwheel-frame", rotateY: 0 },
+		"*-south": { base: "industrymachines:block/spinningwheel-frame", rotateY: 270 },
+		"*-west": { base: "industrymachines:block/spinningwheel-frame", rotateY: 180 }
+	},
+	textures: {
+		wood: { base: "game:block/wood/planks/generic" },
+		thread: { base: "game:block/cloth/wool/white1" }
+	},
+	blockmaterial: "Wood",
+	drawtype: "json",
+	heldTpIdleAnimation: "holdbothhandslarge", heldRightReadyAnimation: "heldblockready", heldTpUseAnimation: "twohandplaceblock",
+	lightAbsorption: 0,
+	replaceable: 100,
+	resistance: 2.5,
+	maxStackSize: 1,
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	emitSideAo: { all: false },
+	combustibleProps: { burnTemperature: 600, burnDuration: 30 },
+	guiTransform: {
+		rotation: { x: -22, y: -40, z: 0 },
+		origin: { x: 0.5, y: 0.48, z: 0.5 },
+		scale: 1.25
+	},
+	tpHandTransform: {
+		translation: { x: -1, y: -0.5, z: -0.6 },
+		rotation: { x: 0, y: -28, z: 90 },
+		origin: { x: 0.5, y: 0.25, z: 0.5 },
+		scale: 0.55
+	},
+	sounds: {
+		place: "game:block/planks",
+		break: "game:block/planks",
+		hit: "game:block/planks",
+		walk: "game:walk/wood"
+	}
+}
