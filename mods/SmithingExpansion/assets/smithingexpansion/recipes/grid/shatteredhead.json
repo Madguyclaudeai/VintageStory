@@ -1,0 +1,15 @@
+// 14 of an ingot's 20 bits. Forging it again keeps more.
+{
+	ingredientPattern: "CH",
+	shapeless: true,
+	ingredients: {
+		"C": { type: "item", tags: ["tool-chisel"], isTool: true },
+		"H": { type: "item", code: "smithingexpansion:shatteredhead-{metal}" }
+	},
+	allowedVariants: {
+		metal: ["iron", "meteoriciron", "steel"]
+	},
+	width: 2,
+	height: 1,
+	output: { type: "item", code: "game:metalbit-{metal}", quantity: 14 }
+}

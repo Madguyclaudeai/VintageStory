@@ -1,0 +1,6 @@
+// Vanilla's anvil needs the same metal for each of these. Seconds are at network speed 1.
+[
+	{ machine: "rollingmill", profile: "plate", input: "game:ingot-*", inputQuantity: 2, output: "game:metalplate-{metal}", outputQuantity: 1, seconds: 8, hot: true },
+	{ machine: "rollingmill", profile: "rod", input: "game:ingot-*", inputQuantity: 1, output: "game:rod-{metal}", outputQuantity: 1, seconds: 4, hot: true },
+	{ machine: "rollingmill", profile: "nails", input: "game:ingot-*", inputQuantity: 1, output: "game:metalnailsandstrips-{metal}", outputQuantity: 4, seconds: 5, hot: true }
+]

@@ -1,0 +1,86 @@
+{
+ "code": "shatteredhead",
+ "variantgroups": [
+  {
+   "code": "metal",
+   "states": [
+    "iron",
+    "meteoriciron",
+    "steel"
+   ]
+  }
+ ],
+ "shape": {
+  "base": "smithingexpansion:item/shatteredhead"
+ },
+ "textures": {
+  "metal": {
+   "base": "game:block/metal/ingot/{metal}"
+  }
+ },
+ "creativeinventory": {
+  "general": [
+   "*"
+  ],
+  "items": [
+   "*"
+  ]
+ },
+ "maxstacksize": 4,
+ "storageFlags": 5,
+ "materialDensity": 7800,
+ "behaviors": [
+  {
+   "name": "GroundStorable",
+   "properties": {
+    "layout": "Quadrants",
+    "collisionBox": {
+     "x1": 0,
+     "y1": 0,
+     "z1": 0,
+     "x2": 1,
+     "y2": 0.125,
+     "z2": 1
+    }
+   }
+  }
+ ],
+ "guiTransform": {
+  "rotation": {
+   "x": 149,
+   "y": -36,
+   "z": 0
+  },
+  "origin": {
+   "x": 0.5,
+   "y": 0.05,
+   "z": 0.5
+  },
+  "scale": 3
+ },
+ "groundTransform": {
+  "origin": {
+   "x": 0.5,
+   "y": 0,
+   "z": 0.5
+  },
+  "scale": 3
+ },
+ "tpHandTransform": {
+  "translation": {
+   "x": -0.9,
+   "y": -0.1,
+   "z": -0.6
+  },
+  "scale": 0.7
+ },
+ "class": "SmithingExpansion.ShatteredHead",
+ "attributes": {
+  "handbook": {
+   "groupBy": [
+    "shatteredhead-*"
+   ]
+  },
+  "forgable": true
+ }
+}
