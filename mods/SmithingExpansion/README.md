@@ -2,7 +2,7 @@
 
 Vintage Story 1.22.7. Works on its own; no other mod needed.
 
-- **Large bellows** (a vanilla block that did nothing and couldn't be crafted): set it against a forge or bloomery, with an axle arm below and behind it. It blows for as long as the axle turns. The faster the axle, the hotter the forge and the quicker the bloomery.
+- **Large bellows** (a vanilla block that did nothing and couldn't be crafted): set it against a forge or bloomery, with a wooden linkage arm below and behind it (also craftable now). It blows for as long as the axle turns. The faster the axle, the hotter the forge and the quicker the bloomery.
 - **Rolling mill:** hot ingots become plates, rods or nails and strips. Needs an axle.
 - **Wire drawing bench:** metal rods become wire, cranked by hand or driven by an axle. Wire is cut into mail rings, and rings are linked into chain.
 - **Helve hammer:** works toward any recipe picked on the anvil. Slowly, except for the jobs it already did.

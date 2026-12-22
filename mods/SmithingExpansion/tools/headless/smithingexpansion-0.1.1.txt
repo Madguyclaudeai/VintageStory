@@ -1,0 +1,7 @@
+# Smithing Expansion 0.1.1: every line runs from the server console, no player needed.
+as console
+/smithingtest build
+wait 75
+/smithingtest report
+/smithingtest clear
+stop
