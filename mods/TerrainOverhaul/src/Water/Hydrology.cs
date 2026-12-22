@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using OverhaulCore.Routing;
 using TerrainOverhaul.Valleys;
 using Vintagestory.API.MathTools;
@@ -140,7 +141,8 @@ namespace TerrainOverhaul.Water
             int i0 = ti * Per - pad, j0 = tj * Per - pad;
             var low = new bool[n * n];
             var sea = new bool[n * n];
-            for (int j = 0; j < n; j++)
+            Parallel.For(0, n, RiverPlanner.Threads, j =>
+            {
                 for (int i = 0; i < n; i++)
                 {
                     int x = Math.Max(0, (i0 + i) * Step), z = Math.Max(0, (j0 + j) * Step), at = j * n + i;
@@ -148,6 +150,7 @@ namespace TerrainOverhaul.Water
                     low[at] = h < terrain.SeaLevel - 1;   // GenTerra puts water on it
                     sea[at] = low[at] && terrain.IsSea(x, z, h);
                 }
+            });
             var river = Rivers(i0, j0, n);
 
             // Water spreads through low ground, further in some places than others, so a large lake ends in a winding shore.

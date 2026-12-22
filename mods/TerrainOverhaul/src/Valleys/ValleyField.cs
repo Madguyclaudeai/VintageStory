@@ -296,20 +296,23 @@ namespace TerrainOverhaul.Valleys
         /// <summary>Ground height (top solid block) a column should have, given what the game made and the column's <see cref="Wetness"/>.</summary>
         public int NewHeight(List<Segment> segments, int x, int z, int ground, float wetness, float strength = 1)
         {
-            float h = ValleyHeight(segments, x, z, ground, wetness < 0, strength);
+            float h = ValleyHeight(segments, x, z, ground, wetness, strength);
             if (hydro != null) h = hydro.LowGround(x, z, h, wetness);
             return (int)Math.Round(h);
         }
 
-        float ValleyHeight(List<Segment> segments, int x, int z, int ground, bool dry, float strength)
+        float ValleyHeight(List<Segment> segments, int x, int z, int ground, float wetness, float strength)
         {
+            bool dry = wetness < 0;
             int sea = terrain.SeaLevel;
             if (!config.Valleys || strength <= 0 || ground < sea && !dry) return ground;   // lakes and sea keep their beds
             var hit = At(segments, x, z);
             if (!hit.Any) return ground;
+            // Below sea level the floor climbs back to sea level before it reaches land that belongs to water.
+            float floor = hit.Floor >= sea ? hit.Floor : sea + (hit.Floor - sea) * ValleyClimate.Smooth(0, 0.9f, -wetness);
             // The floor rises a little away from the river and rolls gently, up to about 3 blocks.
             float bumps = ValleyClimate.Smooth(0.4f, 1, hit.Across) * GameMath.Clamp(((float)floorNoise.Noise(x, z) - 0.25f) * 6, 0, 3);
-            float h = ValleyShape.Height(ground, dry ? hit.Floor : Math.Max(sea, hit.Floor), bumps, hit.Mix, hit.U, climate.Terrace(x, z), GameMath.Clamp((float)wobbleNoise.Noise(x, z), -1, 1));
+            float h = ValleyShape.Height(ground, floor, bumps, hit.Mix, hit.U, climate.Terrace(x, z), GameMath.Clamp((float)wobbleNoise.Noise(x, z), -1, 1));
             h = ground + (h - ground) * strength;
             return dry ? h : Math.Max(sea, h);
         }

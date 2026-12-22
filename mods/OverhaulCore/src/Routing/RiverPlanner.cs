@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Vintagestory.API.MathTools;
 
 namespace OverhaulCore.Routing
@@ -115,6 +116,28 @@ namespace OverhaulCore.Routing
             return n;
         }
 
+        /// <summary>
+        /// Works out the heights of an area on several threads. They are most of the work, don't depend on each other, and
+        /// would otherwise hold up the first chunks of a world.
+        /// </summary>
+        void Prepare(int i0, int j0, int i1, int j1)
+        {
+            // Nodes are made in blocks of 16, so an area that was prepared before costs nothing.
+            var todo = new List<(int, int)>();
+            for (int a = i0 >> 4; a <= i1 >> 4; a++)
+                for (int b = j0 >> 4; b <= j1 >> 4; b++)
+                    if (!nodes.ContainsKey(Key(a * 16, b * 16)) || !nodes.ContainsKey(Key(a * 16 + 15, b * 16 + 15))) todo.Add((a, b));
+            if (todo.Count == 0) return;
+            Parallel.ForEach(todo, Threads, block =>
+            {
+                for (int i = 0; i < 16; i++)
+                    for (int j = 0; j < 16; j++) Peek(block.Item1 * 16 + i, block.Item2 * 16 + j);
+            });
+        }
+
+        /// <summary>Leaves processor cores for the rest of the server.</summary>
+        public static readonly ParallelOptions Threads = new ParallelOptions { MaxDegreeOfParallelism = GameMath.Clamp(Environment.ProcessorCount - 2, 1, 6) };
+
         // Node position and order without looking at its neighbours (avoids recursion).
         NodeInfo Peek(int i, int j)
         {
@@ -126,9 +149,8 @@ namespace OverhaulCore.Routing
             n.Height = terrain.Height(n.X, n.Z);
             n.Sea = terrain.IsSea(n.X, n.Z, n.Height);
             n.Order = n.Height + 6f * (float)drainage.Noise(n.X, n.Z) + Hash01(i, j, 3) * 0.01f;
-            if (nodes.Count > 400000) nodes.Clear();
-            nodes[key] = n;
-            return n;
+            // Two threads may get here at once: everyone must use the same object.
+            return nodes.GetOrAdd(key, n);
         }
 
         readonly ConcurrentDictionary<long, Dictionary<long, long>> breaches = new ConcurrentDictionary<long, Dictionary<long, long>>();
@@ -355,11 +377,13 @@ namespace OverhaulCore.Routing
             var key = (i0, j0, i1, j1, dry);
             if (regions.TryGetValue(key, out var plan)) return plan;
 
+            if (nodes.Count > 400000) nodes.Clear();
             plan = new RegionPlan();
             var discharge = new Dictionary<long, (int wet, int dry, int melt)>();
             var from = new Dictionary<long, NodeInfo>();
             bool Near(NodeInfo n) => n.I >= i0 - 1 && n.I <= i1 + 1 && n.J >= j0 - 1 && n.J <= j1 + 1;
             int r = MaxNodes + 1;
+            Prepare(i0 - r - 2 * BreachReach, j0 - r - 2 * BreachReach, i1 + r + 2 * BreachReach, j1 + r + 2 * BreachReach);
             for (int i = i0 - r; i <= i1 + r; i++)
             {
                 for (int j = j0 - r; j <= j1 + r; j++)
