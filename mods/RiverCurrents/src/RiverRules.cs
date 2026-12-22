@@ -21,9 +21,26 @@ namespace RiverCurrents
 
         static Block springBlock;
 
+        static Block sinkBlock;
+
+        /// <summary>A test river sink is beside or below pos.</summary>
+        public static bool NextToSink(IBlockAccessor ba, BlockPos pos)
+        {
+            if (sinkBlock == null) return false;
+            BlockPos n = new BlockPos(pos.dimension);
+            foreach (BlockFacing f in BlockFacing.ALLFACES)
+            {
+                if (f == BlockFacing.UP) continue;
+                n.Set(pos.X + f.Normali.X, pos.Y + f.Normali.Y, pos.Z + f.Normali.Z);
+                if (ba.GetBlock(n, BlockLayersAccess.SolidBlocks).Id == sinkBlock.Id) return true;
+            }
+            return false;
+        }
+
         public static void OnAssetsLoaded(IWorldAccessor world)
         {
             springBlock = world.GetBlock(new AssetLocation(RiverTiers.Domain, "riverspring"));
+            sinkBlock = world.GetBlock(new AssetLocation(RiverTiers.Domain, "riversink"));
         }
 
         public static Vec3i FlowVec(string flow) => flow == null ? null : Cardinal.FromInitial(flow)?.Normali;
@@ -323,8 +340,9 @@ namespace RiverCurrents
                 }
 
                 string flow;
-                if (nflow == "d")
+                if (nflow == "d" || (n.LiquidLevel < RiverFlow.SourceLevel && RiverFlow.IsRiver(n) && !Ford.IsFord(n) && IsRiverWaterAbove(ba, npos)))
                 {
+                    // (0.4.9: the foot of a one-block step is partial water with the spill above it, not "d".)
                     // Foot of a fall: carry on the way the water was going when it went over the edge
                     // (a river source behind the falling column, a few blocks up, flowing this way).
                     if (pass != 0 || c.IsDiagonal || !FellThisWay(ba, npos, c)) continue;
@@ -363,6 +381,12 @@ namespace RiverCurrents
                 if (result != null) return result;
             }
             return null;
+        }
+
+        static bool IsRiverWaterAbove(IBlockAccessor ba, BlockPos pos)
+        {
+            Block above = ba.GetBlock(pos.UpCopy(), BlockLayersAccess.Fluid);
+            return above.Id != 0 && RiverFlow.IsRiver(above);
         }
 
         static bool FellThisWay(IBlockAccessor ba, BlockPos fallPos, Cardinal c)

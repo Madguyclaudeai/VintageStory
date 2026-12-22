@@ -102,6 +102,7 @@ namespace RiverCurrents
             Block shallowWater = RiverTiers.SourceBlock(world, shallowTier, flow, salt);
             Block rock = world.GetBlock(new AssetLocation("game", "rock-granite"));
             Block spring = world.GetBlock(new AssetLocation(RiverTiers.Domain, "riverspring"));
+            Block sink = world.GetBlock(new AssetLocation(RiverTiers.Domain, "riversink"));
             if (centreWater == null || shallowWater == null || rock == null || spring == null) return TextCommandResult.Error("River, spring or rock block not found");
 
             IBlockAccessor ba = world.BlockAccessor;
@@ -135,7 +136,9 @@ namespace RiverCurrents
                         {
                             // The head wall is river springs where the water starts, so the river is fed.
                             bool springCell = i == -1 && !sideWall && y > floorY && y <= surfaceY;
-                            ba.SetBlock(springCell ? spring.BlockId : rock.BlockId, pos);
+                            // The end wall is river sinks: the river runs out there instead of backing up.
+                            bool sinkCell = i == length && !sideWall && y > floorY && y <= surfaceY && sink != null;
+                            ba.SetBlock(springCell ? spring.BlockId : sinkCell ? sink.BlockId : rock.BlockId, pos);
                         }
                         else if (y <= surfaceY)
                         {
@@ -156,7 +159,7 @@ namespace RiverCurrents
             foreach (BlockPos wpos in waterPositions) ba.TriggerNeighbourBlockUpdate(wpos);
 
             return TextCommandResult.Success(string.Format(
-                "Built a {0}-block river, {1} wide, flowing {2}, spring at the head: centre {3} (2 deep){4}. Tiers then follow the channel. Subcommands: dam, undam, gate, gates, canal, report.",
+                "Built a {0}-block river, {1} wide, flowing {2}, spring at the head, sink at the end: centre {3} (2 deep){4}. Tiers then follow the channel. Subcommands: dam, undam, gate, gates, canal, report.",
                 length, width, flow.ToUpperInvariant(), centreTier.ToString().ToLowerInvariant(),
                 hasShallows ? ", shallows " + shallowTier.ToString().ToLowerInvariant() + " (1 deep)" : ""));
         }

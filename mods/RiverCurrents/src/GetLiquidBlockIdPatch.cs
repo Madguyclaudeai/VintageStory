@@ -26,6 +26,8 @@ namespace RiverCurrents
         public static void Postfix(IWorldAccessor world, BlockPos pos, Block block, int liquidLevel, ref int __result)
         {
             var config = RiverRules.Config;
+            // Test sink: river water next to one vanishes (the river runs on out of the test area).
+            if (RiverFlow.IsRiver(block) && RiverRules.NextToSink(world.BlockAccessor, pos)) { __result = 0; return; }
             // A ford holds its level while fed, whatever spreads into it or tries to raise or lower it.
             if (config.FedRivers && RiverFlow.IsRiver(block))
             {
