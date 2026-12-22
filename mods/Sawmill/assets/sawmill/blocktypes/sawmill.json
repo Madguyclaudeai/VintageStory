@@ -1,0 +1,53 @@
+// Sash sawmill. "side" is where the timber comes out; axles join on the two sides across from it.
+{
+	code: "sawmill",
+	class: "Sawmill.BlockSawmill",
+	entityClass: "Sawmill.Sawmill",
+	entityBehaviors: [
+		// Resistance while cutting and while running empty. Vanilla quern: 0.1.
+		{ name: "Sawmill.MPSawmill", properties: {
+			resistance: 0.15,
+			idleResistance: 0.02,
+			mechPartShape: { base: "sawmill:block/sawmill-crank" }
+		} }
+	],
+	variantgroups: [
+		{ code: "side", loadFromProperties: "abstract/horizontalorientation" }
+	],
+	creativeinventory: { "general": ["*-north"], "mechanics": ["*-north"] },
+	attributes: {
+		handbook: {
+			groupBy: ["sawmill-*"],
+			extraSections: [
+				{ title: "sawmill:handbook-howto-title", text: "sawmill:handbook-howto-text" }
+			]
+		}
+	},
+	shapeByType: {
+		"*-north": { base: "sawmill:block/sawmill", rotateY: 0 },
+		"*-east": { base: "sawmill:block/sawmill", rotateY: 270 },
+		"*-south": { base: "sawmill:block/sawmill", rotateY: 180 },
+		"*-west": { base: "sawmill:block/sawmill", rotateY: 90 }
+	},
+	textures: {
+		wood: { base: "game:block/wood/planks/generic" },
+		metal: { base: "game:block/metal/sheet-plain/tinbronze2" }
+	},
+	blockmaterial: "Wood",
+	drawtype: "json",
+	lightAbsorption: 0,
+	replaceable: 100,
+	resistance: 3,
+	maxStackSize: 1,
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	emitSideAo: { all: false },
+	combustibleProps: { burnTemperature: 600, burnDuration: 30 },
+	drops: [{ type: "block", code: "sawmill:sawmill-north" }],
+	sounds: {
+		place: "game:block/planks",
+		break: "game:block/planks",
+		hit: "game:block/planks",
+		walk: "game:walk/wood"
+	}
+}

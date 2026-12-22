@@ -1,0 +1,8 @@
+# Sawmill 0.1.2: every line runs from the server console, no player needed.
+as console
+/sawmilltest cuts
+/sawmilltest build
+wait 120
+/sawmilltest report
+/sawmilltest clear
+stop
