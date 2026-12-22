@@ -315,8 +315,7 @@ namespace RiverCurrents
                 if (ba.GetBlock(p, BlockLayersAccess.SolidBlocks).Id != 0 && RiverRules.IsSolid(ba, p)) return;
                 Block f = ba.GetBlock(p, BlockLayersAccess.Fluid);
                 if (IsPoolSource(f)) { pools.Add(p); queue.Enqueue(p); return; }
-                bool gap = f.Id == 0 || (f.LiquidCode == poolStill.LiquidCode && (f.LiquidLevel < RiverFlow.SourceLevel || RiverFlow.FlowOf(f) == "d") && RiverFlow.IsRiver(f));
-                if (gap) gaps.Add(p);
+                if (IsGap(f)) gaps.Add(p);
             }
 
             Visit(start);
@@ -352,8 +351,7 @@ namespace RiverCurrents
             {
                 BlockPos g = fillQueue.Dequeue();
                 Block here = ba.GetBlock(g, BlockLayersAccess.Fluid);
-                if (IsPoolSource(here)) continue;
-                if (here.Id != 0 && !(here.LiquidCode == poolStill.LiquidCode && RiverFlow.IsRiver(here))) continue;
+                if (!IsGap(here)) continue;
                 bool nextToPool = false;
                 foreach (BlockFacing face in BlockFacing.HORIZONTALS)
                 {
@@ -374,7 +372,7 @@ namespace RiverCurrents
                     BlockPos n = g.AddCopy(face);
                     Block nf = ba.GetBlock(n, BlockLayersAccess.Fluid);
                     if (ba.GetBlock(n, BlockLayersAccess.SolidBlocks).Id != 0 && RiverRules.IsSolid(ba, n)) continue;
-                    if (nf.Id == 0 || (nf.LiquidCode == poolStill.LiquidCode && RiverFlow.IsRiver(nf) && !IsPoolSource(nf))) fillQueue.Enqueue(n);
+                    if (IsGap(nf)) fillQueue.Enqueue(n);
                 }
             }
             if (changed)
@@ -386,6 +384,18 @@ namespace RiverCurrents
                 foreach (BlockPos g in gaps) if (IsPoolSource(ba.GetBlock(g, BlockLayersAccess.Fluid))) WakeIfEdge(world, g);
             }
             if (changed) RequestSettle(world, start);
+        }
+
+        /// <summary>
+        /// A cell a settle pass may fill: air, or partial or falling river water. Never a full river source: 0.4.10-0.4.12
+        /// also queued those, so one pass turned the whole river under a reservoir into reservoir water, and with no
+        /// current left it all drained away within seconds (0.4.12 headless).
+        /// </summary>
+        static bool IsGap(Block f)
+        {
+            if (f.Id == 0) return true;
+            if (f.LiquidCode != poolStill.LiquidCode || !RiverFlow.IsRiver(f)) return false;
+            return f.LiquidLevel < RiverFlow.SourceLevel || RiverFlow.FlowOf(f) == "d";
         }
 
         static void WakeIfEdge(IWorldAccessor world, BlockPos pos)
