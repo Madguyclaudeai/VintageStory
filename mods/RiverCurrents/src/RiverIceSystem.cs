@@ -25,6 +25,13 @@ namespace RiverCurrents
 
         /// <summary>Widest channel water may turn sideways into out of a river (side canals, bends).</summary>
         public int MaxCanalWidth = 7;
+        /// <summary>Reservoirs: water backs up behind a dam, fills its basin and spills over the lowest rim.</summary>
+        public bool Reservoirs = true;
+        /// <summary>How far (blocks) a reservoir looks for the walls of its basin in each direction.</summary>
+        public int MaxReservoirReach = 48;
+        /// <summary>Delay before each new reservoir cell fills (plus up to a second), so a reservoir fills gradually.</summary>
+        public int ReservoirFillDelayMs = 2500;
+        public int MaxReservoirFillsPerSecond = 100;
 
         /// <summary>Server-wide cap on river blocks drained per second when a river loses its feed.</summary>
         public int MaxDrainsPerSecond = 200;
@@ -83,6 +90,7 @@ namespace RiverCurrents
                 vanillaStill = api.World.GetBlock(new AssetLocation("game", "water-still-7"));
                 vanillaIce = api.World.GetBlock(new AssetLocation("game", "lakeice"));
                 RiverRules.OnAssetsLoaded(api.World);
+                Reservoir.OnAssetsLoaded(api.World);
             };
 
             RegisterCommands(api);

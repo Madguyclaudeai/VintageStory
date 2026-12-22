@@ -24,5 +24,11 @@
 		"path": "/server/spawnconditions/runtime/insideBlockCodes/-",
 		"value": "rivercurrents:riverslow-*-7",
 		"file": "game:entities/animal/fish/freshwater-adult.json"
+	},
+	{
+		"op": "add",
+		"path": "/server/spawnconditions/runtime/insideBlockCodes/-",
+		"value": "rivercurrents:riverpool-*-7",
+		"file": "game:entities/animal/fish/freshwater-adult.json"
 	}
 ]

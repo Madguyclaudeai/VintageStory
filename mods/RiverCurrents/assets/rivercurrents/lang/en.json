@@ -12,5 +12,6 @@
 	"blockhelp-sluicegate-open": "Open gate",
 	"block-riversaltslow-*": "Slow salt river water",
 	"block-riversalt-*": "Salt river water",
-	"block-riversaltrapids-*": "Salt river rapids"
+	"block-riversaltrapids-*": "Salt river rapids",
+	"block-riverpool-*": "Reservoir water"
 }

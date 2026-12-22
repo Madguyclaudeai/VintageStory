@@ -31,6 +31,8 @@ namespace RiverCurrents
             if (liquidLevel < RiverFlow.SourceLevel)
             {
                 if (!config.FedRivers || liquidLevel < 1) return;
+                Block pooled = Reservoir.TryExtend(world.BlockAccessor, pos, block);
+                if (pooled != null) { __result = pooled.BlockId; return; }
                 Block promoted = RiverRules.TryPromote(world, pos, block);
                 if (promoted != null) __result = promoted.BlockId;
                 return;
@@ -43,6 +45,8 @@ namespace RiverCurrents
             {
                 // An existing river source keeps its current (or stays still) ...
                 __result = block.BlockId;
+                // ... and backs up into a reservoir if it is dammed (or is a reservoir layer that can rise).
+                if (config.FedRivers) Reservoir.CheckRise(world, pos, block);
                 if (ownFlow == "still" || !config.WidthTiers) return;
                 // ... and runs at the speed its channel gives it.
                 RiverTier? tier = RiverRules.TierFor(ba, pos, block, ownFlow);
@@ -58,6 +62,8 @@ namespace RiverCurrents
             if (RiverFlow.FlowOf(world.Blocks[__result]) == "d") return;
             if (config.FedRivers)
             {
+                Block pooled = Reservoir.TryExtend(ba, pos, block);
+                if (pooled != null) { __result = pooled.BlockId; return; }
                 // Carried on from a feeder (straight on, or turning into a canal): same rule as spreading water.
                 // 0.4.3: a canal's first cell became a source here, took the still vote and stopped the canal.
                 Block carried = RiverRules.TryPromote(world, pos, block);
@@ -97,7 +103,12 @@ namespace RiverCurrents
             if (flow == "d") return true;
 
             IBlockAccessor ba = world.BlockAccessor;
-            if (RiverRules.IsFed(ba, pos, ourLiquid, flow)) return true;
+            if (Reservoir.IsPool(ourLiquid))
+            {
+                // Reservoir water stays while its basin holds it; once the dam goes it drains layer by layer.
+                if (!Reservoir.ShouldDrain(ba, pos, ourLiquid)) return true;
+            }
+            else if (RiverRules.IsFed(ba, pos, ourLiquid, flow)) return true;
 
             __result = true;   // handled: skip vanilla's spreading for this update
 

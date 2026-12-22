@@ -40,13 +40,13 @@ namespace RiverCurrents
                 .RequiresPlayer()
                 .BeginSubCommand("build")
                     .WithDescription("Build a test river in front of you, flowing the way you look")
-                    .WithArgs(parsers.OptionalWordRange("speed", "auto", "slow", "calm", "rapids"), parsers.OptionalInt("length", 48), parsers.OptionalInt("width", 5), parsers.OptionalWordRange("water", "fresh", "salt"))
+                    .WithArgs(parsers.OptionalWordRange("speed", "auto", "slow", "calm", "rapids"), parsers.OptionalInt("length", 48), parsers.OptionalInt("width", 5), parsers.OptionalWordRange("water", "fresh", "salt"), parsers.OptionalInt("banks", 0))
                     .HandleWith(args => Build(sapi, args))
                 .EndSubCommand()
                 .BeginSubCommand("dam")
-                    .WithDescription("Wall off the last test river across its full width and depth at row i")
-                    .WithArgs(parsers.Int("row"))
-                    .HandleWith(args => Row(sapi, (int)args[0], "dam"))
+                    .WithDescription("Wall off the last test river across its full width and depth at row i (height = blocks above the water; above 0 backs up a reservoir)")
+                    .WithArgs(parsers.Int("row"), parsers.OptionalInt("height", 0))
+                    .HandleWith(args => Row(sapi, (int)args[0], "dam", (int)args[1]))
                 .EndSubCommand()
                 .BeginSubCommand("undam")
                     .WithDescription("Remove the wall at row i again")
@@ -80,6 +80,7 @@ namespace RiverCurrents
             int length = GameMath.Clamp((int)args[1], 4, 256);
             int width = GameMath.Clamp((int)args[2], 1, 31);
             bool salt = (args[3] as string) == "salt";
+            int banks = GameMath.Clamp((int)args[4], 0, 8);
 
             IServerPlayer player = args.Caller.Player as IServerPlayer;
             Vec3f view = player.Entity.Pos.GetViewVector();
@@ -120,15 +121,15 @@ namespace RiverCurrents
                     int floorY = shallow ? surfaceY - 1 : surfaceY - 2;
                     Block water = shallow ? shallowWater : centreWater;
 
-                    for (int y = surfaceY - 3; y <= surfaceY + 3; y++)
+                    for (int y = surfaceY - 3; y <= surfaceY + Math.Max(3, banks + 1); y++)
                     {
                         BlockPos pos = river.At(i, j, y);
                         ba.SetBlock(0, pos, BlockLayersAccess.Fluid);
 
-                        if (y <= floorY || (wall && y <= surfaceY))
+                        if (y <= floorY || (wall && y <= surfaceY + banks))
                         {
                             // The head wall is river springs where the water starts, so the river is fed.
-                            bool springCell = i == -1 && !sideWall && y > floorY;
+                            bool springCell = i == -1 && !sideWall && y > floorY && y <= surfaceY;
                             ba.SetBlock(springCell ? spring.BlockId : rock.BlockId, pos);
                         }
                         else if (y <= surfaceY)
@@ -155,7 +156,7 @@ namespace RiverCurrents
                 hasShallows ? ", shallows " + shallowTier.ToString().ToLowerInvariant() + " (1 deep)" : ""));
         }
 
-        static TextCommandResult Row(ICoreServerAPI sapi, int row, string what)
+        static TextCommandResult Row(ICoreServerAPI sapi, int row, string what, int height = 0)
         {
             if (last == null) return TextCommandResult.Error("Build a river with /rivertest first");
             if (row < 0 || row >= last.Length) return TextCommandResult.Error("Row must be 0 to " + (last.Length - 1));
@@ -168,9 +169,11 @@ namespace RiverCurrents
             int n = 0;
             for (int j = -last.Half; j <= last.Half; j++)
             {
-                for (int y = last.SurfaceY - 1; y <= last.SurfaceY; y++)
+                int top = last.SurfaceY + (what == "dam" ? GameMath.Clamp(height, 0, 8) : what == "undam" ? 8 : 0);
+                for (int y = last.SurfaceY - 1; y <= top; y++)
                 {
                     BlockPos pos = last.At(row, j, y);
+                    if (what == "undam" && y > last.SurfaceY && ba.GetBlock(pos).Id != rock.Id) continue;
                     Block solidBelow = ba.GetBlock(pos.DownCopy());
                     bool isBed = y == last.SurfaceY - 1 && ba.GetBlock(pos).Id == rock.Id && ba.GetBlock(pos, BlockLayersAccess.Fluid).Id == 0 && what != "undam";
                     if (isBed) continue;   // shallows' floor
@@ -285,7 +288,16 @@ namespace RiverCurrents
                     Block top = ba.GetBlock(last.At(i, j, last.SurfaceY), BlockLayersAccess.Fluid);
                     Count(top);
                     Count(ba.GetBlock(last.At(i, j, last.SurfaceY - 1), BlockLayersAccess.Fluid));
-                    row.Add(Short(top));
+                    // Reservoir layers above the river surface: depth of standing reservoir water.
+                    int depth = 0;
+                    for (int y = last.SurfaceY + 1; y <= last.SurfaceY + 9; y++)
+                    {
+                        Block above = ba.GetBlock(last.At(i, j, y), BlockLayersAccess.Fluid);
+                        if (above.Id == 0) break;
+                        Count(above);
+                        if (Reservoir.IsPoolSource(above)) depth++;
+                    }
+                    row.Add(Short(top) + (depth > 0 ? "+" + depth : ""));
                 }
                 if (i % 4 == 0 || i == last.Length - 1) lines.Add(string.Format("row {0}: {1}", i, string.Join(" ", row)));
             }
@@ -316,7 +328,7 @@ namespace RiverCurrents
             if (b is BlockRiverIce) return "I";
             string path = b.Code.Path;
             string tier = path.StartsWith("riversaltslow") ? "s" : path.StartsWith("riversaltrapids") ? "r" : path.StartsWith("riversalt") ? "c"
-                : path.StartsWith("riverslow") ? "S" : path.StartsWith("riverwater") ? "C" : path.StartsWith("riverrapids") ? "R" : "V";
+                : path.StartsWith("riverpool") ? "P" : path.StartsWith("riverslow") ? "S" : path.StartsWith("riverwater") ? "C" : path.StartsWith("riverrapids") ? "R" : "V";
             string flow = b.Variant["flow"] ?? "?";
             if (flow == "still") flow = "o";
             return tier + flow + b.LiquidLevel;

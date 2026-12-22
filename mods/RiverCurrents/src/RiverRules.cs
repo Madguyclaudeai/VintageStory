@@ -37,6 +37,11 @@ namespace RiverCurrents
             return RiverFlow.HorizontalFlows[(i + steps + 8) % 8];
         }
 
+        public static string RotateFlow(string flow, int steps) => Rotate(flow, steps);
+        public static bool PassableTo(IBlockAccessor ba, BlockPos from, BlockPos to) => Passable(ba, from, to);
+        public static bool IsSolid(IBlockAccessor ba, BlockPos pos) => IsSolidCell(ba, pos);
+        public static bool HasFloorAt(IBlockAccessor ba, BlockPos pos, Block ours) => HasFloor(ba, pos, ours);
+
         static BlockFacing FacingOf(int dx, int dz)
         {
             if (dx > 0) return BlockFacing.EAST;
@@ -339,6 +344,8 @@ namespace RiverCurrents
             {
                 p.Set(fallPos.X - c.Normali.X, fallPos.Y + dy, fallPos.Z - c.Normali.Z);
                 Block b = ba.GetBlock(p, BlockLayersAccess.Fluid);
+                // Reservoir water spilling over a crest falls this way whatever its level.
+                if (Reservoir.IsPool(b) && RiverFlow.FlowOf(b) != "d") return true;
                 if (!IsRiverSource(b)) continue;
                 Vec3i f = FlowVec(RiverFlow.FlowOf(b));
                 if (f != null && Dot(f, c.Normali.X, c.Normali.Z) > 0) return true;

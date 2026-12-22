@@ -1,0 +1,225 @@
+using System.Collections.Generic;
+using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
+
+namespace RiverCurrents
+{
+    /// <summary>
+    /// Reservoirs: water backing up behind a dam.
+    ///
+    /// A fed river source whose way downstream is blocked (the cell ahead and both ahead diagonals) by a dam that stands
+    /// higher than the water is a dam front.
+    /// The cell above it fills with still reservoir water (riverpool) a few seconds later, then the reservoir spreads
+    /// sideways at that level and rises again, one layer at a time, as long as the basin holds it.
+    ///
+    /// A layer stands where the basin holds it at that level (see <see cref="Holds"/>); the last layer is the overflow,
+    /// one block above the lowest rim and only on top of the water below, so a reservoir spills there (over the dam
+    /// crest, or round the side if a bank is lower) instead of spreading across open ground.
+    /// The spill runs down the far side as falling water, and the river below picks up again from the foot of the fall.
+    ///
+    /// Everything runs inside vanilla's liquid updates (and one callback per new reservoir cell), so a full, quiet
+    /// reservoir costs nothing. Remove the dam and the cells stop holding: the reservoir drains layer by layer.
+    /// </summary>
+    public static class Reservoir
+    {
+        static Block poolStill;
+        static readonly HashSet<long> scheduled = new HashSet<long>();
+        static long windowStartMs;
+        static int risesInWindow;
+
+        public static void OnAssetsLoaded(IWorldAccessor world)
+        {
+            poolStill = world.GetBlock(new AssetLocation(RiverTiers.Domain, "riverpool-still-7"));
+        }
+
+        public static Block PoolStill => poolStill;
+
+        public static bool IsPool(Block b) => b?.Attributes?["riverPool"].AsBool(false) ?? false;
+
+        public static bool IsPoolSource(Block b) => IsPool(b) && b.LiquidLevel == RiverFlow.SourceLevel;
+
+        static bool Air(IBlockAccessor ba, BlockPos p)
+        {
+            if (ba.GetBlock(p, BlockLayersAccess.SolidBlocks).Id != 0) return false;
+            Block f = ba.GetBlock(p, BlockLayersAccess.Fluid);
+            return f.Id == 0 || (IsPool(f) && f.LiquidLevel < RiverFlow.SourceLevel);
+        }
+
+        /// <summary>Is the moving river source at pos blocked downstream (ahead and both ahead diagonals)?</summary>
+        public static bool IsDamFront(IBlockAccessor ba, BlockPos pos, string flow)
+        {
+            Vec3i f = RiverRules.FlowVec(flow);
+            if (f == null) return false;
+            BlockPos n = new BlockPos(pos.dimension);
+            foreach (int rot in new[] { 0, -1, 1 })
+            {
+                Vec3i o = RiverRules.FlowVec(RiverRules.RotateFlow(flow, rot));
+                n.Set(pos.X + o.X, pos.Y, pos.Z + o.Z);
+                if (RiverRules.PassableTo(ba, pos, n)) return false;
+            }
+            // The dam must stand above the water: an obstacle flush with the surface (a wall, a closed gate stack)
+            // just stops the river, and the reach below drains as before.
+            n.Set(pos.X + f.X, pos.Y + 1, pos.Z + f.Z);
+            BlockPos up = pos.UpCopy();
+            return RiverRules.IsSolid(ba, n) || RiverRules.Blocked(ba, up, n);
+        }
+
+        /// <summary>
+        /// Does the basin hold water at pos's level? Looking along each of the four directions the water must meet a
+        /// wall (a solid block, a closed gate) or water standing at the same level before it meets a drop, within
+        /// MaxReservoirReach. With <paramref name="rim"/> false (a basin layer) ground one level down is just floor
+        /// and the look goes on; with it true (the overflow layer) that ground is the rim and counts as a wall.
+        /// </summary>
+        public static bool Holds(IBlockAccessor ba, BlockPos pos, Block ours, bool rim)
+        {
+            int reach = RiverRules.Config.MaxReservoirReach;
+            BlockPos a = new BlockPos(pos.dimension);
+            BlockPos b = new BlockPos(pos.dimension);
+            BlockPos below = new BlockPos(pos.dimension);
+            foreach (BlockFacing face in BlockFacing.HORIZONTALS)
+            {
+                a.Set(pos);
+                bool held = false;
+                for (int i = 0; i < reach; i++)
+                {
+                    b.Set(a.X + face.Normali.X, a.Y, a.Z + face.Normali.Z);
+                    if (ba.GetChunkAtBlockPos(b) == null) { held = true; break; }   // unloaded: assume it holds
+                    if (RiverRules.Blocked(ba, a, b) || RiverRules.IsSolid(ba, b)) { held = true; break; }
+                    Block bf = ba.GetBlock(b, BlockLayersAccess.Fluid);
+                    // Water standing at this level beyond (a higher reach of the river, a lake): it joins it.
+                    if (bf.Id != 0 && bf.LiquidLevel == RiverFlow.SourceLevel && bf.LiquidCode == ours.LiquidCode && !IsPool(bf)) { held = true; break; }
+                    below.Set(b.X, b.Y - 1, b.Z);
+                    if (RiverRules.IsSolid(ba, below))
+                    {
+                        if (rim) { held = true; break; }
+                        a.Set(b);
+                        continue;
+                    }
+                    Block belowFluid = ba.GetBlock(below, BlockLayersAccess.Fluid);
+                    if (belowFluid.Id == 0 || belowFluid.LiquidLevel < RiverFlow.SourceLevel) break;   // a drop: it spills here
+                    a.Set(b);
+                }
+                if (!held) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Can reservoir water stand at pos? Either the basin holds it there (a full layer), or it is the overflow layer:
+        /// one block above the lowest rim, only ever on top of standing water, from where it spills over that rim.
+        /// </summary>
+        public static bool CanStand(IBlockAccessor ba, BlockPos pos, Block ours)
+        {
+            if (Holds(ba, pos, ours, false)) return true;
+            Block below = ba.GetBlock(pos.DownCopy(), BlockLayersAccess.Fluid);
+            if (below.Id == 0 || below.LiquidLevel != RiverFlow.SourceLevel || below.LiquidCode != ours.LiquidCode) return false;
+            if (IsPool(below) && !Holds(ba, pos.DownCopy(), ours, false)) return false;   // the overflow layer never stacks
+            return Holds(ba, pos, ours, true);
+        }
+
+        /// <summary>
+        /// Called for an existing full river source (moving or still) on each liquid update: should the cell above
+        /// start (or continue) a reservoir? Schedules the fill; returns nothing.
+        /// </summary>
+        public static void CheckRise(IWorldAccessor world, BlockPos pos, Block block)
+        {
+            if (poolStill == null || !RiverRules.Config.Reservoirs || RiverTiers.IsSalt(block)) return;
+            IBlockAccessor ba = world.BlockAccessor;
+            string flow = RiverFlow.FlowOf(block);
+            if (IsPoolSource(block))
+            {
+                // a reservoir layer rises where it holds
+            }
+            else if (RiverFlow.IsHorizontal(flow))
+            {
+                if (!IsDamFront(ba, pos, flow) || !RiverRules.IsFed(ba, pos, block, flow)) return;
+            }
+            else return;
+
+            BlockPos up = pos.UpCopy();
+            if (!Air(ba, up)) return;
+            if (ba.GetBlock(pos, BlockLayersAccess.SolidBlocks).GetLiquidBarrierHeightOnSide(BlockFacing.UP, pos) >= 1f) return;
+            if (!CanStand(ba, up, block)) return;
+            Schedule(world, up);
+        }
+
+        static void Schedule(IWorldAccessor world, BlockPos up)
+        {
+            long key = (((long)up.X & 0xFFFFFF) << 40) | (((long)up.Z & 0xFFFFFF) << 16) | ((long)up.Y & 0xFFFF);
+            lock (scheduled)
+            {
+                if (!scheduled.Add(key)) return;
+                if (scheduled.Count > 20000) scheduled.Clear();
+            }
+            int delay = RiverRules.Config.ReservoirFillDelayMs + world.Rand.Next(1000);
+            world.RegisterCallback((w, p, dt) =>
+            {
+                lock (scheduled) scheduled.Remove(key);
+                Fill(w, p);
+            }, up.Copy(), delay);
+        }
+
+        static void Fill(IWorldAccessor world, BlockPos up)
+        {
+            IBlockAccessor ba = world.BlockAccessor;
+            long now = world.ElapsedMilliseconds;
+            if (now - windowStartMs >= 1000) { windowStartMs = now; risesInWindow = 0; }
+            if (risesInWindow >= RiverRules.Config.MaxReservoirFillsPerSecond)
+            {
+                Schedule(world, up);
+                return;
+            }
+
+            // Still worth it? The water below must still be a full source and the cell must still hold.
+            BlockPos pos = up.DownCopy();
+            Block below = ba.GetBlock(pos, BlockLayersAccess.Fluid);
+            if (!RiverFlow.IsRiver(below) || below.LiquidLevel != RiverFlow.SourceLevel) return;
+            if (!Air(ba, up) || !CanStand(ba, up, below)) return;
+
+            risesInWindow++;
+            Place(world, up);
+        }
+
+        /// <summary>Put reservoir water at pos and wake it and its neighbours, so the reservoir spreads and rises on.</summary>
+        public static void Place(IWorldAccessor world, BlockPos pos)
+        {
+            IBlockAccessor ba = world.BlockAccessor;
+            ba.SetBlock(poolStill.BlockId, pos, BlockLayersAccess.Fluid);
+            poolStill.OnNeighbourBlockChange(world, pos, pos);
+            BlockPos n = pos.Copy();
+            foreach (BlockFacing face in BlockFacing.ALLFACES)
+            {
+                n.Set(pos).Add(face);
+                Block b = ba.GetBlock(n, BlockLayersAccess.Fluid);
+                if (b.Id != 0) b.OnNeighbourBlockChange(world, n, pos);
+            }
+        }
+
+        /// <summary>
+        /// Water spreading into pos next to a reservoir source at the same level: it becomes reservoir water if the
+        /// basin holds there. Returns the block, or null.
+        /// </summary>
+        public static Block TryExtend(IBlockAccessor ba, BlockPos pos, Block spreading)
+        {
+            if (poolStill == null || !RiverRules.Config.Reservoirs) return null;
+            if (spreading.LiquidCode != poolStill.LiquidCode || RiverTiers.IsSalt(spreading)) return null;
+            BlockPos n = new BlockPos(pos.dimension);
+            bool nextToPool = false;
+            foreach (BlockFacing face in BlockFacing.HORIZONTALS)
+            {
+                n.Set(pos.X + face.Normali.X, pos.Y, pos.Z + face.Normali.Z);
+                if (IsPoolSource(ba.GetBlock(n, BlockLayersAccess.Fluid)) && !RiverRules.Blocked(ba, n, pos)) { nextToPool = true; break; }
+            }
+            if (!nextToPool) return null;
+            if (!RiverRules.HasFloorAt(ba, pos, spreading)) return null;
+            if (!CanStand(ba, pos, spreading)) return null;
+            return poolStill;
+        }
+
+        /// <summary>A reservoir source drains (lowers) once its basin no longer holds water at its level.</summary>
+        public static bool ShouldDrain(IBlockAccessor ba, BlockPos pos, Block pool)
+        {
+            return !CanStand(ba, pos, pool);
+        }
+    }
+}
