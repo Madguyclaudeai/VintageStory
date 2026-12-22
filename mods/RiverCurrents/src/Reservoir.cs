@@ -264,11 +264,13 @@ namespace RiverCurrents
             Block under = ba.GetBlock(pos.DownCopy(), BlockLayersAccess.Fluid);
             if (under.Id != 0 && !RiverFlow.IsRiver(under)) return null;   // never on lake or sea water
             if (!RiverRules.HasFloorAt(ba, pos, spreading)) return null;
+            if (InRiverLayer(ba, pos)) return null;
             if (!CanStand(ba, pos, spreading)) return null;
             return poolStill;
         }
 
         static readonly HashSet<long> settling = new HashSet<long>();
+        static readonly HashSet<long> doubtful = new HashSet<long>();
 
         static long Key(BlockPos p) => (((long)p.X & 0xFFFFFF) << 40) | (((long)p.Z & 0xFFFFFF) << 16) | ((long)p.Y & 0xFFFF);
 
@@ -336,7 +338,13 @@ namespace RiverCurrents
             foreach (BlockPos p in pools)
             {
                 if (IsPoolSource(ba.GetBlock(p.UpCopy(), BlockLayersAccess.Fluid))) continue;
-                if (CanStand(ba, p, poolStill)) continue;
+                long k = Key(p);
+                if (CanStand(ba, p, poolStill)) { lock (doubtful) doubtful.Remove(k); continue; }
+                // Only once it has failed on two passes in a row: a reservoir mid-change (a gap that is about to refill)
+                // must not drain whole layers at once.
+                bool second;
+                lock (doubtful) { second = doubtful.Remove(k); if (!second) { doubtful.Add(k); if (doubtful.Count > 20000) doubtful.Clear(); } }
+                if (!second) { changed = true; continue; }
                 ba.SetBlock(0, p, BlockLayersAccess.Fluid);
                 Wake(world, p);
                 changed = true;
@@ -362,6 +370,7 @@ namespace RiverCurrents
                 bool onWater = below.LiquidLevel == RiverFlow.SourceLevel && RiverFlow.IsRiver(below);
                 if (!nextToPool && !(onWater && IsPoolSource(below))) continue;
                 if (!RiverRules.HasFloorAt(ba, g, poolStill)) continue;
+                if (InRiverLayer(ba, g)) continue;
                 if (!CanStand(ba, g, poolStill)) continue;
                 ba.SetBlock(poolStill.BlockId, g, BlockLayersAccess.Fluid);
                 fills++;
@@ -384,6 +393,24 @@ namespace RiverCurrents
                 foreach (BlockPos g in gaps) if (IsPoolSource(ba.GetBlock(g, BlockLayersAccess.Fluid))) WakeIfEdge(world, g);
             }
             if (changed) RequestSettle(world, start);
+        }
+
+        /// <summary>
+        /// pos lies in the river's own layer: a moving river source (not reservoir water) is beside it at the same level.
+        /// Reservoir water never goes there. 0.4.13 let a refilling cell at the river surface become reservoir water, the
+        /// whole river layer turned into reservoir water from it, and the lot filled and drained in turns (0.4.13 headless).
+        /// </summary>
+        static bool InRiverLayer(IBlockAccessor ba, BlockPos pos)
+        {
+            BlockPos n = new BlockPos(pos.dimension);
+            foreach (BlockFacing face in BlockFacing.HORIZONTALS)
+            {
+                n.Set(pos.X + face.Normali.X, pos.Y, pos.Z + face.Normali.Z);
+                Block b = ba.GetBlock(n, BlockLayersAccess.Fluid);
+                if (IsPool(b) || !RiverFlow.IsRiver(b) || b.LiquidLevel != RiverFlow.SourceLevel) continue;
+                if (RiverFlow.IsHorizontal(RiverFlow.FlowOf(b))) return true;
+            }
+            return false;
         }
 
         /// <summary>

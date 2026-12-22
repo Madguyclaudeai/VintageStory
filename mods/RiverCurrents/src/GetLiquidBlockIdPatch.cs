@@ -133,7 +133,11 @@ namespace RiverCurrents
             {
                 // Reservoir water stays while its basin holds it; once the dam goes it drains layer by layer.
                 if (!Reservoir.ShouldDrain(ba, pos, ourLiquid)) return true;
+                // Reservoir water drains only through the settle pass (top layer first, after two failed checks), never
+                // cell by cell here: lowering single cells let whole layers collapse and refill in turns (0.4.13 headless).
                 Reservoir.RequestSettle(world, pos);
+                __result = false;
+                return false;
             }
             else if (RiverRules.IsFed(ba, pos, ourLiquid, flow)) return true;
 
