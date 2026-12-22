@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using HarmonyLib;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Config;
@@ -9,6 +10,7 @@ using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 using Vintagestory.GameContent;
+using Vintagestory.GameContent.Mechanics;
 
 namespace SmithingExpansion
 {
@@ -22,6 +24,9 @@ namespace SmithingExpansion
         private const int Spacing = 8;
         private const int PerRow = 4;
         private const string PickaxeRecipe = "pickaxe";
+
+        private static readonly AccessTools.FieldRef<BEBehaviorMPCreativeRotor, int> rotorSpeed = AccessTools.FieldRefAccess<BEBehaviorMPCreativeRotor, int>("speedSetting");
+        private static readonly AccessTools.FieldRef<BEBehaviorMPCreativeRotor, int> rotorPower = AccessTools.FieldRefAccess<BEBehaviorMPCreativeRotor, int>("powerSetting");
 
         private readonly ICoreServerAPI sapi;
         private readonly SmithingExpansionModSystem mod;
@@ -117,17 +122,30 @@ namespace SmithingExpansion
         private void Rotor(BlockPos pos, BlockFacing side)
         {
             Set("woodenaxle-" + (side.Axis == EnumAxis.X ? "we" : "ns"), pos.AddCopy(side));
-            Set("creativerotor-" + side.Code, pos.AddCopy(side, 2));
+            BlockPos rotor = pos.AddCopy(side, 2);
+            Set("creativerotor-" + side.Code, rotor);
+            // Turns at 0.5, about what a windmill gives in good wind (0.6 is its most), with torque to spare.
+            var power = Blocks.GetBlockEntity(rotor)?.GetBehavior<BEBehaviorMPCreativeRotor>();
+            if (power == null) return;
+            rotorSpeed(power) = 5;
+            rotorPower(power) = 9;
         }
 
         /// <summary>Bellows facing the fire, with the axle arm that drives it below and behind.</summary>
         private void Bellows(BlockPos fire)
         {
             BlockPos bellows = fire.WestCopy();
+            Set("rock-granite", bellows.DownCopy()); // bellows fall when nothing holds them up
             Set("bellows-large-east", bellows);
             BlockPos arm = bellows.DownCopy().West();
             Set("axlearm-wood-west", arm);
             Rotor(arm, BlockFacing.WEST);
+        }
+
+        private string BellowsDetail(BlockPos fire)
+        {
+            var bellows = Blocks.GetBlockEntity(fire.WestCopy())?.GetBehavior<BEBehaviorPoweredBellows>();
+            return bellows == null ? ", no bellows" : $", bellows speed {bellows.Speed:0.00}";
         }
 
         private void Forge(string name, bool withBellows)
@@ -147,7 +165,7 @@ namespace SmithingExpansion
                 float temp = be.WorkItemStack?.Collectible.GetTemperature(sapi.World, be.WorkItemStack) ?? 0;
                 // Charcoal alone tops out at 750 degrees.
                 return (be.IsBurning && (withBellows ? temp > 900 : temp > 600 && temp < 760),
-                    $"burning {be.IsBurning}, ingot at {temp:0} C, extra air {be.extraOxygenRate:0.00} of {be.MaxExtraHeatRate:0.00}");
+                    $"burning {be.IsBurning}, ingot at {temp:0} C, extra air {be.extraOxygenRate:0.00} of {be.MaxExtraHeatRate:0.00}{BellowsDetail(pos)}");
             }));
         }
 
@@ -175,7 +193,7 @@ namespace SmithingExpansion
                 be.ToTreeAttributes(now);
                 double saved = (until - now.GetDouble("burningUntilTotalDays")) * 24;
                 double passed = (sapi.World.Calendar.TotalDays - start) * 24;
-                return (be.IsBurning && saved > 0.02, $"burning {be.IsBurning}, {saved:0.00} h saved in {passed:0.00} h");
+                return (be.IsBurning && saved > 0.02, $"burning {be.IsBurning}, {saved:0.00} h saved in {passed:0.00} h{BellowsDetail(pos)}");
             }));
         }
 
@@ -211,7 +229,7 @@ namespace SmithingExpansion
                 int slag = Count("smithingexpansion:slag"), wantedSlag = code == "blastfurnace" ? made : 0;
                 bool lit = furnace.IsLit, wantedLit = furnace.MissingShafts == 0;
                 return (gotMade == made && gotLeft == left && slag == wantedSlag && lit == wantedLit && refused == "",
-                    $"made {gotMade}/{made}, slag {slag}/{wantedSlag}, ore left {gotLeft}/{left}, lit {lit}, air on this piece {furnace.AirUsed:0.0}{refused}");
+                    $"made {gotMade}/{made}, slag {slag}/{wantedSlag}, ore left {gotLeft}/{left}, lit {lit}, air on this piece {furnace.AirUsed:0.0}{BellowsDetail(pos)}{refused}");
             }));
         }
 
@@ -222,7 +240,12 @@ namespace SmithingExpansion
         private (bool, string) CheckHelveHammer()
         {
             SmithingRecipe recipe = Recipe(PickaxeRecipe, "iron");
-            BlockEntityAnvil anvil = Anvil(recipe, "workitem-iron", voxels => ItemIngot.CreateVoxelsFromIngot(sapi, ref voxels));
+            BlockEntityAnvil anvil = Anvil(recipe, "workitem-iron", () =>
+            {
+                byte[,,] voxels = null;
+                ItemIngot.CreateVoxelsFromIngot(sapi, ref voxels);
+                return voxels;
+            });
             int hits = 0;
             while (anvil.WorkItemStack != null && hits < 1000)
             {
@@ -240,10 +263,12 @@ namespace SmithingExpansion
         {
             SmithingRecipe recipe = Recipe(PickaxeRecipe, "copper");
             int voxelCount = AnvilCare.CountVoxels(recipe);
-            BlockEntityAnvil anvil = Anvil(recipe, "workitem-copper", voxels =>
+            BlockEntityAnvil anvil = Anvil(recipe, "workitem-copper", () =>
             {
+                var voxels = new byte[16, 6, 16];
                 for (int x = 0; x < 16; x++) for (int y = 0; y < recipe.QuantityLayers; y++) for (int z = 0; z < 16; z++)
                     voxels[x, y, z] = (byte)(recipe.Voxels[x, y, z] ? EnumVoxelMaterial.Metal : EnumVoxelMaterial.Empty);
+                return voxels;
             });
             int strikes = expected == 0 ? voxelCount * 3 : SmithingQuality.StrikeLimit(mod.Config, expected, voxelCount);
             for (int i = 0; i < strikes; i++) AnvilCare.AddStrike(anvil.WorkItemStack);
@@ -308,7 +333,7 @@ namespace SmithingExpansion
         }
 
         /// <summary>An anvil in the spot after the rigs, with a hot piece on it.</summary>
-        private BlockEntityAnvil Anvil(SmithingRecipe recipe, string workItem, Action<byte[,,]> fill)
+        private BlockEntityAnvil Anvil(SmithingRecipe recipe, string workItem, Func<byte[,,]> shape)
         {
             BlockPos pos = NextSpot();
             Blocks.SetBlock(0, pos);
@@ -318,9 +343,7 @@ namespace SmithingExpansion
 
             var tree = new TreeAttribute();
             anvil.ToTreeAttributes(tree);
-            var voxels = new byte[16, 6, 16];
-            fill(voxels);
-            tree.SetBytes("voxels", BlockEntityAnvil.serializeVoxels(voxels));
+            tree.SetBytes("voxels", BlockEntityAnvil.serializeVoxels(shape()));
             tree.SetItemstack("workItemStack", Hot(workItem, 1, 1000));
             tree.SetInt("selectedRecipeId", recipe.RecipeId);
             anvil.FromTreeAttributes(tree, sapi.World);
