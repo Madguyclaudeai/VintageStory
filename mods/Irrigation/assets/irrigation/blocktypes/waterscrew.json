@@ -1,0 +1,46 @@
+{
+	// Archimedes screw for water, in stacked segments. The bottom one stands in water, a segment with an outlet goes on top,
+	// and an axle from above or below turns it.
+	code: "waterscrew",
+	class: "Irrigation.BlockWaterScrew",
+	entityClass: "Irrigation.WaterScrew",
+	entityBehaviors: [{
+		name: "MPArchimedesScrew",
+		propertiesByType: {
+			"*-straight": { resistance: 0.03, staticShapePart: { base: "block/waterscrew/straight-hull" } },
+			"*-ported-north": { resistance: 0.03, staticShapePart: { base: "block/waterscrew/ported-hull", rotateY: 0 } },
+			"*-ported-east": { resistance: 0.03, staticShapePart: { base: "block/waterscrew/ported-hull", rotateY: 270 } },
+			"*-ported-south": { resistance: 0.03, staticShapePart: { base: "block/waterscrew/ported-hull", rotateY: 180 } },
+			"*-ported-west": { resistance: 0.03, staticShapePart: { base: "block/waterscrew/ported-hull", rotateY: 90 } }
+		}
+	}],
+	variantgroups: [{ code: "type", states: ["straight", "ported-north", "ported-east", "ported-south", "ported-west"] }],
+	creativeinventory: { "general": ["*-straight", "*-ported-north"], "mechanics": ["*-straight", "*-ported-north"] },
+	attributes: { handbook: { groupBy: ["waterscrew-*"] } },
+	shapeByType: {
+		"*-straight": { base: "block/waterscrew/straight-shaft" },
+		"*-ported-north": { base: "block/waterscrew/ported-shaft", rotateY: 0 },
+		"*-ported-east": { base: "block/waterscrew/ported-shaft", rotateY: 270 },
+		"*-ported-south": { base: "block/waterscrew/ported-shaft", rotateY: 180 },
+		"*-ported-west": { base: "block/waterscrew/ported-shaft", rotateY: 90 }
+	},
+	shapeInventoryByType: {
+		"*-straight": { base: "block/waterscrew/straight-full" },
+		"*": { base: "block/waterscrew/ported-full" }
+	},
+	drawtype: "json",
+	blockmaterial: "Wood",
+	textures: { wood: { base: "game:block/wood/planks/generic" } },
+	replaceable: 160,
+	resistance: 2.5,
+	lightAbsorption: 0,
+	sideopaque: { all: false },
+	sidesolid: { all: false },
+	emitSideAo: { all: false },
+	collisionSelectionBox: { x1: 0.125, y1: 0, z1: 0.125, x2: 0.875, y2: 1, z2: 0.875 },
+	sounds: { place: "game:block/planks", break: "game:block/planks", hit: "game:block/planks", walk: "game:walk/wood" },
+	dropsByType: {
+		"*-straight": [{ type: "block", code: "waterscrew-straight", quantity: { avg: 1 } }],
+		"*": [{ type: "block", code: "waterscrew-ported-north", quantity: { avg: 1 } }]
+	}
+}

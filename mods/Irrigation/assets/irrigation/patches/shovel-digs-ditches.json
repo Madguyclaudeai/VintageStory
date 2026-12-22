@@ -1,0 +1,3 @@
+[
+	{ op: "add", path: "/behaviors/-", value: { name: "Irrigation.DigDitch" }, file: "game:itemtypes/tool/shovel.json", }
+]

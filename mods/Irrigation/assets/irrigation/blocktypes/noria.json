@@ -1,0 +1,37 @@
+{
+	// A bucket wheel turned by the current. The block is the axle; the wheel reaches 2 blocks up, down and to both sides.
+	// Flowing water two blocks under the axle turns it, and it fills the channels beside the top of the wheel:
+	// one block up from the axle, one block along it.
+	code: "noria",
+	class: "Irrigation.BlockNoria",
+	entityClass: "Irrigation.Noria",
+	variantgroups: [{ code: "axle", states: ["ew", "ns"] }],
+	creativeinventory: { "general": ["noria-ew"], "mechanics": ["noria-ew"] },
+	attributes: { handbook: { groupBy: ["noria-*"] } },
+	shapeByType: {
+		"*-ew": { base: "block/noria-hub" },
+		"*-ns": { base: "block/noria-hub", rotateY: 90 }
+	},
+	shapeInventory: { base: "block/noria-full" },
+	drawtype: "json",
+	blockmaterial: "Wood",
+	textures: { wood: { base: "game:block/wood/planks/generic" } },
+	replaceable: 100,
+	resistance: 3.5,
+	maxStackSize: 1,
+	lightAbsorption: 0,
+	rainPermeable: true,
+	sideopaque: { all: false },
+	sidesolid: { all: false },
+	emitSideAo: { all: false },
+	collisionSelectionBoxesByType: {
+		"*-ew": [{ x1: 0, y1: 0.25, z1: 0.25, x2: 1, y2: 0.75, z2: 0.75 }],
+		"*-ns": [{ x1: 0.25, y1: 0.25, z1: 0, x2: 0.75, y2: 0.75, z2: 1 }]
+	},
+	guiTransform: { rotation: { x: -22.6, y: -45.3, z: 0 }, origin: { x: 0.5, y: 0.5, z: 0.5 }, scale: 0.32 },
+	fpHandTransform: { scale: 0.6 },
+	tpHandTransform: { translation: { x: -1.5, y: -1.1, z: -1.1 }, scale: 0.18 },
+	groundTransform: { origin: { x: 0.5, y: 0, z: 0.5 }, scale: 0.8 },
+	sounds: { place: "game:block/planks", break: "game:block/planks", hit: "game:block/planks", walk: "game:walk/wood" },
+	drops: [{ type: "block", code: "noria-ew", quantity: { avg: 1 } }]
+}

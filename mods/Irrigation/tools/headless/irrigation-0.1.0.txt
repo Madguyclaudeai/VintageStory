@@ -1,0 +1,5 @@
+# Irrigation headless checks (Debug Export command inbox). Results: [irrigationtest] lines in server-main.log.
+as console
+/irrigationtest
+wait 75
+/dbx logs
