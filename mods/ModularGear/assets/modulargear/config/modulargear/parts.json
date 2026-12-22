@@ -1,0 +1,68 @@
+[
+  {
+    "match": "game:stick",
+    "stats": {
+      "kinds": [
+        "handle"
+      ],
+      "life": 1.25
+    }
+  },
+  {
+    "match": "game:bone",
+    "stats": {
+      "kinds": [
+        "handle"
+      ],
+      "life": 1.6,
+      "texture": "game:block/creature/bone-yellow"
+    }
+  },
+  {
+    "match": "game:metalnailsandstrips-*",
+    "stats": {
+      "kinds": [
+        "binding"
+      ],
+      "life": 5
+    }
+  },
+  {
+    "match": "game:flaxtwine",
+    "stats": {
+      "kinds": [
+        "binding",
+        "string"
+      ],
+      "life": 2
+    }
+  },
+  {
+    "match": "game:rope",
+    "stats": {
+      "kinds": [
+        "string"
+      ],
+      "life": 2
+    }
+  },
+  {
+    "match": "*:sinew*",
+    "stats": {
+      "kinds": [
+        "binding",
+        "string"
+      ],
+      "life": 3
+    }
+  },
+  {
+    "match": "smithingexpansion:wire-*",
+    "stats": {
+      "kinds": [
+        "binding"
+      ],
+      "life": 4
+    }
+  }
+]

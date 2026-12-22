@@ -1,0 +1,470 @@
+{
+  "editor": {
+    "allAngles": false,
+    "entityTextureMode": false
+  },
+  "textureWidth": 16,
+  "textureHeight": 16,
+  "textures": {
+    "leather": "game:block/leather/plain"
+  },
+  "elements": [
+    {
+      "name": "base",
+      "from": [
+        9,
+        0,
+        8
+      ],
+      "to": [
+        9,
+        0,
+        8
+      ],
+      "rotationOrigin": [
+        8,
+        0,
+        8
+      ],
+      "faces": {},
+      "children": [
+        {
+          "name": "turn",
+          "from": [
+            -0.8,
+            0,
+            0
+          ],
+          "to": [
+            -0.8,
+            0,
+            0
+          ],
+          "rotationOrigin": [
+            0.8,
+            0,
+            0
+          ],
+          "rotationY": -45,
+          "faces": {},
+          "children": [
+            {
+              "name": "coil1",
+              "from": [
+                -4,
+                0,
+                -3
+              ],
+              "to": [
+                4,
+                0.6,
+                -2
+              ],
+              "faces": {
+                "north": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    8,
+                    0.6
+                  ]
+                },
+                "east": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    1,
+                    0.6
+                  ]
+                },
+                "south": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    8,
+                    0.6
+                  ]
+                },
+                "west": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    1,
+                    0.6
+                  ]
+                },
+                "up": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    8,
+                    1
+                  ]
+                },
+                "down": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    8,
+                    1
+                  ]
+                }
+              }
+            },
+            {
+              "name": "coil2",
+              "from": [
+                -4,
+                0,
+                2
+              ],
+              "to": [
+                4,
+                0.6,
+                3
+              ],
+              "faces": {
+                "north": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    8,
+                    0.6
+                  ]
+                },
+                "east": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    1,
+                    0.6
+                  ]
+                },
+                "south": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    8,
+                    0.6
+                  ]
+                },
+                "west": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    1,
+                    0.6
+                  ]
+                },
+                "up": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    8,
+                    1
+                  ]
+                },
+                "down": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    8,
+                    1
+                  ]
+                }
+              }
+            },
+            {
+              "name": "coil3",
+              "from": [
+                -5,
+                0,
+                -2
+              ],
+              "to": [
+                -4,
+                0.6,
+                2
+              ],
+              "faces": {
+                "north": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    1,
+                    0.6
+                  ]
+                },
+                "east": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    4,
+                    0.6
+                  ]
+                },
+                "south": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    1,
+                    0.6
+                  ]
+                },
+                "west": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    4,
+                    0.6
+                  ]
+                },
+                "up": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    1,
+                    4
+                  ]
+                },
+                "down": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    1,
+                    4
+                  ]
+                }
+              }
+            },
+            {
+              "name": "coil4",
+              "from": [
+                4,
+                0,
+                -2
+              ],
+              "to": [
+                5,
+                0.6,
+                2
+              ],
+              "faces": {
+                "north": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    1,
+                    0.6
+                  ]
+                },
+                "east": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    4,
+                    0.6
+                  ]
+                },
+                "south": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    1,
+                    0.6
+                  ]
+                },
+                "west": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    4,
+                    0.6
+                  ]
+                },
+                "up": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    1,
+                    4
+                  ]
+                },
+                "down": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    1,
+                    4
+                  ]
+                }
+              }
+            },
+            {
+              "name": "wrap",
+              "from": [
+                -0.7,
+                -0.1,
+                1.6
+              ],
+              "to": [
+                0.7,
+                0.9,
+                3.4
+              ],
+              "faces": {
+                "north": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    1.4,
+                    1.0
+                  ]
+                },
+                "east": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    1.8,
+                    1.0
+                  ]
+                },
+                "south": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    1.4,
+                    1.0
+                  ]
+                },
+                "west": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    1.8,
+                    1.0
+                  ]
+                },
+                "up": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    1.4,
+                    1.8
+                  ]
+                },
+                "down": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    1.4,
+                    1.8
+                  ]
+                }
+              }
+            },
+            {
+              "name": "end",
+              "from": [
+                4.5,
+                0,
+                2
+              ],
+              "to": [
+                7,
+                0.5,
+                3
+              ],
+              "faces": {
+                "north": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    2.5,
+                    0.5
+                  ]
+                },
+                "east": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    1,
+                    0.5
+                  ]
+                },
+                "south": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    2.5,
+                    0.5
+                  ]
+                },
+                "west": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    1,
+                    0.5
+                  ]
+                },
+                "up": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    2.5,
+                    1
+                  ]
+                },
+                "down": {
+                  "texture": "#leather",
+                  "uv": [
+                    0,
+                    0,
+                    2.5,
+                    1
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

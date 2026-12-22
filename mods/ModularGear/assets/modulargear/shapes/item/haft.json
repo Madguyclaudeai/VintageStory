@@ -1,0 +1,194 @@
+{
+  "editor": {
+    "allAngles": false,
+    "entityTextureMode": false
+  },
+  "textureWidth": 16,
+  "textureHeight": 16,
+  "textures": {
+    "wood": "game:block/wood/debarked/oak"
+  },
+  "elements": [
+    {
+      "name": "base",
+      "from": [
+        9,
+        0,
+        8
+      ],
+      "to": [
+        9,
+        0,
+        8
+      ],
+      "rotationOrigin": [
+        8,
+        0,
+        8
+      ],
+      "faces": {},
+      "children": [
+        {
+          "name": "turn",
+          "from": [
+            -0.8,
+            0,
+            0
+          ],
+          "to": [
+            -0.8,
+            0,
+            0
+          ],
+          "rotationOrigin": [
+            0.8,
+            0,
+            0
+          ],
+          "rotationY": -45,
+          "faces": {},
+          "children": [
+            {
+              "name": "shaft",
+              "from": [
+                -8,
+                0,
+                -0.75
+              ],
+              "to": [
+                8,
+                1.5,
+                0.75
+              ],
+              "faces": {
+                "north": {
+                  "texture": "#wood",
+                  "uv": [
+                    0,
+                    0,
+                    16,
+                    1.5
+                  ]
+                },
+                "east": {
+                  "texture": "#wood",
+                  "uv": [
+                    0,
+                    0,
+                    1.5,
+                    1.5
+                  ]
+                },
+                "south": {
+                  "texture": "#wood",
+                  "uv": [
+                    0,
+                    0,
+                    16,
+                    1.5
+                  ]
+                },
+                "west": {
+                  "texture": "#wood",
+                  "uv": [
+                    0,
+                    0,
+                    1.5,
+                    1.5
+                  ]
+                },
+                "up": {
+                  "texture": "#wood",
+                  "uv": [
+                    0,
+                    0,
+                    16,
+                    1.5
+                  ]
+                },
+                "down": {
+                  "texture": "#wood",
+                  "uv": [
+                    0,
+                    0,
+                    16,
+                    1.5
+                  ]
+                }
+              }
+            },
+            {
+              "name": "grip",
+              "from": [
+                -8.5,
+                -0.15,
+                -0.9
+              ],
+              "to": [
+                -5,
+                1.65,
+                0.9
+              ],
+              "faces": {
+                "north": {
+                  "texture": "#wood",
+                  "uv": [
+                    0,
+                    0,
+                    3.5,
+                    1.8
+                  ]
+                },
+                "east": {
+                  "texture": "#wood",
+                  "uv": [
+                    0,
+                    0,
+                    1.8,
+                    1.8
+                  ]
+                },
+                "south": {
+                  "texture": "#wood",
+                  "uv": [
+                    0,
+                    0,
+                    3.5,
+                    1.8
+                  ]
+                },
+                "west": {
+                  "texture": "#wood",
+                  "uv": [
+                    0,
+                    0,
+                    1.8,
+                    1.8
+                  ]
+                },
+                "up": {
+                  "texture": "#wood",
+                  "uv": [
+                    0,
+                    0,
+                    3.5,
+                    1.8
+                  ]
+                },
+                "down": {
+                  "texture": "#wood",
+                  "uv": [
+                    0,
+                    0,
+                    3.5,
+                    1.8
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
