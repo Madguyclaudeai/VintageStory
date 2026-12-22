@@ -1,0 +1,286 @@
+{
+ "textureWidth": 16,
+ "textureHeight": 16,
+ "textures": {
+  "wood": "game:block/wood/planks/generic",
+  "water": "game:block/liquid/water"
+ },
+ "elements": [
+  {
+   "name": "s",
+   "from": [
+    2,
+    0,
+    13
+   ],
+   "to": [
+    14,
+    16,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#wood",
+     "uv": [
+      2,
+      0,
+      14,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#wood",
+     "uv": [
+      2,
+      0,
+      14,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#wood",
+     "uv": [
+      2,
+      0,
+      3,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#wood",
+     "uv": [
+      13,
+      0,
+      14,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#wood",
+     "uv": [
+      2,
+      13,
+      14,
+      14
+     ]
+    },
+    "down": {
+     "texture": "#wood",
+     "uv": [
+      2,
+      13,
+      14,
+      14
+     ]
+    }
+   }
+  },
+  {
+   "name": "w",
+   "from": [
+    2,
+    0,
+    3
+   ],
+   "to": [
+    3,
+    16,
+    13
+   ],
+   "faces": {
+    "north": {
+     "texture": "#wood",
+     "uv": [
+      13,
+      0,
+      14,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#wood",
+     "uv": [
+      2,
+      0,
+      3,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#wood",
+     "uv": [
+      3,
+      0,
+      13,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#wood",
+     "uv": [
+      3,
+      0,
+      13,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#wood",
+     "uv": [
+      2,
+      3,
+      3,
+      13
+     ]
+    },
+    "down": {
+     "texture": "#wood",
+     "uv": [
+      2,
+      3,
+      3,
+      13
+     ]
+    }
+   }
+  },
+  {
+   "name": "e",
+   "from": [
+    13,
+    0,
+    3
+   ],
+   "to": [
+    14,
+    16,
+    13
+   ],
+   "faces": {
+    "north": {
+     "texture": "#wood",
+     "uv": [
+      2,
+      0,
+      3,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#wood",
+     "uv": [
+      13,
+      0,
+      14,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#wood",
+     "uv": [
+      3,
+      0,
+      13,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#wood",
+     "uv": [
+      3,
+      0,
+      13,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#wood",
+     "uv": [
+      13,
+      3,
+      14,
+      13
+     ]
+    },
+    "down": {
+     "texture": "#wood",
+     "uv": [
+      13,
+      3,
+      14,
+      13
+     ]
+    }
+   }
+  },
+  {
+   "name": "n",
+   "from": [
+    2,
+    0,
+    2
+   ],
+   "to": [
+    14,
+    16,
+    3
+   ],
+   "faces": {
+    "north": {
+     "texture": "#wood",
+     "uv": [
+      2,
+      0,
+      14,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#wood",
+     "uv": [
+      2,
+      0,
+      14,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#wood",
+     "uv": [
+      13,
+      0,
+      14,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#wood",
+     "uv": [
+      2,
+      0,
+      3,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#wood",
+     "uv": [
+      2,
+      2,
+      14,
+      3
+     ]
+    },
+    "down": {
+     "texture": "#wood",
+     "uv": [
+      2,
+      2,
+      14,
+      3
+     ]
+    }
+   }
+  }
+ ]
+}

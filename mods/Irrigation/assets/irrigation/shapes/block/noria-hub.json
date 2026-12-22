@@ -1,0 +1,79 @@
+{
+ "textureWidth": 16,
+ "textureHeight": 16,
+ "textures": {
+  "wood": "game:block/wood/planks/generic",
+  "water": "game:block/liquid/water"
+ },
+ "elements": [
+  {
+   "name": "axle",
+   "from": [
+    -4,
+    5.5,
+    5.5
+   ],
+   "to": [
+    20,
+    10.5,
+    10.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#wood",
+     "uv": [
+      0,
+      5.5,
+      16,
+      10.5
+     ]
+    },
+    "south": {
+     "texture": "#wood",
+     "uv": [
+      0,
+      5.5,
+      16,
+      10.5
+     ]
+    },
+    "east": {
+     "texture": "#wood",
+     "uv": [
+      5.5,
+      5.5,
+      10.5,
+      10.5
+     ]
+    },
+    "west": {
+     "texture": "#wood",
+     "uv": [
+      5.5,
+      5.5,
+      10.5,
+      10.5
+     ]
+    },
+    "up": {
+     "texture": "#wood",
+     "uv": [
+      0,
+      5.5,
+      16,
+      10.5
+     ]
+    },
+    "down": {
+     "texture": "#wood",
+     "uv": [
+      0,
+      5.5,
+      16,
+      10.5
+     ]
+    }
+   }
+  }
+ ]
+}

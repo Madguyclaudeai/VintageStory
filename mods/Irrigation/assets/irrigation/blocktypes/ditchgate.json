@@ -1,0 +1,41 @@
+{
+	// Right-click opens or closes it. A closed gate holds the water back; it stays as it was left for good.
+	code: "ditchgate",
+	class: "Irrigation.BlockDitchGate",
+	variantgroups: [
+		{ code: "side", states: ["ns", "ew"] },
+		{ code: "state", states: ["open", "closed"] },
+		{ code: "water", states: ["dry", "wet"] }
+	],
+	skipVariants: ["ditchgate-*-closed-wet"],
+	creativeinventory: { "general": ["ditchgate-ns-open-dry"], "mechanics": ["ditchgate-ns-open-dry"] },
+	attributes: {
+		handbook: { groupBy: ["ditchgate-*"] },
+		liquidBarrierOnSides: [1, 1, 1, 1, 1, 1]
+	},
+	shapeByType: {
+		"*-ns-*": { base: "block/ditchgate/{state}-{water}" },
+		"*-ew-*": { base: "block/ditchgate/{state}-{water}", rotateY: 90 }
+	},
+	drawtype: "json",
+	blockmaterial: "Wood",
+	textures: {
+		wood: { base: "game:block/wood/planks/generic" },
+		water: { base: "game:block/liquid/water" }
+	},
+	replaceable: 160,
+	resistance: 2,
+	lightAbsorption: 0,
+	sideopaque: { all: false },
+	sidesolid: { all: false },
+	emitSideAo: { all: false },
+	collisionboxesByType: {
+		"*-open-*": [{ x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.5, z2: 1 }],
+		"*-ns-closed-*": [{ x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.5, z2: 1 }, { x1: 0, y1: 0.5, z1: 0.375, x2: 1, y2: 1.5, z2: 0.625 }],
+		"*": [{ x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.5, z2: 1 }, { x1: 0.375, y1: 0.5, z1: 0, x2: 0.625, y2: 1.5, z2: 1 }]
+	},
+	selectionbox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 1, z2: 1 },
+	combustibleProps: { burnTemperature: 600, burnDuration: 10 },
+	sounds: { place: "game:block/planks", break: "game:block/planks", hit: "game:block/planks", walk: "game:walk/wood" },
+	drops: [{ type: "block", code: "ditchgate-ns-open-dry", quantity: { avg: 1 } }]
+}

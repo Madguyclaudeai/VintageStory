@@ -1,0 +1,40 @@
+[
+	{
+		ingredientPattern: "P_P,PPP",
+		ingredients: { "P": { type: "item", code: "game:plank-*" } },
+		width: 3, height: 2,
+		output: { type: "block", code: "aqueduct-dry-ns", quantity: 4 }
+	},
+	{
+		ingredientPattern: "SPS,P_P,PPP",
+		ingredients: { "P": { type: "item", code: "game:plank-*" }, "S": { type: "item", code: "game:stick" } },
+		width: 3, height: 3,
+		output: { type: "block", code: "ditchgate-ns-open-dry", quantity: 1 }
+	},
+	{
+		ingredientPattern: "PBP,BAB,PBP",
+		ingredients: {
+			"P": { type: "item", code: "game:plank-*", quantity: 4 },
+			"B": { type: "block", code: "game:woodbucket" },
+			"A": { type: "block", code: "game:woodenaxle-ud" }
+		},
+		width: 3, height: 3,
+		output: { type: "block", code: "noria-ew", quantity: 1 }
+	},
+	{
+		ingredientPattern: "PRP,PAP,PRP",
+		ingredients: {
+			"P": { type: "item", code: "game:plank-*", quantity: 2 },
+			"R": { type: "item", code: "game:resin" },
+			"A": { type: "block", code: "game:woodenaxle-ud" }
+		},
+		width: 3, height: 3,
+		output: { type: "block", code: "waterscrew-straight", quantity: 2 }
+	},
+	{
+		ingredientPattern: "SP",
+		ingredients: { "S": { type: "block", code: "waterscrew-straight" }, "P": { type: "item", code: "game:plank-*" } },
+		width: 2, height: 1,
+		output: { type: "block", code: "waterscrew-ported-north", quantity: 1 }
+	}
+]

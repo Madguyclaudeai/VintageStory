@@ -1,0 +1,44 @@
+{
+	// Dug into soil or farmland with a shovel (sneak + right-click). "conn" lists the sides that are open: to other
+	// channels, to water, or over the edge into a channel one block lower. Water and connections are set by ChannelNetwork.
+	code: "ditch",
+	class: "Irrigation.BlockDitch",
+	variantgroups: [
+		{ code: "fertility", states: ["verylow", "low", "medium", "compost", "high"] },
+		{ code: "water", states: ["dry", "wet"] },
+		{ code: "conn", states: ["none", "n", "e", "ne", "s", "ns", "es", "nes", "w", "nw", "ew", "new", "sw", "nsw", "esw", "nesw"] }
+	],
+	creativeinventory: { "general": ["ditch-medium-dry-none"], "terrain": ["ditch-*-dry-none"] },
+	attributes: {
+		handbook: { groupBy: ["ditch-*"] },
+		liquidBarrierOnSides: [1, 1, 1, 1, 1, 1],
+		// Water seeps out of this channel into farmland on the same level.
+		watersFarmland: true
+	},
+	shape: { base: "block/ditch/{water}-{conn}" },
+	drawtype: "json",
+	blockmaterial: "Soil",
+	texturesByType: {
+		"*-wet-*": {
+			soil: { base: "game:block/soil/fert{fertility}" },
+			floor: { base: "game:block/soil/farmland/fert{fertility}-moist" },
+			water: { base: "game:block/liquid/water" }
+		},
+		"*": {
+			soil: { base: "game:block/soil/fert{fertility}" },
+			floor: { base: "game:block/soil/farmland/fert{fertility}-dry" },
+			water: { base: "game:block/liquid/water" }
+		}
+	},
+	replaceable: 900,
+	resistance: 1.8,
+	lightAbsorption: 0,
+	sideopaque: { all: false, down: true },
+	sidesolid: { all: true, up: false },
+	emitSideAo: { all: false, down: true },
+	// The floor is half a block down, so ditches can be walked through without jumping.
+	collisionbox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.5, z2: 1 },
+	selectionbox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.9375, z2: 1 },
+	sounds: { place: "game:block/dirt", break: "game:block/dirt", hit: "game:block/dirt", walk: "game:walk/grass" },
+	drops: [{ type: "block", code: "game:soil-{fertility}-none", quantity: { avg: 1 } }]
+}
