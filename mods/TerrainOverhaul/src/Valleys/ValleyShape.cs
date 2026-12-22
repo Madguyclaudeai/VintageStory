@@ -64,10 +64,11 @@ namespace TerrainOverhaul.Valleys
         /// </summary>
         /// <param name="ground">Height the game gave it.</param>
         /// <param name="floor">Height of the valley floor here.</param>
+        /// <param name="bumps">Rolling ground on the floor, in blocks. Never raises land above what it was.</param>
         /// <param name="u">Position on the valley side: 0 floor edge, 1 rim.</param>
         /// <param name="terrace">0 to 1, strength of river terraces.</param>
         /// <param name="wobble">-1 to 1, small-scale noise that breaks up ledges.</param>
-        public static float Height(float ground, float floor, in ValleyMix m, float u, float terrace, float wobble)
+        public static float Height(float ground, float floor, float bumps, in ValleyMix m, float u, float terrace, float wobble)
         {
             float s = Side(m, u);
             float above = ground - floor;
@@ -91,7 +92,8 @@ namespace TerrainOverhaul.Valleys
             }
             float t = terrace * (1 - m.Canyon) * GameMath.Clamp((20 - h) / 6, 0, 1) * mid;
             if (t > 0) h += (Steps(h, TerraceStep, 2.2f) - h) * t;
-            return floor + Math.Max(0, h);
+            h = Math.Min(above, Math.Max(0, h) + bumps * (1 - s));
+            return floor + h;
         }
     }
 }

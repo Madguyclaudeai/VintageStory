@@ -33,10 +33,11 @@ namespace OverhaulCore.Routing
         readonly SimplexNoise drainage;
         public float SpringChance = 0.05f;
         /// <summary>
-        /// Chance that a high node too dry for a spring starts a dry channel (a desert wash). Dry channels only appear in
-        /// plans asked for with <c>dry: true</c>; plain river plans never contain them.
+        /// Chance that a high node without a spring starts a channel with no river of its own: a side valley, or a desert
+        /// wash. It follows the same drainage and may join a river. These channels only appear in plans asked for with
+        /// <c>dry: true</c>; plain river plans never contain them.
         /// </summary>
-        public float DrySpringChance = 0.05f;
+        public float DrySpringChance = 0.06f;
         /// <summary>Optional: lets another mod cut rivers deeper. Without it, water levels are River Currents' own.</summary>
         public IRiverProfile Profile;
 
@@ -108,7 +109,7 @@ namespace OverhaulCore.Routing
                 if (best != null && best.Order < n.Order) n.RawNext = Key(best.I, best.J);
                 bool high = n.Height >= terrain.SeaLevel + 8;
                 n.Spring = Hash01(i, j, 4) < SpringChance && high && terrain.Rain(n.X, n.Z) >= MinSpringRain;
-                n.DrySpring = Hash01(i, j, 5) < DrySpringChance && high && terrain.Rain(n.X, n.Z) < MinSpringRain;
+                n.DrySpring = !n.Spring && high && Hash01(i, j, 5) < DrySpringChance;
             }
             return n;
         }

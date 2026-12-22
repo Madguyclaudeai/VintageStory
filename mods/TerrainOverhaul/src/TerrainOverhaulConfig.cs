@@ -7,7 +7,7 @@ namespace TerrainOverhaul
         public bool Valleys = true;
         /// <summary>Scales how wide valleys are (1 = default).</summary>
         public float ValleyWidth = 1f;
-        /// <summary>Dry valleys and washes where it rains too little for springs.</summary>
+        /// <summary>Also shape valleys that have no river: side valleys in wet land, washes and canyons in dry land.</summary>
         public bool DryValleys = true;
         /// <summary>Share of dry, warm land that gets canyons, 0 to 1.</summary>
         public float CanyonShare = 0.5f;

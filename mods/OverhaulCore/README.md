@@ -7,7 +7,7 @@ Shared library for the overhaul mods. By itself it adds nothing and changes noth
 
 - `RiverPlanner`: rivers on a 64-block grid, from springs down to the sea or a lake. Routes are planned on the ground the game makes, before any mod reshapes it.
 - `ExactTerrain`, `TerrainEstimate`: that ground height, worked out without generating chunks.
-- `PlanFor(..., dry: true)` also returns dry channels (`Discharge` 0), for land with too little rain for springs. Plain plans never contain them.
+- `PlanFor(..., dry: true)` also returns channels without a river (`Discharge` 0): side valleys and desert washes. Plain plans never contain them.
 - `IRiverProfile`: lets a mod cut rivers deeper (canyons, mountain valleys). Set it, and `SpringChance`, in `StartServerSide`.
 
 Difference from 0.4.19: clearing the full water level cache no longer throws for the node being looked up.

@@ -16,7 +16,7 @@ namespace OverhaulCore.Routing
         TerrainEstimate terrain;
 
         public float SpringChance = 0.05f;
-        public float DrySpringChance = 0.05f;
+        public float DrySpringChance = 0.06f;
         public float HeightAdjust = 0f;
         public IRiverProfile Profile;
 

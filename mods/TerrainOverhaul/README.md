@@ -2,7 +2,7 @@
 
 Reshapes newly generated land. Design: `Mods/Terrain overhaul.md` in the knowledge base vault. Needs **Overhaul Core**. Works with or without River Currents.
 
-## Valleys (0.1.0)
+## Valleys (0.1.1)
 Valleys follow the planned rivers. With River Currents the rivers run in them; without it they are dry, or hold whatever water the game puts there.
 
 | Where | Shape |
@@ -11,7 +11,7 @@ Valleys follow the planned rivers. With River Currents the rivers run in them; w
 | Cold mountains | Wide U with a flat floor |
 | Lowlands | Broad and shallow with a flat floodplain |
 | Some warm, dry areas | Canyon with level rock ledges, cut deeper than the river would be otherwise |
-| Other dry land | Dry valleys and washes |
+| Anywhere | Side valleys and dry washes without a river |
 
 Some valley sides have river terraces.
 
