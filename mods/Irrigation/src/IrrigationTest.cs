@@ -39,8 +39,8 @@ namespace Irrigation
                     BlockPos spawn = sapi.World.DefaultSpawnPosition.AsBlockPos;
                     o = new BlockPos(spawn.X - SizeX - 64, Math.Min(200, ba.MapSizeY - 20), spawn.Z, 0);
                     sapi.WorldManager.LoadChunkColumnPriority(o.X / 32 - 1, o.Z / 32 - 1, (o.X + SizeX) / 32 + 1, (o.Z + SizeZ) / 32 + 1,
-                        new ChunkLoadOptions { KeepLoaded = true, OnLoaded = () => Guard(Build) });
-                    return TextCommandResult.Success("Irrigation test started, about 40 seconds. Results go to the server log.");
+                        new ChunkLoadOptions { KeepLoaded = true, OnLoaded = () => Then(20000, Build) });
+                    return TextCommandResult.Success("Irrigation test started, about a minute. Results go to the server log.");
                 });
         }
 
@@ -50,6 +50,8 @@ namespace Irrigation
             catch (Exception e) { Check("no exception in " + step.Method.Name, false, e.ToString()); Finish(); }
         }
 
+        // Building waits 20 s after the chunks load, so mods that catch up new chunks (River Currents freezes and thaws
+        // their water) are done before the test's own water stands there.
         static void Then(int ms, Action step) => sapi.Event.RegisterCallback(_ => Guard(step), ms);
 
         static void Log(string text) => sapi.Logger.Notification("[irrigationtest] " + text);
@@ -92,7 +94,22 @@ namespace Irrigation
         static BlockChannel Channel(BlockPos pos) => ba.GetBlock(pos, BlockLayersAccess.Solid) as BlockChannel;
         static bool Wet(BlockPos pos) => Channel(pos)?.Wet == true;
         static string Code(BlockPos pos) => ba.GetBlock(pos).Code.ToString();
-        static float Moisture(BlockPos pos) => (ba.GetBlockEntity(pos) as BlockEntityFarmland)?.MoistureLevel ?? -1;
+
+        /// <summary>
+        /// The moisture that nearby water alone gives this farmland. New farmland counts all rain since the world began and
+        /// starts out soaked, so dry it out completely first, then let it look for water with no time passing.
+        /// </summary>
+        static float Moisture(BlockPos pos)
+        {
+            if (!(ba.GetBlockEntity(pos) is BlockEntityFarmland be)) return -1;
+            double now = sapi.World.Calendar.TotalDays;
+            AccessTools.Field(typeof(BlockEntitySoilNutrition), "moistureLevel").SetValue(be, 0f);
+            AccessTools.Field(typeof(BlockEntitySoilNutrition), "lastMoistureLevelUpdateTotalDays").SetValue(be, now);
+            FarmlandPatches.MoistureUpdater()(be, now);
+            return be.MoistureLevel;
+        }
+
+        static string Fluid(BlockPos pos) => ba.GetBlock(pos, BlockLayersAccess.Fluid).Code.ToString();
         static bool Near(float a, float b) => Math.Abs(a - b) < 0.02f;
 
         static void Build()
@@ -167,16 +184,15 @@ namespace Irrigation
         static void AfterFill()
         {
             int wet = Enumerable.Range(3, 60).Count(x => Wet(P(x, 5)));
-            Check("one source fills a 60-long ditch", wet == 60, wet + " wet");
+            Check("one source fills a 60-long ditch", wet == 60, wet + " wet, source: " + Fluid(P(2, 5)));
             Check("ditch pieces join up", Code(P(10, 5)) == "irrigation:ditch-medium-wet-ew" && Code(P(62, 5)) == "irrigation:ditch-medium-wet-w", Code(P(10, 5)) + ", " + Code(P(62, 5)));
             float[] want = { 0.9f, 0.75f, 0.6f, 0.45f, 0f };
             float[] got = Enumerable.Range(6, 5).Select(z => Moisture(P(20, z))).ToArray();
-            // Rain can add to the last one, which no ditch reaches.
-            Check("ditch moisture at 1 to 4 blocks", Enumerable.Range(0, 4).All(i => got[i] >= want[i] - 0.02f && got[i] <= 1), string.Join(" ", got.Select(m => m.ToString("0.00"))));
+            Check("ditch moisture at 1 to 4 blocks", Enumerable.Range(0, 5).All(i => Near(got[i], want[i])), string.Join(" ", got.Select(m => m.ToString("0.00"))));
             float[] pond = Enumerable.Range(6, 4).Select(z => Moisture(P(80, z))).ToArray();
-            Check("a pond keeps its vanilla moisture", pond[0] >= 0.73f && pond[1] >= 0.48f && pond[2] >= 0.23f, string.Join(" ", pond.Select(m => m.ToString("0.00"))));
+            Check("a pond keeps its vanilla moisture", Near(pond[0], 0.75f) && Near(pond[1], 0.5f) && Near(pond[2], 0.25f) && Near(pond[3], 0), string.Join(" ", pond.Select(m => m.ToString("0.00"))));
 
-            Check("water runs downhill over a step", Wet(P(11, 15)) && Wet(P(12, 15, -1)) && Wet(P(20, 15, -1)));
+            Check("water runs downhill over a step", Wet(P(11, 15)) && Wet(P(12, 15, -1)) && Wet(P(20, 15, -1)), "source: " + Fluid(P(2, 15)));
             Check("water does not run uphill", Wet(P(39, 15, -1)) && Wet(P(35, 15, -1)) && !Wet(P(34, 15)) && !Wet(P(30, 15)));
 
             Check("rice within 2 blocks of a ditch is a paddy", FarmlandPatches.IsPaddy(ba, P(53, 16)) && FarmlandPatches.IsPaddy(ba, P(53, 17)) && !FarmlandPatches.IsPaddy(ba, P(53, 18)));
@@ -240,6 +256,7 @@ namespace Irrigation
             Check("a closed gate dries everything behind it", Wet(P(29, 5)) && !Wet(P(30, 5)) && !Wet(P(31, 5)) && !Wet(P(62, 5)));
             var screw = ba.GetBlockEntity(P(20, 28, 3)) as BlockEntityWaterScrew;
             Check("a turning water screw fills its aqueduct", screw.Running && Wet(P(20, 27, 3)) && Wet(P(20, 22, 3)), Code(P(20, 27, 3)));
+            Check("farmland behind the gate loses its water, before it keeps it", Near(Moisture(P(20, 6)), 0.9f) && Near(Moisture(P(45, 6)), 0), Moisture(P(20, 6)) + ", " + Moisture(P(45, 6)));
             var noria = ba.GetBlockEntity(P(71, 25, 1)) as BlockEntityNoria;
             Check("a blocked noria stops and its aqueduct dries", noria.Turning == 0 && !Wet(P(71, 26, 2)));
 
@@ -260,12 +277,15 @@ namespace Irrigation
             // Break one piece: the far side dries and both ends close up. Then remove the source quietly, as draining water does.
             ba.BreakBlock(P(40, 5), null);
             ba.SetBlock(0, P(50, 15), BlockLayersAccess.Fluid);
+            Set("game:lakeice", P(2, 15), BlockLayersAccess.Fluid);
             Then(3000, AfterBreak);
         }
 
         static void AfterBreak()
         {
             Check("breaking a piece cuts the ditch", Wet(P(39, 5)) && !Wet(P(41, 5)) && Code(P(39, 5)) == "irrigation:ditch-medium-wet-w", Code(P(39, 5)));
+            Check("a frozen source stops the ditch", Fluid(P(2, 15)) == "game:lakeice" && !Wet(P(3, 15)), Fluid(P(2, 15)));
+            Set("game:water-still-7", P(2, 15), BlockLayersAccess.Fluid);
             Block[] ditches = sapi.World.Blocks.Where(b => b is BlockDitch).ToArray();
             ItemStack[] drops = ditches[0].GetDrops(sapi.World, P(39, 5), null);
             Check("ditches drop their soil", drops?.Length == 1 && drops[0].Collectible.Code.Path.StartsWith("soil-"), drops?.FirstOrDefault()?.Collectible.Code);
@@ -300,12 +320,13 @@ namespace Irrigation
             int digging = sapi.World.Items.Count(i => i.Code?.Domain == "game" && i.Code.Path.StartsWith("shovel-") && i.HasBehavior<BehaviorDigDitch>());
             Check("every shovel digs ditches", shovels > 0 && shovels == digging, digging + " of " + shovels);
             string key = "irrigation:block-ditch-medium-wet-ew";
-            Check("names are translated", Lang.Get(key) != key, Lang.Get(key));
+            Check("names are translated", Lang.GetMatching(key) != key, Lang.GetMatching(key));
         }
 
         static void AfterRecheck()
         {
             Check("a ditch whose water quietly vanished dries out", !Wet(P(51, 15)));
+            Check("a thawed source fills it again", Wet(P(3, 15)) && Wet(P(20, 15, -1)), Fluid(P(2, 15)));
             Finish();
         }
     }

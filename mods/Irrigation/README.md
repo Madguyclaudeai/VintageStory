@@ -17,6 +17,7 @@ Water fields the way farmers did: dig ditches from a river, pond or canal, open 
 ### Ditches, gates and aqueducts
 - They join by themselves, on the same level and down one-block steps. Water never runs uphill.
 - Water runs up to 200 blocks from where it enters.
+- A frozen source stops the ditch until it thaws.
 - The water in them is a block state, not liquid blocks: channels never spill and never make new water sources.
 - Digging up a ditch gives the soil back. A ditch dug from worked farmland gives back poor soil (vanilla farmland gives back nothing).
 
