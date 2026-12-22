@@ -21,7 +21,7 @@ How it works: right after the game makes its rock terrain (Terrain pass, order 0
 The game floods all ground below sea level, inland too. This mod replaces that inland: low ground only holds water where something supplies it.
 
 - **Sources:** the sea, a planned river that reaches the low ground, a channel that carries snowmelt from cold mountains (the channel itself is dry for now, the lake is permanent), or a climate rainy enough to keep a lake filled (50% rainfall in hot land, less where it is colder).
-- Water spreads from its source through connected low ground for about 320 blocks. Other low ground is dry, down to 25 blocks below sea level.
+- Water spreads from its source through connected low ground for up to about 600 blocks. Other low ground is dry, down to 25 blocks below sea level.
 - Where a lake and dry low ground would meet, the land rises to sea level between them, so no water stands beside a drop.
 - Canyons and side valleys without a river cut below sea level too, once they are well away from water.
 - The sea and its bays stay as the game makes them.

@@ -20,7 +20,7 @@ namespace OverhaulCore.Routing
     public class RiverPlanner
     {
         public const int Grid = 64;
-        public const int MaxNodes = 64;
+        public const int MaxNodes = 80;
         public const int MaxRisePerNode = 6;
         /// <summary>Water surface below the estimated ground: deep enough that the river is cut in where the estimate runs high.</summary>
         public const int BelowGround = 5;
@@ -71,6 +71,9 @@ namespace OverhaulCore.Routing
             public long RawNext;      // steepest-descent neighbour, or long.MinValue at a pit or the sea
             public long Next = long.MinValue;   // downstream node after breaching pits (see NextOf)
             public bool NextResolved;
+            internal NodeInfo NextNode;
+            /// <summary>False while only position, height and order are known.</summary>
+            internal volatile bool Resolved;
             public long Pit = long.MinValue;     // where plain descent from here ends
         }
 
@@ -88,19 +91,8 @@ namespace OverhaulCore.Routing
 
         public NodeInfo Node(int i, int j)
         {
-            long key = Key(i, j);
-            if (nodes.TryGetValue(key, out var n)) return n;
-            n = new NodeInfo { I = i, J = j };
-            n.X = i * Grid + 8 + (int)(Hash01(i, j, 1) * (Grid - 16));
-            n.Z = j * Grid + 8 + (int)(Hash01(i, j, 2) * (Grid - 16));
-            n.Height = terrain.Height(n.X, n.Z);
-            n.Sea = terrain.IsSea(n.X, n.Z, n.Height);
-            float d = (float)drainage.Noise(n.X, n.Z);
-            n.Order = n.Height + 6f * d + Hash01(i, j, 3) * 0.01f;
-            n.RawNext = long.MinValue;
-            if (nodes.Count > 400000) nodes.Clear();
-            nodes[key] = n;
-
+            var n = Peek(i, j);
+            if (n.Resolved) return n;
             if (!n.Sea)
             {
                 NodeInfo best = null;
@@ -119,21 +111,24 @@ namespace OverhaulCore.Routing
                 n.Melt = n.DrySpring && terrain.Temperature(n.X, n.Z) - (n.Height - terrain.SeaLevel) / 6.4f <= MeltTemperature
                     && terrain.Rain(n.X, n.Z) >= MinMeltRain;
             }
+            n.Resolved = true;
             return n;
         }
 
-        // Node position and order without resolving its own neighbours (avoids recursion).
+        // Node position and order without looking at its neighbours (avoids recursion).
         NodeInfo Peek(int i, int j)
         {
             long key = Key(i, j);
             if (nodes.TryGetValue(key, out var n)) return n;
-            var p = new NodeInfo { I = i, J = j };
-            p.X = i * Grid + 8 + (int)(Hash01(i, j, 1) * (Grid - 16));
-            p.Z = j * Grid + 8 + (int)(Hash01(i, j, 2) * (Grid - 16));
-            p.Height = terrain.Height(p.X, p.Z);
-            p.Sea = terrain.IsSea(p.X, p.Z, p.Height);
-            p.Order = p.Height + 6f * (float)drainage.Noise(p.X, p.Z) + Hash01(i, j, 3) * 0.01f;
-            return p;
+            n = new NodeInfo { I = i, J = j, RawNext = long.MinValue };
+            n.X = i * Grid + 8 + (int)(Hash01(i, j, 1) * (Grid - 16));
+            n.Z = j * Grid + 8 + (int)(Hash01(i, j, 2) * (Grid - 16));
+            n.Height = terrain.Height(n.X, n.Z);
+            n.Sea = terrain.IsSea(n.X, n.Z, n.Height);
+            n.Order = n.Height + 6f * (float)drainage.Noise(n.X, n.Z) + Hash01(i, j, 3) * 0.01f;
+            if (nodes.Count > 400000) nodes.Clear();
+            nodes[key] = n;
+            return n;
         }
 
         readonly ConcurrentDictionary<long, Dictionary<long, long>> breaches = new ConcurrentDictionary<long, Dictionary<long, long>>();
@@ -158,72 +153,120 @@ namespace OverhaulCore.Routing
 
         /// <summary>
         /// Downstream node of n. Plain descent, except that a pit (a basin with no way down) is breached the way water
-        /// would: it fills to its lowest rim and spills over it. The spill route is found by a priority flood from the
-        /// pit (lowest drainage key first) until it reaches a node that drains somewhere else; the route's nodes then
-        /// point along it. Each pit's route depends only on the pit, so every chunk agrees.
+        /// would: it fills to its lowest rim and spills over it, on and on until it reaches a basin with a lower pit, or the
+        /// sea. The nodes on that spill route point along it.
+        ///
+        /// Where the routes of several pits share a node, the lowest pit's route wins. That rules out loops: a route only
+        /// runs through basins at least as high as its own pit and ends in a lower one, so the lowest pit whose basin or
+        /// route the water is in never rises along the way.
         /// </summary>
         public long NextOf(NodeInfo n)
         {
             if (n.NextResolved) return n.Next;
             long result = n.RawNext;
-            if (!n.Sea)
-            {
-                long pitKey = PitOf(n);
-                var pit = NodeByKey(pitKey);
-                if (!pit.Sea)
-                {
-                    var route = Breach(pit);
-                    if (route != null && route.TryGetValue(Key(n.I, n.J), out long over)) result = over;
-                }
-            }
+            if (!n.Sea && RoutesAt(n).TryGetValue(Key(n.I, n.J), out var over)) result = over.next;
             n.Next = result;
             n.NextResolved = true;
             return result;
         }
 
+        /// <summary>How far a spill route may go from its pit, in nodes. A basin with no way out within that keeps its water.</summary>
+        const int BreachReach = 16;
+        const int RouteTile = 16;
+        readonly ConcurrentDictionary<long, Dictionary<long, (float order, long pit, long next)>> routeTiles = new ConcurrentDictionary<long, Dictionary<long, (float, long, long)>>();
+
+        /// <summary>The spill route at every node of n's tile that lies on one.</summary>
+        Dictionary<long, (float order, long pit, long next)> RoutesAt(NodeInfo n)
+        {
+            int ti = (int)Math.Floor(n.I / (double)RouteTile), tj = (int)Math.Floor(n.J / (double)RouteTile);
+            long tk = Key(ti, tj);
+            if (routeTiles.TryGetValue(tk, out var tile)) return tile;
+            tile = new Dictionary<long, (float order, long pit, long next)>();
+            int i0 = ti * RouteTile, j0 = tj * RouteTile;
+            for (int i = i0 - BreachReach; i < i0 + RouteTile + BreachReach; i++)
+                for (int j = j0 - BreachReach; j < j0 + RouteTile + BreachReach; j++)
+                {
+                    var pit = Node(i, j);
+                    if (pit.Sea || pit.RawNext != long.MinValue) continue;
+                    var route = Breach(pit);
+                    if (route == null) continue;
+                    long pk = Key(i, j);
+                    foreach (var kv in route)
+                    {
+                        int ni = (int)(kv.Key >> 32) - i0, nj = (int)(kv.Key & 0xffffffff) - j0;
+                        if (ni < 0 || nj < 0 || ni >= RouteTile || nj >= RouteTile) continue;
+                        if (!tile.TryGetValue(kv.Key, out var had) || (pit.Order, pk).CompareTo((had.order, had.pit)) < 0) tile[kv.Key] = (pit.Order, pk, kv.Value);
+                    }
+                }
+            if (routeTiles.Count > 4000) routeTiles.Clear();
+            return routeTiles[tk] = tile;
+        }
+
+        /// <summary>
+        /// The spill route of a pit: each node on it and the node after it. Null when no lower basin is in reach. Found by a
+        /// priority flood from the pit (lowest drainage key first), so it depends only on the pit and every chunk agrees.
+        /// </summary>
         Dictionary<long, long> Breach(NodeInfo pit)
         {
             long pk = Key(pit.I, pit.J);
             if (breaches.TryGetValue(pk, out var route)) return route;
-            var parent = new Dictionary<long, long> { [pk] = long.MinValue };
-            var open = new SortedSet<(float, long)>();
-            open.Add((pit.Order, pk));
-            long spill = long.MinValue;
-            int visited = 0;
-            while (open.Count > 0 && visited < 400)
+            const int side = 2 * BreachReach + 1;
+            var parent = new int[side * side];   // index of the node each node was reached from, plus 1; 0 = not reached
+            const int start = BreachReach * side + BreachReach;
+            parent[start] = start + 1;
+            var open = new PriorityQueue<int, (float, int)>();
+            open.Enqueue(start, (pit.Order, start));
+            int spill = -1;
+            NodeInfo At(int at) => Node(pit.I + at % side - BreachReach, pit.J + at / side - BreachReach);
+            while (open.TryDequeue(out int at, out _))
             {
-                var (ord, key) = open.Min;
-                open.Remove(open.Min);
-                visited++;
-                var x = NodeByKey(key);
-                if (key != pk && (x.Sea || PitOf(x) != pk)) { spill = key; break; }
+                var x = At(at);
+                if (at != start && (x.Sea || IsLower(PitOf(x), pit))) { spill = at; break; }
+                int ai = at % side, aj = at / side;
                 for (int di = -1; di <= 1; di++)
                     for (int dj = -1; dj <= 1; dj++)
                     {
-                        if (di == 0 && dj == 0) continue;
-                        long nk = Key(x.I + di, x.J + dj);
-                        if (parent.ContainsKey(nk)) continue;
-                        parent[nk] = key;
-                        var nb = Node(x.I + di, x.J + dj);
-                        open.Add((nb.Order, nk));
+                        int ni = ai + di, nj = aj + dj;
+                        if (ni < 0 || nj < 0 || ni >= side || nj >= side) continue;
+                        int to = nj * side + ni;
+                        if (parent[to] != 0) continue;
+                        parent[to] = at + 1;
+                        open.Enqueue(to, (Peek(x.I + di, x.J + dj).Order, to));
                     }
             }
 
             route = null;
-            if (spill != long.MinValue)
+            if (spill >= 0)
             {
                 // Walk back from the spill point to the pit; each node on the way points one step toward the spill.
                 route = new Dictionary<long, long>();
-                long child = spill, cur = parent[spill];
-                while (cur != long.MinValue)
+                int child = spill;
+                while (child != start)
                 {
-                    route[cur] = child;
+                    int cur = parent[child] - 1;
+                    var a = At(cur);
+                    var b = At(child);
+                    route[Key(a.I, a.J)] = Key(b.I, b.J);
                     child = cur;
-                    cur = parent[cur];
                 }
             }
+            if (breaches.Count > 100000) breaches.Clear();
             breaches[pk] = route;
             return route;
+        }
+
+        bool IsLower(long pitKey, NodeInfo than)
+        {
+            var p = NodeByKey(pitKey);
+            return p.Sea || (p.Order, pitKey).CompareTo((than.Order, Key(than.I, than.J))) < 0;
+        }
+
+        /// <summary>The node downstream of n, or null where its water ends.</summary>
+        NodeInfo Downstream(NodeInfo n)
+        {
+            if (n.NextNode != null) return n.NextNode;
+            long next = NextOf(n);
+            return next == long.MinValue ? null : n.NextNode = NodeByKey(next);
         }
 
         public NodeInfo NodeByKey(long key) => Node((int)(key >> 32), (int)(key & 0xffffffff));
@@ -314,7 +357,8 @@ namespace OverhaulCore.Routing
 
             plan = new RegionPlan();
             var discharge = new Dictionary<long, (int wet, int dry, int melt)>();
-            var edgeNodes = new Dictionary<long, (NodeInfo, NodeInfo)>();
+            var from = new Dictionary<long, NodeInfo>();
+            bool Near(NodeInfo n) => n.I >= i0 - 1 && n.I <= i1 + 1 && n.J >= j0 - 1 && n.J <= j1 + 1;
             int r = MaxNodes + 1;
             for (int i = i0 - r; i <= i1 + r; i++)
             {
@@ -322,32 +366,31 @@ namespace OverhaulCore.Routing
                 {
                     var s = Node(i, j);
                     if (!s.Spring && !(dry && s.DrySpring)) continue;
+                    // Routes never loop (see NextOf), so following them is enough.
                     var cur = s;
-                    var seen = new HashSet<long>();
-                    for (int step = 0; step < MaxNodes && NextOf(cur) != long.MinValue; step++)
+                    for (int step = 0; step < MaxNodes && !cur.Sea; step++)
                     {
-                        if (!seen.Add(Key(cur.I, cur.J))) break;
-                        var next = NodeByKey(NextOf(cur));
-                        long ek = Key(cur.I, cur.J);
-                        discharge.TryGetValue(ek, out var q);
-                        discharge[ek] = s.Spring ? (q.wet + 1, q.dry, q.melt) : (q.wet, q.dry + 1, q.melt + (s.Melt ? 1 : 0));
-                        edgeNodes[ek] = (cur, next);
-                        if (cur.Sea) break;
+                        var next = Downstream(cur);
+                        if (next == null) break;
+                        if (Near(cur) || Near(next))
+                        {
+                            long ek = Key(cur.I, cur.J);
+                            discharge.TryGetValue(ek, out var q);
+                            discharge[ek] = s.Spring ? (q.wet + 1, q.dry, q.melt) : (q.wet, q.dry + 1, q.melt + (s.Melt ? 1 : 0));
+                            from[ek] = cur;
+                        }
                         cur = next;
                     }
                 }
             }
 
-            foreach (var kv in edgeNodes)
+            foreach (var kv in from)
             {
-                var (from, to) = kv.Value;
-                bool near = (from.I >= i0 - 1 && from.I <= i1 + 1 && from.J >= j0 - 1 && from.J <= j1 + 1)
-                         || (to.I >= i0 - 1 && to.I <= i1 + 1 && to.J >= j0 - 1 && to.J <= j1 + 1);
-                if (!near) continue;
-                var e = new Edge { From = from, To = to, Discharge = discharge[kv.Key].wet, DryDischarge = discharge[kv.Key].dry, MeltDischarge = discharge[kv.Key].melt };
+                var (wet, dryHeads, melt) = discharge[kv.Key];
+                var e = new Edge { From = kv.Value, To = Downstream(kv.Value), Discharge = wet, DryDischarge = dryHeads, MeltDischarge = melt };
                 plan.Edges.Add(e);
-                plan.OutOf[Key(from.I, from.J)] = e;
-                long tk = Key(to.I, to.J);
+                plan.OutOf[kv.Key] = e;
+                long tk = Key(e.To.I, e.To.J);
                 if (!plan.Into.TryGetValue(tk, out var list)) plan.Into[tk] = list = new List<Edge>();
                 list.Add(e);
             }

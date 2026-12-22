@@ -18,7 +18,7 @@ namespace TerrainOverhaul.Water
     {
         public const int Step = 32;
         /// <summary>How far water spreads from its source through low ground, in grid steps.</summary>
-        const int Spread = 10;
+        const int Spread = 20;
         /// <summary>Distances to water are counted up to here, in grid steps.</summary>
         const int Far = 8;
         /// <summary>Grid points this close to a river's line (in blocks) count as river.</summary>
@@ -37,7 +37,7 @@ namespace TerrainOverhaul.Water
         readonly IRoutingTerrain terrain;
         readonly TerrainOverhaulConfig config;
         readonly SimplexNoise warpX, warpZ;
-        readonly NormalizedSimplexNoise rimNoise;
+        readonly NormalizedSimplexNoise rimNoise, spreadNoise;
         readonly Dictionary<long, Tile> tiles = new Dictionary<long, Tile>();
         readonly Dictionary<long, bool> rainy = new Dictionary<long, bool>();
         readonly object sync = new object();
@@ -50,6 +50,7 @@ namespace TerrainOverhaul.Water
             warpX = new SimplexNoise(new[] { 0.7, 0.3 }, new[] { 1 / 60.0, 1 / 22.0 }, seed + 51210);
             warpZ = new SimplexNoise(new[] { 0.7, 0.3 }, new[] { 1 / 60.0, 1 / 22.0 }, seed + 51211);
             rimNoise = NormalizedSimplexNoise.FromDefaultOctaves(2, 1 / 30.0, 0.5, seed + 51212);
+            spreadNoise = NormalizedSimplexNoise.FromDefaultOctaves(2, 1 / 160.0, 0.5, seed + 51213);
         }
 
         /// <summary>The lowest dry ground may go.</summary>
@@ -149,26 +150,44 @@ namespace TerrainOverhaul.Water
                 }
             var river = Rivers(i0, j0, n);
 
-            // Water spreads through low ground.
+            // Water spreads through low ground, further in some places than others, so a large lake ends in a winding shore.
+            var cost = new float[n * n];
+            var open = new PriorityQueue<int, float>();
+            for (int at = 0; at < cost.Length; at++)
+            {
+                int x = (i0 + at % n) * Step, z = (j0 + at / n) * Step;
+                bool source = sea[at] || low[at] && (river[at] || Rainy(x, z));
+                cost[at] = source ? 0 : float.MaxValue;
+                if (source) open.Enqueue(at, 0);
+            }
+            while (open.TryDequeue(out int from, out float c))
+            {
+                if (c > cost[from]) continue;
+                int i = from % n, j = from / n;
+                for (int dj = -1; dj <= 1; dj++)
+                    for (int di = -1; di <= 1; di++)
+                    {
+                        int ni = i + di, nj = j + dj;
+                        if (ni < 0 || nj < 0 || ni >= n || nj >= n || !low[nj * n + ni]) continue;
+                        // Never less than 1 per step, so nothing beyond the margin can matter.
+                        float next = c + (di != 0 && dj != 0 ? 1.4f : 1) * (1 + 0.6f * GameMath.Clamp((float)spreadNoise.Noise((i0 + ni) * Step, (j0 + nj) * Step), 0, 1));
+                        if (next > Spread || next >= cost[nj * n + ni]) continue;
+                        cost[nj * n + ni] = next;
+                        open.Enqueue(nj * n + ni, next);
+                    }
+            }
+            var wet = new bool[n * n];
+            for (int at = 0; at < wet.Length; at++) wet[at] = cost[at] != float.MaxValue;
+
             var steps = new int[n * n];
             var queue = new Queue<int>();
-            for (int at = 0; at < steps.Length; at++)
-            {
-                bool source = sea[at] || low[at] && (river[at] || Rainy((i0 + at % n) * Step, (j0 + at / n) * Step));
-                steps[at] = source ? 0 : int.MaxValue;
-                if (source) queue.Enqueue(at);
-            }
-            Flood(steps, queue, n, Spread, low);
-            var wet = new bool[n * n];
-            for (int at = 0; at < wet.Length; at++) wet[at] = steps[at] != int.MaxValue;
-
             // Distance to water over any ground.
             for (int at = 0; at < steps.Length; at++)
             {
                 steps[at] = wet[at] || river[at] ? 0 : int.MaxValue;
                 if (steps[at] == 0) queue.Enqueue(at);
             }
-            Flood(steps, queue, n, Far, null);
+            Flood(steps, queue, n, Far);
 
             var tile = new Tile();
             for (int lj = 0; lj <= Per; lj++)
@@ -204,7 +223,7 @@ namespace TerrainOverhaul.Water
             return Rainy(x, z) ? 0.4f : -1;
         }
 
-        static void Flood(int[] steps, Queue<int> queue, int n, int limit, bool[] through)
+        static void Flood(int[] steps, Queue<int> queue, int n, int limit)
         {
             while (queue.Count > 0)
             {
@@ -217,7 +236,7 @@ namespace TerrainOverhaul.Water
                         int ni = i + di, nj = j + dj;
                         if (ni < 0 || nj < 0 || ni >= n || nj >= n) continue;
                         int to = nj * n + ni;
-                        if (steps[to] <= s || through != null && !through[to]) continue;
+                        if (steps[to] <= s) continue;
                         steps[to] = s;
                         queue.Enqueue(to);
                     }
