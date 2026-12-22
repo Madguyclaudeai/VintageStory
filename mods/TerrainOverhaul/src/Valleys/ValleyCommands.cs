@@ -9,7 +9,7 @@ using Vintagestory.API.Server;
 
 namespace TerrainOverhaul.Valleys
 {
-    /// <summary><c>/valley near|probe|map|stats</c>. All work from the server console too, around the world spawn.</summary>
+    /// <summary><c>/valley near|probe|map|tour|stats</c>. All work from the server console too, around the world spawn.</summary>
     public static class ValleyCommands
     {
         public static void Register(ICoreServerAPI sapi, ValleyWorldgen gen)
@@ -34,6 +34,11 @@ namespace TerrainOverhaul.Valleys
                         parsers.OptionalInt("east", 0), parsers.OptionalInt("south", 0))
                     .HandleWith(args => Map(sapi, gen, Where(sapi, args).Add((int)args[2], 0, (int)args[3]), GameMath.Clamp((int)args[0], 64, 4096), GameMath.Clamp((int)args[1], 1, 16)))
                 .EndSubCommand()
+                .BeginSubCommand("tour")
+                    .WithDescription("Generate the land around the nearest valley of each kind, check it against the plan and draw it")
+                    .WithArgs(parsers.OptionalInt("radius", 4000))
+                    .HandleWith(args => Tour(sapi, gen, Where(sapi, args), GameMath.Clamp((int)args[0], 64, 8000)))
+                .EndSubCommand()
                 .BeginSubCommand("stats")
                     .WithDescription("What the valley generator has done since the server started")
                     .HandleWith(args => Say(sapi, string.Format(
@@ -52,29 +57,82 @@ namespace TerrainOverhaul.Valleys
         static BlockPos Where(ICoreServerAPI sapi, TextCommandCallingArgs args)
             => args.Caller.Player?.Entity?.Pos.AsBlockPos ?? sapi.World.DefaultSpawnPosition.AsBlockPos;
 
+        static readonly string[] Kinds = { "V-shaped", "U-shaped", "lowland", "canyon", "dry" };
+
+        /// <summary>The nearest clear example of each kind of valley (distance is double.MaxValue where there is none).</summary>
+        static (double d, ValleyField.Segment s)[] Nearest(ValleyWorldgen gen, BlockPos p, int radius)
+        {
+            var best = new (double d, ValleyField.Segment s)[Kinds.Length];
+            for (int i = 0; i < best.Length; i++) best[i].d = double.MaxValue;
+            foreach (var s in gen.Field.Collect(p.X - radius, p.Z - radius, p.X + radius, p.Z + radius))
+            {
+                float[] kinds = { s.MixA.V, s.MixA.U, s.MixA.Lowland, s.MixA.Canyon, s.Dry ? 1 - s.MixA.Canyon : 0 };
+                double d = Math.Sqrt((s.Ax - p.X) * (s.Ax - p.X) + (s.Az - p.Z) * (s.Az - p.Z));
+                if (d > radius) continue;
+                for (int i = 0; i < kinds.Length; i++) if (kinds[i] > 0.6f && d < best[i].d) best[i] = (d, s);
+            }
+            return best;
+        }
+
         static TextCommandResult Near(ICoreServerAPI sapi, ValleyWorldgen gen, BlockPos p, int radius)
         {
             if (!gen.EnsureReady()) return TextCommandResult.Error("World generator not ready");
-            var segments = gen.Field.Collect(p.X - radius, p.Z - radius, p.X + radius, p.Z + radius);
-            string[] names = { "V-shaped", "U-shaped", "lowland", "canyon" };
-            var best = new (double d, ValleyField.Segment s)[4];
-            for (int i = 0; i < 4; i++) best[i].d = double.MaxValue;
-            foreach (var s in segments)
-            {
-                float[] kinds = { s.MixA.V, s.MixA.U, s.MixA.Lowland, s.MixA.Canyon };
-                double d = Math.Sqrt((s.Ax - p.X) * (s.Ax - p.X) + (s.Az - p.Z) * (s.Az - p.Z));
-                for (int i = 0; i < 4; i++) if (kinds[i] > 0.6f && d < best[i].d) best[i] = (d, s);
-            }
+            var best = Nearest(gen, p, radius);
             var spawn = sapi.World.DefaultSpawnPosition.AsBlockPos;
             var lines = new List<string>();
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < Kinds.Length; i++)
             {
                 var (d, s) = best[i];
-                if (d > radius) { lines.Add("No " + names[i] + " valley within " + radius + " blocks."); continue; }
-                lines.Add(string.Format("Nearest {0} valley{1}: {2:0} blocks away, map position {3:0}, {4:0}, floor y={5:0}, {6:0} wide rim to rim. /tp ={7:0} {8:0} ={9:0}",
-                    names[i], s.Dry ? " (dry)" : "", d, s.Ax - spawn.X, s.Az - spawn.Z, s.FloorA, 2 * s.WidthA, s.Ax, s.FloorA + 4, s.Az));
+                if (d > radius) { lines.Add("No " + Kinds[i] + " valley within " + radius + " blocks."); continue; }
+                lines.Add(string.Format("Nearest {0} valley: {1:0} blocks away, map position {2:0}, {3:0}, floor y={4:0}, {5:0} wide rim to rim. /tp ={6:0} {7:0} ={8:0}",
+                    Kinds[i], d, s.Ax - spawn.X, s.Az - spawn.Z, s.FloorA, 2 * s.WidthA, s.Ax, s.FloorA + 4, s.Az));
             }
             return Say(sapi, string.Join("\n", lines));
+        }
+
+        static TextCommandResult Tour(ICoreServerAPI sapi, ValleyWorldgen gen, BlockPos p, int radius)
+        {
+            if (!gen.EnsureReady()) return TextCommandResult.Error("World generator not ready");
+            const int cs = GlobalConstants.ChunkSize, r = 4;
+            var best = Nearest(gen, p, radius);
+            int stops = 0;
+            for (int i = 0; i < Kinds.Length; i++)
+            {
+                if (best[i].d > radius) continue;
+                string kind = Kinds[i];
+                var at = new BlockPos((int)best[i].s.Ax, 0, (int)best[i].s.Az, 0);
+                int pending = (2 * r + 1) * (2 * r + 1);
+                stops++;
+                for (int dx = -r; dx <= r; dx++)
+                    for (int dz = -r; dz <= r; dz++)
+                        sapi.WorldManager.LoadChunkColumnPriority(at.X / cs + dx, at.Z / cs + dz, new ChunkLoadOptions
+                        {
+                            OnLoaded = () =>
+                            {
+                                if (--pending > 0) return;
+                                sapi.Logger.Notification("[terrainoverhaul] Tour: {0} valley at x={1} z={2}. {3}", kind, at.X, at.Z, Section(sapi, gen, at));
+                                Probe(sapi, gen, at, r - 1);
+                                Map(sapi, gen, at, 384, 1, kind);
+                            }
+                        });
+            }
+            return Near(sapi, gen, p, radius);
+        }
+
+        /// <summary>Surface blocks and heights in a line across a valley, west to east.</summary>
+        static string Section(ICoreServerAPI sapi, ValleyWorldgen gen, BlockPos at)
+        {
+            var parts = new List<string>();
+            var pos = new BlockPos(0);
+            for (int dx = -60; dx <= 60; dx += 6)
+            {
+                int y = sapi.World.BlockAccessor.GetTerrainMapheightAt(pos.Set(at.X + dx, 0, at.Z));
+                pos.Y = y;
+                var fluid = sapi.World.BlockAccessor.GetBlock(pos.UpCopy(), BlockLayersAccess.Fluid);
+                parts.Add(string.Format("{0}:{1}{2}", y, sapi.World.BlockAccessor.GetBlock(pos, BlockLayersAccess.Solid).Code?.Path ?? "?", fluid.Id == 0 ? "" : "+" + fluid.Code.Path)
+                    + "(" + gen.Routing.Terrain.Exact.Height(at.X + dx, at.Z) + ")");
+            }
+            return "Section west to east, height:block(height without the mod): " + string.Join(" ", parts);
         }
 
         static TextCommandResult Probe(ICoreServerAPI sapi, ValleyWorldgen gen, BlockPos p, int radius)
@@ -108,12 +166,12 @@ namespace TerrainOverhaul.Valleys
                 n, 100.0 * same / n, abs / n, max, valley, valley == 0 ? 0 : cut / valley, steepest));
         }
 
-        static TextCommandResult Map(ICoreServerAPI sapi, ValleyWorldgen gen, BlockPos p, int radius, int bpp)
+        static TextCommandResult Map(ICoreServerAPI sapi, ValleyWorldgen gen, BlockPos p, int radius, int bpp, string name = "area")
         {
             if (!gen.EnsureReady()) return TextCommandResult.Error("World generator not ready");
             int size = 2 * radius / bpp;
             if (size > 1536) return TextCommandResult.Error("Map too large; use more blocks per pixel");
-            string file = Path.Combine(sapi.GetOrCreateDataPath("TerrainOverhaul"), string.Format("valleys-{0}-{1}-r{2}.png", p.X, p.Z, radius));
+            string file = Path.Combine(sapi.GetOrCreateDataPath("TerrainOverhaul"), string.Format("valleys-{0}-{1}-{2}-r{3}.png", name, p.X, p.Z, radius));
             int x0 = p.X - radius, z0 = p.Z - radius;
             TyronThreadPool.QueueTask(() =>
             {

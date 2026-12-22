@@ -13,7 +13,7 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <VSPath Condition="'$(VINTAGE_STORY)' != ''">$(VINTAGE_STORY)</VSPath>
     <VSPath Condition="'$(VINTAGE_STORY)' == ''">$(MSBuildProjectDirectory)/lib</VSPath>
-    <VSMods Condition="Exists('$(VSPath)/Mods/VSSurvivalMod.dll')">$(VSPath)/Mods</VSMods>
+    <VSMods Condition="Exists('$(VSPath)/Mods/VSEssentials.dll')">$(VSPath)/Mods</VSMods>
     <VSMods Condition="'$(VSMods)' == ''">$(VSPath)</VSMods>
   </PropertyGroup>
 
