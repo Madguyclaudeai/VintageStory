@@ -1,0 +1,17 @@
+{
+	code: "harpoon",
+	class: "EntityProjectile",
+	tags: ["inanimate", "projectile"],
+	hitboxSize: { x: 0.125, y: 0.125 },
+	variantgroups: [ { code: "material", states: ["bone"] } ],
+	attributes: { isProjectile: true },
+	client: {
+		renderer: "Shape",
+		shape: { base: "item/harpoon", offsetX: -0.8125 },
+		behaviors: [ { code: "passivephysics", groundDragFactor: 1, airDragFactor: 0.25, gravityFactor: 0.75 }, { code: "interpolateposition" } ]
+	},
+	server: {
+		behaviors: [ { code: "passivephysics", groundDragFactor: 1, airDragFactor: 0.25, gravityFactor: 0.75 }, { code: "despawn", minSeconds: 600 }, { code: "entitystatetags" } ]
+	},
+	sounds: {}
+}

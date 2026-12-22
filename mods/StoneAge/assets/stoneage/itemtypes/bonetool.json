@@ -1,0 +1,15 @@
+{
+	code: "bonetool",
+	behaviors: [ { name: "GroundStorable", properties: { layout: "Quadrants", collisionBox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.125, z2: 1 } } } ],
+	variantgroups: [ { code: "type", states: ["awl", "needle"] } ],
+	attributes: { displaycaseable: true, shelvable: true, handbook: { groupBy: ["bonetool-*"] } },
+	damagedby: [],
+	durabilityByType: { "*-awl": 40, "*-needle": 25 },
+	shape: { base: "item/bonetool-{type}" },
+	creativeinventory: { "general": ["*"], "items": ["*"], "tools": ["*"], "stoneage": ["*"] },
+	maxstacksize: 1,
+	materialDensity: 900,
+	guiTransform: { rotation: { x: -40, y: -35, z: 0 }, origin: { x: 0.5, y: 0, z: 0.5 }, scale: 2.6 },
+	groundTransform: { origin: { x: 0.5, y: 0, z: 0.5 }, scale: 4 },
+	tpHandTransform: { translation: { x: -0.9, y: -0.2, z: -0.7 }, rotation: { x: 80, y: 0, z: 0 }, scale: 0.6 }
+}

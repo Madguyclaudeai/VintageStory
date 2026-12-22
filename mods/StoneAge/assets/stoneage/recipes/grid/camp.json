@@ -1,0 +1,75 @@
+[
+	{
+		ingredientPattern: "SAS,HHH,HCH",
+		ingredients: {
+			"S": { type: "item", code: "game:stick", quantity: 3 },
+			"A": { type: "item", code: "stoneage:bonetool-awl", isTool: true },
+			"H": { type: "item", code: "stoneage:rawhide-*", allowedVariants: ["dry", "smoked"] },
+			"C": { type: "item", code: "stoneage:cord-*", quantity: 4 }
+		},
+		width: 3, height: 3,
+		output: { type: "block", code: "stoneage:shelter-hidetent-north", quantity: 1 }
+	},
+	{
+		ingredientPattern: "SAS,HHH,HCH",
+		ingredients: {
+			"S": { type: "item", code: "game:stick", quantity: 3 },
+			"A": { type: "item", code: "stoneage:bonetool-awl", isTool: true },
+			"H": { type: "item", code: "game:hide-pelt-*", tags: { anyOf: ["size-medium", "size-large", "size-huge"] } },
+			"C": { type: "item", code: "stoneage:cord-*", quantity: 4 }
+		},
+		width: 3, height: 3,
+		output: { type: "block", code: "stoneage:shelter-hidetent-north", quantity: 1 }
+	},
+	{
+		ingredientPattern: "SAS,HHH,HCH",
+		ingredients: {
+			"S": { type: "item", code: "game:stick", quantity: 8 },
+			"A": { type: "item", code: "stoneage:bonetool-awl", isTool: true },
+			"H": { type: "item", code: "stoneage:rawhide-*", allowedVariants: ["dry", "smoked"], quantity: 3 },
+			"C": { type: "item", code: "stoneage:cord-*", quantity: 8 }
+		},
+		width: 3, height: 3,
+		output: { type: "block", code: "stoneage:shelter-tipi-north", quantity: 1 }
+	},
+	{
+		ingredientPattern: "SAS,HHH,HCH",
+		ingredients: {
+			"S": { type: "item", code: "game:stick", quantity: 8 },
+			"A": { type: "item", code: "stoneage:bonetool-awl", isTool: true },
+			"H": { type: "item", code: "game:hide-pelt-*", tags: { anyOf: ["size-medium", "size-large", "size-huge"] }, quantity: 3 },
+			"C": { type: "item", code: "stoneage:cord-*", quantity: 8 }
+		},
+		width: 3, height: 3,
+		output: { type: "block", code: "stoneage:shelter-tipi-north", quantity: 1 }
+	},
+	{
+		ingredientPattern: "GGG,GCG,S_S",
+		ingredients: {
+			"G": { type: "item", code: "game:drygrass", quantity: 4 },
+			"C": { type: "item", code: "stoneage:cord-*", quantity: 2 },
+			"S": { type: "item", code: "game:stick", quantity: 4 }
+		},
+		width: 3, height: 3,
+		output: { type: "block", code: "stoneage:shelter-leanto-north", quantity: 1 }
+	},
+	{
+		ingredientPattern: "PPP,CGC",
+		ingredients: {
+			"P": { type: "item", code: "game:hide-pelt-*" },
+			"C": { type: "item", code: "stoneage:cord-*" },
+			"G": { type: "item", code: "game:drygrass", quantity: 8 }
+		},
+		width: 3, height: 2,
+		output: { type: "block", code: "stoneage:bedroll-fur-head-north", quantity: 1 }
+	},
+	{
+		ingredientPattern: "SCS,S_S",
+		ingredients: {
+			"S": { type: "item", code: "game:stick", quantity: 2 },
+			"C": { type: "item", code: "stoneage:cord-*", quantity: 2 }
+		},
+		width: 3, height: 2,
+		output: { type: "block", code: "stoneage:dryingrack-north", quantity: 1 }
+	}
+]

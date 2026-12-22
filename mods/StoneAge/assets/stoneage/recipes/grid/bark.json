@@ -1,0 +1,30 @@
+[
+	// The knife goes above the log: beside it makes a pan. The peeled log comes back.
+	{
+		ingredientPattern: "K,L",
+		ingredients: {
+			"K": { type: "item", tags: ["tool-knife"], isTool: true },
+			"L": { type: "block", code: "game:log-placed-*-ud", name: "wood", allowedVariants: ["birch"], returnedStack: { type: "block", code: "game:debarkedlog-{wood}-ud" } }
+		},
+		width: 1, height: 2,
+		output: { type: "item", code: "stoneage:bark-birch", quantity: 2 }
+	},
+	{
+		ingredientPattern: "K,L",
+		ingredients: {
+			"K": { type: "item", tags: ["tool-knife"], isTool: true },
+			"L": { type: "block", code: "game:log-placed-*-ud", name: "wood", allowedVariants: ["kapok", "baldcypress", "redwood"], returnedStack: { type: "block", code: "game:debarkedlog-{wood}-ud" } }
+		},
+		width: 1, height: 2,
+		output: { type: "item", code: "stoneage:bark-inner", quantity: 3 }
+	},
+	{
+		ingredientPattern: "K,L",
+		ingredients: {
+			"K": { type: "item", tags: ["tool-knife"], isTool: true },
+			"L": { type: "block", code: "game:log-placed-*-ud", name: "wood", allowedVariants: ["oak", "maple", "pine", "acacia", "larch", "ebony", "walnut", "purpleheart"], returnedStack: { type: "block", code: "game:debarkedlog-{wood}-ud" } }
+		},
+		width: 1, height: 2,
+		output: { type: "item", code: "stoneage:bark-inner", quantity: 2 }
+	}
+]

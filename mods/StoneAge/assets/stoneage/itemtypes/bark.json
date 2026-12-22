@@ -1,0 +1,18 @@
+{
+	code: "bark",
+	behaviors: [ { name: "GroundStorable", properties: { layout: "Quadrants", collisionBox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.125, z2: 1 } } } ],
+	variantgroups: [ { code: "type", states: ["birch", "inner"] } ],
+	attributes: { displaycaseable: true, shelvable: true },
+	shapeByType: { "*-birch": { base: "item/birchbark" }, "*": { base: "item/innerbark" } },
+	creativeinventory: { "general": ["*"], "items": ["*"], "stoneage": ["*"] },
+	maxstacksize: 64,
+	materialDensity: 400,
+	combustiblePropsByType: {
+		// Birch bark sweats out tar over a fire, 4 sheets to a lump. It also burns well.
+		"*-birch": { burnTemperature: 800, burnDuration: 12, meltingPoint: 300, meltingDuration: 20, smeltedRatio: 4, smeltingType: "convert", smeltedStack: { type: "item", code: "birchtar" }, requiresContainer: false },
+		"*": { burnTemperature: 600, burnDuration: 8 }
+	},
+	guiTransform: { rotation: { x: -40, y: -35, z: 0 }, origin: { x: 0.5, y: 0, z: 0.5 }, scale: 1.8 },
+	groundTransform: { origin: { x: 0.5, y: 0, z: 0.5 }, scale: 3 },
+	tpHandTransform: { translation: { x: -0.9, y: -0.2, z: -0.7 }, rotation: { x: 80, y: 0, z: 0 }, scale: 0.6 }
+}

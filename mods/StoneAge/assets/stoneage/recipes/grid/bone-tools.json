@@ -1,0 +1,58 @@
+[
+	{
+		ingredientPattern: "K,B",
+		ingredients: {
+			"K": { type: "item", tags: ["tool-knife"], isTool: true },
+			"B": { type: "item", code: "game:bone" }
+		},
+		width: 1, height: 2,
+		output: { type: "item", code: "stoneage:bonetool-awl", quantity: 1 }
+	},
+	{
+		ingredientPattern: "KB",
+		ingredients: {
+			"K": { type: "item", tags: ["tool-knife"], isTool: true },
+			"B": { type: "item", code: "game:bone" }
+		},
+		width: 2, height: 1,
+		output: { type: "item", code: "stoneage:bonetool-needle", quantity: 1 }
+	},
+	{
+		ingredientPattern: "B,C,S",
+		ingredients: {
+			"B": { type: "item", code: "game:bone" },
+			"C": { type: "item", code: "stoneage:cord-*" },
+			"S": { type: "item", code: "game:stick" }
+		},
+		width: 1, height: 3,
+		output: { type: "item", code: "stoneage:harpoon-bone", quantity: 1 }
+	},
+	// The base game only lets clothiers make a sewing kit
+	{
+		ingredientPattern: "NSS",
+		ingredients: {
+			"N": { type: "item", code: "stoneage:bonetool-needle" },
+			"S": { type: "item", code: "stoneage:cord-*", allowedVariants: ["sinew"] }
+		},
+		width: 3, height: 1,
+		output: { type: "item", code: "game:sewingkit", quantity: 1 }
+	},
+	{
+		ingredientPattern: "_ST,S_T,_ST",
+		ingredients: {
+			"S": { type: "item", code: "game:stick" },
+			"T": { type: "item", code: "stoneage:cord-*", allowedVariants: ["sinew"] }
+		},
+		width: 3, height: 3,
+		output: { type: "item", code: "game:bow-simple", quantity: 1 }
+	},
+	{
+		ingredientPattern: "SSS,RRR",
+		ingredients: {
+			"S": { type: "item", code: "game:stick" },
+			"R": { type: "item", code: "stoneage:cord-*", allowedVariants: ["bark", "sinew"] }
+		},
+		width: 3, height: 2,
+		output: { type: "item", code: "game:fishingpole-simple-wood", quantity: 1 }
+	}
+]

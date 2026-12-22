@@ -1,0 +1,79 @@
+[
+	// Burnt and hewn out of 9 logs
+	{
+		ingredientPattern: "A_T,LLL",
+		ingredients: {
+			"A": { type: "item", tags: ["tool-axe"], isTool: true, toolDurabilityCost: 20 },
+			"T": { type: "item", code: "game:firestarter", isTool: true },
+			"L": { type: "block", code: "game:log-placed-*", quantity: 3 }
+		},
+		width: 3, height: 2,
+		output: { type: "item", code: "stoneage:canoe-dugout", quantity: 1 }
+	},
+	{
+		ingredientPattern: "BBB,RGR,SSS",
+		ingredients: {
+			"B": { type: "item", code: "stoneage:bark-birch" },
+			"R": { type: "item", code: "stoneage:cord-*", quantity: 2 },
+			"G": { type: "item", code: "stoneage:birchtar" },
+			"S": { type: "item", code: "game:stick", quantity: 6 }
+		},
+		width: 3, height: 3,
+		output: { type: "item", code: "stoneage:canoe-birchbark", quantity: 1 }
+	},
+	{
+		ingredientPattern: "BBB,RGR,SSS",
+		ingredients: {
+			"B": { type: "item", code: "stoneage:bark-birch" },
+			"R": { type: "item", code: "stoneage:cord-*", quantity: 2 },
+			"G": { type: "item", code: "game:resin" },
+			"S": { type: "item", code: "game:stick", quantity: 6 }
+		},
+		width: 3, height: 3,
+		output: { type: "item", code: "stoneage:canoe-birchbark", quantity: 1 }
+	},
+	{
+		ingredientPattern: "BBB,RGR,SSS",
+		ingredients: {
+			"B": { type: "item", code: "stoneage:bark-birch" },
+			"R": { type: "item", code: "stoneage:cord-*", quantity: 2 },
+			"G": { type: "item", code: "game:fat-rendered" },
+			"S": { type: "item", code: "game:stick", quantity: 6 }
+		},
+		width: 3, height: 3,
+		output: { type: "item", code: "stoneage:canoe-birchbark", quantity: 1 }
+	},
+	{
+		ingredientPattern: "BBB,RGR,SSS",
+		ingredients: {
+			"B": { type: "item", code: "stoneage:rawhide-dry", quantity: 2 },
+			"R": { type: "item", code: "stoneage:cord-*", quantity: 2 },
+			"G": { type: "item", code: "stoneage:birchtar" },
+			"S": { type: "item", code: "game:stick", quantity: 6 }
+		},
+		width: 3, height: 3,
+		output: { type: "item", code: "stoneage:canoe-hide", quantity: 1 }
+	},
+	{
+		ingredientPattern: "BBB,RGR,SSS",
+		ingredients: {
+			"B": { type: "item", code: "stoneage:rawhide-dry", quantity: 2 },
+			"R": { type: "item", code: "stoneage:cord-*", quantity: 2 },
+			"G": { type: "item", code: "game:resin" },
+			"S": { type: "item", code: "game:stick", quantity: 6 }
+		},
+		width: 3, height: 3,
+		output: { type: "item", code: "stoneage:canoe-hide", quantity: 1 }
+	},
+	{
+		ingredientPattern: "BBB,RGR,SSS",
+		ingredients: {
+			"B": { type: "item", code: "stoneage:rawhide-dry", quantity: 2 },
+			"R": { type: "item", code: "stoneage:cord-*", quantity: 2 },
+			"G": { type: "item", code: "game:fat-rendered" },
+			"S": { type: "item", code: "game:stick", quantity: 6 }
+		},
+		width: 3, height: 3,
+		output: { type: "item", code: "stoneage:canoe-hide", quantity: 1 }
+	}
+]
