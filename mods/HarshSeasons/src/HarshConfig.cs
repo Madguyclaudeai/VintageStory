@@ -7,10 +7,10 @@ namespace HarshSeasons
         public int MaxSnowLayers = 16;
 
         /// <summary>Snow gets deeper than vanilla where the middle of winter averages below this (°C).</summary>
-        public float DeepSnowStartsBelow = -8f;
+        public float DeepSnowStartsBelow = -15f;
 
         /// <summary>Snow can reach MaxSnowLayers where the middle of winter averages this or colder (°C).</summary>
-        public float FullDepthBelow = -20f;
+        public float FullDepthBelow = -28f;
 
         /// <summary>How fast deep snow builds up compared with vanilla. Only used where snow can get deep.</summary>
         public float SnowfallMultiplier = 1.5f;

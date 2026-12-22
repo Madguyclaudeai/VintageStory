@@ -13,7 +13,9 @@ namespace HarshSeasons
         private WorldInteraction[] interactions;
 
         public bool Lit => Variant["state"] == "lit";
-        public BlockFacing Front => BlockFacing.FromCode(Variant["side"]) ?? BlockFacing.NORTH;
+
+        /// <summary>The side variant is the way the player looked while placing it, so the opening faces back at them.</summary>
+        public BlockFacing Front => (BlockFacing.FromCode(Variant["side"]) ?? BlockFacing.NORTH).Opposite;
 
         public override void OnLoaded(ICoreAPI api)
         {

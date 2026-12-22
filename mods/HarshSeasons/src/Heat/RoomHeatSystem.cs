@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -22,7 +23,10 @@ namespace HarshSeasons
         private const string Channel = "harshseasons";
         private const double StepHours = 0.25;
         private const double MaxCatchUpHours = 240;
-        private const float HeatUpSpeed = 3f;
+        private const float HeatUpSpeed = 5f;
+
+        /// <summary>Extra warmth passed through the walls between rooms, so one fire does something for the next room.</summary>
+        private const float NeighbourWarmth = 4f;
         private const float MinIntensity = 0.5f;
         private const int RemeasureMs = 10000;
 
@@ -37,6 +41,9 @@ namespace HarshSeasons
         private readonly HashSet<string> warnedPlayers = new HashSet<string>();
 
         public HarshConfig Config { get; private set; }
+
+        /// <summary>For the test command.</summary>
+        public double SlowestTickMs { get; private set; }
 
         public override double ExecuteOrder() => 0.2;
 
@@ -113,6 +120,7 @@ namespace HarshSeasons
         private void Tick()
         {
             if (insulation == null) return;
+            var watch = Stopwatch.StartNew();
             double now = api.World.Calendar.TotalHours;
 
             foreach (HeatedRoom room in rooms.ToArray()) Refresh(room);
@@ -120,9 +128,11 @@ namespace HarshSeasons
 
             foreach (HeatedRoom room in rooms.ToArray())
             {
-                if (room.Room != null) Simulate(room, now);
+                if (room.Room != null) Prepare(room, now);
             }
-            rooms.RemoveAll(r => r.Room != null && r.Fires.Count == 0 && r.Smoke < 0.01f && r.Temperature - r.Outside < 0.5f && !HasWarmNeighbour(r));
+            Simulate(now);
+            rooms.RemoveAll(r => r.Room != null && r.Fires.Count == 0 && r.Smoke < 0.01f && Math.Abs(r.Temperature - r.Outside) < 0.5f && !HasWarmNeighbour(r));
+            SlowestTickMs = Math.Max(SlowestTickMs, watch.Elapsed.TotalMilliseconds);
         }
 
         /// <summary>Finds the room again and measures its walls. Leaves Room null while any of it is unloaded.</summary>
@@ -217,21 +227,25 @@ namespace HarshSeasons
             return room;
         }
 
-        private void Simulate(HeatedRoom room, double now)
+        private void Prepare(HeatedRoom room, double now)
         {
-            double elapsed = now - room.LastHours;
-            if (elapsed < 0) room.LastHours = now;
-            if (elapsed < 0.01) return;
-            if (elapsed > MaxCatchUpHours) room.LastHours = now - MaxCatchUpHours;
-            bool wasAway = elapsed > 1;
-
+            if (room.LastHours > now) room.LastHours = now;
+            room.WasAway = now - room.LastHours > 1;
+            room.LastHours = Math.Max(room.LastHours, now - MaxCatchUpHours);
             if (Config.HeatNeighbourRooms && room.Enclosed && room.Fires.Any(f => f.Burning)) TrackNeighbours(room);
+        }
 
-            while (now - room.LastHours > 0.0001)
+        /// <summary>Always moves the room that is furthest behind, so rooms that warm each other stay in step.</summary>
+        private void Simulate(double now)
+        {
+            List<HeatedRoom> behind = rooms.FindAll(r => r.Room != null && now - r.LastHours >= 0.01);
+            while (behind.Count > 0)
             {
+                HeatedRoom room = behind.MinBy(r => r.LastHours);
                 double hours = Math.Min(StepHours, now - room.LastHours);
                 room.LastHours += hours;
-                Step(room, hours, wasAway);
+                Step(room, hours);
+                if (now - room.LastHours <= 0.0001) behind.Remove(room);
             }
         }
 
@@ -244,7 +258,7 @@ namespace HarshSeasons
             }
         }
 
-        private void Step(HeatedRoom room, double hours, bool wasAway)
+        private void Step(HeatedRoom room, double hours)
         {
             float dt = (float)hours;
             room.Outside = OutsideTemperature(room.Anchor, room.LastHours);
@@ -261,16 +275,17 @@ namespace HarshSeasons
             float inflow = env.ToOutside * room.Outside + env.ToGround * GroundTemperature(room.Anchor);
             foreach (var link in env.ToRooms)
             {
-                HeatedRoom other = rooms.Find(r => Contains(link.Room, r.Anchor));
-                conductance += link.Conductance;
-                inflow += link.Conductance * (other?.Temperature ?? room.Outside);
+                HeatedRoom other = rooms.Find(r => r != room && Contains(link.Room, r.Anchor));
+                float shared = link.Conductance * (other != null && Config.HeatNeighbourRooms ? NeighbourWarmth : 1f);
+                conductance += shared;
+                inflow += shared * (other?.Temperature ?? room.Outside);
             }
             conductance = Math.Max(0.1f, conductance);
 
             float power = 0, smoke = 0;
             foreach (IRoomFire fire in room.Fires)
             {
-                if (!fire.Burning || (wasAway && !fire.BurnsWhileAway)) continue;
+                if (!fire.Burning || (room.WasAway && !fire.BurnsWhileAway)) continue;
                 power += fire.HeatPower * Config.HeatMultiplier;
                 if (Config.Smoke && !Chimney.IsVented(api.World.BlockAccessor, fire.Pos)) smoke += fire.SmokePower;
             }

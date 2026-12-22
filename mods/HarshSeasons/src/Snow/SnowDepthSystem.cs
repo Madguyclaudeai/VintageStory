@@ -66,6 +66,9 @@ namespace HarshSeasons
             return winterTemperature[key] = Math.Min(january, july);
         }
 
+        /// <summary>For the test command, after it changes the weather.</summary>
+        public void ForgetClimate() => winterTemperature.Clear();
+
         private float DayAverage(BlockPos pos, double totalDays)
         {
             double day = Math.Floor(totalDays);

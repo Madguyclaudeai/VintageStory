@@ -232,7 +232,7 @@ namespace HarshSeasons
         private static bool IsSnow(Block block) => block is BlockSnowLayer || block is BlockSnow;
 
         /// <summary>One block tall plants without anything stored in them, which can safely be put back later.</summary>
-        private static bool IsBuryable(Block block)
+        public static bool IsBuryable(Block block)
         {
             return block is BlockPlant && block.EntityClass == null && block.snowCovered3 != null
                 && !(block is BlockBerryBush) && !(block is BlockReeds) && !(block is BlockWaterPlant);

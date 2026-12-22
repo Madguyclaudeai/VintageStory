@@ -1,0 +1,23 @@
+# Test rooms at -10 C: light, one door open for 8 hours, then 8 hours with the fires out.
+/harshtest weather -10 0
+wait 4
+/harshtest build
+wait 3
+/harshtest light
+wait 3
+/harshtest report
+/time add 1 hour
+wait 3
+/harshtest report
+/time add 3 hour
+wait 3
+/harshtest report
+/harshtest door
+/time add 8 hour
+wait 3
+/harshtest report
+/harshtest door
+/harshtest putout
+/time add 8 hour
+wait 3
+/harshtest report

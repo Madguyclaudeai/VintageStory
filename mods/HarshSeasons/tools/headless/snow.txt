@@ -1,0 +1,14 @@
+# Two blocks of snow at -28 C, then a thaw. All plants should be back at the end.
+/harshtest weather -28 0.3
+wait 4
+/time add 200 hour
+wait 9
+/harshtest snow
+/harshtest weather 12 0
+/time add 100 hour
+wait 9
+/harshtest snow
+wait 8
+/time add 20 hour
+wait 8
+/harshtest snow

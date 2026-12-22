@@ -23,6 +23,9 @@ namespace HarshSeasons
         public long MeasuredMs;
         public readonly List<IRoomFire> Fires = new List<IRoomFire>();
 
+        /// <summary>Catching up on time nobody was here, when only fires that burn while away count.</summary>
+        public bool WasAway;
+
         /// <summary>Temperature outside, last time it was worked out.</summary>
         public float Outside;
 
