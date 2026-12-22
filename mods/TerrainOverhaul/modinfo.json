@@ -1,0 +1,12 @@
+{
+  "type": "code",
+  "modid": "terrainoverhaul",
+  "name": "Terrain Overhaul",
+  "description": "Reshapes new land. First part: valleys that follow the rivers, V-shaped in mountains, U-shaped in the cold, broad floodplains in the lowlands and canyons in some deserts.",
+  "authors": ["Ginest"],
+  "version": "0.1.0",
+  "side": "Server",
+  "requiredOnClient": false,
+  "requiredOnServer": true,
+  "dependencies": { "game": "1.22.7", "survival": "", "overhaulcore": "0.1.0" }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "code",
+  "modid": "overhaulcore",
+  "name": "Overhaul Core",
+  "description": "Shared library for the overhaul mods. It adds nothing by itself; it holds the river planner that River Currents and Terrain Overhaul both use, so rivers and valleys line up.",
+  "authors": ["Ginest"],
+  "version": "0.1.0",
+  "side": "Server",
+  "requiredOnClient": false,
+  "requiredOnServer": true,
+  "dependencies": { "game": "1.22.7" }
+}
