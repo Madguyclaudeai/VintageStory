@@ -320,7 +320,9 @@ namespace RiverCurrents
                 {
                     p.Set(pos.X - f.X * k, pos.Y + dy, pos.Z - f.Z * k);
                     Block b = ba.GetBlock(p, BlockLayersAccess.Fluid);
-                    if (RiverFlow.IsRiver(b) && RiverFlow.FlowOf(b) == "d") return true;
+                    // Only water that is really falling (more water above it): a leftover falling block after a dam
+                    // was removed kept the reach below it rapids for good (0.4.15/0.4.16 headless).
+                    if (RiverFlow.IsRiver(b) && RiverFlow.FlowOf(b) == "d" && IsRiverWaterAbove(ba, p)) return true;
                 }
             }
             return false;
@@ -443,13 +445,23 @@ namespace RiverCurrents
             Vec3i f = FlowVec(flow);
             if (f == null || (f.X != 0 && f.Z != 0)) return;
             IBlockAccessor ba = world.BlockAccessor;
-            for (int side = -1; side <= 1; side += 2)
+            // Both sides, and straight ahead: below a dam spill vanilla sent the water down into the lower layer and
+            // the surface layer never ran on (0.4.16 headless).
+            for (int side = -1; side <= 3; side += 2)
             {
-                BlockPos n = new BlockPos(pos.X + f.Z * side, pos.Y, pos.Z - f.X * side, pos.dimension);
+                BlockPos n = side == 3
+                    ? new BlockPos(pos.X + f.X, pos.Y, pos.Z + f.Z, pos.dimension)
+                    : new BlockPos(pos.X + f.Z * side, pos.Y, pos.Z - f.X * side, pos.dimension);
                 if (ba.GetBlock(n, BlockLayersAccess.Fluid).Id != 0) continue;
                 Block solid = ba.GetBlock(n, BlockLayersAccess.SolidBlocks);
                 if (solid.Id != 0 && solid.Replaceable < 6000) continue;
-                if (!SolidFloor(ba, n) || Blocked(ba, pos, n)) continue;
+                if (Blocked(ba, pos, n)) continue;
+                if (!SolidFloor(ba, n))
+                {
+                    // Ahead, a full river source below is floor too (the top layer of a deeper river).
+                    Block under = ba.GetBlock(n.DownCopy(), BlockLayersAccess.Fluid);
+                    if (side != 3 || !RiverFlow.IsRiver(under) || under.LiquidLevel != RiverFlow.SourceLevel || Reservoir.IsPool(under)) continue;
+                }
                 BlockPos target = n;
                 BlockPos src = pos.Copy();
                 world.RegisterCallback((w, p2, dt) =>
