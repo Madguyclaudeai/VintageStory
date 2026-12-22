@@ -8,7 +8,7 @@ namespace TerrainOverhaul.Water
 {
     /// <summary>
     /// Which land below sea level holds water. The game floods all of it. Here water needs a source: the sea, a planned
-    /// river, or a climate wet enough to keep a lake filled. From a source it spreads through connected low ground, up to
+    /// river, a channel with snowmelt from the mountains, or a climate wet enough to keep a lake filled. From a source it spreads through connected low ground, up to
     /// <see cref="Spread"/> grid steps; other low ground is dry. Where the two meet in open low ground the land rises to
     /// sea level, so no water stands next to a drop.
     ///
@@ -85,7 +85,8 @@ namespace TerrainOverhaul.Water
                 if (sea - ground > free) h = sea - free - rest * (float)Math.Tanh((sea - ground - free) / rest);
             }
             float away = Math.Max(0, Math.Abs(wetness) - RimHalfWidth);
-            float rim = sea + 1 - away * (wetness < 0 ? 10 : 20) - 3 * (float)rimNoise.Noise(x, z) * Math.Min(1, away * 8);
+            // Wetness changes by about 0.03 to 0.06 per block, so this falls about as steeply as a natural shore, then faster.
+            float rim = sea + 1 - away * (wetness < 0 ? 35 : 60) - 60 * away * away - 3 * (float)rimNoise.Noise(x, z) * Math.Min(1, away * 8);
             return Math.Max(h, Math.Min(sea, rim));
         }
 
@@ -199,8 +200,8 @@ namespace TerrainOverhaul.Water
             // Narrow bays of the sea stay bays, whatever the climate.
             int x = Math.Max(0, (i0 + i) * Step), z = Math.Max(0, (j0 + j) * Step);
             if (terrain.IsSea(x, z, terrain.SeaLevel - 10)) return besideDry ? 0 : 0.6f;
-            if (besideDry) return -0.4f;
-            return Rainy(x, z) ? 0.4f : -0.4f;
+            if (besideDry) return -1;
+            return Rainy(x, z) ? 0.4f : -1;
         }
 
         static void Flood(int[] steps, Queue<int> queue, int n, int limit, bool[] through)
@@ -223,21 +224,18 @@ namespace TerrainOverhaul.Water
             }
         }
 
-        /// <summary>Grid points close to a planned river (not dry channels).</summary>
+        /// <summary>
+        /// Grid points close to a planned river, or to a channel that carries snowmelt in spring: its bed is dry most of the
+        /// year, but the lakes it fills last. Other dry channels don't count.
+        /// </summary>
         bool[] Rivers(int i0, int j0, int n)
         {
             var river = new bool[n * n];
-            int r0 = FloorDiv(i0 * Step - 128, Region), r1 = FloorDiv((i0 + n) * Step + 128, Region);
-            int s0 = FloorDiv(j0 * Step - 128, Region), s1 = FloorDiv((j0 + n) * Step + 128, Region);
-            const int per = Region / RiverPlanner.Grid;
-            for (int r = Math.Max(0, r0); r <= r1; r++)
-                for (int s = Math.Max(0, s0); s <= s1; s++)
-                {
-                    // Asked for exactly as the valleys do, so the plan is only made once.
-                    var plan = planner.PlanFor(r * per, s * per, r * per + per - 1, s * per + per - 1, config.DryValleys);
-                    foreach (var e in plan.Edges)
-                        if (e.Discharge > 0) MarkRiver(river, i0, j0, n, e.From.X, e.From.Z, e.To.X, e.To.Z);
-                }
+            // One plan for the whole window: far cheaper than one for each region in it.
+            int a0 = Math.Max(0, i0 * Step / RiverPlanner.Grid - 3), b0 = Math.Max(0, j0 * Step / RiverPlanner.Grid - 3);
+            var plan = planner.PlanFor(a0, b0, (i0 + n) * Step / RiverPlanner.Grid + 3, (j0 + n) * Step / RiverPlanner.Grid + 3, config.DryValleys);
+            foreach (var e in plan.Edges)
+                if (e.Discharge > 0 || config.SnowmeltLakes && e.MeltDischarge > 0) MarkRiver(river, i0, j0, n, e.From.X, e.From.Z, e.To.X, e.To.Z);
             return river;
         }
 
@@ -255,7 +253,5 @@ namespace TerrainOverhaul.Water
                     if (ex * ex + ez * ez <= RiverReach * RiverReach) river[j * n + i] = true;
                 }
         }
-
-        static int FloorDiv(int a, int b) => (int)Math.Floor(a / (double)b);
     }
 }

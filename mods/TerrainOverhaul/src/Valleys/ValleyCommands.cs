@@ -36,7 +36,7 @@ namespace TerrainOverhaul.Valleys
                 .EndSubCommand()
                 .BeginSubCommand("tour")
                     .WithDescription("Generate the land around the nearest valley of each kind, check it against the plan and draw it")
-                    .WithArgs(parsers.OptionalInt("radius", 4000))
+                    .WithArgs(parsers.OptionalInt("radius", 3000))
                     .HandleWith(args => Tour(sapi, gen, Where(sapi, args), GameMath.Clamp((int)args[0], 64, 8000)))
                 .EndSubCommand()
                 .BeginSubCommand("stats")
@@ -82,7 +82,7 @@ namespace TerrainOverhaul.Valleys
             var result = new List<(string, double, int, int, int)>();
             if (gen.Hydro == null) return result;
             var terrain = gen.Routing.Terrain;
-            const int step = 32, apart = 48;
+            const int step = 64, apart = 48;
             var best = new Dictionary<string, (double d, int x, int z, int y)>();
             void Offer(string kind, double d, int x, int z, int y)
             {
@@ -142,13 +142,17 @@ namespace TerrainOverhaul.Valleys
                             OnLoaded = () =>
                             {
                                 if (--pending > 0) return;
-                                sapi.Logger.Notification("[terrainoverhaul] Tour: {0} at x={1} z={2}. {3}", kind, at.X, at.Z, Section(sapi, gen, at));
-                                Probe(sapi, gen, at, r - 1);
-                                Map(sapi, gen, at, 384, 1, kind);
+                                try
+                                {
+                                    sapi.Logger.Notification("[terrainoverhaul] Tour: {0} at x={1} z={2}. {3}", kind, at.X, at.Z, Section(sapi, gen, at));
+                                    Probe(sapi, gen, at, r - 1);
+                                    Map(sapi, gen, at, 384, 1, kind);
+                                }
+                                catch (Exception e) { sapi.Logger.Error("[terrainoverhaul] Tour stop '{0}' failed: {1}", kind, e); }
                             }
                         });
             }
-            return Near(sapi, gen, p, radius);
+            return Say(sapi, "Touring " + stops.Count + " places; the server log gets the results: " + string.Join(", ", stops.ConvertAll(s => s.kind)));
         }
 
         /// <summary>Surface blocks and heights in a line across a valley, west to east.</summary>
@@ -206,7 +210,7 @@ namespace TerrainOverhaul.Valleys
             const int cs = GlobalConstants.ChunkSize;
             var ba = sapi.World.BlockAccessor;
             var pos = new BlockPos(0);
-            int sea = gen.Routing.Terrain.SeaLevel, lakes = 0, dry = 0, leaks = 0, deepest = sea;
+            int sea = gen.Routing.Terrain.SeaLevel, lakes = 0, dry = 0, caves = 0, leaks = 0, deepest = sea;
             string first = "";
             for (int x = (ccx - radius) * cs + 1; x < (ccx + radius + 1) * cs - 1; x++)
                 for (int z = (ccz - radius) * cs + 1; z < (ccz + radius + 1) * cs - 1; z++)
@@ -217,6 +221,8 @@ namespace TerrainOverhaul.Valleys
                     if (ground >= sea - 1) continue;
                     if (ba.GetBlock(pos.Set(x, sea - 1, z), BlockLayersAccess.Fluid).Id == 0)
                     {
+                        // Cave mouths lower the height map too; they are the game's own.
+                        if (gen.Field.Wetness(x, z) >= 0) { caves++; continue; }
                         dry++;
                         deepest = Math.Min(deepest, ground);
                         continue;
@@ -229,6 +235,8 @@ namespace TerrainOverhaul.Valleys
                         foreach (var f in BlockFacing.HORIZONTALS)
                         {
                             pos.Set(x + f.Normali.X, y, z + f.Normali.Z);
+                            // Chunks that aren't loaded read as air.
+                            if (sapi.WorldManager.GetMapChunk(pos.X / cs, pos.Z / cs) == null || ba.GetChunkAtBlockPos(pos) == null) continue;
                             if (ba.GetBlock(pos, BlockLayersAccess.Solid).Id == 0 && ba.GetBlock(pos, BlockLayersAccess.Fluid).Id == 0) open = true;
                         }
                         if (!open) continue;
@@ -237,7 +245,7 @@ namespace TerrainOverhaul.Valleys
                         break;
                     }
                 }
-            return string.Format("Low ground: {0} columns under water, {1} dry (lowest y={2}, sea level {3}), {4} water columns beside open air{5}.", lakes, dry, deepest, sea, leaks, first);
+            return string.Format("Low ground: {0} columns under water, {1} dry (lowest y={2}, sea level {3}), {6} in cave mouths, {4} water columns beside open air{5}.", lakes, dry, deepest, sea, leaks, first, caves);
         }
 
         static TextCommandResult Map(ICoreServerAPI sapi, ValleyWorldgen gen, BlockPos p, int radius, int bpp, string name = "area")

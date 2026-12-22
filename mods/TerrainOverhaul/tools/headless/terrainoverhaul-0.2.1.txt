@@ -1,0 +1,11 @@
+# Terrain Overhaul 0.2.1 headless checks (Debug Export command inbox)
+as console
+/valley stats
+/valley near 3000
+wait 15
+/valley probe 5
+/valley map 1536 2
+wait 60
+/valley tour 3000
+wait 150
+/valley stats

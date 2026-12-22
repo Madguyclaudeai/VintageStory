@@ -27,6 +27,10 @@ namespace OverhaulCore.Routing
         public const int MaxWidth = 15;
         /// <summary>Rainfall (0-255) a spring needs.</summary>
         public const int MinSpringRain = 60;
+        /// <summary>A dry channel head whose yearly average is at most this many degrees C, at its own height, has a snowy winter and carries meltwater in spring.</summary>
+        public const float MeltTemperature = 3;
+        /// <summary>Rainfall (0-255) that head needs for enough snow to fall.</summary>
+        public const int MinMeltRain = 40;
 
         readonly IRoutingTerrain terrain;
         readonly long seed;
@@ -63,6 +67,7 @@ namespace OverhaulCore.Routing
             public bool Sea;          // at or below sea level
             public bool Spring;
             public bool DrySpring;    // head of a dry channel, only used by dry plans
+            public bool Melt;         // a DrySpring high and cold enough to feed its channel with snowmelt
             public long RawNext;      // steepest-descent neighbour, or long.MinValue at a pit or the sea
             public long Next = long.MinValue;   // downstream node after breaching pits (see NextOf)
             public bool NextResolved;
@@ -110,6 +115,9 @@ namespace OverhaulCore.Routing
                 bool high = n.Height >= terrain.SeaLevel + 8;
                 n.Spring = Hash01(i, j, 4) < SpringChance && high && terrain.Rain(n.X, n.Z) >= MinSpringRain;
                 n.DrySpring = !n.Spring && high && Hash01(i, j, 5) < DrySpringChance;
+                // The game cools by 1 degree C per about 6.4 blocks of height.
+                n.Melt = n.DrySpring && terrain.Temperature(n.X, n.Z) - (n.Height - terrain.SeaLevel) / 6.4f <= MeltTemperature
+                    && terrain.Rain(n.X, n.Z) >= MinMeltRain;
             }
             return n;
         }
@@ -276,6 +284,8 @@ namespace OverhaulCore.Routing
             public int Discharge;
             /// <summary>Dry channel heads upstream (dry plans only).</summary>
             public int DryDischarge;
+            /// <summary>How many of those dry heads are fed by snowmelt.</summary>
+            public int MeltDischarge;
         }
 
         public class RegionPlan
@@ -303,7 +313,7 @@ namespace OverhaulCore.Routing
             if (regions.TryGetValue(key, out var plan)) return plan;
 
             plan = new RegionPlan();
-            var discharge = new Dictionary<long, (int wet, int dry)>();
+            var discharge = new Dictionary<long, (int wet, int dry, int melt)>();
             var edgeNodes = new Dictionary<long, (NodeInfo, NodeInfo)>();
             int r = MaxNodes + 1;
             for (int i = i0 - r; i <= i1 + r; i++)
@@ -320,7 +330,7 @@ namespace OverhaulCore.Routing
                         var next = NodeByKey(NextOf(cur));
                         long ek = Key(cur.I, cur.J);
                         discharge.TryGetValue(ek, out var q);
-                        discharge[ek] = s.Spring ? (q.wet + 1, q.dry) : (q.wet, q.dry + 1);
+                        discharge[ek] = s.Spring ? (q.wet + 1, q.dry, q.melt) : (q.wet, q.dry + 1, q.melt + (s.Melt ? 1 : 0));
                         edgeNodes[ek] = (cur, next);
                         if (cur.Sea) break;
                         cur = next;
@@ -334,7 +344,7 @@ namespace OverhaulCore.Routing
                 bool near = (from.I >= i0 - 1 && from.I <= i1 + 1 && from.J >= j0 - 1 && from.J <= j1 + 1)
                          || (to.I >= i0 - 1 && to.I <= i1 + 1 && to.J >= j0 - 1 && to.J <= j1 + 1);
                 if (!near) continue;
-                var e = new Edge { From = from, To = to, Discharge = discharge[kv.Key].wet, DryDischarge = discharge[kv.Key].dry };
+                var e = new Edge { From = from, To = to, Discharge = discharge[kv.Key].wet, DryDischarge = discharge[kv.Key].dry, MeltDischarge = discharge[kv.Key].melt };
                 plan.Edges.Add(e);
                 plan.OutOf[Key(from.I, from.J)] = e;
                 long tk = Key(to.I, to.J);

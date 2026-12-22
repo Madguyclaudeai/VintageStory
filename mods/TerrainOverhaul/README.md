@@ -17,10 +17,10 @@ Some valley sides have river terraces.
 
 How it works: right after the game makes its rock terrain (Terrain pass, order 0.02), each column near a river is squeezed down toward the valley floor. Hills keep their bumps, only lower, and overhangs stay. Rock layers, caves, ores, soil and plants are generated afterwards. Low ground beside a river is raised a little so rivers don't run between thin walls.
 
-## Low ground and lakes (0.2.0)
+## Low ground and lakes (0.2.x)
 The game floods all ground below sea level, inland too. This mod replaces that inland: low ground only holds water where something supplies it.
 
-- **Sources:** the sea, a planned river that reaches the low ground, or a climate rainy enough to keep a lake filled (50% rainfall in hot land, less where it is colder).
+- **Sources:** the sea, a planned river that reaches the low ground, a channel that carries snowmelt from cold mountains (the channel itself is dry for now, the lake is permanent), or a climate rainy enough to keep a lake filled (50% rainfall in hot land, less where it is colder).
 - Water spreads from its source through connected low ground for about 320 blocks. Other low ground is dry, down to 25 blocks below sea level.
 - Where a lake and dry low ground would meet, the land rises to sea level between them, so no water stands beside a drop.
 - Canyons and side valleys without a river cut below sea level too, once they are well away from water.
@@ -32,7 +32,7 @@ How it works: `Hydrology` answers "wet or dry" on a 32-block grid from the plann
 ## Notes
 - Only new chunks change. Best in a new world: at the edge of land explored before installing the mod, a valley can start abruptly.
 - Valleys fade out before story locations.
-- Config `ModConfig/terrainoverhaul.json`: `Valleys`, `ValleyWidth`, `DryValleys`, `CanyonShare`, `CanyonDepth`, `TerraceShare`, `FedLakes` (false keeps the game's own lakes), `DryDepth`, `LakeRainfall`.
+- Config `ModConfig/terrainoverhaul.json`: `Valleys`, `ValleyWidth`, `DryValleys`, `CanyonShare`, `CanyonDepth`, `TerraceShare`, `FedLakes` (false keeps the game's own lakes), `SnowmeltLakes`, `DryDepth`, `LakeRainfall`.
 - Commands (server control privilege, also from the console): `/valley near`, `/valley probe`, `/valley map [radius] [blocksPerPixel] [east] [south]`, `/valley tour [radius]` (generates, checks and draws the nearest valley of each kind), `/valley stats`.
 
 ## Build
