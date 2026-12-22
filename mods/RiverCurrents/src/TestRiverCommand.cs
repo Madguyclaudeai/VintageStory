@@ -84,7 +84,7 @@ namespace RiverCurrents
                     })
                 .EndSubCommand()
                 .BeginSubCommand("trace")
-                    .WithDescription("Log why river and reservoir water is lowered or removed ([rctrace] lines in server-main.log, up to 4000)")
+                    .WithDescription("Log why river and reservoir water is lowered or removed ([rctrace] lines in server-main.log, up to 20000)")
                     .WithArgs(parsers.WordRange("state", "on", "off"))
                     .HandleWith(args =>
                     {

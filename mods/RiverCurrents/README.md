@@ -45,6 +45,7 @@ River water whose **source blocks carry a current**. The surface visibly moves, 
 - Config: `Worldgen` (on), `WorldgenSpringChance`, `WorldgenHeightAdjust` (0; heights are exact since 0.4.4).
 
 ## Changes
+- 0.4.18: no refill next to a test sink (it looped ~44 times a second at the river end), and full falling water with nothing falling into it is cleared (columns left standing where a dam was). 0.4.17 headless: the river below the dam keeps running while the reservoir spills.
 - 0.4.17: a running river also refills the cell straight ahead (below a dam spill vanilla sent all the water into the lower layer and the surface never ran on), and only water that is really falling makes the reach below it rapids (a leftover falling block kept two rows rapids after the dam was removed).
 - 0.4.16: a running river refills dry shallows beside it (vanilla water only spreads toward a drop when one is in reach, so shallows below a dam stayed dry after the dam spilled or was removed). 0.4.15 headless: reservoir fills to the crest, spills, holds steady and drains cleanly when the dam goes.
 - 0.4.15: the overflow layer counts its own spill over the dam crest as the rim (0.4.14 drained the overflow as soon as the spill formed, then the reservoir collapsed). Test aid: `/rivertest trace on|off` logs [rctrace] lines saying why river or reservoir water was lowered or removed.

@@ -132,7 +132,25 @@ namespace RiverCurrents
             }
             if (!RiverRules.Config.FedRivers || ourLiquid.LiquidLevel != RiverFlow.SourceLevel || !RiverFlow.IsRiver(ourLiquid)) return true;
             string flow = RiverFlow.FlowOf(ourLiquid);
-            if (flow == "d") return true;
+            if (flow == "d")
+            {
+                // A full falling block with nothing falling into it is left over (a column that stood where a dam was):
+                // vanilla counts it as a source and never lowers it (0.4.17 headless: 28 stuck after the undam).
+                IBlockAccessor fba = world.BlockAccessor;
+                Block above = fba.GetBlock(pos.UpCopy(), BlockLayersAccess.Fluid);
+                if (above.Id != 0 && above.LiquidCode == ourLiquid.LiquidCode) return true;
+                if (Trace.On) Trace.Log("orphan-fall", pos, ourLiquid, "nothing above");
+                fba.SetBlock(0, pos, BlockLayersAccess.Fluid);
+                BlockPos wp = pos.Copy();
+                foreach (BlockFacing face in BlockFacing.ALLFACES)
+                {
+                    wp.Set(pos).Add(face);
+                    Block n = fba.GetBlock(wp, BlockLayersAccess.Fluid);
+                    if (n.Id != 0) n.OnNeighbourBlockChange(world, wp, pos);
+                }
+                __result = true;
+                return false;
+            }
 
             IBlockAccessor ba = world.BlockAccessor;
             if (Reservoir.IsPool(ourLiquid))

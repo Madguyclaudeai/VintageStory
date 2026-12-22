@@ -8,7 +8,7 @@ namespace RiverCurrents
     {
         public static ILogger Logger;
         static int lines;
-        public const int MaxLines = 4000;
+        public const int MaxLines = 20000;
 
         public static bool On => RiverRules.Config.TraceWater && Logger != null && lines < MaxLines;
 

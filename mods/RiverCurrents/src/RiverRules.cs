@@ -456,6 +456,8 @@ namespace RiverCurrents
                 Block solid = ba.GetBlock(n, BlockLayersAccess.SolidBlocks);
                 if (solid.Id != 0 && solid.Replaceable < 6000) continue;
                 if (Blocked(ba, pos, n)) continue;
+                // Never next to a test sink: it empties those cells, and refilling them looped ~44 times a second (0.4.17).
+                if (NextToSink(ba, n)) continue;
                 if (!SolidFloor(ba, n))
                 {
                     // Ahead, a full river source below is floor too (the top layer of a deeper river).
