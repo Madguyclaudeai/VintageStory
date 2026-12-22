@@ -87,7 +87,12 @@ namespace RiverCurrents
                     if (RiverRules.Blocked(ba, a, b) || RiverRules.IsSolid(ba, b)) { held = true; break; }
                     Block bf = ba.GetBlock(b, BlockLayersAccess.Fluid);
                     // Water standing at this level beyond (a higher reach of the river, a lake): it joins it.
-                    if (bf.Id != 0 && bf.LiquidLevel == RiverFlow.SourceLevel && bf.LiquidCode == ours.LiquidCode && !IsPool(bf)) { held = true; break; }
+                    if (bf.Id != 0 && bf.LiquidLevel == RiverFlow.SourceLevel && bf.LiquidCode == ours.LiquidCode && !IsPool(bf))
+                    {
+                        // ... unless it is a river running away from here: the water leaves that way (0.4.9 test).
+                        if (FlowsAlong(bf, face)) break;
+                        held = true; break;
+                    }
                     below.Set(b.X, b.Y - 1, b.Z);
                     if (RiverRules.IsSolid(ba, below))
                     {
@@ -104,6 +109,46 @@ namespace RiverCurrents
                 if (!held) return false;
             }
             return true;
+        }
+
+        /// <summary>For /rivertest why: which way each look along the layer at pos ends.</summary>
+        public static string Explain(IBlockAccessor ba, BlockPos pos, Block ours, bool rim)
+        {
+            int reach = RiverRules.Config.MaxReservoirReach;
+            var parts = new List<string>();
+            BlockPos a = new BlockPos(pos.dimension), b = new BlockPos(pos.dimension), below = new BlockPos(pos.dimension);
+            foreach (BlockFacing face in BlockFacing.HORIZONTALS)
+            {
+                a.Set(pos);
+                string why = "reach";
+                for (int i = 0; i < reach; i++)
+                {
+                    b.Set(a.X + face.Normali.X, a.Y, a.Z + face.Normali.Z);
+                    if (ba.GetChunkAtBlockPos(b) == null) { why = "unloaded@" + (i + 1); break; }
+                    if (RiverRules.Blocked(ba, a, b) || RiverRules.IsSolid(ba, b)) { why = "wall@" + (i + 1); break; }
+                    Block bf = ba.GetBlock(b, BlockLayersAccess.Fluid);
+                    if (bf.Id != 0 && bf.LiquidLevel == RiverFlow.SourceLevel && bf.LiquidCode == ours.LiquidCode && !IsPool(bf))
+                    { why = (FlowsAlong(bf, face) ? "DROP(runs away)@" : "water@") + (i + 1); break; }
+                    below.Set(b.X, b.Y - 1, b.Z);
+                    if (RiverRules.IsSolid(ba, below)) { if (rim) { why = "rim@" + (i + 1); break; } a.Set(b); continue; }
+                    Block belowFluid = ba.GetBlock(below, BlockLayersAccess.Fluid);
+                    if (belowFluid.Id == 0 || belowFluid.LiquidLevel < RiverFlow.SourceLevel || !RiverFlow.IsRiver(belowFluid))
+                    { why = "DROP@" + (i + 1) + "(" + (belowFluid.Id == 0 ? "air" : belowFluid.Code.Path) + ")"; break; }
+                    a.Set(b);
+                }
+                parts.Add(face.Code[0] + ":" + why);
+            }
+            return string.Join(" ", parts);
+        }
+
+        /// <summary>A moving river source whose current has a component along <paramref name="face"/>.</summary>
+        static bool FlowsAlong(Block b, BlockFacing face)
+        {
+            if (IsPool(b) || !RiverFlow.IsRiver(b)) return false;
+            string flow = RiverFlow.FlowOf(b);
+            if (!RiverFlow.IsHorizontal(flow)) return false;
+            Vec3i f = RiverRules.FlowVec(flow);
+            return f != null && f.X * face.Normali.X + f.Z * face.Normali.Z > 0;
         }
 
         /// <summary>
@@ -332,12 +377,31 @@ namespace RiverCurrents
                     if (nf.Id == 0 || (nf.LiquidCode == poolStill.LiquidCode && RiverFlow.IsRiver(nf) && !IsPoolSource(nf))) fillQueue.Enqueue(n);
                 }
             }
-            if (fills > 0)
+            if (changed)
             {
-                // Wake the edges once, so vanilla spreading and the river below catch up.
-                foreach (BlockPos p in pools) { if (world.Rand.NextDouble() < 0.05) Wake(world, p); }
+                // Blocks set here get no liquid tick of their own, so wake every reservoir cell on an open edge: vanilla
+                // then spreads it (the overflow onto the dam crest) and the river around it catches up.
+                // 0.4.8 woke 5% at random, and the overflow next to the dam never spread (0.4.9 test).
+                foreach (BlockPos p in pools) WakeIfEdge(world, p);
+                foreach (BlockPos g in gaps) if (IsPoolSource(ba.GetBlock(g, BlockLayersAccess.Fluid))) WakeIfEdge(world, g);
             }
             if (changed) RequestSettle(world, start);
+        }
+
+        static void WakeIfEdge(IWorldAccessor world, BlockPos pos)
+        {
+            IBlockAccessor ba = world.BlockAccessor;
+            Block here = ba.GetBlock(pos, BlockLayersAccess.Fluid);
+            if (!IsPoolSource(here)) return;
+            foreach (BlockFacing face in BlockFacing.HORIZONTALS)
+            {
+                BlockPos n = pos.AddCopy(face);
+                if (RiverRules.IsSolid(ba, n)) continue;
+                if (IsPoolSource(ba.GetBlock(n, BlockLayersAccess.Fluid))) continue;
+                here.OnNeighbourBlockChange(world, pos, n);
+                Wake(world, pos);
+                return;
+            }
         }
 
         static void Wake(IWorldAccessor world, BlockPos pos)

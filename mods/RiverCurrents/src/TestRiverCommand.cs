@@ -30,6 +30,38 @@ namespace RiverCurrents
         }
 
         static TestRiver last;
+        static BlockPos origin;
+        static Vec3i originDir = new Vec3i(1, 0, 0);
+        static int consoleBuilds;
+
+        static TextCommandResult Origin(ICoreServerAPI sapi, int x, int y, int z, string dir)
+        {
+            Cardinal c = Cardinal.FromInitial(dir);
+            originDir = c.Normali.Clone();
+            origin = new BlockPos(x, y, z, 0);
+            consoleBuilds = 0;
+            int cx = x / 32, cz = z / 32;
+            // Rivers go up to 256 along dir and 16 per build across: keep a generous area loaded.
+            sapi.WorldManager.LoadChunkColumnPriority(cx - 10, cz - 10, cx + 10, cz + 10, new ChunkLoadOptions { KeepLoaded = true });
+            return TextCommandResult.Success(string.Format("Test rivers will be built at {0} {1} {2} flowing {3}; loading chunks round it (wait ~20 s).", x, y, z, dir));
+        }
+
+        static TextCommandResult Why(ICoreServerAPI sapi, int row, int col, int dy)
+        {
+            if (last == null) return TextCommandResult.Error("Build a river with /rivertest first");
+            IBlockAccessor ba = sapi.World.BlockAccessor;
+            BlockPos pos = last.At(row, col, last.SurfaceY + dy);
+            Block f = ba.GetBlock(pos, BlockLayersAccess.Fluid);
+            Block below = ba.GetBlock(pos.DownCopy(), BlockLayersAccess.Fluid);
+            Block ours = Reservoir.PoolStill;
+            string flow = RiverFlow.IsRiver(f) ? RiverFlow.FlowOf(f) : "-";
+            return TextCommandResult.Success(string.Format(
+                "row {0} col {1} dy {2} at {3}: {4} (below {5}). canStand={6} holds={7} [{8}] rim [{9}] fed={10}",
+                row, col, dy, pos, Describe(f), Describe(below),
+                ours != null && Reservoir.CanStand(ba, pos, ours), ours != null && Reservoir.Holds(ba, pos, ours, false),
+                ours != null ? Reservoir.Explain(ba, pos, ours, false) : "", ours != null ? Reservoir.Explain(ba, pos, ours, true) : "",
+                RiverFlow.IsRiver(f) && RiverFlow.IsHorizontal(flow) ? RiverRules.IsFed(ba, pos, f, flow).ToString() : "-"));
+        }
 
         public static void Register(ICoreServerAPI sapi)
         {
@@ -37,7 +69,25 @@ namespace RiverCurrents
             sapi.ChatCommands.Create("rivertest")
                 .WithDescription("Test river tools: build, dam, undam, gate, gates, canal, report")
                 .RequiresPrivilege(Privilege.controlserver)
-                .RequiresPlayer()
+                .BeginSubCommand("origin")
+                    .WithDescription("For console/headless tests: build test rivers at x y z (y = the block the player would stand on + 1), flowing dir, and keep the chunks there loaded")
+                    .WithArgs(parsers.Int("x"), parsers.Int("y"), parsers.Int("z"), parsers.OptionalWordRange("dir", "e", "w", "n", "s"))
+                    .HandleWith(args => Origin(sapi, (int)args[0], (int)args[1], (int)args[2], args[3] as string ?? "e"))
+                .EndSubCommand()
+                .BeginSubCommand("originspawn")
+                    .WithDescription("Like origin, but 40 blocks east of the world spawn at height y (default 180): the test rivers float in the air, clear of terrain")
+                    .WithArgs(parsers.OptionalInt("y", 180))
+                    .HandleWith(args =>
+                    {
+                        BlockPos sp = sapi.World.DefaultSpawnPosition.AsBlockPos;
+                        return Origin(sapi, sp.X + 40, (int)args[0], sp.Z, "e");
+                    })
+                .EndSubCommand()
+                .BeginSubCommand("why")
+                    .WithDescription("Explain a cell of the last test river: row i, column j (0 = centre), dy above the water surface")
+                    .WithArgs(parsers.Int("row"), parsers.Int("col"), parsers.Int("dy"))
+                    .HandleWith(args => Why(sapi, (int)args[0], (int)args[1], (int)args[2]))
+                .EndSubCommand()
                 .BeginSubCommand("build")
                     .WithDescription("Build a test river in front of you, flowing the way you look")
                     .WithArgs(parsers.OptionalWordRange("speed", "auto", "slow", "calm", "rapids"), parsers.OptionalInt("length", 48), parsers.OptionalInt("width", 5), parsers.OptionalWordRange("water", "fresh", "salt"), parsers.OptionalInt("banks", 0))
@@ -88,10 +138,24 @@ namespace RiverCurrents
             int banks = GameMath.Clamp((int)args[4], 0, 8);
 
             IServerPlayer player = args.Caller.Player as IServerPlayer;
-            Vec3f view = player.Entity.Pos.GetViewVector();
-            Vec3i dir = Math.Abs(view.X) > Math.Abs(view.Z)
-                ? new Vec3i(Math.Sign(view.X), 0, 0)
-                : new Vec3i(0, 0, Math.Sign(view.Z) == 0 ? 1 : Math.Sign(view.Z));
+            Vec3i dir;
+            BlockPos feet;
+            if (player?.Entity != null)
+            {
+                Vec3f view = player.Entity.Pos.GetViewVector();
+                dir = Math.Abs(view.X) > Math.Abs(view.Z)
+                    ? new Vec3i(Math.Sign(view.X), 0, 0)
+                    : new Vec3i(0, 0, Math.Sign(view.Z) == 0 ? 1 : Math.Sign(view.Z));
+                feet = player.Entity.Pos.AsBlockPos;
+            }
+            else
+            {
+                if (origin == null) return TextCommandResult.Error("No player: set a place first with /rivertest origin x y z [dir]");
+                dir = originDir;
+                // Each console build goes 16 blocks further along the side, so a script can build several in a row.
+                feet = origin.AddCopy(-dir.Z * consoleBuilds * 16, 0, dir.X * consoleBuilds * 16).AddCopy(-dir.X * 3, 0, -dir.Z * 3);
+                consoleBuilds++;
+            }
             Vec3i side = new Vec3i(-dir.Z, 0, dir.X);
             string flow = Cardinal.FromNormali(dir).Initial;
 
@@ -106,7 +170,6 @@ namespace RiverCurrents
             if (centreWater == null || shallowWater == null || rock == null || spring == null) return TextCommandResult.Error("River, spring or rock block not found");
 
             IBlockAccessor ba = world.BlockAccessor;
-            BlockPos feet = player.Entity.Pos.AsBlockPos;
             var river = new TestRiver
             {
                 Start = feet.AddCopy(dir.X * 3, 0, dir.Z * 3),
@@ -332,7 +395,7 @@ namespace RiverCurrents
                     }
                     row.Add(Short(top) + (depth > 0 ? "+" + depth : ""));
                 }
-                if (i % 4 == 0 || i == last.Length - 1) lines.Add(string.Format("row {0}: {1}", i, string.Join(" ", row)));
+                lines.Add(string.Format("row {0}: {1}", i, string.Join(" ", row)));
             }
 
             if (last.CanalStart != null)

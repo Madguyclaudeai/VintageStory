@@ -123,6 +123,8 @@ namespace RiverCurrents
             if (RiverFlow.IsRiver(n))
             {
                 if (nflow == "d") return true;
+                // The foot of a one-block step: partial water with the spill above it (0.4.9 canal test faded here).
+                if (n.LiquidLevel < RiverFlow.SourceLevel && !Ford.IsFord(n) && IsRiverWaterAbove(ba, npos)) return true;
                 // A reservoir (and its overflow) feeds every neighbour, like a lake.
                 if (Reservoir.IsPoolSource(n)) return true;
                 // A ford is shallow but carries the whole river: it feeds like a full source.
