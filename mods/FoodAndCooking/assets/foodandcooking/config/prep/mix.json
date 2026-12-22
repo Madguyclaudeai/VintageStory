@@ -1,0 +1,35 @@
+[
+	{
+		"code": "sausagemix",
+		"job": "mix",
+		"ingredients": [
+			{"match": ["mincedmeat"], "quantity": 2},
+			{"match": ["game:fat", "game:fat-rendered"], "quantity": 1},
+			{"match": ["foodandcooking:seasoning-*", "game:salt"], "quantity": 1}
+		],
+		"output": "sausagemix",
+		"quantity": 2
+	},
+	{
+		"code": "flatbread",
+		"job": "mix",
+		"ingredients": [
+			{"match": ["game:flour-*"], "quantity": 2},
+			{"match": ["game:waterportion"], "litres": 1},
+			{"match": ["foodandcooking:seasoning-*", "game:salt"], "quantity": 1}
+		],
+		"output": "flatbread-raw",
+		"quantity": 2
+	},
+	{
+		"code": "pemmican",
+		"job": "mix",
+		"ingredients": [
+			{"match": ["jerky-*"], "quantity": 2},
+			{"match": ["driedfruit"], "quantity": 1},
+			{"match": ["game:fat-rendered"], "quantity": 1}
+		],
+		"output": "pemmican",
+		"quantity": 2
+	}
+]

@@ -1,0 +1,22 @@
+[
+	{
+		"code": "sausage",
+		"job": "fill",
+		"ingredients": [{"match": ["sausagemix"], "quantity": 1}, {"match": ["casing"], "quantity": 1}],
+		"output": "sausage-raw"
+	},
+	{
+		"code": "dumpling-meat",
+		"job": "fill",
+		"ingredients": [{"match": ["game:dough-*"], "quantity": 1}, {"match": ["mincedmeat"], "quantity": 1}],
+		"output": "dumpling-meat-raw",
+		"quantity": 2
+	},
+	{
+		"code": "dumpling-vegetable",
+		"job": "fill",
+		"ingredients": [{"match": ["game:dough-*"], "quantity": 1}, {"match": ["choppedveg"], "quantity": 1}],
+		"output": "dumpling-vegetable-raw",
+		"quantity": 2
+	}
+]
