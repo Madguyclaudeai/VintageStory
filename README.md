@@ -4,6 +4,6 @@ A series of Vintage Story overhaul mods. Each mod lives in its own folder under 
 
 | Mod | Folder | Status |
 |---|---|---|
-| Sawmill | [`mods/Sawmill`](mods/Sawmill) | 0.1.0 in progress |
+| Sawmill | [`mods/Sawmill`](mods/Sawmill) | 0.1.1 in progress |
 
 `tools/` holds helper scripts used to build mod assets.

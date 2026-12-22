@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Vintagestory.API.Common;
+using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 using Vintagestory.GameContent;
@@ -57,6 +58,7 @@ namespace Sawmill
         private TextCommandResult Build()
         {
             Clear();
+            KeepLoaded();
             const string log = "log-placed-oak-ud";
 
             // Each side in turn, logs from a hopper on top, timber into a chest in front.
@@ -95,6 +97,14 @@ namespace Sawmill
             unpowered.ExpectedInInput = Logs;
 
             return TextCommandResult.Success(rigs.Count + " rigs built, first mill at " + rigs[0].Mill);
+        }
+
+        /// <summary>With no player online the chunks around spawn unload within seconds and the mills would stop.</summary>
+        private void KeepLoaded()
+        {
+            BlockPos spawn = sapi.World.DefaultSpawnPosition.AsBlockPos;
+            int cx = spawn.X / GlobalConstants.ChunkSize, cz = spawn.Z / GlobalConstants.ChunkSize;
+            sapi.WorldManager.LoadChunkColumnPriority(cx - 1, cz - 1, cx + 1, cz + 1, new ChunkLoadOptions { KeepLoaded = true });
         }
 
         private Rig Add(string name, BlockFacing side, string expected, bool powered = true)
@@ -172,10 +182,10 @@ namespace Sawmill
         private string CheckRecipes()
         {
             var handSawn = sapi.World.GridRecipes
-                .Where(r => r.Output.ResolvedItemStack?.Collectible.Code.Path.StartsWith("plank-") == true
-                    && r.Ingredients.Values.Any(i => i.Code?.Path.StartsWith("log") == true))
+                .Where(r => r.Output?.ResolvedItemStack?.Collectible.Code.Path.StartsWith("plank-") == true
+                    && r.ResolvedIngredients?.Any(i => i?.Code?.Path.StartsWith("log") == true) == true)
                 .Select(r => r.Output.ResolvedItemStack.StackSize).ToList();
-            int mill = sapi.World.GridRecipes.Count(r => r.Output.ResolvedItemStack?.Collectible is BlockSawmill);
+            int mill = sapi.World.GridRecipes.Count(r => r.Output?.ResolvedItemStack?.Collectible is BlockSawmill);
             return (handSawn.Count > 0 && handSawn.All(q => q == 6) ? "PASS" : "FAIL") + " hand saw: " + handSawn.Count
                 + " log recipes giving " + string.Join("/", handSawn.Distinct()) + " planks\n"
                 + (mill > 0 ? "PASS" : "FAIL") + " sawmill recipe: " + mill + " loaded";

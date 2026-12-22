@@ -1,4 +1,4 @@
-# Sawmill 0.1.0: every line runs from the server console, no player needed.
+# Sawmill 0.1.1: every line runs from the server console, no player needed.
 as console
 /sawmilltest cuts
 /sawmilltest build

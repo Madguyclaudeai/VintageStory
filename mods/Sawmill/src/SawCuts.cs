@@ -14,6 +14,8 @@ namespace Sawmill
         /// <summary>Block or item code. One * is allowed; what it matches fills any {placeholder} in the output code.</summary>
         public string Input;
         public string Output;
+        /// <summary>Values of the * to leave out.</summary>
+        public string[] SkipVariants = System.Array.Empty<string>();
         public int Quantity = 1;
         /// <summary>Sawing time for one input at network speed 1.</summary>
         public float Seconds = 6;
@@ -62,6 +64,7 @@ namespace Sawmill
                 if (byInput.ContainsKey(collectible.Code)) continue;
 
                 string wildcard = WildcardUtil.GetWildcardValue(input, collectible.Code) ?? "";
+                if (def.SkipVariants.Contains(wildcard)) continue;
                 var outputCode = AssetLocation.Create(Placeholder.Replace(def.Output, wildcard), domain);
                 CollectibleObject output = (CollectibleObject)world.GetItem(outputCode) ?? world.GetBlock(outputCode);
                 if (output == null || output.Id == 0) continue; // e.g. a wood that has logs but no planks
