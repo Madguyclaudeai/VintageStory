@@ -73,5 +73,7 @@ wait 60
 /rivertest why 20 0 1
 /rivertest trace off
 # 4. Worldgen with the shared planner
+/rivergen test 3000
+wait 30
+/rivergen probe 4
 /rivergen stats
-/rivergen near
