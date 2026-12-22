@@ -421,8 +421,9 @@ namespace RiverCurrents
             {
                 p.Set(fallPos.X - c.Normali.X, fallPos.Y + dy, fallPos.Z - c.Normali.Z);
                 Block b = ba.GetBlock(p, BlockLayersAccess.Fluid);
-                // Reservoir water spilling over a crest falls this way whatever its level.
-                if (Reservoir.IsPool(b) && RiverFlow.FlowOf(b) != "d") return true;
+                // (0.4.11 also took any reservoir water up behind as a fall, so cells beside a reservoir turned into
+                // river sources flowing away from it and stacked two stray layers over the whole river. A spill over a
+                // dam crest leaves as a river source on the crest, which the check below already finds.)
                 if (!IsRiverSource(b)) continue;
                 Vec3i f = FlowVec(RiverFlow.FlowOf(b));
                 if (f != null && Dot(f, c.Normali.X, c.Normali.Z) > 0) return true;

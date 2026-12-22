@@ -152,8 +152,8 @@ namespace RiverCurrents
             {
                 if (origin == null) return TextCommandResult.Error("No player: set a place first with /rivertest origin x y z [dir]");
                 dir = originDir;
-                // Each console build goes 16 blocks further along the side, so a script can build several in a row.
-                feet = origin.AddCopy(-dir.Z * consoleBuilds * 16, 0, dir.X * consoleBuilds * 16).AddCopy(-dir.X * 3, 0, -dir.Z * 3);
+                // Each console build goes 64 blocks further (clear of the last one's side canal) along the side, so a script can build several in a row.
+                feet = origin.AddCopy(-dir.Z * consoleBuilds * 64, 0, dir.X * consoleBuilds * 64).AddCopy(-dir.X * 3, 0, -dir.Z * 3);
                 consoleBuilds++;
             }
             Vec3i side = new Vec3i(-dir.Z, 0, dir.X);
