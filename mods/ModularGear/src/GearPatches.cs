@@ -94,6 +94,57 @@ namespace ModularGear
             }
         }
 
+        // --- Shields and arrows ---
+
+        /// <summary>Gives back part of the damage a split shield would have stopped.</summary>
+        [HarmonyPatch(typeof(ModSystemWearableStats), "applyShieldProtection")]
+        private static class SplitShieldBlocksLess
+        {
+            /// <summary>Counted before the hit, which may be the one that splits the shield.</summary>
+            private static void Prefix(IPlayer player, out float __state) => __state = Protection(player);
+
+            private static void Postfix(float damage, ref float __result, float __state)
+            {
+                if (__state < 1f) __result = damage - (damage - __result) * __state;
+            }
+
+            /// <summary>Vanilla doesn't say which of two shields stopped the blow, so they share the loss.</summary>
+            private static float Protection(IPlayer player)
+            {
+                float sum = 0f;
+                int shields = 0;
+                foreach (ItemSlot slot in new[] { player.Entity.LeftHandItemSlot, player.Entity.RightHandItemSlot })
+                {
+                    ItemStack stack = slot?.Itemstack;
+                    if (stack?.ItemAttributes?["shield"].Exists != true) continue;
+
+                    shields++;
+                    var modular = ModularOf(stack);
+                    bool split = modular != null && (modular.GetFaults(stack) & EnumGearFault.Split) != 0;
+                    sum += split ? modular.Setup.Tuning.SplitShieldProtection : 1f;
+                }
+                return shields == 0 ? 1f : sum / shields;
+            }
+        }
+
+        /// <summary>A broken arrow leaves its head behind, to be put on a new shaft.</summary>
+        [HarmonyPatch(typeof(EntityProjectileBase), "DamageProjectile")]
+        private static class BrokenArrowLeavesHead
+        {
+            private static void Prefix(EntityProjectileBase __instance, out bool __state) => __state = __instance.Alive;
+
+            private static void Postfix(EntityProjectileBase __instance, bool __state)
+            {
+                if (!__state || __instance.Alive || __instance.World.Side != EnumAppSide.Server) return;
+                // Not for archers in the ruins, who would hand out metal with every hit
+                if (__instance.FiredBy is not EntityPlayer) return;
+
+                string code = __instance.ProjectileStack?.ItemAttributes?[ModularGearSystem.BrokenArrowAttribute].AsString();
+                Item head = code == null ? null : __instance.World.GetItem(new AssetLocation(code));
+                if (head != null) __instance.World.SpawnItemEntity(new ItemStack(head), __instance.Pos.XYZ);
+            }
+        }
+
         // --- Grinding wheel ---
 
         /// <summary>

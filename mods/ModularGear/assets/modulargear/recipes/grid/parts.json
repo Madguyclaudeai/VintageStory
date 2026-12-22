@@ -293,5 +293,49 @@
       "quantity": 1
     },
     "averageDurability": false
+  },
+  {
+    "ingredientPattern": "HCN",
+    "width": 3,
+    "height": 1,
+    "shapeless": true,
+    "ingredients": {
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-hammer"
+        ],
+        "isTool": true
+      },
+      "C": {
+        "type": "item",
+        "tags": [
+          "tool-chisel"
+        ],
+        "isTool": true
+      },
+      "N": {
+        "type": "item",
+        "code": "game:metalnailsandstrips-*",
+        "name": "metal",
+        "allowedVariants": [
+          "copper",
+          "tinbronze",
+          "bismuthbronze",
+          "blackbronze",
+          "gold",
+          "silver",
+          "iron",
+          "meteoriciron",
+          "steel"
+        ]
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:guard-{metal}",
+      "quantity": 1
+    },
+    "averageDurability": false
   }
 ]

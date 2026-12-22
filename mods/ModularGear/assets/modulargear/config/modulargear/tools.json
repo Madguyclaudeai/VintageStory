@@ -339,7 +339,8 @@
       ],
       "head": "game:bladehead-falx-{material}",
       "parts": [
-        "handle"
+        "handle",
+        "guard"
       ],
       "defaultParts": {
         "*:*": {
@@ -350,10 +351,20 @@
         "handle": [
           "handle"
         ],
-        "binding": [
-          "falxstring"
+        "guard": [
+          "handguard",
+          "pips"
         ]
       }
+    },
+    {
+      "match": [
+        "game:blade-blackguard-*",
+        "game:blade-forlorn-*"
+      ],
+      "parts": [
+        "guard"
+      ]
     },
     {
       "match": [
@@ -426,6 +437,32 @@
           "string": "game:rope"
         }
       }
+    },
+    {
+      "match": [
+        "game:shield-*"
+      ],
+      "parts": [],
+      "sharpenable": false,
+      "worksWhenWorn": true,
+      "newHead": {
+        "game:shield-crude": {
+          "code": "game:stick",
+          "quantity": 4
+        },
+        "game:shield-metal": {
+          "code": "game:metalnailsandstrips-*",
+          "quantity": 2
+        },
+        "game:shield-*": {
+          "code": "game:plank-*",
+          "quantity": 2
+        }
+      }
     }
-  ]
+  ],
+  "arrows": {
+    "game:arrow-crude": "game:arrowhead-flint",
+    "game:arrow-*": "game:arrowhead-{material}"
+  }
 }

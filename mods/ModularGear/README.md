@@ -15,6 +15,7 @@ The vanilla items keep their codes and only gain a behavior. Tools in old saves,
 | Handle | Breaks. The tool does nothing until it has a new one. |
 | Binding | The head gets **loose**, and comes off sooner or later. |
 | String (bows, sling) | Snaps. |
+| Shield boards | Split. The shield still blocks, but far less, until it gets new boards. |
 
 A plain vanilla tool lasts at least as long as before without any care. Everything else is a bonus.
 
@@ -22,11 +23,13 @@ A plain vanilla tool lasts at least as long as before without any care. Everythi
 - **Handles:** stick, bone, carved handles in 13 woods (softwood is faster, hardwood lasts longer) and iron-bound ones.
 - **Bindings:** flax twine, leather or rawhide straps, metal nails and strips.
 - **Sharpening:** coarse or fine whetstone in the crafting grid, or hold right click on a turning grinding wheel, which costs the least metal.
+- **Sword guards:** optional, add damage and never wear out.
+- **Arrows:** one that breaks leaves its head behind.
 - **Crafting grid:** tool + part swaps the part; the tool on its own comes apart. Used handles are handed back with their wear.
 
 Solid pieces (chisels, clubs, scrap and ruined weapons) have a head only. Bows and slings can't be sharpened; they take a new stave or pouch.
 
-Not modular: tongs, crowbar, wrench, shears, wooden club and the other odds and ends. Shields, arrows, sword hilts and armour come in later versions.
+Not modular: tongs, crowbar, wrench, shears, wooden club and the other odds and ends. Armour comes in a later version.
 
 ## Adding parts and tools from another mod
 

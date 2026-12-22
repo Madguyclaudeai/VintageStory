@@ -22,6 +22,8 @@ namespace ModularGear
         /// <summary>Head material (the metal or rock part of the item code) to hafting.</summary>
         public Dictionary<string, EnumHafting> Hafting = new Dictionary<string, EnumHafting>();
         public GearProfile[] Profiles = Array.Empty<GearProfile>();
+        /// <summary>Arrow item to the head it leaves when it breaks, by wildcard; the first match wins.</summary>
+        public Dictionary<string, string> Arrows = new Dictionary<string, string>();
     }
 
     /// <summary>Makes every item matching <see cref="Match"/> a modular tool. The first matching profile wins.</summary>
@@ -42,6 +44,8 @@ namespace ModularGear
         /// <summary>Part kinds besides the head: handle, binding, string.</summary>
         public string[] Parts = Array.Empty<string>();
         public bool Sharpenable = true;
+        /// <summary>True for shields: worn out, they block less instead of not at all.</summary>
+        public bool WorksWhenWorn;
         /// <summary>Share of the attack damage left when dull. Hammers and clubs don't care much.</summary>
         public float DullAttack = 0.6f;
         /// <summary>Texture codes of the vanilla shape each part is drawn with.</summary>
@@ -71,6 +75,7 @@ namespace ModularGear
         public string HeadItem;
         public string[] Parts = Array.Empty<string>();
         public bool Sharpenable;
+        public bool WorksWhenWorn;
         public float DullAttack;
         public Dictionary<string, string[]> Textures;
         public Dictionary<string, string> DefaultParts = new Dictionary<string, string>();
@@ -84,6 +89,8 @@ namespace ModularGear
     {
         /// <summary>Mining and harvesting speed of a dull tool.</summary>
         public float DullSpeed = 0.4f;
+        /// <summary>Share of its normal protection a split shield still gives.</summary>
+        public float SplitShieldProtection = 0.35f;
         /// <summary>Speed of a tool with a worn-out binding.</summary>
         public float LooseSpeed = 0.7f;
         /// <summary>Chance per use that a head with a worn-out binding comes off.</summary>
@@ -111,7 +118,7 @@ namespace ModularGear
     {
         /// <summary>Any of handle, binding, string and whetstone. Twine is both a binding and a bowstring.</summary>
         public string[] Kinds = Array.Empty<string>();
-        /// <summary>How long the part lasts, in lives of the tool's own edge. 1 = as long as the vanilla tool.</summary>
+        /// <summary>How long the part lasts, in lives of the tool's own edge. 1 = as long as the vanilla tool, 0 = never wears.</summary>
         public float Life = 1f;
         /// <summary>Mining speed multiplier. Never below 1: better parts are a bonus, plain ones no penalty.</summary>
         public float Speed = 1f;

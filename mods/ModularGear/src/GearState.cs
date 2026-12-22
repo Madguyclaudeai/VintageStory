@@ -10,6 +10,8 @@ namespace ModularGear
         public const string Handle = "handle";
         public const string Binding = "binding";
         public const string String = "string";
+        /// <summary>A sword's cross-guard and pommel. Optional, and never wears out.</summary>
+        public const string Guard = "guard";
         public const string Whetstone = "whetstone";
     }
 

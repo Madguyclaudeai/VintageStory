@@ -15,6 +15,7 @@ namespace ModularGear
         Handle,
         Binding,
         String,
+        Guard,
         NewHead,
         Sharpen,
         Disassemble
@@ -57,6 +58,7 @@ namespace ModularGear
             if (setup.HasPart(PartKind.Handle)) Add(GearOp.Handle, code, self, Tagged(PartKind.Handle));
             if (setup.HasPart(PartKind.Binding)) Add(GearOp.Binding, code, self, Tagged(PartKind.Binding));
             if (setup.HasPart(PartKind.String)) Add(GearOp.String, code, self, Tagged(PartKind.String));
+            if (setup.HasPart(PartKind.Guard)) Add(GearOp.Guard, code, self, Tagged(PartKind.Guard));
             if (setup.Sharpenable) Add(GearOp.Sharpen, code, self, Tool(WhetstoneTag));
 
             foreach (var (pattern, newHead) in profile.NewHead)

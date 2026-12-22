@@ -36,7 +36,7 @@ namespace ModularGear
         {
             Check(system.FailedRecipes == 0, "all recipes load");
 
-            foreach (Action test in new Action[] { OldTool, DullAndCracked, Sharpening, Handles, Bindings, TakeApart, Bow, Crafting, VanillaRecipe, Quenched, EveryTool })
+            foreach (Action test in new Action[] { OldTool, DullAndCracked, Sharpening, Handles, Bindings, TakeApart, Bow, Shield, SwordGuard, Arrows, Crafting, VanillaRecipe, Quenched, EveryTool })
             {
                 try
                 {
@@ -50,7 +50,7 @@ namespace ModularGear
             }
 
             StringBuilder report = new StringBuilder();
-            report.AppendLine($"Modular Gear: {system.ToolCount} tools, {system.HeadCount} heads, {system.PartCount} parts, {system.RecipeCount} recipes");
+            report.AppendLine($"Modular Gear: {system.ToolCount} tools, {system.HeadCount} heads, {system.PartCount} parts, {system.ArrowCount} arrows, {system.RecipeCount} recipes");
             report.AppendLine($"{checks} checks, {failures.Count} failed");
             foreach (string failure in failures) report.AppendLine("FAILED: " + failure);
             return failures.Count == 0 ? TextCommandResult.Success(report.ToString()) : TextCommandResult.Error(report.ToString());
@@ -199,6 +199,48 @@ namespace ModularGear
             Check(mended != null && Modular(mended).IsUsable(mended), "new string mends it");
         }
 
+        private void Shield()
+        {
+            ItemStack shield = Stack("game:shield-crude");
+            Use(shield, 200);
+            EnumGearFault faults = Modular(shield).GetFaults(shield);
+            Check(faults == EnumGearFault.Split && Modular(shield).IsUsable(shield), "worn shield is split but still works: " + faults);
+            ItemStack mended = Craft(GearOp.NewHead, shield, Stack("game:stick"));
+            Check(mended != null && Left(mended) == 80, "sticks mend a crude shield");
+
+            ItemStack round = Stack("game:shield-woodmetal");
+            round.Attributes.SetString("wood", "oak");
+            Use(round, 2000);
+            mended = Craft(GearOp.NewHead, round, Stack("game:plank-pine"));
+            Check(mended != null && Left(mended) == Max(mended) && mended.Attributes.GetString("wood") == "oak", "planks mend a round shield and leave its look alone: " + Describe(mended));
+        }
+
+        private void SwordGuard()
+        {
+            ItemStack falx = Stack("game:blade-falx-iron");
+            ItemStack fitted = Craft(GearOp.Guard, falx, Stack("modulargear:guard-steel"));
+            Check(fitted != null && fitted.Collectible.GetAttackPower(fitted) > falx.Collectible.GetAttackPower(falx), "guard adds damage: " + Describe(fitted));
+            if (fitted == null) return;
+
+            Use(fitted, 500);
+            Check(new GearState(fitted).GetWear(PartKind.Guard) == 0f, "guard doesn't wear");
+
+            ItemSlot[] grid = Grid(fitted);
+            GridRecipe recipe = Find(GearOp.Disassemble, grid);
+            DummySlot output = new DummySlot();
+            recipe.GenerateOutputStack(grid, output);
+            output.Itemstack.Collectible.ConsumeCraftingIngredients(grid, output, recipe);
+            Check(grid.Any(s => s.Itemstack?.Collectible.Code.Path == "guard-steel"), "guard comes back");
+            Check(CraftAny("guard-iron", Stack("game:hammer-copper"), Stack("game:chisel-copper"), Stack("game:metalnailsandstrips-iron")) != null, "guard can be made");
+        }
+
+        private void Arrows()
+        {
+            string head = api.World.GetItem(new AssetLocation("game:arrow-iron")).Attributes[ModularGearSystem.BrokenArrowAttribute].AsString();
+            string crude = api.World.GetItem(new AssetLocation("game:arrow-crude")).Attributes[ModularGearSystem.BrokenArrowAttribute].AsString();
+            Check(head == "game:arrowhead-iron" && crude == "game:arrowhead-flint", "broken arrows leave their heads: " + head + ", " + crude);
+        }
+
         /// <summary>Broken tools can't be used in recipes, dull ones can.</summary>
         private void Crafting()
         {
@@ -252,7 +294,8 @@ namespace ModularGear
                 var modular = Modular(stack);
                 for (int i = 0; i < 400 && modular.IsUsable(stack); i++) Use(stack, Math.Max(1, item.Durability / 20));
 
-                bool ok = !modular.IsUsable(stack) && stack.StackSize == 1 && Left(stack) >= 1;
+                bool wornOut = modular.Setup.WorksWhenWorn ? (modular.GetFaults(stack) & EnumGearFault.Split) != 0 : !modular.IsUsable(stack);
+                bool ok = wornOut && stack.StackSize == 1 && Left(stack) >= 1;
                 if (item.MiningSpeed != null) ok &= item.GetMiningSpeeds(new DummySlot(stack)).Count == item.MiningSpeed.Count;
                 ok &= !string.IsNullOrEmpty(stack.GetName());
                 StringBuilder info = new StringBuilder();

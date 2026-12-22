@@ -25,6 +25,8 @@ namespace ModularGear
         HandleBroken = 8,
         StringBroken = 16,
         HeadSpent = 32,
+        /// <summary>Shield boards split: still blocks, but far less.</summary>
+        Split = 64,
 
         Unusable = HeadOff | HandleBroken | StringBroken | HeadSpent
     }
@@ -68,7 +70,7 @@ namespace ModularGear
             EnumGearFault faults = EnumGearFault.None;
 
             bool worn = collObj.GetRemainingDurability(stack) <= EdgeFloor;
-            if (worn) faults |= Setup.Sharpenable ? EnumGearFault.Dull : EnumGearFault.HeadSpent;
+            if (worn) faults |= Setup.Sharpenable ? EnumGearFault.Dull : Setup.WorksWhenWorn ? EnumGearFault.Split : EnumGearFault.HeadSpent;
             if (state.HeadLife < Tuning.CrackedAt - 0.001f) faults |= EnumGearFault.HeadSpent;
             if (state.HeadOff) faults |= EnumGearFault.HeadOff;
             if (Setup.HasPart(PartKind.Handle) && state.IsWornOut(PartKind.Handle)) faults |= EnumGearFault.HandleBroken;
@@ -96,6 +98,8 @@ namespace ModularGear
 
         private PartStats DefaultStats(string kind)
         {
+            if (kind == PartKind.Guard) return new PartStats { Kinds = new[] { kind }, Life = 0f };
+
             float life = kind == PartKind.Handle ? Tuning.DefaultHandleLife : kind == PartKind.Binding ? Tuning.DefaultBindingLife : Tuning.DefaultStringLife;
             return new PartStats { Kinds = new[] { kind }, Life = life };
         }
@@ -131,8 +135,9 @@ namespace ModularGear
             foreach (string kind in Setup.Parts)
             {
                 float life = GetPartStats(stack, kind).Life;
+                if (life <= 0f) continue;
                 if (kind == PartKind.Binding && Setup.Hafting == EnumHafting.Socketed) life *= Tuning.SocketedBindingLife;
-                state.SetWear(kind, state.GetWear(kind) + use / Math.Max(0.01f, life));
+                state.SetWear(kind, state.GetWear(kind) + use / life);
             }
 
             if (world.Side != EnumAppSide.Server) return;
@@ -162,6 +167,7 @@ namespace ModularGear
             if ((faults & EnumGearFault.StringBroken) != 0) return "stringbroken";
             if ((faults & EnumGearFault.HeadSpent) != 0) return "headspent";
             if ((faults & EnumGearFault.Loose) != 0) return "loose";
+            if ((faults & EnumGearFault.Split) != 0) return "split";
             return "dull";
         }
 
@@ -207,7 +213,8 @@ namespace ModularGear
 
             EnumGearFault faults = GetFaults(stack);
             bool unusable = (faults & EnumGearFault.Unusable) != 0;
-            float factor = Setup.HasPart(PartKind.Handle) ? GetPartStats(stack, PartKind.Handle).Speed : 1f;
+            float factor = 1f;
+            foreach (string kind in Setup.Parts) factor *= GetPartStats(stack, kind).Speed;
             if ((faults & EnumGearFault.Dull) != 0) factor *= Tuning.DullSpeed;
             if ((faults & EnumGearFault.Loose) != 0) factor *= Tuning.LooseSpeed;
             if (!unusable && factor == 1f) return null;
@@ -229,7 +236,7 @@ namespace ModularGear
             bhHandling = EnumHandling.Handled;
 
             if ((faults & EnumGearFault.Unusable) != 0) return Math.Min(0.5f, attackPower);
-            if (Setup.HasPart(PartKind.Handle)) attackPower *= GetPartStats(itemstack, PartKind.Handle).Attack;
+            foreach (string kind in Setup.Parts) attackPower *= GetPartStats(itemstack, kind).Attack;
             if ((faults & EnumGearFault.Dull) != 0) attackPower *= Setup.DullAttack;
             return attackPower;
         }
@@ -257,9 +264,10 @@ namespace ModularGear
                 case GearOp.Handle:
                 case GearOp.Binding:
                 case GearOp.String:
+                case GearOp.Guard:
                     FitParts(allInputSlots, output);
                     // Whether a new handle or a new binding, the head has just been put back on
-                    state.HeadOff = false;
+                    if (op != GearOp.Guard) state.HeadOff = false;
                     break;
 
                 case GearOp.NewHead:
@@ -309,6 +317,7 @@ namespace ModularGear
                 GearOp.Handle => PartKind.Handle,
                 GearOp.Binding => PartKind.Binding,
                 GearOp.String => PartKind.String,
+                GearOp.Guard => PartKind.Guard,
                 _ => null
             };
             if (kind == null) return false;
@@ -371,6 +380,7 @@ namespace ModularGear
             foreach (string kind in Setup.Parts)
             {
                 string code = state.GetPart(kind);
+                if (code == null && kind == PartKind.Guard) continue;
                 if (code == null) Setup.DefaultParts.TryGetValue(kind, out code);
                 Item item = code == null ? null : world.GetItem(new AssetLocation(code));
                 string name = item == null ? Lang.Get("modulargear:plain-" + kind) : item.GetHeldItemName(new ItemStack(item));

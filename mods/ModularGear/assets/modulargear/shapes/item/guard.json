@@ -1,0 +1,332 @@
+{
+  "editor": {
+    "allAngles": false,
+    "entityTextureMode": false
+  },
+  "textureWidth": 16,
+  "textureHeight": 16,
+  "textures": {
+    "metal": "game:block/metal/sheet/iron1"
+  },
+  "elements": [
+    {
+      "name": "base",
+      "from": [
+        9,
+        0,
+        8
+      ],
+      "to": [
+        9,
+        0,
+        8
+      ],
+      "rotationOrigin": [
+        8,
+        0,
+        8
+      ],
+      "faces": {},
+      "children": [
+        {
+          "name": "turn",
+          "from": [
+            -0.8,
+            0,
+            0
+          ],
+          "to": [
+            -0.8,
+            0,
+            0
+          ],
+          "rotationOrigin": [
+            0.8,
+            0,
+            0
+          ],
+          "rotationY": -45,
+          "faces": {},
+          "children": [
+            {
+              "name": "cross",
+              "from": [
+                -1,
+                0,
+                -5
+              ],
+              "to": [
+                1,
+                1.5,
+                5
+              ],
+              "faces": {
+                "north": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    2,
+                    1.5
+                  ]
+                },
+                "south": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    2,
+                    1.5
+                  ]
+                },
+                "east": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    10,
+                    1.5
+                  ]
+                },
+                "west": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    10,
+                    1.5
+                  ]
+                },
+                "up": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    2,
+                    10
+                  ]
+                },
+                "down": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    2,
+                    10
+                  ]
+                }
+              }
+            },
+            {
+              "name": "tipL",
+              "from": [
+                -1.4,
+                -0.2,
+                -6
+              ],
+              "to": [
+                1.4,
+                1.7,
+                -5
+              ],
+              "faces": {
+                "north": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    2.8,
+                    1.9
+                  ]
+                },
+                "south": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    2.8,
+                    1.9
+                  ]
+                },
+                "east": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    1,
+                    1.9
+                  ]
+                },
+                "west": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    1,
+                    1.9
+                  ]
+                },
+                "up": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    2.8,
+                    1
+                  ]
+                },
+                "down": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    2.8,
+                    1
+                  ]
+                }
+              }
+            },
+            {
+              "name": "tipR",
+              "from": [
+                -1.4,
+                -0.2,
+                5
+              ],
+              "to": [
+                1.4,
+                1.7,
+                6
+              ],
+              "faces": {
+                "north": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    2.8,
+                    1.9
+                  ]
+                },
+                "south": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    2.8,
+                    1.9
+                  ]
+                },
+                "east": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    1,
+                    1.9
+                  ]
+                },
+                "west": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    1,
+                    1.9
+                  ]
+                },
+                "up": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    2.8,
+                    1
+                  ]
+                },
+                "down": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    2.8,
+                    1
+                  ]
+                }
+              }
+            },
+            {
+              "name": "pommel",
+              "from": [
+                4,
+                0,
+                -1.25
+              ],
+              "to": [
+                6.5,
+                2,
+                1.25
+              ],
+              "faces": {
+                "north": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    2.5,
+                    2
+                  ]
+                },
+                "south": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    2.5,
+                    2
+                  ]
+                },
+                "east": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    2.5,
+                    2
+                  ]
+                },
+                "west": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    2.5,
+                    2
+                  ]
+                },
+                "up": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    2.5,
+                    2.5
+                  ]
+                },
+                "down": {
+                  "texture": "#metal",
+                  "uv": [
+                    0,
+                    0,
+                    2.5,
+                    2.5
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

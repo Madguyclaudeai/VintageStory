@@ -66,5 +66,20 @@
   "namesuffix-headoff": " (head off)",
   "namesuffix-handlebroken": " (broken handle)",
   "namesuffix-stringbroken": " (snapped string)",
-  "namesuffix-headspent": " (worn out)"
+  "namesuffix-headspent": " (worn out)",
+  "item-guard-copper": "Copper sword guard",
+  "item-guard-tinbronze": "Tin bronze sword guard",
+  "item-guard-bismuthbronze": "Bismuth bronze sword guard",
+  "item-guard-blackbronze": "Black bronze sword guard",
+  "item-guard-gold": "Gold sword guard",
+  "item-guard-silver": "Silver sword guard",
+  "item-guard-iron": "Iron sword guard",
+  "item-guard-meteoriciron": "Meteoric iron sword guard",
+  "item-guard-steel": "Steel sword guard",
+  "itemdesc-guard-*": "A cross-guard and pommel. Put it in the crafting grid with a sword to fit it.",
+  "part-guard": "Sword guard: never wears out",
+  "info-guard": "Guard: {0}",
+  "became-split": "Your shield split. It blocks far less until it has new boards.",
+  "fix-split": "Split: blocks far less, needs new boards",
+  "namesuffix-split": " (split)"
 }

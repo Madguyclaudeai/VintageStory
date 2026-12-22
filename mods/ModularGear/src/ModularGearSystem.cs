@@ -17,6 +17,7 @@ namespace ModularGear
     public class ModularGearSystem : ModSystem
     {
         private const string PartAttribute = "modulargear";
+        public const string BrokenArrowAttribute = "modulargearBrokenHead";
         private const string ConfigFile = "modulargear.json";
 
         private ICoreAPI api;
@@ -24,7 +25,7 @@ namespace ModularGear
         public GearTuning Tuning { get; private set; } = new GearTuning();
         public PartMeshCache Meshes { get; private set; }
         /// <summary>Server only: how many of each were set up, for the log and the test command.</summary>
-        public int ToolCount, HeadCount, PartCount, RecipeCount, FailedRecipes;
+        public int ToolCount, HeadCount, PartCount, ArrowCount, RecipeCount, FailedRecipes;
 
         /// <summary>After the items (0.2) and the vanilla recipes (1), so that both are there to build on.</summary>
         public override double ExecuteOrder() => 1.05;
@@ -188,9 +189,26 @@ namespace ModularGear
                 recipes.AddFor(item, setup, profile);
             }
 
+            SetUpArrows(sapi, files);
+
             foreach (var (code, material) in scrap) recipes.AddScrap(code, material);
             RecipeCount = recipes.Loaded;
             FailedRecipes = recipes.Failed;
+        }
+
+        /// <summary>Notes on every arrow which head can be picked up when it breaks.</summary>
+        private void SetUpArrows(ICoreServerAPI sapi, List<GearProfileFile> files)
+        {
+            foreach (Item item in sapi.World.Items)
+            {
+                if (item?.Code == null) continue;
+                string head = files.SelectMany(f => f.Arrows).FirstOrDefault(a => WildcardUtil.Match(new AssetLocation(a.Key), item.Code)).Value;
+                head = head?.Replace("{material}", item.LastCodePart());
+                if (head == null || sapi.World.GetItem(new AssetLocation(head)) == null) continue;
+
+                EditAttributes(item)[BrokenArrowAttribute] = head;
+                ArrowCount++;
+            }
         }
 
         private ToolSetup Resolve(ICoreServerAPI sapi, Item item, GearProfile profile, Dictionary<string, EnumHafting> hafting)
@@ -208,6 +226,7 @@ namespace ModularGear
                 HeadItem = head != null && sapi.World.GetItem(new AssetLocation(head)) != null ? head : null,
                 Parts = profile.Parts.Where(p => p != PartKind.Binding || how != EnumHafting.Eyed).ToArray(),
                 Sharpenable = profile.Sharpenable,
+                WorksWhenWorn = profile.WorksWhenWorn,
                 DullAttack = profile.DullAttack,
                 Textures = profile.Textures,
                 Tuning = Tuning

@@ -3,8 +3,10 @@
   "modid": "modulargear",
   "name": "Modular Gear",
   "description": "Tools and weapons are made of parts. Each part wears on its own, better parts make a better tool, and a worn-out tool is mended instead of vanishing.",
-  "authors": ["Ginest"],
-  "version": "0.1.0",
+  "authors": [
+    "Ginest"
+  ],
+  "version": "0.2.0",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,
