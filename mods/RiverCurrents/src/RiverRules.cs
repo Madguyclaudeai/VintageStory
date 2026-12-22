@@ -124,7 +124,18 @@ namespace RiverCurrents
             {
                 if (nflow == "d") return true;
                 // The foot of a one-block step: partial water with the spill above it (0.4.9 canal test faded here).
-                if (n.LiquidLevel < RiverFlow.SourceLevel && !Ford.IsFord(n) && IsRiverWaterAbove(ba, npos)) return true;
+                // Only with a river source one up behind it flowing this way: two partial cells under a dam fed each
+                // other and the reach below a dam never dried (0.4.10 headless test).
+                if (n.LiquidLevel < RiverFlow.SourceLevel && !Ford.IsFord(n) && IsRiverWaterAbove(ba, npos))
+                {
+                    int dx = pos.X - npos.X, dz = pos.Z - npos.Z;
+                    if ((dx == 0) != (dz == 0))
+                    {
+                        Cardinal dir = Cardinal.FromNormali(new Vec3i(dx, 0, dz));
+                        if (dir != null && FellThisWay(ba, npos, dir)) return true;
+                    }
+                    return false;
+                }
                 // A reservoir (and its overflow) feeds every neighbour, like a lake.
                 if (Reservoir.IsPoolSource(n)) return true;
                 // A ford is shallow but carries the whole river: it feeds like a full source.
@@ -187,6 +198,13 @@ namespace RiverCurrents
             if (ba.GetMostSolidBlock(down).GetLiquidBarrierHeightOnSide(BlockFacing.UP, down) >= 1f) return true;
             Block below = ba.GetBlock(down, BlockLayersAccess.Fluid);
             return below.Id != 0 && SameLiquid(below, ours) && below.LiquidLevel == RiverFlow.SourceLevel;
+        }
+
+        static bool SolidFloor(IBlockAccessor ba, BlockPos pos)
+        {
+            if (ba.GetBlock(pos, BlockLayersAccess.SolidBlocks).GetLiquidBarrierHeightOnSide(BlockFacing.DOWN, pos) >= 1f) return true;
+            BlockPos down = pos.DownCopy();
+            return ba.GetMostSolidBlock(down).GetLiquidBarrierHeightOnSide(BlockFacing.UP, down) >= 1f;
         }
 
         /// <summary>
@@ -312,6 +330,10 @@ namespace RiverCurrents
         {
             IBlockAccessor ba = world.BlockAccessor;
             if (!HasFloor(ba, pos, spreading)) return null;
+            // Standing on water rather than ground (the upper layer of a deep river): only carried straight on from a
+            // river source at this level. Turning sideways or leaving still water here made a new river layer on top of
+            // the river beside a reservoir, which then spread down the whole reach and never drained (0.4.10 headless).
+            bool onWater = !SolidFloor(ba, pos);
 
             BlockPos npos = new BlockPos(pos.dimension);
             // Pass 0: water carried straight on from an orthogonal neighbour (or off a fall). Pass 1: water turning
@@ -321,6 +343,7 @@ namespace RiverCurrents
             for (int pass = 0; pass < 3; pass++)
             foreach (Cardinal c in Cardinal.ALL)
             {
+                if (onWater && pass == 1) continue;
                 npos.Set(pos.X - c.Normali.X, pos.Y, pos.Z - c.Normali.Z);   // neighbour on the side opposite c, so pos lies in direction c from it
                 Block n = ba.GetBlock(npos, BlockLayersAccess.Fluid);
                 if (!SameLiquid(n, spreading)) continue;

@@ -385,15 +385,16 @@ namespace RiverCurrents
                     Count(top);
                     Count(ba.GetBlock(last.At(i, j, last.SurfaceY - 1), BlockLayersAccess.Fluid));
                     // Reservoir layers above the river surface: depth of standing reservoir water.
-                    int depth = 0;
+                    int depth = 0, other = 0;
                     for (int y = last.SurfaceY + 1; y <= last.SurfaceY + 9; y++)
                     {
                         Block above = ba.GetBlock(last.At(i, j, y), BlockLayersAccess.Fluid);
                         if (above.Id == 0) break;
                         Count(above);
-                        if (Reservoir.IsPoolSource(above)) depth++;
+                        if (Reservoir.IsPoolSource(above)) depth++; else other++;
                     }
-                    row.Add(Short(top) + (depth > 0 ? "+" + depth : ""));
+                    // +n = reservoir layers above the river surface, ^n = other water above it (spills, stray river layers).
+                    row.Add(Short(top) + (depth > 0 ? "+" + depth : "") + (other > 0 ? "^" + other : ""));
                 }
                 lines.Add(string.Format("row {0}: {1}", i, string.Join(" ", row)));
             }
