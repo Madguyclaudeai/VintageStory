@@ -1,0 +1,16 @@
+// Vanilla's large bellows moves with an axle arm but blows no air, and its recipe is switched off. Vanilla
+// asks for 24 leather, 24 planks and 12 nails; here it is about a third of the leather and planks and half the nails.
+[
+	{
+		file: "game:blocktypes/wood/bellows.json", op: "replace", path: "/entityBehaviorsByType", side: "server",
+		value: {
+			"bellows-crude-*": [{ name: "Animatable" }, { name: "Durability" }],
+			"bellows-large-*": [{ name: "Animatable" }, { name: "SmithingExpansion.PoweredBellows" }],
+			"*": [{ name: "Animatable" }]
+		}
+	},
+	{ file: "game:recipes/grid/bellows.json", op: "replace", path: "/3/enabled", value: true, side: "server" },
+	{ file: "game:recipes/grid/bellows.json", op: "replace", path: "/3/ingredients/N/quantity", value: 2, side: "server" },
+	{ file: "game:recipes/grid/bellows.json", op: "replace", path: "/3/ingredients/L/quantity", value: 3, side: "server" },
+	{ file: "game:recipes/grid/bellows.json", op: "replace", path: "/3/ingredients/P/quantity", value: 3, side: "server" }
+]

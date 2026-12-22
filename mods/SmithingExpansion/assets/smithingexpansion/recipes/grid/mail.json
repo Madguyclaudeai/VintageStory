@@ -1,0 +1,30 @@
+// A rod is one ingot: 4 wire, 16 rings. Vanilla chain takes two ingots, so it takes 32 rings here too.
+[
+	{
+		ingredientPattern: "CW",
+		shapeless: true,
+		ingredients: {
+			"C": { type: "item", tags: ["tool-chisel"], isTool: true },
+			"W": { type: "item", code: "smithingexpansion:wire-{metal}" }
+		},
+		allowedVariants: {
+			metal: ["copper", "tinbronze", "bismuthbronze", "blackbronze", "gold", "silver", "iron", "meteoriciron", "steel"]
+		},
+		width: 2,
+		height: 1,
+		output: { type: "item", code: "smithingexpansion:mailrings-{metal}", quantity: 4 }
+	},
+	{
+		ingredientPattern: "RRR,RHR,RRR",
+		ingredients: {
+			"H": { type: "item", tags: ["tool-hammer"], isTool: true, toolDurabilityCost: 5 },
+			"R": { type: "item", code: "smithingexpansion:mailrings-{metal}", quantity: 4 }
+		},
+		allowedVariants: {
+			metal: ["copper", "tinbronze", "bismuthbronze", "blackbronze", "gold", "silver", "iron", "meteoriciron", "steel"]
+		},
+		width: 3,
+		height: 3,
+		output: { type: "item", code: "game:metalchain-{metal}", quantity: 1 }
+	}
+]
