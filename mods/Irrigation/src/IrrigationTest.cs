@@ -114,7 +114,7 @@ namespace Irrigation
             // Farmland by a plain pond, for comparison.
             Water("game:water-still-7", P(80, 5));
             for (int z = 6; z <= 9; z++) Farm(P(80, z));
-            Set("game:stone-granite", P(5, 12, 1), BlockLayersAccess.Default);
+            Set("game:rock-granite", P(5, 12, 1), BlockLayersAccess.Default);
             Check("covered soil can't be dug", !BehaviorDigDitch.Dig(sapi.World, P(5, 12)));
             Set("air", P(5, 12, 1));
 
@@ -155,6 +155,8 @@ namespace Irrigation
             // F: River Currents water, if that mod is there.
             if (sapi.ModLoader.IsModEnabled("rivercurrents"))
             {
+                // River water drains unless something feeds it: a lake cell behind it.
+                Water("game:water-still-7", P(89, 5));
                 Water("rivercurrents:riverwater-e-7", P(90, 5));
                 BehaviorDigDitch.Dig(sapi.World, P(90, 6));
                 BehaviorDigDitch.Dig(sapi.World, P(90, 7));

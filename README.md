@@ -4,6 +4,6 @@ A series of Vintage Story overhaul mods. Each mod lives in its own folder under 
 
 | Mod | Folder | Status |
 |---|---|---|
-| Irrigation | [`mods/Irrigation`](mods/Irrigation) | 0.1.0 test build |
+| Irrigation | [`mods/Irrigation`](mods/Irrigation) | 0.1.1 test build |
 
 `tools/` holds helper scripts used to build mod assets.
