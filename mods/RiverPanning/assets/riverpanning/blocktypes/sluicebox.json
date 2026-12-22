@@ -1,0 +1,40 @@
+// Wooden sluice box. "side" is the end the washed gravel leaves by, downstream.
+{
+	code: "sluicebox",
+	class: "RiverPanning.BlockSluiceBox",
+	entityClass: "RiverPanning.SluiceBox",
+	variantgroups: [
+		{ code: "side", loadFromProperties: "game:abstract/horizontalorientation" }
+	],
+	creativeinventory: { "general": ["*-north"], "riverlife": ["*-north"] },
+	attributes: {
+		handbook: {
+			groupBy: ["sluicebox-*"],
+			extraSections: [{ title: "riverpanning:handbook-sluice-title", text: "riverpanning:handbook-sluice-text" }]
+		}
+	},
+	shapeByType: {
+		"*-north": { base: "riverpanning:block/sluicebox", rotateY: 0 },
+		"*-east": { base: "riverpanning:block/sluicebox", rotateY: 270 },
+		"*-south": { base: "riverpanning:block/sluicebox", rotateY: 180 },
+		"*-west": { base: "riverpanning:block/sluicebox", rotateY: 90 }
+	},
+	textures: {
+		wood: { base: "game:block/wood/planks/generic" },
+		cloth: { base: "game:block/cloth/linen/plain" }
+	},
+	blockmaterial: "Wood",
+	drawtype: "json",
+	faceCullMode: "NeverCull",
+	lightAbsorption: 0,
+	replaceable: 100,
+	resistance: 2,
+	maxStackSize: 8,
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	emitSideAo: { all: false },
+	combustibleProps: { burnTemperature: 600, burnDuration: 20 },
+	drops: [{ type: "block", code: "riverpanning:sluicebox-north" }],
+	collisionselectionbox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.75, z2: 1 },
+	sounds: { place: "game:block/planks", break: "game:block/planks", hit: "game:block/planks", walk: "game:walk/wood" }
+}

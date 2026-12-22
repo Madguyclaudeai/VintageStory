@@ -1,0 +1,10 @@
+{
+	ingredientPattern: "P_P,PSP,PPP",
+	ingredients: {
+		"P": { type: "item", code: "game:plank-*", quantity: 2 },
+		"S": { type: "block", code: "game:sieve-linen" }
+	},
+	width: 3,
+	height: 3,
+	output: { type: "block", code: "riverpanning:sluicebox-north", quantity: 1 }
+}

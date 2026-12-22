@@ -1,0 +1,10 @@
+// Rafts suffer in rapids: percent of hull lost per second, and the chance per second of tipping the riders out.
+[
+	{
+		file: "game:entities/nonliving/boat-raft.json",
+		op: "add",
+		path: "/attributes/riverTravel",
+		value: { rapidsWear: 0.8, flipChance: 0.008 },
+		side: "server"
+	}
+]
