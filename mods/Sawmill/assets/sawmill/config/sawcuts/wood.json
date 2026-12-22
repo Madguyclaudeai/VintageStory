@@ -3,5 +3,6 @@
 // seconds: sawing time for one input at network speed 1.
 [
 	{ input: "game:log-placed-*-ud", output: "game:plank-{wood}", quantity: 12, seconds: 6 },
+	{ input: "game:logsection-placed-*-ne-ud", output: "game:plank-{wood}", quantity: 12, seconds: 6 },
 	{ input: "game:debarkedlog-*-ud", output: "game:supportbeam-{wood}", quantity: 3, seconds: 6 }
 ]

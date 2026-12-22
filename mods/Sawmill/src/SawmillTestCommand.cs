@@ -163,8 +163,22 @@ namespace Sawmill
                 sb.AppendLine($"{(ok ? "PASS" : "FAIL")} {rig.Name}: chest {inChest}/{rig.ExpectedInChest}, output {inOutput}/{rig.ExpectedInOutput}, "
                     + $"logs left {inInput}/{rig.ExpectedInInput}, speed {be.Speed:0.00}, progress {be.Progress:0.00}");
             }
-            sb.Append($"{passed}/{rigs.Count} rigs passed");
+            sb.AppendLine($"{passed}/{rigs.Count} rigs passed");
+            sb.Append(CheckRecipes());
             return TextCommandResult.Success(sb.ToString());
+        }
+
+        /// <summary>Every hand saw recipe that takes a log must give 6 planks, and the mill itself must be craftable.</summary>
+        private string CheckRecipes()
+        {
+            var handSawn = sapi.World.GridRecipes
+                .Where(r => r.Output.ResolvedItemStack?.Collectible.Code.Path.StartsWith("plank-") == true
+                    && r.Ingredients.Values.Any(i => i.Code?.Path.StartsWith("log") == true))
+                .Select(r => r.Output.ResolvedItemStack.StackSize).ToList();
+            int mill = sapi.World.GridRecipes.Count(r => r.Output.ResolvedItemStack?.Collectible is BlockSawmill);
+            return (handSawn.Count > 0 && handSawn.All(q => q == 6) ? "PASS" : "FAIL") + " hand saw: " + handSawn.Count
+                + " log recipes giving " + string.Join("/", handSawn.Distinct()) + " planks\n"
+                + (mill > 0 ? "PASS" : "FAIL") + " sawmill recipe: " + mill + " loaded";
         }
 
         private static int Count(BlockEntityContainer container, string path)
