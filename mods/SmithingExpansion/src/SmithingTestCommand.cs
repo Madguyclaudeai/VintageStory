@@ -68,6 +68,9 @@ namespace SmithingExpansion
             Machine("mill-nails", "rollingmill", BlockFacing.NORTH, "nails", Hot("ingot-copper", 2, 900), chest: true, "metalnailsandstrips-copper", 8, 0);
             Machine("mill-refuses-cold", "rollingmill", BlockFacing.NORTH, "plate", Stack("ingot-iron", 2), chest: true, "metalplate-iron", 0, 2);
             Machine("mill-one-ingot-waits", "rollingmill", BlockFacing.NORTH, "plate", Hot("ingot-iron", 1, 1000), chest: true, "metalplate-iron", 0, 1);
+            BlockPos coldChest = NextSpot().NorthCopy();
+            Machine("mill-onto-cold-plates", "rollingmill", BlockFacing.NORTH, "plate", Hot("ingot-iron", 4, 1000), chest: true, "metalplate-iron", 3, 0);
+            if (Blocks.GetBlockEntity(coldChest) is BlockEntityContainer cold) cold.Inventory[0].Itemstack = Stack("metalplate-iron", 1);
             Machine("bench-wire", "drawbench", BlockFacing.EAST, "wire", Stack("rod-iron", 3), chest: false, "smithingexpansion:wire-iron", 12, 0);
             Machine("bench-no-power", "drawbench", BlockFacing.EAST, "wire", Stack("rod-iron", 3), chest: false, "smithingexpansion:wire-iron", 0, 3, powered: false);
             Forge("forge-with-bellows", true);
