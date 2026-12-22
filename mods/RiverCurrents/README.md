@@ -44,7 +44,18 @@ River water whose **source blocks carry a current**. The surface visibly moves, 
 - Commands (also from the server console, at spawn): `/rivergen near [radius]` (nearest river and a /tp line), `/rivergen probe` (estimate vs real ground), `/rivergen test` (generate around the nearest river and log the carved column), `/rivergen map [radius] [blocksPerPixel]` (PNG of the planned network, written to the game data folder under `RiverCurrents/`).
 - Config: `Worldgen` (on), `WorldgenSpringChance`, `WorldgenHeightAdjust` (0; heights are exact since 0.4.4).
 
+## Seasonal rivers (0.6.0)
+Rivers follow the year, from the climate alone, so a chunk loaded after months away shows the right season (like river ice):
+- **Speed:** one tier faster in spring and while snow melts upstream, one tier slower in late summer. Still shallows stay still.
+- **Floods:** where snow melts hard upstream (or in early spring in very wet climates), the river rises a block and a thin sheet of water covers its floodplain. Wide lowland rivers get a flat floodplain at bank height at worldgen, so where floods reach is fixed and visible. A flood washes away crops, skeps, candles, unfired clay, hay, ground storage, nests, saplings, carpets, loose stones and sticks and dropped items (config `FloodFragile`), and puts out fire pits, pit kilns and torches. Solid building blocks are never touched. When it drains, farmland it covered gets nutrients back (`FloodSilt`).
+- **Low water:** in late summer, in climates drier than `LowWaterMaxRain`, edge shallows and fords drop to a thin layer and come back afterwards.
+- **Washes:** dry channels from Overhaul Core's dry plan are carved as dry beds. Snowmelt channels from cold mountains run while snow melts at their head, early in the year, and end in a permanent lake. Other washes in dry climates flash flood, rarely (`FlashFloodChancePerDay`, outside winter, rainfall under `FlashFloodMaxRain`): a low rumble and distant thunder first, then rapids for about two game hours, then calmer water until they drain a few hours later, leaving silt.
+- Flood, low and wash water are placed without waking the water around them, so dams, canals and reservoirs work as before. Water wheels gain and lose speed with the tier.
+- Commands (server control, also from the console): `/riverseason info`, `/riverseason year` (the coming year here), `/riverseason set auto|normal|high|slow|flood|low`, `/riverseason check [radius]`, `/riverseason flash [radius|stop]`, `/riverseason stats`, `/riverseason test` (loads the nearest floodplain river and wash, runs every phase and logs the counts).
+- Config: `Seasons`, `SeasonFloods`, `SeasonLowWater`, `WorldgenFloodplains`, `WorldgenWashes`, `FloodMelt`, `RunMelt`, `WetSpringRain`, `LowWaterMaxRain`, `FlashFloodChancePerDay`, `FlashFloodMaxRain`, `FloodFragile`, `FloodSilt`.
+
 ## Changes
+- 0.6.0: seasonal rivers (above). Needs Overhaul Core 0.1.3 or later (snowmelt channels).
 - 0.5.1: the shared plan's options (WorldgenSpringChance, WorldgenHeightAdjust) are set when the world generator starts, before any mod plans: with Terrain Overhaul installed they were ignored. Needs Overhaul Core 0.1.2 (loads on clients too, for multiplayer).
 - Building: the project references ../OverhaulCore/bin/Release/OverhaulCore.dll. Build mods/OverhaulCore first (from the Overhaul Core branch until it is merged).
 - 0.5.0: the river planner, terrain estimate and exact terrain heights moved to Overhaul Core (mod id overhaulcore, needs 0.1.1 or later), shared with Terrain Overhaul so valleys and rivers come from one plan. Without Terrain Overhaul rivers are the same as 0.4.19.
