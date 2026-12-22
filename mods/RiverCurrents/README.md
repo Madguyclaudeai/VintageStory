@@ -45,6 +45,7 @@ River water whose **source blocks carry a current**. The surface visibly moves, 
 - Config: `Worldgen` (on), `WorldgenSpringChance`, `WorldgenHeightAdjust` (0; heights are exact since 0.4.4).
 
 ## Changes
+- 0.4.15: the overflow layer counts its own spill over the dam crest as the rim (0.4.14 drained the overflow as soon as the spill formed, then the reservoir collapsed). Test aid: `/rivertest trace on|off` logs [rctrace] lines saying why river or reservoir water was lowered or removed.
 - 0.4.14: reservoir water never goes into the river's own layer (next to moving river water at the same level), and it drains only through the settle pass, top layer first, once a cell has failed two checks in a row. 0.4.13 turned the river surface into reservoir water, and the whole lot filled and drained in turns before collapsing.
 - 0.4.13: a reservoir settle pass fills only air and partial or falling water, never the river itself. Earlier it turned the whole river under a new reservoir into still reservoir water, which then drained away (0.4.11 and 0.4.12 headless: the dammed test river vanished).
 - 0.4.12: reservoir water is no longer taken for a waterfall, so the cells beside a reservoir stop turning into river water flowing away from it (0.4.11 headless: two stray layers backed up over the whole river). Console test rivers are built 64 blocks apart, so the second one no longer crosses the first one's canal.

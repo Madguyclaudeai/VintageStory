@@ -39,6 +39,9 @@ namespace RiverCurrents
         /// <summary>Most reservoir cells one settle step looks at (and fills).</summary>
         public int MaxReservoirCells = 6000;
 
+        /// <summary>Test aid: log why river and reservoir water is lowered or removed (also /rivertest trace on|off).</summary>
+        public bool TraceWater = false;
+
         /// <summary>Server-wide cap on river blocks drained per second when a river loses its feed.</summary>
         public int MaxDrainsPerSecond = 200;
 

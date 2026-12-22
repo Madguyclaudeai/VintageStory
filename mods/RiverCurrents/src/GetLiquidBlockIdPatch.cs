@@ -55,7 +55,11 @@ namespace RiverCurrents
                 Block pooled = Reservoir.TryExtend(world.BlockAccessor, pos, block);
                 if (pooled != null) { __result = pooled.BlockId; return; }
                 Block promoted = RiverRules.TryPromote(world, pos, block);
-                if (promoted != null) __result = promoted.BlockId;
+                if (promoted != null)
+                {
+                    __result = promoted.BlockId;
+                    if (Trace.On) Trace.Log("promote", pos, promoted, "from " + block.Code.Path + " level " + liquidLevel);
+                }
                 return;
             }
 
@@ -91,6 +95,7 @@ namespace RiverCurrents
                 if (carried != null) { __result = carried.BlockId; return; }
             }
             string flow = RiverFlow.VoteNeighbourFlow(ba, pos, block) ?? (RiverFlow.IsHorizontal(ownFlow) ? ownFlow : null);
+            if (Trace.On) Trace.Log("vote", pos, block, "flow " + (flow ?? "none"));
             if (flow == null) return;
             if (config.FedRivers && !RiverRules.IsFed(ba, pos, block, flow))
             {
@@ -160,6 +165,7 @@ namespace RiverCurrents
                 return false;
             }
             drainsInWindow++;
+            if (Trace.On) Trace.Log("lower", pos, ourLiquid, RiverRules.ExplainFeed(ba, pos, ourLiquid, flow));
 
             Block lower = world.GetBlock(ourLiquid.CodeWithParts(RiverFlow.IsHorizontal(flow) ? flow : "still", "6"));
             if (lower == null) return true;

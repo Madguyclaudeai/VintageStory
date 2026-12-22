@@ -83,6 +83,17 @@ namespace RiverCurrents
                         return Origin(sapi, sp.X + 40, (int)args[0], sp.Z, "e");
                     })
                 .EndSubCommand()
+                .BeginSubCommand("trace")
+                    .WithDescription("Log why river and reservoir water is lowered or removed ([rctrace] lines in server-main.log, up to 4000)")
+                    .WithArgs(parsers.WordRange("state", "on", "off"))
+                    .HandleWith(args =>
+                    {
+                        RiverRules.Config.TraceWater = (string)args[0] == "on";
+                        Trace.Logger = sapi.Logger;
+                        Trace.Reset();
+                        return TextCommandResult.Success("Water trace " + (string)args[0]);
+                    })
+                .EndSubCommand()
                 .BeginSubCommand("why")
                     .WithDescription("Explain a cell of the last test river: row i, column j (0 = centre), dy above the water surface")
                     .WithArgs(parsers.Int("row"), parsers.Int("col"), parsers.Int("dy"))

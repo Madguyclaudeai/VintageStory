@@ -190,6 +190,30 @@ namespace RiverCurrents
             return false;
         }
 
+        /// <summary>For the trace: what each upstream neighbour of a river block is, and whether it feeds.</summary>
+        public static string ExplainFeed(IBlockAccessor ba, BlockPos pos, Block ours, string flow)
+        {
+            var sb = new System.Text.StringBuilder();
+            Block above = ba.GetBlock(pos.UpCopy(), BlockLayersAccess.Fluid);
+            sb.Append("above ").Append(above.Id == 0 ? "air" : above.Code.Path);
+            string back = Rotate(flow, 4);
+            if (back == null) return sb.ToString();
+            BlockPos npos = new BlockPos(pos.dimension);
+            foreach (int rot in new[] { 0, -1, 1 })
+            {
+                Vec3i o = FlowVec(Rotate(back, rot));
+                npos.Set(pos.X + o.X, pos.Y, pos.Z + o.Z);
+                Block solid = ba.GetBlock(npos, BlockLayersAccess.SolidBlocks);
+                Block n = ba.GetBlock(npos, BlockLayersAccess.Fluid);
+                sb.Append("; ").Append(Rotate(back, rot)).Append(": ")
+                  .Append(solid.Id != 0 ? solid.Code.Path + "/" : "")
+                  .Append(n.Id == 0 ? "air" : n.Code.Path)
+                  .Append(Passable(ba, npos, pos) ? "" : " (blocked)")
+                  .Append(Feeds(ba, npos, pos, ours) ? " FEEDS" : "");
+            }
+            return sb.ToString();
+        }
+
         /// <summary>Water can stand here as river water: something holds it from below (ground, a flume floor, or water).</summary>
         static bool HasFloor(IBlockAccessor ba, BlockPos pos, Block ours)
         {

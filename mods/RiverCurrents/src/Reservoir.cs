@@ -90,7 +90,13 @@ namespace RiverCurrents
                     if (bf.Id != 0 && bf.LiquidLevel == RiverFlow.SourceLevel && bf.LiquidCode == ours.LiquidCode && !IsPool(bf))
                     {
                         // ... unless it is a river running away from here: the water leaves that way (0.4.9 test).
-                        if (FlowsAlong(bf, face)) break;
+                        // For the overflow layer a spill running off over a rim (ground under it) is the rim: without
+                        // this the overflow drained as soon as its own spill formed on the dam crest (0.4.14 headless).
+                        if (FlowsAlong(bf, face))
+                        {
+                            if (rim && RiverRules.IsSolid(ba, new BlockPos(b.X, b.Y - 1, b.Z, b.dimension))) { held = true; break; }
+                            break;
+                        }
                         held = true; break;
                     }
                     below.Set(b.X, b.Y - 1, b.Z);
@@ -128,7 +134,11 @@ namespace RiverCurrents
                     if (RiverRules.Blocked(ba, a, b) || RiverRules.IsSolid(ba, b)) { why = "wall@" + (i + 1); break; }
                     Block bf = ba.GetBlock(b, BlockLayersAccess.Fluid);
                     if (bf.Id != 0 && bf.LiquidLevel == RiverFlow.SourceLevel && bf.LiquidCode == ours.LiquidCode && !IsPool(bf))
-                    { why = (FlowsAlong(bf, face) ? "DROP(runs away)@" : "water@") + (i + 1); break; }
+                    {
+                        bool away = FlowsAlong(bf, face);
+                        bool crest = away && rim && RiverRules.IsSolid(ba, new BlockPos(b.X, b.Y - 1, b.Z, b.dimension));
+                        why = (crest ? "crest@" : away ? "DROP(runs away)@" : "water@") + (i + 1); break;
+                    }
                     below.Set(b.X, b.Y - 1, b.Z);
                     if (RiverRules.IsSolid(ba, below)) { if (rim) { why = "rim@" + (i + 1); break; } a.Set(b); continue; }
                     Block belowFluid = ba.GetBlock(below, BlockLayersAccess.Fluid);
@@ -345,6 +355,7 @@ namespace RiverCurrents
                 bool second;
                 lock (doubtful) { second = doubtful.Remove(k); if (!second) { doubtful.Add(k); if (doubtful.Count > 20000) doubtful.Clear(); } }
                 if (!second) { changed = true; continue; }
+                if (Trace.On) Trace.Log("settle-drain", p, poolStill, "below " + ba.GetBlock(p.DownCopy(), BlockLayersAccess.Fluid).Code?.Path + " strict [" + Explain(ba, p, poolStill, false) + "] rim [" + Explain(ba, p, poolStill, true) + "]");
                 ba.SetBlock(0, p, BlockLayersAccess.Fluid);
                 Wake(world, p);
                 changed = true;
