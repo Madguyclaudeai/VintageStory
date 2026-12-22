@@ -344,6 +344,19 @@ namespace RiverCurrents
             if (pools.Count == 0) return;
 
             bool changed = false;
+            // Full falling water with nothing falling into it, left in or beside the reservoir when a dam goes: it never
+            // gets a liquid update of its own, and below it the river read as rapids for good (0.4.18 headless).
+            foreach (BlockPos g in gaps)
+            {
+                Block gf = ba.GetBlock(g, BlockLayersAccess.Fluid);
+                if (gf.Id == 0 || gf.LiquidLevel != RiverFlow.SourceLevel || RiverFlow.FlowOf(gf) != "d") continue;
+                Block up = ba.GetBlock(g.UpCopy(), BlockLayersAccess.Fluid);
+                if (up.Id != 0 && up.LiquidCode == gf.LiquidCode) continue;
+                if (Trace.On) Trace.Log("orphan-fall", g, gf, "settle");
+                ba.SetBlock(0, g, BlockLayersAccess.Fluid);
+                Wake(world, g);
+                changed = true;
+            }
             // Drain: top cells (nothing standing above) that can no longer stand.
             foreach (BlockPos p in pools)
             {
