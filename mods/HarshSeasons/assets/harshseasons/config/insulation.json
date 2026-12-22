@@ -1,0 +1,35 @@
+{
+  // How well one block of wall, roof or floor holds heat.
+  // resistance: how slowly heat gets through. mass: how much heat it stores and gives back after the fire is out.
+  // With one block thick walls, resistance x mass is roughly the hours a room takes to lose two thirds of its warmth.
+  // blocks: first match wins, checked before materials. Other mods can add entries with a JSON patch.
+  "blocks": [
+    { "code": "*:log-*", "resistance": 4, "mass": 3 },
+    { "code": "*:debarkedlog-*", "resistance": 4, "mass": 3 },
+    { "code": "*:logsection-*", "resistance": 4, "mass": 3 },
+    { "code": "*:cob*", "resistance": 4, "mass": 6 },
+    { "code": "*:mudbrick*", "resistance": 4, "mass": 6 },
+    { "code": "*:packeddirt*", "resistance": 4, "mass": 6 },
+    { "code": "*:rammed*", "resistance": 4, "mass": 6 },
+    { "code": "*:hay*", "resistance": 6, "mass": 1 },
+    { "code": "*:thatch*", "resistance": 5, "mass": 1 },
+    { "code": "harshseasons:fireplace-*", "resistance": 3, "mass": 6 }
+  ],
+  "materials": {
+    "Soil": { "resistance": 4, "mass": 6 },
+    "Stone": { "resistance": 2.5, "mass": 7.5 },
+    "Ore": { "resistance": 2.5, "mass": 7.5 },
+    "Ceramic": { "resistance": 3, "mass": 6 },
+    "Wood": { "resistance": 1, "mass": 1.2 },
+    "Glass": { "resistance": 0.7, "mass": 0.4 },
+    "Metal": { "resistance": 0.5, "mass": 1 },
+    "Cloth": { "resistance": 1.5, "mass": 0.3 },
+    "Snow": { "resistance": 4, "mass": 1 },
+    "Ice": { "resistance": 1.5, "mass": 2 },
+    "Gravel": { "resistance": 2, "mass": 3 },
+    "Sand": { "resistance": 2, "mass": 3 },
+    "Leaves": { "resistance": 0.8, "mass": 0.2 },
+    "Plant": { "resistance": 2, "mass": 0.3 }
+  },
+  "other": { "resistance": 1, "mass": 1 }
+}

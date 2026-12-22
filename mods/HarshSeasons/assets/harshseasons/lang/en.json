@@ -1,0 +1,19 @@
+{
+	"block-fireplace-*": "Fireplace",
+	"block-flue-*": "Chimney flue",
+	"blockdesc-fireplace-*": "Heats the whole room it opens into. Needs a chimney: stack flues on top until they reach open sky.",
+	"blockdesc-flue-*": "Carries smoke up from a fireplace or firepit. It seals the hole it stands in, so the room stays enclosed.",
+	"blockhelp-fireplace-addfuel": "Add fuel",
+	"blockhelp-fireplace-addall": "Fill with fuel",
+	"fireplace-fuel": "Fuel: {0}x {1}",
+	"fireplace-hours": "Burns for about {0} hours",
+	"fireplace-nochimney": "No open chimney: the room will fill with smoke",
+	"fireplace-room": "Room: {0}°C",
+	"fireplace-hold": "Stays warm for about {0} hours after the fire goes out",
+	"open-door": "An open door is letting the heat out",
+	"room-open": "This room is not enclosed, so it can't hold heat",
+	"room-info": "This room is {0}°C. It holds heat for about {1} hours and is {2} blocks big. {3}",
+	"smoke-warning": "Smoke is building up in here. The fire needs a chimney, or let the smoke out through a door.",
+	"handbook-heating-title": "Heating a room",
+	"handbook-heating-text": "A fireplace warms its whole room, and rooms that share a wall or door with it stay milder. The room must be enclosed, like a cellar.<br><br>Put the fireplace against a wall and stack flues on top of it, through the roof, until they reach open sky. A clay brick chimney on top looks nice and works too. Without a chimney the room fills with smoke, which hurts you and in the end puts the fire out.<br><br>A full load of firewood burns for about a day, longer once the room is warm. How long the warmth lasts after that depends on the walls: packed earth, cob, stone and logs hold it for many hours, planks and glass lose it quickly. Two or three blocks of wall hold it longer still. Food spoils faster in a warm room, so keep the cellar apart. Type /roomtemp to feel how warm a room is."
+}

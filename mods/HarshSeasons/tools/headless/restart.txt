@@ -1,0 +1,8 @@
+# Run after heat.txt on the same data folder: rooms keep their warmth over a restart, then burn up their fuel.
+/harshtest weather -10 0
+wait 6
+/harshtest report
+/harshtest light
+/time add 72 hour
+wait 4
+/harshtest report
