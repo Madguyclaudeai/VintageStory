@@ -294,12 +294,13 @@ namespace RiverCurrents
             var at = river != null ? new BlockPos((int)river.Value.X, river.Value.Y, (int)river.Value.Z, 0) : new BlockPos((int)wash.Value.X, wash.Value.Y, (int)wash.Value.Z, 0);
             lines.Add(string.Format("auto (today's climate, {0}): changed {1}; {2}", sr.Model.PhaseAt(at).Name, a, Census()));
             lines.Add("year at the river: " + string.Join(" | ", sr.Model.Year(at)));
+            var shown = new HashSet<long>();
             foreach (var (c, d) in data)
                 foreach (var s in d.Systems)
                 {
+                    if (!shown.Add(s.Key)) continue;
                     var st = sr.StateOf(s);
                     lines.Add(string.Format("wash system {0} ({1}) ending at {2},{3}: {4}, {5}", s.Key, s.Melt ? "snowmelt" : "dry", s.EndX, s.EndZ, st.Wet ? "running" : "dry", st.Why));
-                    break;
                 }
             lines.Add("stats: " + Stats(sr, gen));
             return string.Join("\n", lines);

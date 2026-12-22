@@ -55,7 +55,7 @@ Rivers follow the year, from the climate alone, so a chunk loaded after months a
 - Config: `Seasons`, `SeasonFloods`, `SeasonLowWater`, `WorldgenFloodplains`, `WorldgenWashes`, `FloodMelt`, `RunMelt`, `WetSpringRain`, `LowWaterMaxRain`, `FlashFloodChancePerDay`, `FlashFloodMaxRain`, `FloodFragile`, `FloodSilt`.
 
 ## Changes
-- 0.6.1: the new flood and low-water blocks crashed the server at start (BlockWaterflowing needs a particle entry).
+- 0.6.1: the new flood and low-water blocks crashed the server at start (BlockWaterflowing needs a particle entry). Chunks are only scanned again when their season changes (or every 2 days), one every 0.4 s.
 - 0.6.0: seasonal rivers (above). Needs Overhaul Core 0.1.3 or later (snowmelt channels).
 - 0.5.1: the shared plan's options (WorldgenSpringChance, WorldgenHeightAdjust) are set when the world generator starts, before any mod plans: with Terrain Overhaul installed they were ignored. Needs Overhaul Core 0.1.2 (loads on clients too, for multiplayer).
 - Building: the project references ../OverhaulCore/bin/Release/OverhaulCore.dll. Build mods/OverhaulCore first (from the Overhaul Core branch until it is merged).

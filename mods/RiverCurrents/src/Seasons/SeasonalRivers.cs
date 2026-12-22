@@ -25,6 +25,7 @@ namespace RiverCurrents
     public class SeasonalRivers : ModSystem
     {
         public static SeasonalRivers Instance;
+        const string PhaseKey = "rivercurrents:seasonPhase";
         public SeasonModel Model;
 
         ICoreServerAPI sapi;
@@ -48,6 +49,7 @@ namespace RiverCurrents
             public int X, Z;
             public SeasonData Data = new SeasonData();
             public double LastCheck = -1000;
+            public double LastFull = -1000;
         }
 
         public override bool ShouldLoad(EnumAppSide forSide) => forSide == EnumAppSide.Server;
@@ -74,7 +76,7 @@ namespace RiverCurrents
             {
                 lock (chunks) chunks.Remove(Key(coord.X, coord.Z));
             };
-            api.Event.RegisterGameTickListener(_ => ProcessQueue(4), 1000);
+            api.Event.RegisterGameTickListener(_ => ProcessQueue(1), 400);
             api.Event.RegisterGameTickListener(_ => TickWashes(), 10000);
             api.Event.RegisterGameTickListener(_ => RequeueLoaded(), 60000);
             SeasonCommands.Register(api, this);
@@ -147,6 +149,24 @@ namespace RiverCurrents
             var pos = new BlockPos(0);
             var washedAt = new List<BlockPos>();
             int changed = 0;
+
+            // The full scan costs tens of ms: skip it while the season here is what it was at the last scan
+            // (kept in the chunk, so a chunk reloaded in the same season is skipped too). Washes follow the hour anyway.
+            var centre = new BlockPos(cx * size + size / 2, heights[(size / 2) * size + size / 2], cz * size + size / 2, 0);
+            int code = Model.PhaseAt(centre).Code;
+            int lastCode = mapChunk.GetModdata(PhaseKey, -1);
+            if (cs.LastFull < 0) cs.LastFull = mapChunk.GetModdata(PhaseKey + "Day", -1000.0);
+            if (!force && code == lastCode && now - cs.LastFull < 2)
+            {
+                changed += ReconcileWashes(cs, washedAt);
+                WashAwayItems(washedAt);
+                if (changed > 0) mapChunk.MarkDirty();
+                return changed;
+            }
+            cs.LastFull = now;
+            mapChunk.SetModdata(PhaseKey, code);
+            mapChunk.SetModdata(PhaseKey + "Day", now);
+            mapChunk.MarkDirty();
             var washColumns = new HashSet<int>();
             foreach (var w in cs.Data.Washes) washColumns.Add(w.Index);
 
