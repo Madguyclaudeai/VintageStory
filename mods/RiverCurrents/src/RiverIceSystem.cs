@@ -54,6 +54,38 @@ namespace RiverCurrents
         /// <summary>Correction added to the terrain estimate rivers are planned on (real ground runs lower than the estimate).</summary>
         /// <summary>Added to the planned ground height (0.4.4: exact heights, so 0; the old WorldgenHeightOffset key is ignored).</summary>
         public float WorldgenHeightAdjust = 0f;
+
+        /// <summary>Seasonal rivers: speed and level change through the year, floods, low water, snowmelt and flash floods.</summary>
+        public bool Seasons = true;
+        /// <summary>Spring floods put water on worldgen floodplains and wash away fragile things there.</summary>
+        public bool SeasonFloods = true;
+        /// <summary>Late summer exposes edge shallows and fords (in climates drier than LowWaterMaxRain).</summary>
+        public bool SeasonLowWater = true;
+        /// <summary>Worldgen: flat floodplains beside wide lowland rivers.</summary>
+        public bool WorldgenFloodplains = true;
+        /// <summary>Worldgen: dry washes and snowmelt channels (Overhaul Core dry channels).</summary>
+        public bool WorldgenWashes = true;
+        /// <summary>Chance per wash system and day (outside winter, in a dry climate) of a flash flood.</summary>
+        public double FlashFloodChancePerDay = 0.012;
+        /// <summary>Flash floods only happen where rainfall is below this (0..1).</summary>
+        public float FlashFloodMaxRain = 0.45f;
+        /// <summary>Snowmelt (mm of water a day, mean of a week) above which a river floods.</summary>
+        public float FloodMelt = 1.5f;
+        /// <summary>Snowmelt (mm a day, mean of a week) above which a river runs a tier faster and melt channels run.</summary>
+        public float RunMelt = 0.4f;
+        /// <summary>Low water in late summer only where rainfall is below this.</summary>
+        public float LowWaterMaxRain = 0.6f;
+        /// <summary>Climates at least this rainy also flood in early spring without snow.</summary>
+        public float WetSpringRain = 0.65f;
+        /// <summary>Codes (wildcards, game domain unless given) of things a flood washes away. Fires and torches are put out instead.</summary>
+        public string[] FloodFragile = new[]
+        {
+            "crop-*", "skep-*", "wildbeehive-*", "candle", "bunchocandles-*", "*-raw", "groundstorage", "hay-*", "henbox",
+            "egg-*", "sapling-*", "fruitingbushcutting-*", "smallcarpet-*", "mediumcarpet-*", "loosestones-*", "looseflints-*",
+            "loosestick-*", "looseboulders-*", "looseores-*", "charcoalpit"
+        };
+        /// <summary>Nutrients (of 100) a flood or flash flood adds to farmland it covered, up to the soil's own fertility plus this.</summary>
+        public float FloodSilt = 25f;
     }
 
     /// <summary>

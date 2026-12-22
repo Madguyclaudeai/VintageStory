@@ -114,6 +114,7 @@ namespace RiverCurrents.Worldgen
             public bool Rapids;      // just below a step, or a steep reach
             public bool SpringStart; // the very first sample of a river
             public bool Ford;        // a half-height crossing
+            public int Wash;         // dry channels: index of the wash system + 1 (0 = a river)
         }
 
         public struct Lake
@@ -182,6 +183,87 @@ namespace RiverCurrents.Worldgen
                 }
             }
         }
+
+        /// <summary>
+        /// Dry channels (Overhaul Core dry plan: edges with no spring upstream) near a block area: washes that flash flood in
+        /// dry climates, and snowmelt channels from cold mountains. Snowmelt channels that end in a hollow get a permanent lake.
+        /// </summary>
+        public void CollectWashes(int x0, int z0, int x1, int z1, List<Sample> samples, List<Lake> lakes, List<WashSystem> systems)
+        {
+            int region = sapi.WorldManager.RegionSize;
+            int g = RiverPlanner.Grid;
+            int rx0 = Math.Max(0, (x0 - 160) / region), rz0 = Math.Max(0, (z0 - 160) / region);
+            int rx1 = (x1 + 160) / region, rz1 = (z1 + 160) / region;
+            const int pad = 48;
+
+            for (int rx = rx0; rx <= rx1; rx++)
+            {
+                for (int rz = rz0; rz <= rz1; rz++)
+                {
+                    int ni0 = rx * region / g, nj0 = rz * region / g;
+                    var plan = planner.PlanFor(ni0, nj0, ni0 + region / g - 1, nj0 + region / g - 1, true);
+                    foreach (var e in plan.Edges)
+                    {
+                        if (e.Discharge > 0 || e.DryDischarge <= 0) continue;
+                        var n = e.To;
+                        var u = e.From;
+                        if (n == null || u == null) continue;
+                        if (Math.Max(u.X, n.X) < x0 - pad - g || Math.Min(u.X, n.X) > x1 + pad + g) continue;
+                        if (Math.Max(u.Z, n.Z) < z0 - pad - g || Math.Min(u.Z, n.Z) > z1 + pad + g) continue;
+                        if (u.I * g / region != rx || u.J * g / region != rz) continue;
+
+                        bool melt = e.MeltDischarge > 0;
+                        // The system: follow the dry channel down to where it ends (a river, the sea or a hollow).
+                        var end = n;
+                        for (int step = 0; step < 100; step++)
+                        {
+                            if (end.Sea || !plan.OutOf.TryGetValue(RiverPlanner.Key(end.I, end.J), out var oe) || oe.Discharge > 0 || oe.To == null) break;
+                            end = oe.To;
+                        }
+                        int yU = planner.WaterY(u);
+                        var sys = new WashSystem
+                        {
+                            Key = RiverPlanner.Key(end.I, end.J) * 2 + (melt ? 1 : 0), Melt = melt,
+                            HeadX = u.X, HeadZ = u.Z, HeadY = yU, EndX = end.X, EndZ = end.Z
+                        };
+                        int si = systems.FindIndex(o => o.Key == sys.Key);
+                        if (si < 0) { systems.Add(sys); si = systems.Count - 1; }
+
+                        int yN = n.Sea ? terrain.SeaLevel - 1 : planner.WaterY(n);
+                        float wIn = WashWidth(e.DryDischarge);
+                        float mx = (u.X + n.X) / 2f, mz = (u.Z + n.Z) / 2f;
+                        int first = samples.Count;
+                        if (!plan.Into.ContainsKey(RiverPlanner.Key(u.I, u.J)))
+                        {
+                            AddLine(samples, u.X, u.Z, mx, mz, 2, wIn, yU, false, false, false);
+                        }
+                        plan.OutOf.TryGetValue(RiverPlanner.Key(n.I, n.J), out var outEdge);
+                        if (outEdge == null || n.Sea || outEdge.Discharge > 0 || outEdge.To == null)
+                        {
+                            // End: into a river or the sea (stop at the node), or a hollow.
+                            AddLine(samples, mx, mz, n.X, n.Z, wIn, wIn, yN, false, false, false);
+                            if (melt && !n.Sea && outEdge == null) lakes.Add(new Lake { X = n.X, Z = n.Z, Radius = wIn + 4, Y = yN });
+                        }
+                        else
+                        {
+                            var m = outEdge.To;
+                            float wOut = WashWidth(outEdge.DryDischarge);
+                            AddCurve(samples, mx, mz, n.X, n.Z, (n.X + m.X) / 2f, (n.Z + m.Z) / 2f, wIn, wOut, yN, false, false, false);
+                        }
+                        for (int k = first; k < samples.Count; k++)
+                        {
+                            var smp = samples[k];
+                            smp.Wash = si + 1;
+                            smp.Rapids = false;
+                            smp.Ford = false;
+                            samples[k] = smp;
+                        }
+                    }
+                }
+            }
+        }
+
+        static float WashWidth(int heads) => GameMath.Clamp((float)Math.Round(1 + 1.2 * Math.Sqrt(heads)), 2, 6);
 
         static void AddLine(List<Sample> list, float ax, float az, float bx, float bz, float wa, float wb, int y, bool salt, bool rapidsStart, bool spring)
         {
@@ -293,12 +375,17 @@ namespace RiverCurrents.Worldgen
             var samples = new List<Sample>();
             var lakes = new List<Lake>();
             Collect(x0, z0, x0 + cs - 1, z0 + cs - 1, samples, lakes);
-            if (samples.Count == 0 && lakes.Count == 0) return;
+            var washes = new List<Sample>();
+            var systems = new List<WashSystem>();
+            if (RiverRules.Config.WorldgenWashes) CollectWashes(x0, z0, x0 + cs - 1, z0 + cs - 1, washes, lakes, systems);
+            if (samples.Count == 0 && lakes.Count == 0 && washes.Count == 0) return;
 
             // Keep only samples that can affect this chunk.
             const float reach = RiverPlanner.MaxWidth / 2f + 14;
             samples.RemoveAll(s => s.X < x0 - reach || s.X > x0 + cs + reach || s.Z < z0 - reach || s.Z > z0 + cs + reach);
-            if (samples.Count == 0 && lakes.Count == 0) return;
+            washes.RemoveAll(s => s.X < x0 - reach || s.X > x0 + cs + reach || s.Z < z0 - reach || s.Z > z0 + cs + reach);
+            if (samples.Count == 0 && lakes.Count == 0 && washes.Count == 0) return;
+            var marks = new SeasonData();
             System.Threading.Interlocked.Increment(ref StatWithRivers);
 
             IServerChunk[] chunks = request.Chunks;
@@ -339,6 +426,12 @@ namespace RiverCurrents.Worldgen
                             break;
                         }
                     }
+                    if (bestIdx == -2) continue;
+                    if (bestIdx < 0 || bestD > 1.5f)
+                    {
+                        // Not in a river or on its bank: a dry channel may run here.
+                        if (Wash(chunks, washes, systems, marks, lx, lz, wx, wz, ground, maxY, seaTop, terrainH, rainH, mapIndex, bestIdx < 0 || bestD > 14)) continue;
+                    }
                     if (bestIdx < 0) continue;
 
                     var smp = samples[bestIdx];
@@ -377,13 +470,17 @@ namespace RiverCurrents.Worldgen
                         if (ground < seaTop) continue;
                         bool spring = IsSpringBank(samples, wx, wz);
                         Bank(chunks, lx, lz, y, spring, ground, maxY, terrainH, rainH, mapIndex);
+                        if (!spring && FloodplainWidth(smp, ground) > 0) marks.Floodplain.Add(mapIndex | ((y + 1) << 10));
                     }
                     else
                     {
                         // The valley side: cut the slope back so the river sits in a valley, not a slot.
-                        float top = y + 1 + (bestD - 1.5f) * (ground - y > 12 ? 2f : 1f);
+                        // Wide lowland rivers get a flat floodplain at bank height first (seasonal floods cover it).
+                        float fp = FloodplainWidth(smp, ground);
+                        float top = y + 1 + Math.Max(0, bestD - 1.5f - fp) * (ground - y > 12 ? 2f : 1f);
                         int topY = (int)Math.Ceiling(top);
-                        if (topY < ground && bestD < 14) Cut(chunks, lx, lz, topY + 1, ground, terrainH, rainH, mapIndex);
+                        if (topY < ground && bestD < 14 + fp) Cut(chunks, lx, lz, topY + 1, ground, terrainH, rainH, mapIndex);
+                        if (fp > 0 && topY == y + 1 && ground >= y + 1 && ground >= seaTop) marks.Floodplain.Add(mapIndex | ((y + 1) << 10));
                     }
                 }
             }
@@ -391,6 +488,61 @@ namespace RiverCurrents.Worldgen
             ushort ymax = 0;
             for (int i = 0; i < rainH.Length; i++) ymax = Math.Max(ymax, rainH[i]);
             mapChunk.YMax = ymax;
+
+            if (marks.Floodplain.Count > 0) mapChunk.SetModdata(SeasonData.FloodplainKey, marks.FloodplainBytes());
+            if (marks.Washes.Count > 0) mapChunk.SetModdata(SeasonData.WashKey, marks.WashBytes());
+            System.Threading.Interlocked.Add(ref StatFloodplainCells, marks.Floodplain.Count);
+            System.Threading.Interlocked.Add(ref StatWashCells, marks.Washes.Count);
+        }
+
+        public long StatFloodplainCells, StatWashCells;
+
+        /// <summary>Width of the flat floodplain beside a river (0 where it has none: narrow, salt, or in hills).</summary>
+        static float FloodplainWidth(Sample smp, int ground)
+        {
+            if (!RiverRules.Config.WorldgenFloodplains || smp.Salt || smp.Wash != 0 || smp.Width < 5 || ground - smp.Y > 8) return 0;
+            return Math.Min(10f, smp.Width * 0.8f);
+        }
+
+        /// <summary>Carves a dry channel (or its bank or valley side) at this column if one runs here. Records wash cells.</summary>
+        bool Wash(IServerChunk[] chunks, List<Sample> washes, List<WashSystem> systems, SeasonData marks, int lx, int lz, float wx, float wz,
+            int ground, int maxY, int seaTop, ushort[] terrainH, ushort[] rainH, int mapIndex, bool mayCut)
+        {
+            if (washes.Count == 0) return false;
+            int bestIdx = -1;
+            float bestD = float.MaxValue;
+            for (int k = 0; k < washes.Count; k++)
+            {
+                var s = washes[k];
+                float dx = wx - s.X, dz = wz - s.Z;
+                float d = (float)Math.Sqrt(dx * dx + dz * dz) - s.Width / 2f;
+                if (d < bestD) { bestD = d; bestIdx = k; }
+            }
+            if (bestIdx < 0) return false;
+            var smp = washes[bestIdx];
+            int y = smp.Y;
+            if (y < seaTop || ground < seaTop) return false;
+            if (bestD <= 0)
+            {
+                const int depth = 2;
+                CarveColumn(chunks, lx, lz, y, depth, 0, ground, maxY, seaTop, terrainH, rainH, mapIndex);
+                var sys = systems[smp.Wash - 1];
+                marks.Washes.Add(new WashCell
+                {
+                    Index = mapIndex, WaterY = y, Depth = depth, Flow = SeasonData.FlowIndex(FlowOf(smp.Tx, smp.Tz)), System = marks.SystemIndex(sys)
+                });
+                return true;
+            }
+            if (bestD <= 1.5f)
+            {
+                Bank(chunks, lx, lz, y, false, ground, maxY, terrainH, rainH, mapIndex);
+                return true;
+            }
+            if (!mayCut || bestD >= 10) return false;
+            float top = y + 1 + (bestD - 1.5f) * (ground - y > 12 ? 2f : 1f);
+            int topY = (int)Math.Ceiling(top);
+            if (topY < ground) Cut(chunks, lx, lz, topY + 1, ground, terrainH, rainH, mapIndex);
+            return false;
         }
 
         static bool IsSpringBank(List<Sample> samples, float wx, float wz)
@@ -452,7 +604,7 @@ namespace RiverCurrents.Worldgen
             for (int yy = floor + 1; yy <= y; yy++)
             {
                 SetSolid(chunks, lx, yy, lz, 0);
-                if (waterId == lakeWaterId) SetFluid(chunks, lx, yy, lz, waterId);
+                if (waterId == lakeWaterId || waterId == 0) SetFluid(chunks, lx, yy, lz, waterId);
                 else SetRiverFluid(chunks, lx, yy, lz, waterId);
             }
             // A solid bed (fills caves and valleys under a raised reach, up to 12 deep).
@@ -465,7 +617,7 @@ namespace RiverCurrents.Worldgen
             // The block layer pass puts soil, sand or gravel on the bed below the (placeholder) water. Below sea level
             // it would also raise dry basins by filling them with rock, so there it gets an air top and skips the column.
             terrainH[mapIndex] = (ushort)(floor >= terrain.SeaLevel ? floor : y);
-            rainH[mapIndex] = (ushort)y;
+            rainH[mapIndex] = (ushort)(waterId == 0 ? floor : y);
         }
 
         void Bank(IServerChunk[] chunks, int lx, int lz, int y, bool spring, int ground, int maxY, ushort[] terrainH, ushort[] rainH, int mapIndex)

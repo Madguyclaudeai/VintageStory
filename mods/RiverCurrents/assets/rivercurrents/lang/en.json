@@ -15,5 +15,7 @@
 	"block-riversaltrapids-*": "Salt river rapids",
 	"block-riverpool-*": "Reservoir water",
 	"block-riverford-*": "Ford water",
-	"block-riversink": "River sink (test)"
+	"block-riversink": "River sink (test)",
+	"block-riverflood-*": "Flood water",
+	"block-riverlow-*": "Low river water"
 }

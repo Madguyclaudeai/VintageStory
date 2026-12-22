@@ -149,6 +149,8 @@ namespace RiverCurrents
         /// <summary>Is the river block at pos, flowing <paramref name="flow"/>, fed from upstream, above or a head?</summary>
         public static bool IsFed(IBlockAccessor ba, BlockPos pos, Block ours, string flow)
         {
+            // Water in a running wash (snowmelt or flash flood) has no spring upstream; the season keeps it.
+            if (SeasonalRivers.IsWetWash(pos)) return true;
             // A full source or falling water above (a deeper layer, or a fall) keeps the block below full; partial water does not.
             BlockPos up = pos.UpCopy();
             Block above = ba.GetBlock(up, BlockLayersAccess.Fluid);
@@ -343,6 +345,13 @@ namespace RiverCurrents
             if (width < 0) return null;
             RiverTier tier = RiverTiers.FromWidth(width);
             if (width >= 3 && Depth(ba, pos, ours) == 1) tier = RiverTiers.Slower(tier);
+            // Seasonal rivers: one tier faster in spring and snowmelt, one slower in late summer (still shallows stay still).
+            var seasons = SeasonalRivers.Instance?.Model;
+            if (seasons != null && Config.Seasons && tier != RiverTier.Still)
+            {
+                int shifted = (int)tier + seasons.PhaseAt(pos).Shift;
+                tier = (RiverTier)GameMath.Clamp(shifted, (int)RiverTier.Rapids, (int)RiverTier.Slow);
+            }
             return tier;
         }
 
