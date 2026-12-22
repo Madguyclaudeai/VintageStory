@@ -6,6 +6,9 @@ by FormingMachineRenderer.
 """
 import json
 import os
+import random
+import struct
+import zlib
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "smithingexpansion")
 WOOD = "game:block/wood/planks/generic"
@@ -141,6 +144,97 @@ def shards():
     ]
 
 
+# Blast furnace: a hearth with the tap hole to the north, and shaft blocks on top. Finery: an open hearth.
+def band(y, texture="metal"):
+    """An iron band around a block, just proud of the masonry."""
+    return [
+        box("BandN", (0, y, 0), (16, y + 1.5, 0.5), texture), box("BandS", (0, y, 15.5), (16, y + 1.5, 16), texture),
+        box("BandW", (0, y, 0.5), (0.5, y + 1.5, 15.5), texture), box("BandE", (15.5, y, 0.5), (16, y + 1.5, 15.5), texture),
+    ]
+
+
+def hearth():
+    return mirrored("Side", (0.5, 0, 0.5), (4.5, 16, 15.5), texture="brick") + [
+        box("Back", (4.5, 0, 11.5), (11.5, 16, 15.5), "brick"),
+        box("Sill", (4.5, 0, 0.5), (11.5, 2, 11.5), "brick"),
+        box("Lintel", (4.5, 8, 0.5), (11.5, 16, 4.5), "brick"),
+        box("Fire", (4.5, 2, 3), (11.5, 5, 11.5), "fire"),
+        box("Spout", (6.5, 1.5, 0), (9.5, 2.5, 3), "metal"),
+    ] + band(12)
+
+
+def shaft():
+    return mirrored("Side", (0.5, 0, 0.5), (4, 16, 15.5), texture="brick") + [
+        box("Front", (4, 0, 0.5), (12, 16, 4), "brick"), box("Back", (4, 0, 12), (12, 16, 15.5), "brick"),
+    ] + band(7)
+
+
+def finery():
+    return [
+        box("Base", (0, 0, 0), (16, 9, 16), "brick"),
+        box("Fire", (3, 9, 1), (13, 10.5, 13), "fire"),
+        box("Back", (0, 9, 13), (16, 16, 16), "brick"),
+        box("Tuyere", (7, 11, 11), (9, 13, 13), "metal"),
+    ] + mirrored("Side", (0, 9, 0), (3, 13, 13), texture="brick") + mirrored("Cap", (0, 13, 0), (3, 13.6, 13), texture="metal")
+
+
+def pig():
+    return [box("Pig", (5, 0, 3), (11, 2, 13), "metal"), box("Ridge", (6, 2, 3.7), (10, 2.8, 12.3), "metal")]
+
+
+def lumps():
+    return [
+        box("LumpA", (4, 0, 5), (8, 2.4, 9), "metal", axis="Y", angle=15, origin=(6, 0, 7)),
+        box("LumpB", (8.5, 0, 6.5), (11.5, 1.7, 10), "metal", axis="Y", angle=-25, origin=(10, 0, 8)),
+        box("LumpC", (6, 0, 9.5), (8.6, 1.3, 12), "metal", axis="Y", angle=40, origin=(7, 0, 11)),
+    ]
+
+
+def texture(name, pixel, size=32):
+    """Writes a small square PNG; pixel(x, y, rand) gives (r, g, b)."""
+    rand = random.Random(name)
+    raw = b"".join(b"\0" + b"".join(bytes(max(0, min(255, int(c))) for c in pixel(x, y, rand)) for x in range(size)) for y in range(size))
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    path = os.path.join(ROOT, "textures", name + ".png")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+
+
+def grain(color, amount):
+    def pixel(x, y, rand):
+        n = rand.uniform(-amount, amount)
+        return [c + n for c in color]
+    return pixel
+
+
+def bricks(color, mortar):
+    """Running bond, bricks 16 by 8 pixels."""
+    tone = random.Random(str(color))
+    shades = {(row, col): tone.uniform(-14, 14) for row in range(4) for col in range(2)}
+
+    def pixel(x, y, rand):
+        row = y // 8
+        sx = (x + (8 if row % 2 else 0)) % 32
+        if y % 8 == 7 or sx % 16 == 15:
+            return [c + rand.uniform(-6, 6) for c in mortar]
+        n = shades[row, sx // 16] + rand.uniform(-7, 7) + (6 if y % 8 == 0 else 0)
+        return [c + n for c in color]
+    return pixel
+
+
+def coals(hot):
+    def pixel(x, y, rand):
+        n = rand.random()
+        if hot:
+            return (255, 110 + 110 * n, 20 + 60 * n * n) if n > 0.35 else (150 + 60 * n, 45, 15)
+        return [38 + 26 * n] * 3
+    return pixel
+
+
 def dump(path, data):
     path = os.path.join(ROOT, *path.split("/"))
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -193,6 +287,19 @@ if __name__ == "__main__":
     shape("item/wire", coil(), metal_only)
     shape("item/mailrings", rings(), metal_only)
     shape("item/shatteredhead", shards(), metal_only)
+
+    texture("block/furnacebrick", bricks((150, 126, 98), (92, 82, 70)))
+    texture("block/slagbrick", bricks((74, 84, 88), (50, 54, 56)))
+    texture("block/coals-lit", coals(True))
+    texture("block/coals-cold", coals(False))
+    texture("item/castiron", grain((66, 66, 70), 9))
+    texture("item/slag", grain((62, 74, 76), 16))
+    masonry = {"brick": "smithingexpansion:block/furnacebrick", "metal": IRON, "fire": "smithingexpansion:block/coals-cold"}
+    shape("block/blastfurnace", hearth(), masonry)
+    shape("block/blastfurnaceshaft", shaft(), masonry)
+    shape("block/fineryforge", finery(), masonry)
+    shape("item/castiron", pig(), {"metal": "smithingexpansion:item/castiron"})
+    shape("item/slag", lumps(), {"metal": "smithingexpansion:item/slag"})
 
     handbook = lambda code: {"handbook": {"groupBy": [code + "-*"]}}
     item("wire", METALS, 64, 2.6, attributes=handbook("wire"), combustiblePropsByType=melts("wire", 4, METALS))

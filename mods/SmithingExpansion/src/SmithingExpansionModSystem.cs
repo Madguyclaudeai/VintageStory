@@ -17,6 +17,7 @@ namespace SmithingExpansion
         private Harmony harmony;
         private SmithingConfig config;
         private FormingRecipes forming;
+        private SmeltingRecipes smelting;
 
         /// <summary>The server's settings. A client reads them from the world config, which the server sends it.</summary>
         public SmithingConfig Config => config ??= JsonConvert.DeserializeObject<SmithingConfig>(api.World.Config.GetString(ConfigKey, "{}"), ConfigJson);
@@ -26,6 +27,8 @@ namespace SmithingExpansion
 
         /// <summary>Read on first use, because a client only knows its blocks and items once the server has sent them.</summary>
         public FormingRecipes Forming => forming ??= new FormingRecipes(api, Mod.Logger);
+
+        public SmeltingRecipes Smelting => smelting ??= new SmeltingRecipes(api, Mod.Logger);
 
         public static SmithingConfig ConfigFor(ICoreAPI api) => api.ModLoader.GetModSystem<SmithingExpansionModSystem>().Config;
 
@@ -39,6 +42,8 @@ namespace SmithingExpansion
             api.RegisterBlockEntityClass("SmithingExpansion.FormingMachine", typeof(BlockEntityFormingMachine));
             api.RegisterBlockEntityBehaviorClass("SmithingExpansion.MPForming", typeof(BEBehaviorMPForming));
             api.RegisterBlockEntityBehaviorClass("SmithingExpansion.PoweredBellows", typeof(BEBehaviorPoweredBellows));
+            api.RegisterBlockClass("SmithingExpansion.Furnace", typeof(BlockFurnace));
+            api.RegisterBlockEntityClass("SmithingExpansion.Furnace", typeof(BlockEntityFurnace));
             api.RegisterItemClass("SmithingExpansion.ShatteredHead", typeof(ItemShatteredHead));
             api.RegisterCollectibleBehaviorClass("SmithingExpansion.Quality", typeof(CollectibleBehaviorSmithingQuality));
 
@@ -79,6 +84,7 @@ namespace SmithingExpansion
             if (api is not ICoreServerAPI sapi) return;
             // Read them now, so mistakes in recipe files show up in the start-up log.
             _ = Forming;
+            _ = Smelting;
             if (Config.Quality) AttachQuality(sapi);
         }
 

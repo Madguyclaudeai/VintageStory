@@ -68,6 +68,11 @@ namespace SmithingExpansion
             Forge("forge-with-bellows", true);
             Forge("forge-without-bellows", false);
             Bloomery();
+            Furnace("blast-furnace", "blastfurnace", 3, true, Stack("nugget-hematite", 40), 3, Stack("lime", 5), "smithingexpansion:castiron", 2, 8);
+            Furnace("blast-furnace-other-ore", "blastfurnace", 3, true, Stack("nugget-limonite", 16), 3, Stack("stone-whitemarble", 5), "smithingexpansion:castiron", 1, 0);
+            Furnace("blast-furnace-no-air", "blastfurnace", 3, false, Stack("nugget-magnetite", 40), 3, Stack("lime", 5), "smithingexpansion:castiron", 0, 40);
+            Furnace("blast-furnace-no-shaft", "blastfurnace", 0, true, Stack("nugget-hematite", 40), 3, Stack("lime", 5), "smithingexpansion:castiron", 0, 40);
+            Furnace("finery-forge", "fineryforge", 0, true, Stack("smithingexpansion:castiron", 3), 2, null, "game:ironbloom", 3, 0);
 
             return TextCommandResult.Success(rigs.Count + " rigs built at " + origin);
         }
@@ -174,6 +179,42 @@ namespace SmithingExpansion
             }));
         }
 
+        /// <summary>A furnace facing a chest in the north, blown from the west. Without its shaft it can't be lit.</summary>
+        private void Furnace(string name, string code, int shafts, bool withBellows, ItemStack ore, int fuel, ItemStack flux, string expected, int made, int left)
+        {
+            BlockPos pos = NextSpot(), front = pos.NorthCopy();
+            Set("smithingexpansion:" + code + "-cold-north", pos);
+            for (int i = 1; i <= shafts; i++) Set("smithingexpansion:blastfurnaceshaft", pos.UpCopy(i));
+            Set("chest-south", front);
+            if (withBellows) Bellows(pos);
+
+            // Put in the way a chute would, which also tests what the slots accept.
+            string refused = "";
+            if (Blocks.GetBlockEntity(pos) is BlockEntityFurnace be)
+            {
+                foreach (ItemStack stack in new[] { ore, Stack("charcoal", fuel), flux })
+                {
+                    if (stack == null) continue;
+                    var source = new DummySlot(stack);
+                    ItemSlot target = be.Inventory.GetAutoPushIntoSlot(BlockFacing.UP, source);
+                    if (target == null || source.TryPutInto(sapi.World, target, stack.StackSize) == 0 || !source.Empty) refused += " refused " + stack.Collectible.Code;
+                }
+                be.Ignite();
+            }
+
+            rigs.Add((name, () =>
+            {
+                if (Blocks.GetBlockEntity(pos) is not BlockEntityFurnace furnace) return (false, "no block entity");
+                var chest = (Blocks.GetBlockEntity(front) as BlockEntityContainer)?.Inventory;
+                int Count(string item) => chest?.Where(s => s.Itemstack?.Collectible.Code.Equals(new AssetLocation(item)) == true).Sum(s => s.StackSize) ?? -1;
+                int gotMade = Count(expected), gotLeft = furnace.Inventory[InventoryFurnace.Ore].StackSize;
+                int slag = Count("smithingexpansion:slag"), wantedSlag = code == "blastfurnace" ? made : 0;
+                bool lit = furnace.IsLit, wantedLit = furnace.MissingShafts == 0;
+                return (gotMade == made && gotLeft == left && slag == wantedSlag && lit == wantedLit && refused == "",
+                    $"made {gotMade}/{made}, slag {slag}/{wantedSlag}, ore left {gotLeft}/{left}, lit {lit}, air on this piece {furnace.AirUsed:0.0}{refused}");
+            }));
+        }
+
         #endregion
 
         #region Checks without waiting
@@ -253,7 +294,8 @@ namespace SmithingExpansion
             string[] wanted =
             {
                 "smithingexpansion:rollingmill-north", "smithingexpansion:drawbench-north", "smithingexpansion:mailrings-iron",
-                "game:metalchain-iron", "game:metalbit-steel", "game:bellows-large-north", "game:axlearm-wood-north"
+                "game:metalchain-iron", "game:metalbit-steel", "game:bellows-large-north", "game:axlearm-wood-north",
+                "smithingexpansion:blastfurnace-cold-north", "smithingexpansion:blastfurnaceshaft", "smithingexpansion:fineryforge-cold-north", "smithingexpansion:slagbricks"
             };
             var made = sapi.World.GridRecipes.Select(r => r.Output?.ResolvedItemStack?.Collectible.Code.ToString()).ToHashSet();
             var missing = wanted.Where(code => !made.Contains(code)).ToList();
@@ -355,7 +397,7 @@ namespace SmithingExpansion
         {
             if (origin != null)
             {
-                Blocks.WalkBlocks(origin.AddCopy(-6, -3, -4), origin.AddCopy(PerRow * Spacing, 2, (rigs.Count / PerRow + 1) * Spacing),
+                Blocks.WalkBlocks(origin.AddCopy(-6, -3, -4), origin.AddCopy(PerRow * Spacing, 4, (rigs.Count / PerRow + 1) * Spacing),
                     (block, x, y, z) => { if (block.Id != 0) Blocks.SetBlock(0, new BlockPos(x, y, z, 0)); });
             }
             rigs.Clear();

@@ -1,0 +1,42 @@
+// Iron parts throughout, so the bloomery stays the way to the first iron.
+[
+	{
+		ingredientPattern: "BPB,BRB,BPB",
+		ingredients: {
+			"B": { type: "block", code: "game:refractorybricks-good-*" },
+			"P": { type: "item", code: "game:metalplate-*", allowedVariants: ["iron", "meteoriciron", "steel"] },
+			"R": { type: "item", code: "game:rod-*", allowedVariants: ["iron", "meteoriciron", "steel"] }
+		},
+		width: 3,
+		height: 3,
+		output: { type: "block", code: "smithingexpansion:blastfurnace-cold-north", quantity: 1 }
+	},
+	{
+		ingredientPattern: "BNB",
+		ingredients: {
+			"B": { type: "block", code: "game:refractorybricks-good-*" },
+			"N": { type: "item", code: "game:metalnailsandstrips-*", allowedVariants: ["iron", "meteoriciron", "steel"], quantity: 2 }
+		},
+		width: 3,
+		height: 1,
+		output: { type: "block", code: "smithingexpansion:blastfurnaceshaft", quantity: 2 }
+	},
+	{
+		ingredientPattern: "PRP,BBB",
+		ingredients: {
+			"B": { type: "block", code: "game:refractorybricks-good-*" },
+			"P": { type: "item", code: "game:metalplate-*", allowedVariants: ["iron", "meteoriciron", "steel"] },
+			"R": { type: "item", code: "game:rod-*", allowedVariants: ["iron", "meteoriciron", "steel"] }
+		},
+		width: 3,
+		height: 2,
+		output: { type: "block", code: "smithingexpansion:fineryforge-cold-north", quantity: 1 }
+	},
+	{
+		ingredientPattern: "SS,SS",
+		ingredients: { "S": { type: "item", code: "smithingexpansion:slag" } },
+		width: 2,
+		height: 2,
+		output: { type: "block", code: "smithingexpansion:slagbricks", quantity: 2 }
+	}
+]

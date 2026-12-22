@@ -137,7 +137,7 @@ namespace SmithingExpansion
         {
             int total = stack.StackSize;
             var source = new DummySlot(stack);
-            PushIntoContainer(source);
+            MachineOutput.PushIntoContainer(Api.World, Pos, OutputFace, source);
             if (source.Empty) return true;
 
             if (RoomInOutput(source.Itemstack) >= source.StackSize)
@@ -168,23 +168,6 @@ namespace SmithingExpansion
                 if (Temperature(there) != average) there.Collectible.SetTemperature(Api.World, there, average);
             }
             OutputSlot.MarkDirty();
-        }
-
-        /// <summary>Chutes and hoppers are left out: they pull from the output slot themselves.</summary>
-        private void PushIntoContainer(ItemSlot source)
-        {
-            BlockPos front = Pos.AddCopy(OutputFace);
-            var container = Api.World.BlockAccessor.GetBlock(front).GetBlockEntity<BlockEntityContainer>(front);
-            if (container == null || container is BlockEntityItemFlow) return;
-
-            // A stack can span two slots of the container, so ask again while something moves.
-            while (!source.Empty)
-            {
-                ItemSlot target = container.Inventory.GetAutoPushIntoSlot(OutputFace.Opposite, source);
-                if (target == null || source.TryPutInto(Api.World, target, source.StackSize) == 0) break;
-                target.MarkDirty();
-                container.MarkDirty();
-            }
         }
 
         private bool DropInFront(ItemStack stack, bool force)
