@@ -131,6 +131,7 @@ namespace RiverCurrents
             {
                 // Reservoir water stays while its basin holds it; once the dam goes it drains layer by layer.
                 if (!Reservoir.ShouldDrain(ba, pos, ourLiquid)) return true;
+                Reservoir.RequestSettle(world, pos);
             }
             else if (RiverRules.IsFed(ba, pos, ourLiquid, flow)) return true;
 

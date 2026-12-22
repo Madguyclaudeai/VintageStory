@@ -96,7 +96,9 @@ namespace RiverCurrents
                         continue;
                     }
                     Block belowFluid = ba.GetBlock(below, BlockLayersAccess.Fluid);
-                    if (belowFluid.Id == 0 || belowFluid.LiquidLevel < RiverFlow.SourceLevel) break;   // a drop: it spills here
+                    // A drop: it spills here. Lakes and the sea count as a drop too: a reservoir never stands over
+                    // still vanilla water, so a dead-end channel off a lake can't raise water above the lake (0.4.7 bug).
+                    if (belowFluid.Id == 0 || belowFluid.LiquidLevel < RiverFlow.SourceLevel || !RiverFlow.IsRiver(belowFluid)) break;
                     a.Set(b);
                 }
                 if (!held) return false;
@@ -110,8 +112,10 @@ namespace RiverCurrents
         /// </summary>
         public static bool CanStand(IBlockAccessor ba, BlockPos pos, Block ours)
         {
-            if (Holds(ba, pos, ours, false)) return true;
             Block below = ba.GetBlock(pos.DownCopy(), BlockLayersAccess.Fluid);
+            // Never on top of lake or sea water.
+            if (below.Id != 0 && !RiverFlow.IsRiver(below)) return false;
+            if (Holds(ba, pos, ours, false)) return true;
             if (below.Id == 0 || below.LiquidLevel != RiverFlow.SourceLevel || below.LiquidCode != ours.LiquidCode) return false;
             if (IsPool(below) && !Holds(ba, pos.DownCopy(), ours, false)) return false;   // the overflow layer never stacks
             return Holds(ba, pos, ours, true);
@@ -186,6 +190,7 @@ namespace RiverCurrents
             IBlockAccessor ba = world.BlockAccessor;
             ba.SetBlock(poolStill.BlockId, pos, BlockLayersAccess.Fluid);
             poolStill.OnNeighbourBlockChange(world, pos, pos);
+            RequestSettle(world, pos);
             BlockPos n = pos.Copy();
             foreach (BlockFacing face in BlockFacing.ALLFACES)
             {
@@ -211,9 +216,140 @@ namespace RiverCurrents
                 if (IsPoolSource(ba.GetBlock(n, BlockLayersAccess.Fluid)) && !RiverRules.Blocked(ba, n, pos)) { nextToPool = true; break; }
             }
             if (!nextToPool) return null;
+            Block under = ba.GetBlock(pos.DownCopy(), BlockLayersAccess.Fluid);
+            if (under.Id != 0 && !RiverFlow.IsRiver(under)) return null;   // never on lake or sea water
             if (!RiverRules.HasFloorAt(ba, pos, spreading)) return null;
             if (!CanStand(ba, pos, spreading)) return null;
             return poolStill;
+        }
+
+        static readonly HashSet<long> settling = new HashSet<long>();
+
+        static long Key(BlockPos p) => (((long)p.X & 0xFFFFFF) << 40) | (((long)p.Z & 0xFFFFFF) << 16) | ((long)p.Y & 0xFFFF);
+
+        /// <summary>
+        /// Ask for a settle pass over the reservoir connected to pos, a couple of seconds from now (one per area at a time).
+        /// Liquid updates alone leave a reservoir ragged: cells that drained while a neighbour was briefly missing never
+        /// refill, and falling water stays where a layer should be (0.4.7 test). A pass looks at the whole reservoir.
+        /// </summary>
+        public static void RequestSettle(IWorldAccessor world, BlockPos pos)
+        {
+            if (poolStill == null || !RiverRules.Config.Reservoirs) return;
+            long area = Key(new BlockPos(pos.X >> 4, pos.Y >> 3, pos.Z >> 4, pos.dimension));
+            lock (settling)
+            {
+                if (!settling.Add(area)) return;
+                if (settling.Count > 5000) settling.Clear();
+            }
+            world.RegisterCallback((w, p, dt) =>
+            {
+                lock (settling) settling.Remove(area);
+                Settle(w, p);
+            }, pos.Copy(), RiverRules.Config.ReservoirFillDelayMs + world.Rand.Next(1000));
+        }
+
+        /// <summary>
+        /// One settle step for the reservoir around pos: gather the connected reservoir water (and the gaps, partial and
+        /// falling water inside it) up to MaxReservoirCells, then fill every gap that can stand and is next to the reservoir,
+        /// and drain the top cells that can no longer stand. One layer per step, so filling and draining stay gradual;
+        /// another step follows while anything changed.
+        /// </summary>
+        public static void Settle(IWorldAccessor world, BlockPos start)
+        {
+            IBlockAccessor ba = world.BlockAccessor;
+            int max = RiverRules.Config.MaxReservoirCells;
+            var seen = new HashSet<long>();
+            var queue = new Queue<BlockPos>();
+            var pools = new List<BlockPos>();
+            var gaps = new List<BlockPos>();
+
+            void Visit(BlockPos p)
+            {
+                if (seen.Count >= max || !seen.Add(Key(p))) return;
+                if (ba.GetChunkAtBlockPos(p) == null) return;
+                if (ba.GetBlock(p, BlockLayersAccess.SolidBlocks).Id != 0 && RiverRules.IsSolid(ba, p)) return;
+                Block f = ba.GetBlock(p, BlockLayersAccess.Fluid);
+                if (IsPoolSource(f)) { pools.Add(p); queue.Enqueue(p); return; }
+                bool gap = f.Id == 0 || (f.LiquidCode == poolStill.LiquidCode && (f.LiquidLevel < RiverFlow.SourceLevel || RiverFlow.FlowOf(f) == "d") && RiverFlow.IsRiver(f));
+                if (gap) gaps.Add(p);
+            }
+
+            Visit(start);
+            if (pools.Count == 0)
+            {
+                // Started from a gap or river cell: look around it for the reservoir.
+                foreach (BlockFacing face in BlockFacing.ALLFACES) Visit(start.AddCopy(face));
+            }
+            while (queue.Count > 0 && seen.Count < max)
+            {
+                BlockPos p = queue.Dequeue();
+                foreach (BlockFacing face in BlockFacing.ALLFACES) Visit(p.AddCopy(face));
+            }
+            if (pools.Count == 0) return;
+
+            bool changed = false;
+            // Drain: top cells (nothing standing above) that can no longer stand.
+            foreach (BlockPos p in pools)
+            {
+                if (IsPoolSource(ba.GetBlock(p.UpCopy(), BlockLayersAccess.Fluid))) continue;
+                if (CanStand(ba, p, poolStill)) continue;
+                ba.SetBlock(0, p, BlockLayersAccess.Fluid);
+                Wake(world, p);
+                changed = true;
+            }
+            // Fill: gaps next to (or on top of) the reservoir, with a floor, where water can stand. Spread within the step
+            // along each layer, so a layer fills in one go.
+            var gapSet = new HashSet<long>();
+            foreach (var g in gaps) gapSet.Add(Key(g));
+            var fillQueue = new Queue<BlockPos>(gaps);
+            int fills = 0;
+            while (fillQueue.Count > 0 && fills < max)
+            {
+                BlockPos g = fillQueue.Dequeue();
+                Block here = ba.GetBlock(g, BlockLayersAccess.Fluid);
+                if (IsPoolSource(here)) continue;
+                if (here.Id != 0 && !(here.LiquidCode == poolStill.LiquidCode && RiverFlow.IsRiver(here))) continue;
+                bool nextToPool = false;
+                foreach (BlockFacing face in BlockFacing.HORIZONTALS)
+                {
+                    BlockPos n = g.AddCopy(face);
+                    if (IsPoolSource(ba.GetBlock(n, BlockLayersAccess.Fluid)) && !RiverRules.Blocked(ba, n, g)) { nextToPool = true; break; }
+                }
+                Block below = ba.GetBlock(g.DownCopy(), BlockLayersAccess.Fluid);
+                bool onWater = below.LiquidLevel == RiverFlow.SourceLevel && RiverFlow.IsRiver(below);
+                if (!nextToPool && !(onWater && IsPoolSource(below))) continue;
+                if (!RiverRules.HasFloorAt(ba, g, poolStill)) continue;
+                if (!CanStand(ba, g, poolStill)) continue;
+                ba.SetBlock(poolStill.BlockId, g, BlockLayersAccess.Fluid);
+                fills++;
+                changed = true;
+                // Neighbouring gaps on the same layer may now fill too.
+                foreach (BlockFacing face in BlockFacing.HORIZONTALS)
+                {
+                    BlockPos n = g.AddCopy(face);
+                    Block nf = ba.GetBlock(n, BlockLayersAccess.Fluid);
+                    if (ba.GetBlock(n, BlockLayersAccess.SolidBlocks).Id != 0 && RiverRules.IsSolid(ba, n)) continue;
+                    if (nf.Id == 0 || (nf.LiquidCode == poolStill.LiquidCode && RiverFlow.IsRiver(nf) && !IsPoolSource(nf))) fillQueue.Enqueue(n);
+                }
+            }
+            if (fills > 0)
+            {
+                // Wake the edges once, so vanilla spreading and the river below catch up.
+                foreach (BlockPos p in pools) { if (world.Rand.NextDouble() < 0.05) Wake(world, p); }
+            }
+            if (changed) RequestSettle(world, start);
+        }
+
+        static void Wake(IWorldAccessor world, BlockPos pos)
+        {
+            IBlockAccessor ba = world.BlockAccessor;
+            BlockPos n = pos.Copy();
+            foreach (BlockFacing face in BlockFacing.ALLFACES)
+            {
+                n.Set(pos).Add(face);
+                Block b = ba.GetBlock(n, BlockLayersAccess.Fluid);
+                if (b.Id != 0) b.OnNeighbourBlockChange(world, n, pos);
+            }
         }
 
         /// <summary>A reservoir source drains (lowers) once its basin no longer holds water at its level.</summary>

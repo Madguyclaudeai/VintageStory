@@ -295,9 +295,11 @@ namespace RiverCurrents
             if (!HasFloor(ba, pos, spreading)) return null;
 
             BlockPos npos = new BlockPos(pos.dimension);
-            // Pass 0: water carried straight on (or off a fall). Pass 1: water turning sideways into a canal.
-            // Straight-on wins, so a gap in a river refills with the river's own current.
-            for (int pass = 0; pass < 2; pass++)
+            // Pass 0: water carried straight on from an orthogonal neighbour (or off a fall). Pass 1: water turning
+            // sideways into a canal, or leaving a lake. Pass 2: water carried on from a diagonal neighbour.
+            // Straight-on wins, so a gap in a river refills with the river's own current; a diagonal feeder comes last,
+            // or a canal's first cell takes the river's current from the river cell beside its mouth (0.4.3-0.4.7 bug).
+            for (int pass = 0; pass < 3; pass++)
             foreach (Cardinal c in Cardinal.ALL)
             {
                 npos.Set(pos.X - c.Normali.X, pos.Y, pos.Z - c.Normali.Z);   // neighbour on the side opposite c, so pos lies in direction c from it
@@ -339,7 +341,7 @@ namespace RiverCurrents
                 else if (n.LiquidLevel == RiverFlow.SourceLevel && RiverFlow.IsHorizontal(nflow))
                 {
                     int dot = Dot(FlowVec(nflow), c.Normali.X, c.Normali.Z);
-                    if (dot > 0) { if (pass != 0) continue; flow = nflow; }
+                    if (dot > 0) { if (pass != (c.IsDiagonal ? 2 : 0)) continue; flow = nflow; }
                     else if (dot == 0 && !c.IsDiagonal && pass == 1)
                     {
                         // Turning out of the river sideways: only into a narrow channel (a side canal or a bend),
