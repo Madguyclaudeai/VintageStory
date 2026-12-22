@@ -1,0 +1,7 @@
+// What the sawmill cuts. Another mod can add its own file in assets/<its id>/config/sawcuts/.
+// input: block or item code, one * allowed. output: {wood} becomes whatever the * matched.
+// seconds: sawing time for one input at network speed 1.
+[
+	{ input: "game:log-placed-*-ud", output: "game:plank-{wood}", quantity: 12, seconds: 6 },
+	{ input: "game:debarkedlog-*-ud", output: "game:supportbeam-{wood}", quantity: 3, seconds: 6 }
+]
