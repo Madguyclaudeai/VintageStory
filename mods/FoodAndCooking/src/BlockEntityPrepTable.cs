@@ -91,13 +91,15 @@ namespace FoodAndCooking
             if (OutputSlot.Empty) OutputSlot.Itemstack = made;
             else
             {
-                var source = new DummySlot(made);
+                // Merged outside the slot for the same reason; this averages the freshness of both stacks.
+                var sink = new DummySlot(OutputSlot.Itemstack);
                 var op = new ItemStackMergeOperation(Api.World, EnumMouseButton.Left, 0, EnumMergePriority.DirectMerge, made.StackSize)
                 {
-                    SourceSlot = source,
-                    SinkSlot = OutputSlot
+                    SourceSlot = new DummySlot(made),
+                    SinkSlot = sink
                 };
-                OutputSlot.Itemstack.Collectible.TryMergeStacks(op);
+                sink.Itemstack.Collectible.TryMergeStacks(op);
+                OutputSlot.Itemstack = sink.Itemstack;
             }
             OutputSlot.MarkDirty();
 

@@ -158,7 +158,9 @@ namespace FoodAndCooking
 
             Expect("plain carrot soup is level 1", RateBowl("soup", Water(1), Stack("vegetable-carrot")), "soup/vegetable-carrot", 1, "warming");
             Expect("three ingredients make level 2", RateBowl("soup", Water(1), Stack("vegetable-carrot"), Stack("vegetable-onion"), Stack("redmeat-raw")),
-                "soup/vegetable-carrot", 2, "warming");
+                "soup/redmeat", 2, "warming");
+            Expect("the order in the pot makes no new dish", RateBowl("soup", Water(1), Stack("redmeat-raw"), Stack("vegetable-onion"), Stack("vegetable-carrot")),
+                "soup/redmeat", 2, "warming");
             Expect("five ingredients and salt make level 4", RateBowl("soup", Water(1), Food("choppedveg"), Food("sausage-raw"), Stack("salt")),
                 "soup/choppedveg", 4, "spiced", "warming");
             Expect("fish stew", RateBowl("meatystew", Stack("fish-raw"), Stack("fish-raw"), Stack("vegetable-onion")), "meatystew/fish", 1, "deepbreath", "hearty");
@@ -281,7 +283,9 @@ namespace FoodAndCooking
             int room = Food("mincedmeat").Collectible.MaxStackSize;
             inv[0].Itemstack = Stack("redmeat-raw", 5);
             inv[BlockEntityPrepTable.OutputSlotId].Itemstack = Food("mincedmeat", room - 4);
-            Check("stops when the output is full", table.Prepare(null) == 2 && inv[0].StackSize == 3 && inv[BlockEntityPrepTable.OutputSlotId].StackSize == room);
+            int fitted = table.Prepare(null);
+            Check("adds to the output and stops when it is full", fitted == 2 && inv[0].StackSize == 3 && inv[BlockEntityPrepTable.OutputSlotId].StackSize == room,
+                fitted + " batches, " + inv[0].StackSize + " left, " + inv[BlockEntityPrepTable.OutputSlotId].StackSize + " made");
 
             Clear();
             inv[0].Itemstack = Stack("redmeat-raw", 2);

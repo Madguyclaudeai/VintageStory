@@ -90,7 +90,7 @@ namespace FoodAndCooking
             string dish = food.Collectible.Attributes?["foodPerk"]["dish"].AsString();
             if (dish != null) return Rate(dish, new[] { food }, null);
 
-            return MatchesAny(config.SingleDishes, food) ? new MealRating { Dish = PlainName(food), Variety = 1 } : null;
+            return MatchesAny(config.SingleDishes, food) ? new MealRating { Dish = PlainName(food), Variety = 1, Level = 1 } : null;
         }
 
         private MealRating Rate(string recipe, ItemStack[] contents, System.Func<ItemStack, bool> notMain)
