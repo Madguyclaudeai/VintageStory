@@ -16,3 +16,6 @@ Difference from 0.4.19: clearing the full water level cache no longer throws for
 
 ## Build
 .NET 10 SDK, `VINTAGE_STORY` set to the game folder, then `dotnet build -c Release`. Output: `bin/OverhaulCore.zip`.
+
+## Client and server
+Needed on both sides, because mods that need it (River Currents) also run on the client. On the client it does nothing.
