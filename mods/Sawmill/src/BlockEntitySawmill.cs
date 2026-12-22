@@ -109,9 +109,11 @@ namespace Sawmill
 
             if (RoomInOutput(source.Itemstack) >= source.StackSize)
             {
-                source.TryPutInto(Api.World, OutputSlot, source.StackSize);
+                // Set directly: output slots refuse everything that is put in the normal way.
+                if (OutputSlot.Empty) OutputSlot.Itemstack = source.Itemstack;
+                else OutputSlot.Itemstack.StackSize += source.StackSize;
                 OutputSlot.MarkDirty();
-                if (source.Empty) return true;
+                return true;
             }
 
             // If the container took part of it, the rest has to go somewhere now.

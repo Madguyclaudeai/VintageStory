@@ -77,6 +77,20 @@ namespace Sawmill
             Fill(slot.Mill, 0, log, Logs);
             slot.ExpectedInOutput = Logs * 12;
 
+            // Nothing in front that takes timber, but a chute below carries it off.
+            Rig chute = Add("chute-below", BlockFacing.NORTH, "plank-oak");
+            Set("rock-granite", chute.Chest);
+            chute.Chest = chute.Mill.DownCopy(2);
+            Set("chest-south", chute.Chest);
+            Set("chute-straight-ud", chute.Mill.DownCopy());
+            Fill(chute.Mill, 0, log, Logs);
+            chute.ExpectedInChest = Logs * 12;
+
+            Rig ground = Add("drops-in-front", BlockFacing.NORTH, "plank-oak");
+            Fill(ground.Mill, 1, "plank-oak", sapi.World.GetItem(new AssetLocation("plank-oak")).MaxStackSize);
+            Fill(ground.Mill, 0, log, Logs);
+            ground.ExpectedInOutput = sapi.World.GetItem(new AssetLocation("plank-oak")).MaxStackSize;
+
             // Room for one more log's planks only: it must stop, keep the other logs, and lose nothing.
             Rig full = Add("full-output-waits", BlockFacing.NORTH, "plank-oak");
             Set("rock-granite", full.Chest);
@@ -200,7 +214,7 @@ namespace Sawmill
         {
             foreach (Rig rig in rigs)
             {
-                sapi.World.BlockAccessor.WalkBlocks(rig.Mill.AddCopy(-2, 0, -2), rig.Mill.AddCopy(2, 1, 2),
+                sapi.World.BlockAccessor.WalkBlocks(rig.Mill.AddCopy(-2, -2, -2), rig.Mill.AddCopy(2, 1, 2),
                     (block, x, y, z) => { if (block.Id != 0) sapi.World.BlockAccessor.SetBlock(0, new BlockPos(x, y, z, 0)); });
             }
             rigs.Clear();
