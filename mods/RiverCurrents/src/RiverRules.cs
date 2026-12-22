@@ -432,6 +432,41 @@ namespace RiverCurrents
             return null;
         }
 
+        /// <summary>
+        /// Vanilla water only spreads toward a drop when one is in reach, so a drained shallow beside a running river
+        /// (dry cell, ground under it) never refills (0.4.15 headless: the shallows below a dam stayed dry for good).
+        /// Called for a moving river source on its own update: if a side neighbour is such a dry cell that would be a
+        /// river cell, fill it a moment later.
+        /// </summary>
+        public static void RefillBeside(IWorldAccessor world, BlockPos pos, Block source, string flow)
+        {
+            Vec3i f = FlowVec(flow);
+            if (f == null || (f.X != 0 && f.Z != 0)) return;
+            IBlockAccessor ba = world.BlockAccessor;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                BlockPos n = new BlockPos(pos.X + f.Z * side, pos.Y, pos.Z - f.X * side, pos.dimension);
+                if (ba.GetBlock(n, BlockLayersAccess.Fluid).Id != 0) continue;
+                Block solid = ba.GetBlock(n, BlockLayersAccess.SolidBlocks);
+                if (solid.Id != 0 && solid.Replaceable < 6000) continue;
+                if (!SolidFloor(ba, n) || Blocked(ba, pos, n)) continue;
+                BlockPos target = n;
+                BlockPos src = pos.Copy();
+                world.RegisterCallback((w, p2, dt) =>
+                {
+                    IBlockAccessor b2 = w.BlockAccessor;
+                    if (b2.GetBlock(p2, BlockLayersAccess.Fluid).Id != 0) return;
+                    Block here = b2.GetBlock(src, BlockLayersAccess.Fluid);
+                    if (!RiverFlow.IsRiver(here) || here.LiquidLevel != RiverFlow.SourceLevel) return;
+                    Block fill = TryPromote(w, p2, here);
+                    if (fill == null || fill.LiquidLevel != RiverFlow.SourceLevel) return;
+                    if (Trace.On) Trace.Log("refill", p2, fill, "beside " + here.Code.Path);
+                    b2.SetBlock(fill.BlockId, p2, BlockLayersAccess.Fluid);
+                    fill.OnNeighbourBlockChange(w, p2, src);
+                }, target, 500 + world.Rand.Next(500));
+            }
+        }
+
         static bool IsRiverWaterAbove(IBlockAccessor ba, BlockPos pos)
         {
             Block above = ba.GetBlock(pos.UpCopy(), BlockLayersAccess.Fluid);

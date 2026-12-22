@@ -72,6 +72,7 @@ namespace RiverCurrents
                 __result = block.BlockId;
                 // ... and backs up into a reservoir if it is dammed (or is a reservoir layer that can rise).
                 if (config.FedRivers) Reservoir.CheckRise(world, pos, block);
+                if (config.FedRivers && RiverFlow.IsHorizontal(ownFlow) && !Reservoir.IsPool(block)) RiverRules.RefillBeside(world, pos, block, ownFlow);
                 if (ownFlow == "still" || !config.WidthTiers) return;
                 // ... and runs at the speed its channel gives it.
                 RiverTier? tier = RiverRules.TierFor(ba, pos, block, ownFlow);
