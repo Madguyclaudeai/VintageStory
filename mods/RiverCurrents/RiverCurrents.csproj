@@ -24,6 +24,8 @@
     <Reference Include="VSSurvivalMod"><HintPath>$(VSMods)/VSSurvivalMod.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="VSEssentials"><HintPath>$(VSMods)/VSEssentials.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="0Harmony"><HintPath>$(VSLib)/0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <!-- Shared river planner (mods/OverhaulCore), installed as its own mod: reference only, not copied. -->
+    <Reference Include="OverhaulCore"><HintPath>$(MSBuildProjectDirectory)/../OverhaulCore/bin/Release/OverhaulCore.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Newtonsoft.Json"><HintPath>$(VSLib)/Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 

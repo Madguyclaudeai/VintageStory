@@ -45,6 +45,8 @@ River water whose **source blocks carry a current**. The surface visibly moves, 
 - Config: `Worldgen` (on), `WorldgenSpringChance`, `WorldgenHeightAdjust` (0; heights are exact since 0.4.4).
 
 ## Changes
+- Building: the project references ../OverhaulCore/bin/Release/OverhaulCore.dll. Build mods/OverhaulCore first (from the Overhaul Core branch until it is merged).
+- 0.5.0: the river planner, terrain estimate and exact terrain heights moved to Overhaul Core (mod id overhaulcore, needs 0.1.1 or later), shared with Terrain Overhaul so valleys and rivers come from one plan. Without Terrain Overhaul rivers are the same as 0.4.19.
 - 0.4.19: the settle pass also clears full falling water with nothing above it (two such blocks were left after a dam was removed and kept the reach below them rapids). 0.4.18 headless: no more refill loop at the sink; canal, reservoir, spill and drain all pass.
 - 0.4.18: no refill next to a test sink (it looped ~44 times a second at the river end), and full falling water with nothing falling into it is cleared (columns left standing where a dam was). 0.4.17 headless: the river below the dam keeps running while the reservoir spills.
 - 0.4.17: a running river also refills the cell straight ahead (below a dam spill vanilla sent all the water into the lower layer and the surface never ran on), and only water that is really falling makes the reach below it rapids (a leftover falling block kept two rows rapids after the dam was removed).

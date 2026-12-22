@@ -7,6 +7,7 @@ using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 using Vintagestory.ServerMods;
 using Vintagestory.ServerMods.NoObf;
+using OverhaulCore.Routing;
 
 namespace RiverCurrents.Worldgen
 {
@@ -17,6 +18,7 @@ namespace RiverCurrents.Worldgen
     public class RiverWorldgen : ModSystem
     {
         ICoreServerAPI sapi;
+        RiverRouting routing;
         TerrainEstimate terrain;
         RiverPlanner planner;
         int rockId, springId, lakeWaterId, freshPlaceholderId, saltPlaceholderId;
@@ -43,6 +45,8 @@ namespace RiverCurrents.Worldgen
         public override void StartServerSide(ICoreServerAPI api)
         {
             sapi = api;
+            // The shared river plan (Overhaul Core): Terrain Overhaul carves its valleys from the same plan.
+            routing = api.ModLoader.GetModSystem<RiverRouting>();
             api.Event.ChunkColumnGeneration(OnChunkColumnGen, EnumWorldGenPass.Terrain, "standard");
             api.Event.ChunkColumnGeneration(OnPlaceRiverWater, EnumWorldGenPass.TerrainFeatures, "standard");
             WorldgenCommands.Register(api, this);
@@ -54,17 +58,23 @@ namespace RiverCurrents.Worldgen
             lock (initLock)
             {
                 if (planner != null) return true;
-                var est = new TerrainEstimate(sapi);
-                if (!est.Ready || !est.Exact.Ready) return false;
+                if (routing == null) return false;
+                // Options are read here, not in StartServerSide: our config loads later (RiverIceSystem), and they
+                // only take effect when the plan is first made.
+                if (routing.Planner == null)
+                {
+                    routing.SpringChance = RiverRules.Config.WorldgenSpringChance;
+                    routing.HeightAdjust = RiverRules.Config.WorldgenHeightAdjust;
+                }
+                if (!routing.EnsureReady()) return false;
                 var gcfg = GlobalConfig.GetInstance(sapi);
                 rockId = gcfg.defaultRockId;
                 freshPlaceholderId = gcfg.waterBlockId;
                 saltPlaceholderId = gcfg.saltWaterBlockId;
                 springId = sapi.World.GetBlock(new AssetLocation(RiverTiers.Domain, "riverspring"))?.BlockId ?? rockId;
                 lakeWaterId = sapi.World.GetBlock(new AssetLocation("game", "water-still-7")).BlockId;
-                est.Offset = RiverRules.Config.WorldgenHeightAdjust;
-                terrain = est;
-                planner = new RiverPlanner(est, sapi.World.Seed) { SpringChance = RiverRules.Config.WorldgenSpringChance };
+                terrain = routing.Terrain;
+                planner = routing.Planner;
                 return true;
             }
         }
