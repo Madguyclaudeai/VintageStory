@@ -22,22 +22,22 @@
 		output: { type: "block", code: "stoneage:shelter-hidetent-north", quantity: 1 }
 	},
 	{
-		ingredientPattern: "SAS,HHH,HCH",
+		ingredientPattern: "SSS,HAH,HCH",
 		ingredients: {
-			"S": { type: "item", code: "game:stick", quantity: 8 },
+			"S": { type: "item", code: "game:stick", quantity: 6 },
 			"A": { type: "item", code: "stoneage:bonetool-awl", isTool: true },
-			"H": { type: "item", code: "stoneage:rawhide-*", allowedVariants: ["dry", "smoked"], quantity: 3 },
+			"H": { type: "item", code: "stoneage:rawhide-*", allowedVariants: ["dry", "smoked"], quantity: 4 },
 			"C": { type: "item", code: "stoneage:cord-*", quantity: 8 }
 		},
 		width: 3, height: 3,
 		output: { type: "block", code: "stoneage:shelter-tipi-north", quantity: 1 }
 	},
 	{
-		ingredientPattern: "SAS,HHH,HCH",
+		ingredientPattern: "SSS,HAH,HCH",
 		ingredients: {
-			"S": { type: "item", code: "game:stick", quantity: 8 },
+			"S": { type: "item", code: "game:stick", quantity: 6 },
 			"A": { type: "item", code: "stoneage:bonetool-awl", isTool: true },
-			"H": { type: "item", code: "game:hide-pelt-*", tags: { anyOf: ["size-medium", "size-large", "size-huge"] }, quantity: 3 },
+			"H": { type: "item", code: "game:hide-pelt-*", tags: { anyOf: ["size-medium", "size-large", "size-huge"] }, quantity: 4 },
 			"C": { type: "item", code: "stoneage:cord-*", quantity: 8 }
 		},
 		width: 3, height: 3,

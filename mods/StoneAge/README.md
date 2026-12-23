@@ -7,14 +7,14 @@ More to do before you own a saw. Pitch a hide tent instead of digging a hole, tw
 | Thing | How you get it | What it does |
 |---|---|---|
 | Cord | Dry grass, inner bark, rawhide; sinew from any animal with a hide | Binds everything below. 3 cords make rope |
-| Bark | Knife above a log in the grid | Birch bark or inner bark; the peeled log comes back |
+| Bark | Knife left of a log in the grid | Birch bark or inner bark; the peeled log comes back |
 | Birch tar | Heat 4 birch bark | Glue and waterproofing. Resin works too |
 | Rawhide | Scrape a raw hide on the ground with a knife | Hides without lime, tannin or barrels |
-| Bone awl, bone needle | Knife and bone | The awl sews tents; the needle and sinew make a sewing kit |
+| Bone awl, bone needle | Knife and bone, with a stick for the awl or flint for the needle | The awl sews tents; the needle and sinew make a sewing kit |
 | Bone harpoon | Bone, cord, stick | Thrown a little harder than a flint spear |
 | Grass lean-to | Dry grass, sticks, cord | Roof for the first night. Can't be moved |
 | Hide tent | 5 hides, sticks, cord, awl | Closed room for a bedroll, 3 x 4 blocks. Packs up |
-| Tipi | 15 hides, sticks, cord, awl | Closed room for a bed, a firepit and a rack, 5 x 5 blocks. Packs up |
+| Tipi | 16 hides, sticks, cord, awl | Closed room for a bed, a firepit and a rack, 5 x 5 blocks. Packs up |
 | Fur bedroll | 3 pelts, dry grass, cord | Sleeps better than straw, worse than a wooden bed |
 | Drying rack | Sticks, cord | Dries or smokes 4 pieces |
 | Birch bark or rawhide bucket | Bark or rawhide, glue, cord | 6 litres |

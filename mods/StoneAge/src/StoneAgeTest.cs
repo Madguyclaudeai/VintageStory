@@ -99,7 +99,7 @@ namespace StoneAge
             Entity animal = sapi.ClassRegistry.CreateEntity(sinew[0]);
             animal.Pos.SetPos(P(2, 2, 2));
             sapi.World.SpawnEntity(animal);
-            ItemStack drop = animal.GetInterfaces<IHarvestableDrops>().SelectMany(h => h.GetHarvestableDrops(sapi.World, animal.Pos.AsBlockPos, null) ?? new ItemStack[0]).FirstOrDefault(s => s.Collectible.Code.Path == "cord-sinew");
+            ItemStack drop = animal.GetInterfaces<IHarvestableDrops>().SelectMany(h => h.GetHarvestableDrops(sapi.World, animal.Pos.AsBlockPos, null) ?? new ItemStack[0]).FirstOrDefault(s => s?.Collectible.Code.Path == "cord-sinew");
             Check("a spawned " + sinew[0].Code.Path + " hands out sinew", drop != null, drop?.StackSize);
             animal.Die(EnumDespawnReason.Removed);
 
@@ -194,7 +194,7 @@ namespace StoneAge
                 foreach (GridRecipe other in all)
                 {
                     string otherOutput = other.RecipeOutput.ResolvedItemStack?.Collectible.Code.ToString();
-                    if (other != recipe && otherOutput != output && Matches(other, grid)) clashes.Add(output + " / " + otherOutput);
+                    if (other != recipe && otherOutput != output && Matches(other, grid)) clashes.Add(output + " / " + otherOutput + " [" + other.IngredientPattern?.Replace("\t", ",").Replace("\n", ",") + (other.Shapeless ? " any order]" : "]"));
                 }
             }
             Check("every recipe matches its own ingredients", broken.Count == 0, string.Join(", ", broken));

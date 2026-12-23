@@ -1,20 +1,23 @@
 [
 	{
-		ingredientPattern: "K,B",
+		// Knife and bone alone make a flute, so both tools need one thing more
+		ingredientPattern: "K,B,S",
 		ingredients: {
 			"K": { type: "item", tags: ["tool-knife"], isTool: true },
-			"B": { type: "item", code: "game:bone" }
+			"B": { type: "item", code: "game:bone" },
+			"S": { type: "item", code: "game:stick" }
 		},
-		width: 1, height: 2,
+		width: 1, height: 3,
 		output: { type: "item", code: "stoneage:bonetool-awl", quantity: 1 }
 	},
 	{
-		ingredientPattern: "KB",
+		ingredientPattern: "KBF",
 		ingredients: {
 			"K": { type: "item", tags: ["tool-knife"], isTool: true },
-			"B": { type: "item", code: "game:bone" }
+			"B": { type: "item", code: "game:bone" },
+			"F": { type: "item", code: "game:flint" }
 		},
-		width: 2, height: 1,
+		width: 3, height: 1,
 		output: { type: "item", code: "stoneage:bonetool-needle", quantity: 1 }
 	},
 	{
