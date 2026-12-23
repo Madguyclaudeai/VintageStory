@@ -23,6 +23,7 @@ New land only: existing chunks don't change.
 - **Magic as a climate value:** block patches can use `mapCode: "magic"`, or `"magic-fire"`, `"magic-water"` and so on. The denser the magic, the more often the patch grows; far from any line it never does.
 - **Landscapes:** add a `config/nexusthemes.json` in your own domain to replace or add a pair of aspects.
 - **Code:** `MagicModSystem.Read(pos)` gives the line, nexus, magic (0 to 1) and energy per hour at a place (server side).
+- **Skills and Tech Web:** with them installed, magic gets its own skill (with the Far sense perk) and four nodes.
 - **Research:** finds are pushed as the event `research:learn` (`leyline:fire` / `sensed`, `nexus:minor` / `sensed` or `touched`).
 
 ## Commands (controlserver)

@@ -143,5 +143,20 @@
 	"nexus-nightshade": "Nightshade hollow",
 	"nexus-eclipse": "Eclipse ring",
 	"nexus-overloaded": "Overloaded nexus",
-	"nexus-unnamed": "Standing stones"
+	"nexus-unnamed": "Standing stones",
+	"category-magic": "Magic",
+	"perk-farsense": "Far sense",
+	"perk-farsense-text": "A pendulum feels leylines {0} farther away.",
+	"techweb-magic-shard": "Ley shards",
+	"techweb-magic-shard-text": "Some crystals glow by themselves. They grow where a leyline comes to the surface.",
+	"techweb-magic-sensing": "Sensing",
+	"techweb-magic-sensing-text": "A shard on a string leans toward its own kind. Follow it to a leyline.",
+	"techweb-magic-nexus": "Nexus",
+	"techweb-magic-nexus-text": "Where two energies meet, the land itself changes.",
+	"techweb-magic-greatnexus": "Greater nexuses",
+	"techweb-magic-greatnexus-text": "The more leylines meet, the stronger the nexus.",
+	"step-shard": "Hold a ley shard",
+	"step-sensing": "Read a leyline with a pendulum",
+	"step-nexus": "Find a nexus and read it",
+	"step-greatnexus": "Read a nexus where three or more leylines meet"
 }

@@ -46,7 +46,7 @@ namespace Magic.Items
                 string text = nexus == null ? Lang.GetL(player.LanguageCode, "magic:read-nothing")
                     : LeyText.Describe(player.LanguageCode, nexus, api.ModLoader.GetModSystem<MagicWorldgen>().Themes.For(nexus), magic.Leylines);
                 player.SendMessage(GlobalConstants.InfoLogChatGroup, text, EnumChatType.Notification);
-                if (nexus != null) magic.Learn(player, "nexus:" + nexus.TierCode, "touched");
+                if (nexus != null) magic.Learn(player, "nexus:" + nexus.TierCode, "touched", 5);
             }
             return true;
         }

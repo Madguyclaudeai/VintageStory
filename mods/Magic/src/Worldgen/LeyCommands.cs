@@ -140,19 +140,23 @@ namespace Magic.Worldgen
         TextCommandResult Tour(TextCommandCallingArgs args)
         {
             var found = Find(sapi.World.DefaultSpawnPosition.AsBlockPos, (args[1] as string)?.ToLowerInvariant(), GameMath.Clamp((int)args[0], 1, 60));
-            int left = found.Count, good = 0;
-            foreach (var n in found)
+            int good = 0;
+            // One after the other: the game's queue for new chunks is short.
+            void Next(int i)
             {
+                if (i == found.Count) { Say(string.Format("Tour done: {0} of {1} nexuses are complete", good, found.Count)); return; }
+                var n = found[i];
                 int c1 = (int)(n.X - n.Radius * 1.2) / Cs, c2 = (int)(n.X + n.Radius * 1.2) / Cs, d1 = (int)(n.Z - n.Radius * 1.2) / Cs, d2 = (int)(n.Z + n.Radius * 1.2) / Cs;
                 sapi.WorldManager.LoadChunkColumnPriority(c1, d1, c2, d2, new ChunkLoadOptions
                 {
                     OnLoaded = () =>
                     {
                         if (Check(n, c1, d1, c2, d2)) good++;
-                        if (--left == 0) Say(string.Format("Tour done: {0} of {1} nexuses are complete", good, found.Count));
+                        Next(i + 1);
                     }
                 });
             }
+            Next(0);
             return Say("Generating the land of " + found.Count + " nexuses");
         }
 
@@ -186,7 +190,7 @@ namespace Magic.Worldgen
             bool reachable = heart != null && sapi.World.BlockAccessor.GetBlock(heart.UpCopy()).Id == 0;
             bool ok = site != null && (site.Blocked || heart != null && reachable && counts.GetValueOrDefault("leycrystal") > 30 && counts.GetValueOrDefault("glowplant") > 5 && unlit == 0);
             Say(string.Format("{0} {1} at {2:0},{3:0}: base {4}, palette {5}{6}, heart {7}{8}, y {9} to {10}, unlit {11}, {12}", ok ? "OK" : "CHECK", Name(n), n.X, n.Z, site?.BaseY, site?.Palette,
-                site?.Blocked == true ? ", blocked by a story location" : "", heart, heart != null && !reachable ? " (covered)" : "", low, high, unlit, string.Join(", ", counts.OrderByDescending(k => k.Value).Select(k => k.Value + " " + k.Key))));
+                site?.Blocked == true ? ", blocked by a story location" : "", heart, heart != null && !reachable ? " (under " + sapi.World.BlockAccessor.GetBlock(heart.UpCopy()).Code + ")" : "", low, high, unlit, string.Join(", ", counts.OrderByDescending(k => k.Value).Select(k => k.Value + " " + k.Key))));
             return ok;
         }
     }

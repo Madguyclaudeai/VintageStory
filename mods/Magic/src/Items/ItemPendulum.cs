@@ -16,8 +16,8 @@ namespace Magic.Items
     public class ItemPendulum : Item
     {
         const float HoldSeconds = 1.2f;
-        /// <summary>How far away it feels a line, in blocks.</summary>
-        const double Range = 400;
+        /// <summary>How far away it feels a line, in blocks. The player stat "magicReach" multiplies it.</summary>
+        const double BaseRange = 400;
         const double OnLine = 12;
 
         public override void OnHeldInteractStart(ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel, bool firstEvent, ref EnumHandHandling handling)
@@ -44,21 +44,22 @@ namespace Magic.Items
             var here = planner.Read(x, z);
             if (here.Nexus != null && Math.Sqrt((here.Nexus.X - x) * (here.Nexus.X - x) + (here.Nexus.Z - z) * (here.Nexus.Z - z)) < here.Nexus.Radius)
             {
-                magic.Learn(player, "nexus:" + here.Nexus.TierCode, "sensed");
+                magic.Learn(player, "nexus:" + here.Nexus.TierCode, "sensed", 10 + 5 * (int)here.Nexus.Tier);
                 return LeyText.Describe(lang, here.Nexus, api.ModLoader.GetModSystem<MagicWorldgen>().Themes.For(here.Nexus), planner);
             }
 
+            double range = BaseRange * (player?.Entity?.Stats.GetBlended("magicReach") ?? 1);
             LeyLine line = null;
-            double distance = Range, at = 0;
-            foreach (var l in planner.LinesTouching(x - Range, z - Range, x + Range, z + Range))
-                if (l.Closest(x, z, Range, out double d, out double a) && d < distance && l.Strength(a) > 0.06) { line = l; distance = d; at = a; }
+            double distance = range, at = 0;
+            foreach (var l in planner.LinesTouching(x - range, z - range, x + range, z + range))
+                if (l.Closest(x, z, range, out double d, out double a) && d < distance && l.Strength(a) > 0.06) { line = l; distance = d; at = a; }
             if (line == null) return Lang.GetL(lang, "magic:read-nothing");
 
             line.PointAt(at, out double lx, out double lz);
             if (distance > OnLine)
                 return Lang.GetL(lang, distance < 100 ? "magic:read-near" : distance < 220 ? "magic:read-far" : "magic:read-faint", LeyText.Direction(lang, lx - x, lz - z));
 
-            magic.Learn(player, "leyline:" + Aspects.Codes[line.Aspect], "sensed");
+            magic.Learn(player, "leyline:" + Aspects.Codes[line.Aspect], "sensed", 3);
             // Along the line toward its nexus: the way it runs, not the straight line there.
             line.PointAt(at < line.Anchor ? Math.Min(line.Anchor, at + 4) : Math.Max(line.Anchor, at - 4), out double nx, out double nz);
             double depth = line.Depth(at);

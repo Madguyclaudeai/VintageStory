@@ -64,6 +64,7 @@ namespace Magic.Worldgen
             sapi = api;
             config = api.ModLoader.GetModSystem<MagicModSystem>().Config;
             structures = api.ModLoader.GetModSystem<ModSystemWorldGenStructures>();
+            structures?.RegisterProvider(new NexusGuard(this));
             api.Event.SaveGameLoaded += () =>
             {
                 Planner = new LeyPlanner(api.WorldManager.Seed, config);

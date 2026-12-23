@@ -49,8 +49,8 @@ namespace Magic
         /// <summary>What the leylines give at a place. Server only.</summary>
         public LeyReading Read(BlockPos pos) => Leylines?.Read(pos.X + 0.5, pos.Z + 0.5) ?? default;
 
-        /// <summary>Tells mods such as Research that a player found something out. Nothing happens if none listens.</summary>
-        public void Learn(IPlayer player, string subject, string property)
+        /// <summary>Tells Research and Tech Web that a player found something out, and gives Skills the experience for it. Nothing happens if none listens.</summary>
+        public void Learn(IPlayer player, string subject, string property, float xp)
         {
             if (player == null || api.Side != EnumAppSide.Server) return;
             var data = new TreeAttribute();
@@ -58,6 +58,13 @@ namespace Magic
             data.SetString("subject", subject);
             data.SetString("property", property);
             api.Event.PushEvent("research:learn", data);
+
+            var gain = new TreeAttribute();
+            gain.SetString("playerUid", player.PlayerUID);
+            gain.SetString("category", "magic");
+            gain.SetFloat("amount", xp);
+            gain.SetString("source", subject);
+            api.Event.PushEvent("skills:xp", gain);
         }
     }
 }

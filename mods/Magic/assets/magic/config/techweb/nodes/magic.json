@@ -1,0 +1,11 @@
+// The magic branch of the Tech Web mod. Ignored without it.
+[
+	{ code: "magic-shard", branch: "magic", tier: 1, icon: "magic:leyshard-light",
+		steps: [{ text: "magic:step-shard", any: ["item:magic:leyshard-*|handled"] }] },
+	{ code: "magic-sensing", branch: "magic", tier: 2, icon: "magic:pendulum", parents: ["magic-shard"],
+		steps: [{ text: "magic:step-sensing", any: ["leyline:*|sensed"] }] },
+	{ code: "magic-nexus", branch: "magic", tier: 3, icon: "magic:nexusheart-minor", parents: ["magic-sensing"], points: 2,
+		steps: [{ text: "magic:step-nexus", any: ["nexus:*|sensed", "nexus:*|touched"] }] },
+	{ code: "magic-greatnexus", branch: "magic", tier: 4, icon: "magic:nexusheart-great", parents: ["magic-nexus"], points: 2,
+		steps: [{ text: "magic:step-greatnexus", any: ["nexus:major|*", "nexus:great|*", "nexus:overloaded|*"] }] }
+]

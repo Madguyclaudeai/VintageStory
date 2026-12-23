@@ -1,0 +1,1 @@
+[{ "code": "farsense", "category": "magic", "order": 10, "name": "magic:perk-farsense", "text": "magic:perk-farsense-text", "cost": [30, 70, 140], "stats": { "magicReach": 0.25 } }]
