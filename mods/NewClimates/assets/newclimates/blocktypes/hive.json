@@ -1,0 +1,27 @@
+{
+	code: "hive",
+	variantgroups: [ { code: "type", states: ["wall", "membrane"] } ],
+	creativeinventory: { "general": ["*"], "terrain": ["*"], "newclimates": ["*"] },
+	shape: { base: "game:block/basic/cube" },
+	drawtype: "cube",
+	blockmaterial: "Wood",
+	renderpassByType: { "*-membrane": "Transparent", "*": "Opaque" },
+	facecullmodeByType: { "*-membrane": "Merge" },
+	sideopaqueByType: { "*-membrane": { all: false }, "*": { all: true } },
+	lightAbsorptionByType: { "*-membrane": 1, "*": 99 },
+	attributesByType: { "*-wall": { surveyColor: "7e4a2a" }, "*-membrane": { surveyColor: "e09a34" } },
+	texturesByType: {
+		"*-wall": { all: { base: "block/ground/hivewall*" } },
+		"*-membrane": { all: { base: "block/ground/hivemembrane" } }
+	},
+	lightHsvByType: { "*-membrane": [ 6, 5, 8 ] },
+	dropsByType: {
+		"*-membrane": [ { type: "item", code: "game:beeswax", quantity: { avg: 0.4, var: 0 } } ],
+		"*-wall": [ { type: "block", code: "hive-wall" } ]
+	},
+	replaceable: 400,
+	resistance: 2.2,
+	sounds: { place: "game:walk/sludge*", break: "game:walk/sludge*", hit: "game:walk/sludge*", walk: "game:walk/sludge*" },
+	heldTpIdleAnimation: "holdbothhandslarge", heldRightReadyAnimation: "heldblockready", heldTpUseAnimation: "twohandplaceblock",
+	tpHandTransform: { translation: { x: -1.23, y: -0.91, z: -0.8 }, rotation: { x: -2, y: 25, z: -78 }, scale: 0.4 }
+}

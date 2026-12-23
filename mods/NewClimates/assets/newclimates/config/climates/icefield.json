@@ -1,0 +1,15 @@
+{
+	// A glacier: a high sheet of ice with crevasses and ice towers.
+	code: "icefield", group: "Earthly", weight: 1.3,
+	where: { maxTemp: -7, minHeight: 2, maxHeight: 80, maxRelief: 26, maxSea: 0.2 },
+	maps: { rain: 0.6, forest: 0, shrubs: 0 },
+	shape: { type: "glacier", keep: 0.35, amplitude: 13, scale: 110, above: 5, depth: 22 },
+	ground: [
+		{ layers: ["game:snowblock*2", "game:packedglacierice*8", "game:glacierice*14"], maxSlope: 2 },
+		{ layers: ["game:packedglacierice*3", "game:glacierice*21"] }
+	],
+	features: [
+		{ type: "spire", perChunk: 0.25, count: [2, 5], spread: 5, radius: [1.4, 2.6], height: [5, 13], maxSlope: 5, blocks: ["game:packedglacierice"] }
+	],
+	atmosphere: { fog: 0.002, fogColor: [0.82, 0.90, 0.97], fogColorWeight: 0.35 }
+}

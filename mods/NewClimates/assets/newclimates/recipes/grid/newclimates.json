@@ -1,0 +1,25 @@
+[
+	{
+		ingredientPattern: "SQ,U_",
+		ingredients: {
+			"S": { type: "item", code: "game:salt", quantity: 2 },
+			"Q": { type: "item", code: "game:quicklime" },
+			"U": { type: "item", code: "game:powder-sulfur" }
+		},
+		width: 2, height: 2,
+		shapeless: true,
+		output: { type: "item", code: "cleansingsalt", quantity: 4 }
+	},
+	{
+		// Weathered volcanic ash makes some of the best soil there is.
+		ingredientPattern: "AA,SC",
+		ingredients: {
+			"A": { type: "block", code: "volcanicash" },
+			"S": { type: "block", code: "game:soil-medium-none" },
+			"C": { type: "item", code: "game:compost" }
+		},
+		width: 2, height: 2,
+		shapeless: true,
+		output: { type: "block", code: "game:soil-high-none", quantity: 2 }
+	}
+]

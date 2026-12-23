@@ -1,0 +1,16 @@
+{
+	code: "saltcrust",
+	creativeinventory: { "general": ["*"], "terrain": ["*"], "newclimates": ["*"] },
+	shape: { base: "game:block/basic/cube" },
+	drawtype: "cube",
+	blockmaterial: "Gravel",
+	attributes: { mapColorCode: "land", preventsDecay: true, surveyColor: "f2efe8" },
+	textures: { all: { base: "block/ground/saltcrust*" } },
+	replaceable: 400,
+	fertility: 0,
+	resistance: 2,
+	sounds: { place: "game:block/dirt", break: "game:block/dirt", hit: "game:block/dirt", walk: "game:walk/sand*" },
+	drops: [ { type: "item", code: "game:salt", quantity: { avg: 1.5, var: 0.5 } } ],
+	heldTpIdleAnimation: "holdbothhandslarge", heldRightReadyAnimation: "heldblockready", heldTpUseAnimation: "twohandplaceblock",
+	tpHandTransform: { translation: { x: -1.23, y: -0.91, z: -0.8 }, rotation: { x: -2, y: 25, z: -78 }, scale: 0.4 }
+}

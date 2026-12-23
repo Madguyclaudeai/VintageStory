@@ -1,0 +1,19 @@
+{
+	// Striped clay mesas with hoodoos and arches.
+	code: "badlands", group: "Earthly", weight: 1.3,
+	where: { minTemp: 9, maxRain: 0.42, minHeight: 4, maxHeight: 75, maxRelief: 28, maxSea: 0.12 },
+	maps: { rain: 0.14, forest: 0, shrubs: 0.08 },
+	shape: { type: "mesa", keep: 0.25, amplitude: 46, scale: 150, above: 4 },
+	rock: { bands: ["newclimates:bandedclay-red*4", "newclimates:bandedclay-orange*3", "newclimates:bandedclay-cream*1", "newclimates:bandedclay-red*2", "newclimates:bandedclay-purple*2", "newclimates:bandedclay-orange*4", "newclimates:bandedclay-cream*2", "game:rock-sandstone*5"], depth: 60, bend: 1.6 },
+	ground: [
+		{ layers: ["game:sand-sandstone*2"], maxSlope: 1, noiseMax: 0.42 },
+		{ layers: ["newclimates:bandedclay-red*1"], maxSlope: 1, noiseMin: 0.42, noiseMax: 0.6 },
+		{ layers: ["game:soil-verylow-none*1"], maxSlope: 1, noiseMin: 0.75 }
+	],
+	bareCliffs: true,
+	features: [
+		{ type: "hoodoo", perChunk: 0.7, radius: [1.4, 2.6], height: [8, 19], noiseMin: 0.55, maxSlope: 6, blocks: ["newclimates:bandedclay-red", "newclimates:bandedclay-orange", "newclimates:bandedclay-cream", "newclimates:bandedclay-purple"], extra: ["game:rock-sandstone"] },
+		{ type: "arch", perChunk: 0.02, radius: [7, 12], blocks: ["newclimates:bandedclay-red", "newclimates:bandedclay-orange", "newclimates:bandedclay-cream"] },
+		{ type: "patch", perChunk: 0.05, radius: [2, 4], height: [3, 3], blocks: ["game:rawclay-red-none"] }
+	]
+}

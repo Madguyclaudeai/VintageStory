@@ -1,0 +1,17 @@
+{
+	// Burned land that still smoulders: ash, charred trunks, glowing cracks.
+	code: "ashwastes", group: "Evil",
+	where: { minTemp: -5, minHeight: 1, maxHeight: 65, maxRelief: 26, maxSea: 0.12 },
+	maps: { forest: 0, shrubs: 0 },
+	shape: { type: "ridges", keep: 0.4, amplitude: 7, scale: 70, above: 2 },
+	ground: [
+		{ layers: ["newclimates:emberash*1", "newclimates:volcanicash*2"], noiseMin: 0.485, noiseMax: 0.515, scale: 45 },
+		{ layers: ["newclimates:volcanicash*3"] }
+	],
+	features: [
+		{ type: "deadtree", perChunk: 1.8, radius: [0.5, 1.2], height: [4, 12], maxSlope: 4, blocks: ["newclimates:charredlog-ud", "newclimates:charredlog-ns", "newclimates:charredlog-we"] },
+		{ type: "fallenlog", perChunk: 0.4, radius: [0.5, 1], height: [4, 9], blocks: ["newclimates:charredlog-ud", "newclimates:charredlog-ns", "newclimates:charredlog-we"] },
+		{ type: "patch", perChunk: 0.25, radius: [2, 4], blocks: ["newclimates:emberash", "newclimates:volcanicash"] }
+	],
+	atmosphere: { fog: 0.011, fogColor: [0.38, 0.30, 0.27], fogColorWeight: 0.6, brightness: 0.88, lightColor: [1.0, 0.86, 0.76] }
+}

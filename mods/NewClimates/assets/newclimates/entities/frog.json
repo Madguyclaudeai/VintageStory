@@ -1,0 +1,78 @@
+{
+	code: "frog",
+	class: "EntityAgent",
+	variantgroups: [ { code: "type", states: ["green", "brown", "golden"] } ],
+	tags: ["animal", "huntable", "habitat-land"],
+	habitat: "Land",
+	weight: 0.3,
+	hitboxSize: { x: 0.3, y: 0.25 },
+	deadHitboxSize: { x: 0.3, y: 0.2 },
+	eyeHeight: 0.18,
+	drops: [],
+	attributes: {
+		climatesByType: {
+			"*-golden": ["cloudforest"],
+			"*-brown": ["marsh", "tundrabog", "drownedforest"],
+			"*": ["marsh", "swamp", "mangroves", "drownedforest", "giantforest", "cloudforest"]
+		}
+	},
+	client: {
+		renderer: "Shape",
+		shape: { base: "entity/frog" },
+		textures: {
+			skin: { base: "entity/frog/{type}" },
+			belly: { base: "entity/frog/belly" },
+			eye: { base: "entity/frog/eye" }
+		},
+		size: 1,
+		behaviors: [
+			{ code: "repulseagents" },
+			{ code: "controlledphysics", stepHeight: 1.1251 },
+			{ code: "floatupwhenstuck", onlyWhenDead: true },
+			{ code: "interpolateposition" },
+			{ code: "despawn", minPlayerDistance: 16, belowLightLevel: 0, minSeconds: 300 }
+		],
+		animations: [
+			{ code: "hurt", animation: "hurt", animationSpeed: 2, weight: 10, blendMode: "AddAverage" },
+			{ code: "die", animation: "die", animationSpeed: 1.25, weight: 10, blendMode: "Average", triggeredBy: { onControls: ["dead"] } },
+			{ code: "idle", animation: "idle", blendMode: "AddAverage", easeOutSpeed: 4, triggeredBy: { defaultAnim: true } },
+			{ code: "hop", animation: "hop", weight: 10, blendMode: "Average", supressDefaultAnimation: true }
+		]
+	},
+	server: {
+		behaviors: [
+			{ code: "repulseagents" },
+			{ code: "controlledphysics", stepHeight: 1.1251 },
+			{ code: "despawn", minPlayerDistance: 16, belowLightLevel: 0, minSeconds: 300 },
+			{ code: "health", currenthealth: 1, maxhealth: 1 },
+			{ code: "deaddecay", hoursToDecay: 12 },
+			{ code: "floatupwhenstuck", onlyWhenDead: true },
+			{ code: "taskai", aiCreatureType: "SeaCreature", aitasks: [
+				{ code: "fleeentity", entityCodes: ["game:player", "game:fox-*", "game:raccoon-*", "gator"], priority: 2, movespeed: 0.03, seekingRange: 3.5, animation: "hop", animationSpeed: 1.6, instafleeOnDamageChance: 1 },
+				{ code: "wander", priority: 1, movespeed: 0.012, animation: "hop", animationSpeed: 1, wanderChance: 0.01, wanderRangeMin: 1, wanderRangeMax: 7 },
+				{ code: "lookaround", priority: 0.5 }
+			] },
+			{ code: "entitystatetags" }
+		],
+		spawnconditions: {
+			worldgen: {
+				TriesPerChunk: { avg: 0.12, var: 0 },
+				tryOnlySurface: true,
+				groupSize: { dist: "verynarrowgaussian", avg: 2, var: 1 },
+				insideBlockCodes: ["game:air", "game:tallgrass-*", "game:tallplant-*", "game:fern-*"]
+			},
+			runtime: {
+				group: "passive",
+				chance: 0.0006,
+				maxQuantity: 6,
+				MinDistanceToPlayer: 16,
+				tryOnlySurface: true,
+				groupSize: { dist: "verynarrowgaussian", avg: 2, var: 1 },
+				insideBlockCodes: ["game:air", "game:tallgrass-*", "game:tallplant-*", "game:fern-*"]
+			},
+			climate: { minTempByType: { "*-brown": -12, "*": 4 }, maxTemp: 45 }
+		}
+	},
+	sounds: { idle: { path: "game:creature/coqui", pitch: { avg: 0.8, var: 0.25 } } },
+	idleSoundChance: 0.04
+}
