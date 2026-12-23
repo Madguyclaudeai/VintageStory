@@ -20,7 +20,7 @@ using Vintagestory.GameContent;
 namespace MagicTest
 {
     /// <summary><c>/magictest run</c> checks the plan and the items; <c>/magictest dump theme</c> saves the blocks of the nearest such nexus for tools/render_nexus.py.</summary>
-    public class MagicTestSystem : ModSystem
+    public partial class MagicTestSystem : ModSystem
     {
         ICoreServerAPI sapi;
         int failed, passed;
@@ -36,6 +36,7 @@ namespace MagicTest
                 .BeginSubCommand("energy").HandleWith(_ => { Energy(); return TextCommandResult.Success("building"); }).EndSubCommand()
                 .BeginSubCommand("spells").HandleWith(_ => { Spells(); return TextCommandResult.Success("casting"); }).EndSubCommand()
                 .BeginSubCommand("guardians").HandleWith(_ => { Guardians(); return TextCommandResult.Success("waking"); }).EndSubCommand()
+                .BeginSubCommand("potions").HandleWith(_ => { Potions(); return TextCommandResult.Success("brewing"); }).EndSubCommand()
                 .BeginSubCommand("dump").WithArgs(parsers.Word("theme")).HandleWith(a => { Dump((string)a[0]); return TextCommandResult.Success("dumping"); }).EndSubCommand();
         }
 
@@ -467,7 +468,7 @@ namespace MagicTest
         void Later(int ms, Action step) => sapi.Event.RegisterCallback(_ =>
         {
             try { step(); }
-            catch (Exception e) { Mod.Logger.Error(e); Mod.Logger.Notification("Spell test / Guardian test: stopped by an error after {0} passed, {1} failed", passed, failed); }
+            catch (Exception e) { Mod.Logger.Error(e); Mod.Logger.Notification("Spell test / Guardian test / Potion test: stopped by an error after {0} passed, {1} failed", passed, failed); }
         }, ms);
 
         void TableTest(BlockPos pos)

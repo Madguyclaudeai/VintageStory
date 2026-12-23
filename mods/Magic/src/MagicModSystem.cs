@@ -1,4 +1,5 @@
 using System;
+using Magic.Alchemy;
 using Magic.Creatures;
 using Magic.Energy;
 using Magic.Items;
@@ -47,6 +48,8 @@ namespace Magic
             AiTaskRegistry.Register<AiTaskLeyMelee>("magic-melee");
             AiTaskRegistry.Register<AiTaskLeySeek>("magic-seek");
             api.RegisterItemClass("MagicFocus", typeof(ItemFocus));
+            api.RegisterItemClass("MagicPotion", typeof(ItemPotion));
+            api.RegisterBlockEntityClass("MagicCauldron", typeof(BlockEntityCauldron));
             api.RegisterBlockClass("MagicGrowth", typeof(BlockMagicGrowth));
             api.RegisterBlockClass("MagicNexusHeart", typeof(BlockNexusHeart));
             api.RegisterBlockClass("MagicConduit", typeof(BlockLeyConduit));

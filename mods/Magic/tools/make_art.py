@@ -187,6 +187,20 @@ for i, (code, c) in enumerate(ASPECTS.items()):
     for v in (1, 2):
         save(crystal(i * 10 + v, c, 0), f"block/leycrystal/dim-{code}{v}")
         save(crystal(i * 10 + v, c, 0.28), f"block/leycrystal/bright-{code}{v}")
+def brew(seed, c):
+    """A liquid with slow swirls in it."""
+    rng = random.Random(seed)
+    a, b = noise(rng, 8), noise(rng, 16)
+    img = Image.new("RGBA", (S, S))
+    for y in range(S):
+        for x in range(S):
+            swirl = 0.5 + 0.5 * math.sin(6 * b(x, y) + 4 * a(x, y))
+            img.putpixel((x, y), rgb(ramp(c, 0.25 + 0.5 * swirl)))
+    return img
+
+
+for i, (code, c) in enumerate({"water": ((22, 52, 78), (52, 98, 128), (130, 176, 196)), **{"potion-" + a: c for a, c in ASPECTS.items()}}.items()):
+    save(brew(700 + i, c), f"block/brew/{code}")
 for i, (code, c) in enumerate(PALETTES.items()):
     save(soil(100 + i, c), f"block/leyground/{code}1")
     save(soil(200 + i, c), f"block/leyground/{code}2")

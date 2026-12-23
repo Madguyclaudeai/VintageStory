@@ -36,5 +36,9 @@ namespace Magic
         public int OfferingsToBond = 5;
         /// <summary>Days without a tap until a new guardian comes to a nexus whose guardian was slain.</summary>
         public double GuardianRespawnDays = 60;
+        /// <summary>Hours a brew takes, and the energy per hour a cauldron without a fire needs meanwhile.</summary>
+        public double BrewHours = 2, CauldronPowerPerHour = 60;
+        /// <summary>Real minutes an ordinary potion lasts.</summary>
+        public double PotionMinutes = 15;
     }
 }

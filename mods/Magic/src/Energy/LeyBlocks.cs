@@ -1,4 +1,5 @@
 using System.Linq;
+using Magic.Alchemy;
 using Magic.Ley;
 using Magic.Spells;
 using Vintagestory.API.Common;
@@ -76,6 +77,7 @@ namespace Magic.Energy
         {
             if (world.BlockAccessor.GetBlockEntity(blockSel.Position) is BlockEntityRefiner refiner && world.Claims.TryAccess(byPlayer, blockSel.Position, EnumBlockAccessFlags.Use) && refiner.OnInteract(byPlayer)) return true;
             if (world.BlockAccessor.GetBlockEntity(blockSel.Position) is BlockEntitySpellTable table && world.Claims.TryAccess(byPlayer, blockSel.Position, EnumBlockAccessFlags.Use) && table.OnInteract(byPlayer)) return true;
+            if (world.BlockAccessor.GetBlockEntity(blockSel.Position) is BlockEntityCauldron cauldron && world.Claims.TryAccess(byPlayer, blockSel.Position, EnumBlockAccessFlags.Use) && cauldron.OnInteract(byPlayer)) return true;
             return base.OnBlockInteractStart(world, byPlayer, blockSel);
         }
     }

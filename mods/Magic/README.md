@@ -2,7 +2,7 @@
 
 Leylines of glowing crystal run through the world. Each carries one kind of energy: fire, water, earth, air, frost, life, light or shadow. Where lines of different energies cross, a **nexus** grows its own landmark and landscape. Works on its own; needs only the base game.
 
-## What's in it (0.4.0)
+## What's in it (0.5.0)
 - **Leylines:** crystal veins thousands of blocks long, mostly underground, about a fifth of their length at the surface. No tool breaks them. Glowing plants grow above them.
 - **Nexuses:** 28 landscapes, one for each pair of energies, plus the rare **overloaded nexus** where all eight meet. Minor (2 lines), major (3) and great (4) ones differ in size and power. Colours follow the climate.
 - **Ley pendulum:** a shard on a string (flax twine, or 4 dry grass). Hold right click: it leans toward the nearest line within 400 blocks, and on a line it shows the way to a nexus.
@@ -22,6 +22,10 @@ Leylines of glowing crystal run through the world. Each carries one kind of ener
   - **Domination:** bring a hostile one below a quarter of its health, then use 4 to 8 refined shadow crystals on it (by nexus size).
   - Bonded and dominated guardians belong to you and your group, set no limit, and fight drifters and their kind.
   - A slain one drops a **guardian core**, which turns a steel focus into the strongest there is. The nexus then has no limit and no protector. A new guardian comes after 60 days without a tap.
+- **Cauldron:** pour in 4 litres of water and add 4 ley shards of one kind, or of two kinds. It brews in two hours over a burning firepit, or on ley energy (60 per hour). Fill the potion into glass vials; a brew gives four.
+  - Shards set the effect: fire keeps you warm, dry and safer from fire; water lets you breathe under water; earth softens blows; air makes you faster and lighter; frost slows hunger; life heals; light shows you the dark; shadow hides you from creatures. Two kinds in one potion are each a bit weaker.
+  - Glowpetals, 2 of a colour and up to two colours, change it: amber makes it stronger, aqua makes it last twice as long, teal gives six vials, violet shares it with players within 10 blocks, ice lets it work beside another potion.
+  - Potions last 15 minutes, also through leaving and coming back. A new one replaces the last. Nothing goes wrong when brewing, and an empty hand takes the ingredients back.
 
 Devices need no fuel and no visits. They catch up on the time you were away.
 
@@ -40,6 +44,7 @@ New land only: existing chunks don't change.
 | `CreatureAmount` | 1 | 0 turns creatures off |
 | `Guardians`, `GuardianHealth`, `GuardianRespawnDays` | true, 1, 60 | |
 | `ToleranceMajor`, `ToleranceGreat`, `TolerancePerOffering`, `OfferingsToBond` | 0.55, 0.45, 0.05, 5 | Shares of the nexus's energy |
+| `BrewHours`, `CauldronPowerPerHour`, `PotionMinutes` | 2, 60, 15 | |
 | `ShapeTerrain` | true | Volcano cones, basins and hollows |
 | `PlantsAlongLines` | 0.05 | 0 turns them off |
 
@@ -47,11 +52,11 @@ New land only: existing chunks don't change.
 - **Magic as a climate value:** block patches can use `mapCode: "magic"`, or `"magic-fire"`, `"magic-water"` and so on. The denser the magic, the more often the patch grows; far from any line it never does.
 - **Landscapes:** add a `config/nexusthemes.json` in your own domain to replace or add a pair of aspects.
 - **Code:** `MagicModSystem.Read(pos)` gives the line, nexus, magic (0 to 1) and energy per hour at a place (server side).
-- **Skills and Tech Web:** with them installed, magic gets its own skill (with the Far sense perk) and nine nodes.
+- **Skills and Tech Web:** with them installed, magic gets its own skill (with the Far sense perk) and ten nodes.
 - **Research:** finds are pushed as the event `research:learn` (`leyline:fire` / `sensed`, `nexus:minor` / `sensed` or `touched`).
 
 ## Commands (controlserver)
 `/ley here`, `/ley near [tier, aspect or landscape]`, `/ley map [radius]`, `/ley tour [count] [what]`, `/ley stats`, `/ley guardian`
 
 ## Building and testing
-Set `VINTAGE_STORY` to the game folder and run `dotnet build -c Release`; the mod is `bin/Magic.zip`. `tools/make_art.py` draws the textures, `tools/make_creatures.py [preview.png]` writes the creatures. `tests/` is a separate server mod: `/magictest run` checks the plan and items, `/magictest energy` the taps and devices, `/magictest spells` the spells, `/magictest guardians` the guardians, and `/magictest dump <landscape>` with `tools/render_nexus.py` draws a nexus without the game.
+Set `VINTAGE_STORY` to the game folder and run `dotnet build -c Release`; the mod is `bin/Magic.zip`. `tools/make_art.py` draws the textures, `tools/make_creatures.py [preview.png]` writes the creatures. `tests/` is a separate server mod: `/magictest run` checks the plan and items, `/magictest energy` the taps and devices, `/magictest spells` the spells, `/magictest guardians` the guardians, `/magictest potions` the cauldron and potions, and `/magictest dump <landscape>` with `tools/render_nexus.py` draws a nexus without the game.

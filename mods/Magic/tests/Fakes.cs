@@ -59,6 +59,7 @@ namespace MagicTest
             var inventory = Stub.Make<IPlayerInventoryManager>(null, new Dictionary<string, Answer>
             {
                 ["get_ActiveHotbarSlot"] = _ => Hand,
+                ["get_InventoriesOrdered"] = _ => Array.Empty<InventoryBase>(),
                 ["TryGiveItemstack"] = a => { Given.Add((ItemStack)a[0]); return true; }
             });
             var mode = Stub.Make<IWorldPlayerData>(null, new Dictionary<string, Answer> { ["get_CurrentGameMode"] = _ => EnumGameMode.Survival });
@@ -79,6 +80,13 @@ namespace MagicTest
                 ["get_InventoryManager"] = _ => inventory,
                 ["SendMessage"] = a => { foreach (var x in a) if (x is string s) { Messages.Add(s); break; } return null; }
             });
+        }
+
+        /// <summary>Lets the entity find its player, as the game's own code does.</summary>
+        public FakePlayer In(IWorldAccessor world)
+        {
+            Entity.World = Stub.Make<IServerWorldAccessor>(world, new Dictionary<string, Answer> { ["PlayerByUid"] = _ => Player });
+            return this;
         }
 
         public void InGroup(int uid) => Groups = new[] { new PlayerGroupMembership { GroupUid = uid, Level = EnumPlayerGroupMemberShip.Member } };

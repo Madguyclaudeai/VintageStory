@@ -17,5 +17,7 @@
 	{ code: "magic-mastery", branch: "magic", tier: 5, icon: "magic:focus-steel-shadow", parents: ["magic-spells"], points: 2,
 		steps: [{ text: "magic:step-mastery", any: ["spell:*|cast"] }] },
 	{ code: "magic-guardian", branch: "magic", tier: 5, icon: "magic:guardiancore-fire", parents: ["magic-greatnexus"], points: 2,
-		steps: [{ text: "magic:step-guardian", any: ["guardian:*|bonded", "guardian:*|dominated", "guardian:*|slain"] }] }
+		steps: [{ text: "magic:step-guardian", any: ["guardian:*|bonded", "guardian:*|dominated", "guardian:*|slain"] }] },
+	{ code: "magic-alchemy", branch: "magic", tier: 3, icon: "magic:potion-life", parents: ["magic-shard"],
+		steps: [{ text: "magic:step-alchemy", any: ["potion:*|brewed"] }] }
 ]
