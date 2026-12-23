@@ -21,5 +21,9 @@ namespace Magic
         /// <summary>Energy per hour a ley ward uses, and how many blocks around it stay free of rust creatures.</summary>
         public double WardPowerPerHour = 40;
         public int WardRadius = 24;
+        /// <summary>Charge per hour a focus gets anywhere. The energy of a leyline underfoot comes on top.</summary>
+        public double FocusChargePerHour = 60;
+        /// <summary>Energy per hour a spell table draws, and gives to foci near it, while somebody there carries one.</summary>
+        public double SpellTablePowerPerHour = 200;
     }
 }

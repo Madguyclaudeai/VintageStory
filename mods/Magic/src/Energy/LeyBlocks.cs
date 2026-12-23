@@ -1,5 +1,6 @@
 using System.Linq;
 using Magic.Ley;
+using Magic.Spells;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
@@ -74,6 +75,7 @@ namespace Magic.Energy
         public override bool OnBlockInteractStart(IWorldAccessor world, IPlayer byPlayer, BlockSelection blockSel)
         {
             if (world.BlockAccessor.GetBlockEntity(blockSel.Position) is BlockEntityRefiner refiner && world.Claims.TryAccess(byPlayer, blockSel.Position, EnumBlockAccessFlags.Use) && refiner.OnInteract(byPlayer)) return true;
+            if (world.BlockAccessor.GetBlockEntity(blockSel.Position) is BlockEntitySpellTable table && world.Claims.TryAccess(byPlayer, blockSel.Position, EnumBlockAccessFlags.Use) && table.OnInteract(byPlayer)) return true;
             return base.OnBlockInteractStart(world, byPlayer, blockSel);
         }
     }

@@ -1,0 +1,135 @@
+{
+	"code": "focus",
+	"class": "MagicFocus",
+	"maxstacksize": 1,
+	"variantgroups": [
+		{
+			"code": "metal",
+			"states": [
+				"copper",
+				"tinbronze",
+				"bismuthbronze",
+				"blackbronze",
+				"iron",
+				"meteoriciron",
+				"steel"
+			]
+		},
+		{
+			"code": "aspect",
+			"states": [
+				"fire",
+				"water",
+				"earth",
+				"air",
+				"frost",
+				"life",
+				"light",
+				"shadow"
+			]
+		}
+	],
+	"creativeinventory": {
+		"magic": [
+			"*"
+		],
+		"tools": [
+			"focus-steel-*"
+		]
+	},
+	"attributesByType": {
+		"focus-copper-*": {
+			"capacity": 40,
+			"displaycaseable": true,
+			"shelvable": true
+		},
+		"focus-tinbronze-*": {
+			"capacity": 55,
+			"displaycaseable": true,
+			"shelvable": true
+		},
+		"focus-bismuthbronze-*": {
+			"capacity": 55,
+			"displaycaseable": true,
+			"shelvable": true
+		},
+		"focus-blackbronze-*": {
+			"capacity": 60,
+			"displaycaseable": true,
+			"shelvable": true
+		},
+		"focus-iron-*": {
+			"capacity": 85,
+			"displaycaseable": true,
+			"shelvable": true
+		},
+		"focus-meteoriciron-*": {
+			"capacity": 95,
+			"displaycaseable": true,
+			"shelvable": true
+		},
+		"focus-steel-*": {
+			"capacity": 130,
+			"displaycaseable": true,
+			"shelvable": true
+		}
+	},
+	"shape": {
+		"base": "magic:item/focus"
+	},
+	"textures": {
+		"metal": {
+			"base": "game:block/metal/sheet/{metal}1"
+		},
+		"crystal": {
+			"base": "magic:block/leycrystal/bright-{aspect}1"
+		},
+		"wood": {
+			"base": "magic:block/pearlwood/side"
+		}
+	},
+	"vertexFlags": {
+		"glowLevel": 60
+	},
+	"lightHsv": [
+		9,
+		1,
+		5
+	],
+	"materialDensity": 1200,
+	"heldTpIdleAnimation": "holdinglanternrighthand",
+	"guiTransform": {
+		"rotation": {
+			"x": -20,
+			"y": -40,
+			"z": -35
+		},
+		"origin": {
+			"x": 0.5,
+			"y": 0.46,
+			"z": 0.5
+		},
+		"scale": 1.75
+	},
+	"groundTransform": {
+		"rotation": {
+			"x": 0,
+			"y": 0,
+			"z": 90
+		},
+		"origin": {
+			"x": 0.5,
+			"y": 0.1,
+			"z": 0.5
+		},
+		"scale": 2.4
+	},
+	"tpHandTransform": {
+		"translation": {
+			"x": -0.75,
+			"y": -0.3,
+			"z": -0.55
+		},
+		"scale": 0.8
+	}
+}

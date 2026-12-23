@@ -1,1 +1,1 @@
-[{ "activity": "craft", "match": ["magic:pendulum", "magic:leylamp-*"], "category": "magic", "xp": 4, "free": 4 }]
+[{ "activity": "craft", "match": ["magic:pendulum", "magic:leylamp-*", "magic:focus-*", "magic:spelltable"], "category": "magic", "xp": 4, "free": 4 }]

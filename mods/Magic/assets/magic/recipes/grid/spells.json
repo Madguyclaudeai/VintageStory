@@ -1,0 +1,66 @@
+[
+	{
+		"ingredientPattern": "C,P,S",
+		"width": 1,
+		"height": 3,
+		"ingredients": {
+			"C": {
+				"type": "item",
+				"code": "refinedcrystal-*",
+				"name": "aspect"
+			},
+			"P": {
+				"type": "item",
+				"code": "game:metalplate-*",
+				"name": "metal",
+				"allowedVariants": [
+					"copper",
+					"tinbronze",
+					"bismuthbronze",
+					"blackbronze",
+					"iron",
+					"meteoriciron",
+					"steel"
+				]
+			},
+			"S": {
+				"type": "item",
+				"code": "game:stick",
+				"quantity": 2
+			}
+		},
+		"output": {
+			"type": "item",
+			"code": "focus-{metal}-{aspect}"
+		}
+	},
+	{
+		"ingredientPattern": "GCG,PPP,_R_",
+		"width": 3,
+		"height": 3,
+		"ingredients": {
+			"G": {
+				"type": "item",
+				"code": "glowpetal-*",
+				"quantity": 2
+			},
+			"C": {
+				"type": "item",
+				"code": "refinedcrystal-*"
+			},
+			"P": {
+				"type": "item",
+				"code": "game:plank-*"
+			},
+			"R": {
+				"type": "item",
+				"code": "game:stone-*",
+				"quantity": 4
+			}
+		},
+		"output": {
+			"type": "block",
+			"code": "spelltable"
+		}
+	}
+]

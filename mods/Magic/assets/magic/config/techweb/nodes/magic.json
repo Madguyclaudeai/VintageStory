@@ -11,5 +11,9 @@
 	{ code: "magic-tapping", branch: "magic", tier: 3, icon: "magic:leytap-copper", parents: ["magic-sensing"],
 		steps: [{ text: "magic:step-tapping", any: ["leyline:*|tapped"] }] },
 	{ code: "magic-refining", branch: "magic", tier: 4, icon: "magic:refinedcrystal-light", parents: ["magic-tapping"], points: 2,
-		steps: [{ text: "magic:step-refining", any: ["leycrystal:*|refined"] }], recipes: ["magic:leyward"] }
+		steps: [{ text: "magic:step-refining", any: ["leycrystal:*|refined"] }], recipes: ["magic:leyward"] },
+	{ code: "magic-spells", branch: "magic", tier: 4, icon: "magic:focus-copper-fire", parents: ["magic-refining"], points: 2,
+		steps: [{ text: "magic:step-spells", any: ["spell:*|studied"] }] },
+	{ code: "magic-mastery", branch: "magic", tier: 5, icon: "magic:focus-steel-shadow", parents: ["magic-spells"], points: 2,
+		steps: [{ text: "magic:step-mastery", any: ["spell:*|cast"] }] }
 ]

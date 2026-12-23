@@ -3,6 +3,7 @@ using Magic.Ley;
 using Magic.Worldgen;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Config;
 using Vintagestory.API.Server;
 using Vintagestory.API.Util;
@@ -34,6 +35,9 @@ namespace Magic.Items
             player.SendMessage(GlobalConstants.InfoLogChatGroup, Read(api, player, player.LanguageCode, byEntity.Pos.X, byEntity.Pos.Z), EnumChatType.Notification);
         }
 
+        /// <summary>Blocks at which somebody feels a line.</summary>
+        public static double Reach(Entity holder) => BaseRange * (holder?.Stats.GetBlended("magicReach") ?? 1);
+
         /// <summary>What a pendulum shows at a place, and to whom (null when nobody learns from it).</summary>
         public static string Read(ICoreAPI api, IPlayer player, string lang, double x, double z)
         {
@@ -48,7 +52,7 @@ namespace Magic.Items
                 return LeyText.Describe(lang, here.Nexus, api.ModLoader.GetModSystem<MagicWorldgen>().Themes.For(here.Nexus), planner);
             }
 
-            double range = BaseRange * (player?.Entity?.Stats.GetBlended("magicReach") ?? 1);
+            double range = Reach(player?.Entity);
             LeyLine line = null;
             double distance = range, at = 0;
             foreach (var l in planner.LinesTouching(x - range, z - range, x + range, z + range))

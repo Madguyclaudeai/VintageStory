@@ -1,0 +1,34 @@
+{
+	"code": "leymote",
+	"entityClass": "MagicMote",
+	"shape": {
+		"base": "magic:block/leymote"
+	},
+	"drawtype": "json",
+	"renderpass": "OpaqueNoCull",
+	"lightAbsorption": 0,
+	"sidesolid": {
+		"all": false
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"sideao": {
+		"all": false
+	},
+	"blockmaterial": "Other",
+	"replaceable": 9500,
+	"resistance": 0.1,
+	"rainPermeable": true,
+	"collisionbox": null,
+	"selectionbox": null,
+	"vertexFlags": {
+		"glowLevel": 255
+	},
+	"lightHsv": [
+		9,
+		2,
+		18
+	],
+	"drops": []
+}

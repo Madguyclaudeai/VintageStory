@@ -6,11 +6,14 @@ using Magic;
 using Magic.Energy;
 using Magic.Items;
 using Magic.Ley;
+using Magic.Spells;
 using Magic.Worldgen;
 using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
+using Vintagestory.GameContent;
 
 namespace MagicTest
 {
@@ -29,6 +32,7 @@ namespace MagicTest
             api.ChatCommands.Create("magictest").WithDescription("Magic self test").RequiresPrivilege(Privilege.controlserver)
                 .BeginSubCommand("run").HandleWith(_ => { Run(); return TextCommandResult.Success("done"); }).EndSubCommand()
                 .BeginSubCommand("energy").HandleWith(_ => { Energy(); return TextCommandResult.Success("building"); }).EndSubCommand()
+                .BeginSubCommand("spells").HandleWith(_ => { Spells(); return TextCommandResult.Success("casting"); }).EndSubCommand()
                 .BeginSubCommand("dump").WithArgs(parsers.Word("theme")).HandleWith(a => { Dump((string)a[0]); return TextCommandResult.Success("dumping"); }).EndSubCommand();
         }
 
@@ -129,7 +133,7 @@ namespace MagicTest
             }, 1000);
         }
 
-/// <summary>Builds tap, conduits and devices over a nexus and lets time pass.</summary>
+        /// <summary>Builds tap, conduits and devices over a nexus and lets time pass.</summary>
         void Energy()
         {
             failed = passed = 0;
@@ -174,6 +178,16 @@ namespace MagicTest
             Check("it runs at the speed the supply allows", Math.Abs(fed - Math.Min(1, net.Supply / 100)) < 0.02, fed);
             cal.Add(10); refiner.Update();
             Check("ten hours refine the right amount", Math.Abs(refiner.Crystals - (int)(10 * 100 * fed / 200)) <= 1 && refiner.Shards == 64 - 4 * refiner.Crystals, refiner.Crystals);
+
+            // A spell table passes the energy on to foci.
+            var tablePos = tapPos.AddCopy(4, 0, 1);
+            var charger = sapi.ModLoader.GetModSystem<FocusCharger>();
+            double plain = charger.RateAt(tablePos);
+            acc.SetBlock(B("spelltable").Id, tablePos);
+            var table = acc.GetBlockEntity(tablePos) as BlockEntitySpellTable;
+            charger.RateAt(tablePos); table.Update();
+            Check("a spell table with energy fills foci faster", table.Fed > 0 && Math.Abs(charger.RateAt(tablePos) - plain - 200 * table.Fed) < 1, plain.ToString("0") + " to " + charger.RateAt(tablePos).ToString("0"));
+            acc.SetBlock(0, tablePos);
 
             // The same network with a second device that wants more.
             var wardPos = tapPos.AddCopy(10, 0, 1);
@@ -227,7 +241,243 @@ namespace MagicTest
             }, 1500);
         }
 
-                void Dump(string theme)
+        /// <summary>Checks the rules for spells, then casts them at creatures on a platform in the sky.</summary>
+        void Spells()
+        {
+            failed = passed = 0;
+            var world = sapi.World;
+            ItemStack Focus(string code) => new ItemStack(world.GetItem(new AssetLocation("magic:focus-" + code)));
+            int A(string aspect) => Aspects.IndexOf(aspect);
+            SpellDesign S(string effect, SpellForm form, int power = 1, int reach = 1, int duration = 1, string name = "x") => new SpellDesign { Name = name, Effect = A(effect), Form = form, Power = power, Reach = reach, Duration = duration };
+
+            var all = from e in Enumerable.Range(0, 8) from f in Enum.GetValues<SpellForm>() from p in new[] { 1, 2, 3 } from r in new[] { 1, 2, 3 } from d in new[] { 1, 2, 3 } select new SpellDesign { Effect = e, Form = f, Power = p, Reach = r, Duration = d };
+            var costs = all.Select(s => s.Cost()).ToList();
+            Check("spells cost something sensible", costs.Min() >= 4 && costs.Max() < 260, costs.Min() + " to " + costs.Max());
+            var copper = Focus("copper-fire");
+            var steel = Focus("steel-fire");
+            foreach (var focus in new[] { copper, steel }) Mod.Logger.Notification("{0} holds {1}: {2} of {3} designs fit", focus.Collectible.Code.Path, ItemFocus.Capacity(focus), all.Count(s => s.Cost(ItemFocus.Attuned(focus)) <= ItemFocus.Capacity(focus)), costs.Count);
+            Check("every spell of power 1 fits a copper focus", all.Where(s => s.Power == 1 && s.Reach == 1 && s.Duration == 1).All(s => s.Cost() <= ItemFocus.Capacity(copper)));
+            Check("a matching crystal makes it cheaper", Math.Abs(S("fire", SpellForm.Bolt).Cost(A("fire")) - S("fire", SpellForm.Bolt).Cost() * 0.75) < 0.06);
+            Check("every spell can be described", all.All(s => !(SpellText.Explain(s) + SpellText.Describe(s)).Contains("magic:")), SpellText.Explain(S("frost", SpellForm.Cone, 2)));
+
+            // Charging and spending.
+            ItemFocus.Charge(copper, 100, 60, 60);
+            Check("a new focus is empty", ItemFocus.ChargeOf(copper) == 0);
+            ItemFocus.Charge(copper, 100.25, 60, 60);
+            Check("it fills with time", Math.Abs(ItemFocus.ChargeOf(copper) - 15) < 0.01, ItemFocus.ChargeOf(copper));
+            Check("it can't give more than it has", !ItemFocus.Spend(copper, 16) && ItemFocus.Spend(copper, 12) && Math.Abs(ItemFocus.ChargeOf(copper) - 3) < 0.01);
+            ItemFocus.Charge(copper, 200, 5000, 60);
+            Check("it never overfills", ItemFocus.ChargeOf(copper) == ItemFocus.Capacity(copper));
+            var chest = Focus("steel-life");
+            ItemFocus.Charge(chest, 0, 1000, 1); ItemFocus.Charge(chest, 21, 50, 1);
+            Check("time in a chest counts at the slow rate", Math.Abs(ItemFocus.ChargeOf(chest) - 70) < 0.01, ItemFocus.ChargeOf(chest));
+
+            // Writing at the table, as a client's packet would.
+            var who = world.ClassRegistry.CreateEntity(world.EntityTypes.First(e => e.Code.Path.StartsWith("hare")));
+            var slot = new DummySlot(Focus("copper-fire"));
+            string Send(SpellDesign d) => BlockEntitySpellTable.Handle(who, slot, new SpellTablePacket { Design = d }, "en");
+            Check("an effect must be learned first", Send(S("fire", SpellForm.Bolt)) == "magic:spell-invalid");
+            Check("studying teaches it once", SpellKnowledge.Learn(who, A("fire")) && !SpellKnowledge.Learn(who, A("fire")));
+            Check("then it can be written", Send(S("fire", SpellForm.Bolt, name: " <b>Spark ")) == null && ItemFocus.Chosen(slot.Itemstack)?.Name == "bSpark", ItemFocus.Chosen(slot.Itemstack)?.Name);
+            Check("a cone needs two effects", Send(S("fire", SpellForm.Cone)) == "magic:spell-invalid" && SpellKnowledge.Learn(who, A("life")) && Send(S("fire", SpellForm.Cone, name: "")) == null);
+            Check("a spell without a name gets one", ItemFocus.Chosen(slot.Itemstack).Name == "Fire cone", ItemFocus.Chosen(slot.Itemstack).Name);
+            Check("a spell can be too big for a focus", Send(S("life", SpellForm.Cone, 3, 3)) == "magic:spell-toobig");
+            Check("made-up numbers are refused", Send(S("fire", SpellForm.Bolt, 99)) == "magic:spell-invalid" && Send(new SpellDesign { Effect = 77 }) == "magic:spell-invalid" && Send(S("fire", (SpellForm)9)) == "magic:spell-invalid");
+            for (int i = 0; i < 4; i++) Send(S("fire", SpellForm.Bolt, name: "s" + i));
+            Check("six spells fit", Send(S("fire", SpellForm.Bolt, name: "seventh")) == "magic:spell-full" && ItemFocus.Spells(slot.Itemstack).Count == 6 && Send(S("fire", SpellForm.Bolt, 2, name: "s1")) == null);
+            BlockEntitySpellTable.Handle(who, slot, new SpellTablePacket { Erase = 0 }, "en");
+            BlockEntitySpellTable.Handle(who, slot, new SpellTablePacket { Erase = 40 }, "en");
+            Check("a spell can be erased", ItemFocus.Spells(slot.Itemstack).Count == 5 && ItemFocus.Spells(slot.Itemstack)[0].Name == "Fire cone");
+            var bytes = slot.Itemstack.ToBytes();
+            var back = new ItemStack(bytes); back.ResolveBlockOrItem(world);
+            Check("spells survive saving", ItemFocus.Spells(back).Count == 5 && ItemFocus.Spells(back).Select(s => s.Cost()).SequenceEqual(ItemFocus.Spells(slot.Itemstack).Select(s => s.Cost())));
+
+            // The Skills perk raises this stat.
+            double reach = ItemPendulum.Reach(who);
+            who.Stats.Set("magicReach", "test", 0.25f, false);
+            Check("the perk Far sense widens a pendulum's reach", Math.Abs(ItemPendulum.Reach(who) / reach - 1.25) < 0.001, reach + " to " + ItemPendulum.Reach(who));
+
+            // Nobody is near to keep the land loaded.
+            const int cs = GlobalConstants.ChunkSize;
+            int cx = (int)world.DefaultSpawnPosition.X / cs, cz = (int)world.DefaultSpawnPosition.Z / cs;
+            sapi.WorldManager.LoadChunkColumnPriority(cx - 1, cz - 1, cx + 1, cz + 1, new ChunkLoadOptions { KeepLoaded = true, OnLoaded = () => Later(500, () => Stage(S)) });
+        }
+
+        void Stage(Func<string, SpellForm, int, int, int, string, SpellDesign> make)
+        {
+            SpellDesign S(string effect, SpellForm form, int power = 1, int reach = 1, int duration = 1) => make(effect, form, power, reach, duration, "x");
+            var world = sapi.World;
+            var acc = world.BlockAccessor;
+            var cast = sapi.ModLoader.GetModSystem<SpellCasting>();
+            var status = sapi.ModLoader.GetModSystem<SpellStatus>();
+            var center = world.DefaultSpawnPosition.AsBlockPos;
+            center.Y = sapi.WorldManager.MapSizeY - 40;
+            int stone = world.GetBlock(new AssetLocation("game:rock-granite")).Id;
+            for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) acc.SetBlock(stone, center.AddCopy(x, -1, z));
+            var feet = center.ToVec3d().Add(0.5, 0, 0.5);
+
+            EntityAgent Spawn(string start, double x, double z)
+            {
+                var entity = (EntityAgent)world.ClassRegistry.CreateEntity(world.EntityTypes.First(e => e.Code.Path.StartsWith(start)));
+                entity.Pos.SetPos(feet.AddCopy(x, 0, z));
+                world.SpawnEntity(entity);
+                return entity;
+            }
+            float Health(Entity e) => e.GetBehavior<EntityBehaviorHealth>().Health;
+            void Full(Entity e) { var h = e.GetBehavior<EntityBehaviorHealth>(); h.Health = h.MaxHealth; e.IsOnFire = false; }
+
+            var caster = Spawn("wolf", 0, 0);
+            var target = Spawn("bear", 5, 0);
+            var tame = Spawn("bear", 0, 5);
+            tame.WatchedAttributes.SetInt("generation", 3);
+            var drifter = Spawn("drifter", -4, 0);
+            var all = new[] { caster, target, tame, drifter };
+            var eye = feet.AddCopy(0, 0.8, 0);
+            var east = new Vec3d(1, 0, 0);
+            var player = new FakePlayer("magic").Player;
+
+            // Entities take their place in the world a moment after they are spawned.
+            Later(1500, () =>
+            {
+                foreach (var e in all) e.GetBehavior<EntityBehaviorTaskAI>()?.TaskManager.StopTasks();
+                void Place() { caster.Pos.SetPos(feet); target.Pos.SetPos(feet.AddCopy(5, 0, 0)); tame.Pos.SetPos(feet.AddCopy(0, 0, 5)); drifter.Pos.SetPos(feet.AddCopy(-4, 0, 0)); foreach (var e in all) { e.Pos.Motion.Set(0, 0, 0); Full(e); } }
+                Place();
+                float before = Health(target);
+                int n = cast.Cast(caster, null, S("fire", SpellForm.Bolt), eye, east);
+                Check("a fire bolt hits and burns", n == 1 && Health(target) < before && target.IsOnFire, before + " to " + Health(target));
+                Full(target);
+                target.SetActivityRunning("invulnerable", 0);
+                var held = new DummySlot(new ItemStack(world.GetItem(new AssetLocation("magic:focus-copper-air"))));
+                ItemFocus.Write(held.Itemstack, S("water", SpellForm.Bolt));
+                ItemFocus.Charge(held.Itemstack, 0, 0, 0); ItemFocus.Charge(held.Itemstack, 1, 10, 10);
+                caster.Pos.Yaw = (float)Math.Atan2(east.X, east.Z); caster.Pos.Pitch = GameMath.PI;
+                target.IsOnFire = true;
+                held.Itemstack.Item.OnHeldInteractStop(0.5f, held, caster, null, null);
+                Check("holding a focus casts and uses charge", !target.IsOnFire && Math.Abs(ItemFocus.ChargeOf(held.Itemstack) - 4) < 0.01, ItemFocus.ChargeOf(held.Itemstack));
+                target.IsOnFire = true;
+                held.Itemstack.Item.OnHeldInteractStop(0.5f, held, caster, null, null);
+                Check("without charge nothing happens", target.IsOnFire && Math.Abs(ItemFocus.ChargeOf(held.Itemstack) - 4) < 0.01);
+                Check("water puts a burning creature out", cast.Cast(caster, null, S("water", SpellForm.Bolt), eye, east) == 1 && !target.IsOnFire);
+                Check("a bolt the other way misses it", cast.Cast(caster, null, S("earth", SpellForm.Bolt), eye, new Vec3d(0, 0, -1)) == 0);
+
+                var wall = center.AddCopy(3, 0, 0);
+                acc.SetBlock(stone, wall); acc.SetBlock(stone, wall.UpCopy()); acc.SetBlock(stone, wall.UpCopy(2));
+                Check("a wall stops a bolt and a burst", cast.Cast(caster, null, S("earth", SpellForm.Bolt), eye, east) == 0 && cast.Cast(caster, null, S("earth", SpellForm.Burst, 1, 3), eye, east) == 1);
+                acc.SetBlock(0, wall); acc.SetBlock(0, wall.UpCopy()); acc.SetBlock(0, wall.UpCopy(2));
+
+                Later(1500, Second);
+                void Second()
+                {
+                    Place();
+                    double speed = target.GetWalkSpeedMultiplier();
+                    n = cast.Cast(caster, null, S("frost", SpellForm.Burst, 1, 3), eye, east);
+                    Check("a burst hits all around but spares a raised animal", n == 2 && Health(tame) == tame.GetBehavior<EntityBehaviorHealth>().MaxHealth, n);
+                    double slow = target.GetWalkSpeedMultiplier();
+                    Check("frost slows", Math.Abs(slow / speed - 0.55) < 0.01, slow / speed);
+                    Check("a cone only reaches forward", cast.Cast(caster, null, S("water", SpellForm.Cone, 1, 2), eye, east) == 0 && Forward());
+                    bool Forward() { target.IsOnFire = drifter.IsOnFire = true; int k = cast.Cast(caster, null, S("water", SpellForm.Cone, 1, 2), eye, east); bool ok = k == 1 && !target.IsOnFire && drifter.IsOnFire; drifter.IsOnFire = false; return ok; }
+
+                    caster.GetBehavior<EntityBehaviorHealth>().Health = 2;
+                    cast.Cast(caster, null, S("life", SpellForm.Self), eye, east);
+                    Check("life heals", Health(caster) > 4, Health(caster));
+
+                    Later(1500, () =>
+                    {
+                        // Before the daylight takes the drifter.
+                        Place();
+                        float d0 = Health(drifter), t0 = Health(target);
+                        cast.Cast(caster, null, S("light", SpellForm.Burst, 1, 3), eye, east);
+                        Check("light sears rust creatures most", d0 - Health(drifter) > 2 * (t0 - Health(target)), (d0 - Health(drifter)) + " and " + (t0 - Health(target)));
+                    });
+                    Later(9500, () => Third(speed));
+                }
+                void Third(double speed)
+                {
+                    Place();
+                    Check("the frost wears off", Math.Abs(target.GetWalkSpeedMultiplier() - speed) < 0.01 && !status.Has(target, StatusKind.Slowed));
+
+                    cast.Cast(target, null, S("earth", SpellForm.Self, 3), eye, east);
+                    cast.Cast(target, null, S("frost", SpellForm.Self), eye, east);
+                    Later(1500, () =>
+                    {
+                        Full(target); Full(tame);
+                        var blow = new DamageSource { Source = EnumDamageSource.Entity, SourceEntity = caster, Type = EnumDamageType.Injury };
+                        caster.Pos.SetPos(target.Pos.XYZ.Add(1, 0, 0));
+                        float a = Health(target), b = Health(tame);
+                        target.ReceiveDamage(blow, 6); tame.ReceiveDamage(blow, 6);
+                        a -= Health(target); b -= Health(tame);
+                        Check("stone skin takes part of a blow", a > 0 && Math.Abs(a / b - 0.45) < 0.02, a + " instead of " + b);
+                        Check("a frost mantle slows who strikes", status.Has(caster, StatusKind.Slowed));
+                        Blocks();
+                    });
+                }
+                void Blocks()
+                {
+                    // What spells do to blocks.
+                    var down = new Vec3d(0.01, -1, 0.02);
+                    var field = center.AddCopy(2, -1, -6);
+                    var farm = world.Blocks.First(b => b.Code?.Path.StartsWith("farmland-dry") == true);
+                    for (int x = -1; x <= 1; x++) acc.SetBlock(farm.Id, field.AddCopy(x, 0, 0));
+                    var soil = acc.GetBlockEntity(field) as BlockEntitySoilNutrition;
+                    // New farmland catches up on the days before it was placed at its first watering, so water it once before measuring.
+                    soil.WaterFarmland(0.1f, false);
+                    // It may have rained on it, too.
+                    void Dry() => HarmonyLib.AccessTools.Field(typeof(BlockEntitySoilNutrition), "moistureLevel").SetValue(soil, 0f);
+                    Dry();
+                    float wet = soil.MoistureLevel;
+                    var top = field.ToVec3d().Add(0.5, 3, 0.5);
+                    cast.Cast(caster, player, S("water", SpellForm.Bolt), top, down);
+                    Check("water moistens farmland", soil.MoistureLevel > wet + 0.2, wet + " to " + soil.MoistureLevel);
+
+                    Dry();
+                    wet = soil.MoistureLevel;
+                    cast.Cast(caster, player, S("water", SpellForm.Bolt), top, new Vec3d(0, -1, 0));
+                    Check("also straight down", soil.MoistureLevel > wet + 0.2, wet + " to " + soil.MoistureLevel);
+
+                    var spot = center.AddCopy(-6, 0, -6);
+                    cast.Cast(caster, player, S("light", SpellForm.Bolt), spot.ToVec3d().Add(0.5, 3, 0.5), down);
+                    Check("light stays where it lands", acc.GetBlock(spot).Code.Path == "leymote", acc.GetBlock(spot).Code);
+                    Check("a light lights", acc.GetBlock(spot).GetLightHsv(acc, spot)[2] > 10);
+
+                    var pit = center.AddCopy(-6, 0, 6);
+                    var firepit = world.GetBlock(new AssetLocation("game:firepit-cold"));
+                    acc.SetBlock(firepit.Id, pit);
+                    var be = acc.GetBlockEntity(pit) as BlockEntityFirepit;
+                    be.fuelSlot.Itemstack = new ItemStack(world.GetItem(new AssetLocation("game:firewood")), 4);
+                    cast.Cast(caster, player, S("fire", SpellForm.Bolt), pit.ToVec3d().Add(0.5, 3, 0.5), down);
+                    Check("fire lights a firepit", be.IsSmoldering);
+
+                    // A spell table on a network.
+                    TableTest(center.AddCopy(8, 0, 8));
+                    sapi.World.Calendar.Add(3);
+                    Later(4000, () =>
+                    {
+                        Check("a light goes out", acc.GetBlock(spot).Id == 0, acc.GetBlock(spot).Code);
+                        foreach (var e in all) e.Die(EnumDespawnReason.Removed);
+                        Mod.Logger.Notification("Spell test: {0} passed, {1} failed", passed, failed);
+                    });
+                }
+            });
+        }
+
+        /// <summary>Runs the next step after a while. The game would repeat a step that throws, so end the test instead.</summary>
+        void Later(int ms, Action step) => sapi.Event.RegisterCallback(_ =>
+        {
+            try { step(); }
+            catch (Exception e) { Mod.Logger.Error(e); Mod.Logger.Notification("Spell test: stopped by an error after {0} passed, {1} failed", passed, failed); }
+        }, ms);
+
+        void TableTest(BlockPos pos)
+        {
+            var charger = sapi.ModLoader.GetModSystem<FocusCharger>();
+            double plain = charger.RateAt(pos);
+            sapi.World.BlockAccessor.SetBlock(B("spelltable").Id, pos);
+            var table = sapi.World.BlockAccessor.GetBlockEntity(pos) as BlockEntitySpellTable;
+            Check("a spell table rests until a focus comes near", table != null && table.Demand == 0);
+            Check("without energy it adds nothing", Math.Abs(charger.RateAt(pos) - plain) < 0.01 && table.Demand > 0, plain);
+        }
+
+        void Dump(string theme)
         {
             var gen = sapi.ModLoader.GetModSystem<MagicWorldgen>();
             double x0 = sapi.World.DefaultSpawnPosition.X, z0 = sapi.World.DefaultSpawnPosition.Z;
