@@ -1,0 +1,24 @@
+{
+	code: "icepit",
+	class: "IcePit",
+	entityClass: "IcePit",
+	variantgroups: [ { code: "fill", states: ["empty", "full"] } ],
+	attributes: { roomFeature: "roomsandcellars:icepit" },
+	shape: { base: "block/icepit-{fill}" },
+	textures: {
+		"stone": { base: "game:block/stone/cobblestone/granite1" },
+		"straw": { base: "game:block/hay/normal-side" },
+		"ice": { base: "game:block/liquid/ice/lake1" }
+	},
+	creativeinventory: { "general": ["*-empty"], "construction": ["*-empty"] },
+	drops: [ { type: "block", code: "icepit-empty" } ],
+	drawtype: "json",
+	blockmaterial: "Stone",
+	resistance: 3,
+	replaceable: 100,
+	lightAbsorption: 0,
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	collisionselectionbox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.875, z2: 1 },
+	sounds: { walk: "game:walk/stone" }
+}

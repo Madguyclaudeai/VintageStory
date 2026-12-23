@@ -1,0 +1,12 @@
+{
+  "type": "code",
+  "modid": "roomsandcellars",
+  "name": "Rooms and Cellars",
+  "description": "Cellars that make sense. Cooling fades with size instead of cutting off, big halls count as rooms, plain doors seal, and a torch shows you where the draft gets in. Build vents, ice pits, straw ceilings and water jars to make a room better.",
+  "authors": ["Ginest"],
+  "version": "0.1.0",
+  "side": "Universal",
+  "requiredOnClient": true,
+  "requiredOnServer": true,
+  "dependencies": { "game": "1.22.7", "survival": "", "overhaulcore": "0.4.0-dev.1" }
+}
