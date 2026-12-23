@@ -289,6 +289,22 @@ namespace WorldLayout.Plan
             for (int c = 0; c < cells; c++) if (!land[c] && value[c] > none) land[c] = value[c] >= cut[owner[c] - 1];
 
             FillPonds();
+            Separate();
+        }
+
+        /// <summary>Opens a strait along every border between two landmasses, so that no two continents ever touch.</summary>
+        void Separate()
+        {
+            const int half = 3;
+            for (int j = 0; j < Rows - 1; j++)
+                for (int i = 0; i < Cols - 1; i++)
+                {
+                    int c = j * Cols + i;
+                    if (owner[c] == owner[c + 1] && owner[c] == owner[c + Cols]) continue;
+                    for (int z = Math.Max(0, j - half); z <= Math.Min(Rows - 1, j + half + 1); z++)
+                        for (int x = Math.Max(0, i - half); x <= Math.Min(Cols - 1, i + half + 1); x++)
+                            if (owner[z * Cols + x] <= territories.Count) land[z * Cols + x] = false;
+                }
         }
 
         /// <summary>Closed-off water smaller than an inland sea becomes land (the game makes its own lakes).</summary>
