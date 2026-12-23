@@ -387,15 +387,23 @@ namespace StoneAge
                 canoes.Add(canoe);
             }
             Check("harpoon has a flying form", sapi.World.GetEntityType(new AssetLocation(I("stoneage:harpoon-bone").Attributes["spearEntityCode"].AsString())) != null);
-            Then(8000, Canoes);
+            Then(1000, Canoes);
         }
 
         static void Canoes()
         {
+            // Hull bottom to the top of the floor boards, see canoe() in gen_shapes.py
+            const double floor = 2.4 / 16;
             foreach (Entity canoe in canoes)
             {
-                double surface = o.Y - 1 + 7 / 8.0;
-                Check(canoe.Code.Path + " floats", canoe.Alive && canoe.Swimming && Math.Abs(canoe.Pos.Y - surface) < 0.5, "at " + Math.Round(canoe.Pos.Y - surface, 2) + " from the surface");
+                // The server leaves entities alone while no player is near, so run 10 seconds of physics here
+                var physics = canoe.SidedProperties.Behaviors.OfType<EntityBehaviorPassivePhysics>().First();
+                EnumEntityState state = canoe.State;
+                canoe.State = EnumEntityState.Active;
+                for (int i = 0; i < 300; i++) physics.OnPhysicsTick(1 / 30f);
+                canoe.State = state;
+                double draft = o.Y - 1 + 7 / 8.0 - canoe.Pos.Y;
+                Check(canoe.Code.Path + " floats with a dry floor", canoe.Alive && draft > 0.05 && draft < floor, Math.Round(draft, 2) + " deep, floor at " + floor);
                 Check(canoe.Code.Path + " seats two", (canoe.GetBehavior<EntityBehaviorSeatable>()?.Seats.Length ?? 0) == 2, canoe.GetBehavior<EntityBehaviorSeatable>()?.Seats.Length);
             }
             Finish();
