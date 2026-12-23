@@ -16,7 +16,7 @@ wait 40
 /riverseason stats
 # The wash that opened into a lake in the terrain thread's run (seed 777410): generate there and look at the mouth
 /rivertest origin 511421 160 513870
-wait 40
+wait 200
 /dbx inspect =511421 =107 =513870
 /dbx inspect =511421 =108 =513870
 /dbx inspect =511421 =109 =513870
