@@ -1,16 +1,19 @@
 # World Layout
 
-New worlds become a planet: a north pole, one equator and a south pole, eight continents with oceans between them, and
-climate that follows latitude, wind, mountains and distance from the sea. Needs Overhaul Core 0.5 or newer. Only worlds made
+New worlds become a planet: a north pole, one equator and a south pole, continents that drifted apart from one
+supercontinent, and climate that follows latitude, wind, mountains and distance from the sea. Needs Overhaul Core 0.5 or newer. Only worlds made
 with the mod are changed; older worlds keep the game's own maps.
 
 ## What a planet has
 
-- Eight continents: a polar one at each pole, at least one each of great, broken, island and archipelago, and two more of any
-  of those types. A few subcontinents and many islands besides. Continents never touch. Most are separated by wide ocean; one or two straits per world are narrow enough to see across or nearly so. Every
-  world has one great ocean and a lesser one; the continents lie around them in looser groups.
+- Continents made by drift. One supercontinent cracks along rifts, and the pieces move apart, turn and sometimes collide, so
+  facing coasts look like they once fitted together. Usually 5 to 9 continents, with a polar one at each pole and at least
+  one each of great, broken, island and archipelago; subcontinents and many islands besides. They don't touch unless they
+  collided and became one.
+- Five ways to drift: straight apart, a spiral, a north and south split, apart and then colliding again, and a fan. A world
+  picks one of the first four by its seed unless the world settings name one. Worlds made with 0.1 keep their old layout.
 - Shelves, deep sea, ridges and trenches, and island chains: volcanic, offshore and icy.
-- Mountain ranges and rifts along the edges of plates. The game's mountain landforms appear there, hills around them, marshes
+- Mountain ranges on the coasts that lead the way and where pieces collided, and old ranges that may go on across an ocean. The game's mountain landforms appear there, hills around them, marshes
   only in wet lowlands. The game's island and lake landforms are not used.
 - Rain belts, prevailing winds and rain shadows. Seasons grow with latitude and with distance from the sea, and are reversed
   in the south.
@@ -24,6 +27,7 @@ with the mod are changed; older worlds keep the game's own maps.
 | Planet layout | on | Off: the game's own world |
 | Planet size | 800,000 x 400,000 | Down to 100,000 x 50,000, or the game's own width and length |
 | Land | 35% | 25 to 50%, poles included |
+| Continental drift | surprise me | Straight apart, spiral, north and south split, apart then colliding again, or fan |
 | Start on | mainland | Great or broken continent, island continent, archipelago or any |
 | Choose the start on a map | on | The first player sees the planet and can click a place to start |
 
@@ -37,6 +41,7 @@ with the mod are changed; older worlds keep the game's own maps.
   draws it to `PlanetMaps` in the data folder. This is the test that needs no player.
 
 `tools/preview` draws planets and checks the rules without the game: `dotnet run -- <folder> <seed>...`, with `LAND`, `SIZE`,
+`DRIFT=<0 to 1>` (0 the supercontinent, 1 the finished planet; without it the layout of 0.1), `PATTERN=<name>`,
 `CHECK=<worlds>` or `GAPS=<worlds>` set in the environment.
 
 ## Other mods

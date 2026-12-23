@@ -5,8 +5,23 @@ using OverhaulCore.Planet;
 
 namespace WorldLayout.Plan
 {
-    // Experiment: continents made the way Earth's were. One supercontinent cracks along rifts, and the pieces drift apart,
-    // turn, and sometimes run into each other. Only the preview tool asks for it.
+    /// <summary>Ways a supercontinent can come apart.</summary>
+    public enum DriftPattern
+    {
+        /// <summary>Straight away from the middle; a small piece may cross the gulf.</summary>
+        Apart,
+        /// <summary>Swinging round the middle on the way out.</summary>
+        Spiral,
+        /// <summary>A northern and a southern group with a sea between them, which then break up.</summary>
+        Split,
+        /// <summary>Opening from a hinge on one side.</summary>
+        Fan,
+        /// <summary>Some of the pieces come back together as a new large continent.</summary>
+        Reunion
+    }
+
+    // Continents made the way Earth's were. One supercontinent cracks along rifts, and the pieces drift apart, turn, and
+    // sometimes run into each other. The preview tool can also draw the stages in between.
     public partial class PlanetPlan
     {
         /// <summary>A piece of the supercontinent. Its shape stays in the supercontinent's coordinates; only its place changes.</summary>
@@ -29,6 +44,12 @@ namespace WorldLayout.Plan
             public (float x, float z) Out(float qx, float qz) { float x = qx - Cx, z = qz - Cz; return (X + x * Cos - z * Sin, Z + x * Sin + z * Cos); }
             public (float x, float z) Back(float px, float pz) { float x = px - X, z = pz - Z; return (Cx + x * Cos + z * Sin, Cz - x * Sin + z * Cos); }
         }
+
+        /// <summary>What a world picks from by its seed. The fan leaves long strips close together, so it has to be asked for.</summary>
+        static readonly DriftPattern[] AnyPattern = { DriftPattern.Apart, DriftPattern.Spiral, DriftPattern.Split, DriftPattern.Reunion };
+
+        /// <summary>How the pieces move on this planet.</summary>
+        public DriftPattern Pattern { get; private set; }
 
         const int DriftRows = 392;
         int driftCols;
@@ -73,6 +94,10 @@ namespace WorldLayout.Plan
 
         bool[] whole;
         float middleX;
+        /// <summary>The spot a spiral turns around, or the hinge of a fan.</summary>
+        float pivotX, pivotZ, spin = 1;
+        /// <summary>Which way the gulf opens.</summary>
+        float gulfX;
 
         /// <summary>A bent mass of land with a great gulf on one side, like Pangaea around the Tethys sea.</summary>
         void BuildSupercontinent()
@@ -88,6 +113,7 @@ namespace WorldLayout.Plan
             // The gulf reaches from the open side to a little past the middle, in a bent wedge.
             bayX = (float)Math.Cos(open); bayZ = (float)Math.Sin(open);
             middleX += bayX * 0.13f * k;
+            gulfX = bayX;
             var value = new float[n];
             Parallel.For(0, DriftRows, j =>
             {
@@ -169,6 +195,7 @@ namespace WorldLayout.Plan
         }
 
         int[] label;
+        bool[] firstRift;                 // the far side of the first rift
 
         /// <summary>
         /// Rifts split the largest piece again and again. Each one is a long bent line with steps and corners in it, so both
@@ -186,6 +213,8 @@ namespace WorldLayout.Plan
             var level = new List<int> { 0 };
             // First the great rifts, then the splinters that break off along them.
             int great = 3 + rnd.Int(3), small = 2 + rnd.Int(2);
+            if (Pattern == DriftPattern.Reunion) great = Math.Max(great, 4) + 1;
+            if (Pattern is DriftPattern.Spiral or DriftPattern.Fan) { Sectors(rnd, ref count, level, total); great = 1; }
             for (int cutNo = 0; cutNo < great + small; cutNo++)
             {
                 bool splinter = cutNo >= great;
@@ -203,6 +232,8 @@ namespace WorldLayout.Plan
                 sx /= size[pick]; sz /= size[pick];
                 for (int c = 0; c < n; c++) if (label[c] == pick) { double a = c % driftCols - sx, b = c / driftCols - sz; xx += a * a; zz += b * b; xz += a * b; }
                 float axis = 0.5f * (float)Math.Atan2(2 * xz, xx - zz) + rnd.Range(-0.8f, 0.8f);
+                // The first rift of a split runs east to west.
+                if (Pattern == DriftPattern.Split && cutNo == 0) axis = (float)Math.PI / 2 + rnd.Range(-0.2f, 0.2f);
                 float nx = (float)Math.Cos(axis), nz = (float)Math.Sin(axis), mx = (float)sx / DriftRows, mz = (float)sz / DriftRows;
                 if (rnd.Float() < 0.5f) { nx = -nx; nz = -nz; }
                 float bend = rnd.Range(-1.1f, 1.1f), wave = rnd.Range(0, 100f), length = (float)Math.Sqrt(size[pick]) / DriftRows, swing = 0.34f * length;
@@ -219,9 +250,10 @@ namespace WorldLayout.Plan
                     list.Add(side[c]);
                 }
                 list.Sort();
-                float share = splinter ? Math.Clamp(0.028f * rnd.Range(0.6f, 1.8f) * total / size[pick], 0.05f, 0.4f) : rnd.Range(0.2f, 0.5f);
+                float share = Pattern == DriftPattern.Split && cutNo == 0 ? rnd.Range(0.42f, 0.5f) : splinter ? Math.Clamp(0.028f * rnd.Range(0.6f, 1.8f) * total / size[pick], 0.05f, 0.4f) : rnd.Range(0.2f, 0.5f);
                 float at = list[(int)(list.Count * (1 - share))];
                 for (int c = 0; c < n; c++) if (label[c] == pick && side[c] > at) label[c] = count;
+                if (cutNo == 0) { firstRift = new bool[n]; for (int c = 0; c < n; c++) firstRift[c] = label[c] == count; }
                 level.Add(splinter ? 3 : cutNo);
                 count++;
                 Settle(ref count, level, total);
@@ -249,6 +281,56 @@ namespace WorldLayout.Plan
                 foreach (int m in new[] { c + 1, c + driftCols })
                     if (label[m] >= 0 && label[m] != a) split[a, label[m]] = split[label[m], a] = true;
             }
+        }
+
+        /// <summary>Rifts that all leave from one spot: bent like the arms of a whirl for a spiral, straighter for a fan.</summary>
+        void Sectors(PlanRandom rnd, ref int count, List<int> level, int total)
+        {
+            bool spiral = Pattern == DriftPattern.Spiral;
+            double sx = 0, sz = 0;
+            for (int c = 0; c < label.Length; c++) if (label[c] >= 0) { sx += c % driftCols + 0.5; sz += c / driftCols + 0.5; }
+            pivotX = (float)(sx / total / DriftRows); pivotZ = (float)(sz / total / DriftRows);
+            spin = rnd.Float() < 0.5f ? 1 : -1;
+            float away = 1;
+            if (!spiral)
+            {
+                // The hinge lies at the closed side of the gulf, so the fan opens toward it.
+                away = gulfX >= 0 ? 1 : -1;
+                float end = pivotX;
+                for (int c = 0; c < label.Length; c++) if (label[c] >= 0) { float x = (c % driftCols + 0.5f) / DriftRows; if ((x - end) * away < 0) end = x; }
+                pivotX = end - away * 0.05f; pivotZ += rnd.Range(-0.08f, 0.08f);
+            }
+            int arms = spiral ? 4 + rnd.Int(3) : 4 + rnd.Int(2);
+            var angle = new float[label.Length];
+            var sorted = new List<float>();
+            for (int c = 0; c < label.Length; c++)
+            {
+                if (label[c] < 0) continue;
+                float x = (c % driftCols + 0.5f) / DriftRows, z = (c / driftCols + 0.5f) / DriftRows;
+                float ex = (x - pivotX) * away + 0.07f * plateNoise.Fbm(x * 4, z * 4, 6, 0.55f), ez = z - pivotZ + 0.07f * plateNoise.Fbm(x * 4 + 40, z * 4 + 40, 6, 0.55f);
+                float a = (float)Math.Atan2(ez, ex), d = (float)Math.Sqrt(ex * ex + ez * ez);
+                if (spiral) { a += spin * 1.3f * (float)Math.Log(Math.Max(d, 0.05f) / 0.3f); a -= 2 * (float)Math.PI * (float)Math.Floor(a / (2 * Math.PI)); }
+                angle[c] = a;
+                sorted.Add(a);
+            }
+            sorted.Sort();
+            // Shares of very different size.
+            var share = new float[arms];
+            float sum = 0;
+            for (int k = 0; k < arms; k++) sum += share[k] = rnd.Range(0.45f, 1.6f);
+            var bounds = new float[arms];
+            float at = 0;
+            for (int k = 0; k < arms; k++) { at += share[k] / sum; bounds[k] = sorted[Math.Min(sorted.Count - 1, (int)(at * sorted.Count))]; }
+            for (int c = 0; c < label.Length; c++)
+            {
+                if (label[c] < 0) continue;
+                int k = 0;
+                while (k < arms - 1 && angle[c] > bounds[k]) k++;
+                label[c] = k;
+            }
+            for (int k = 1; k < arms; k++) level.Add(1);
+            count = arms;
+            Settle(ref count, level, total);
         }
 
         /// <summary>A rift can cut a piece into more than two: large parts drift on their own, scraps join their neighbour.</summary>
@@ -286,7 +368,7 @@ namespace WorldLayout.Plan
                 for (int b = a + 1; b < count; b++)
                 {
                     int lv = Math.Max(pieces[a].Level, pieces[b].Level);
-                    float w = !split[a, b] ? rnd.Range(0.05f, 0.09f)
+                    float w = Pattern == DriftPattern.Spiral ? rnd.Range(0.05f, 0.11f) : !split[a, b] ? rnd.Range(0.05f, 0.09f)
                         : lv <= 1 ? rnd.Range(0.17f, 0.27f) : lv == 2 ? rnd.Range(0.09f, 0.18f) : rnd.Range(0.035f, 0.10f);
                     apart[a, b] = apart[b, a] = w;
                 }
@@ -298,9 +380,47 @@ namespace WorldLayout.Plan
                 float ex = p.Cx - gx, ez = p.Cz - gz, d = (float)Math.Sqrt(ex * ex + ez * ez) + 0.05f, turn = rnd.Range(-0.5f, 0.5f), speed = rnd.Range(0.5f, 1.3f);
                 p.HeadX = (ex / d * 1.25f - ez / d * turn) * speed; p.HeadZ = (ez / d * 0.7f + ex / d * turn) * speed;
             }
+            // Which pieces come back together at the end, and where.
+            var back = new bool[count];
+            float meetX = 0, meetZ = 0;
+            switch (Pattern)
+            {
+                case DriftPattern.Split:
+                    // Two groups with a sea all along the middle, each breaking up to the sides.
+                    var north = new bool[count];
+                    for (int c = 0; c < label.Length; c++) if (label[c] >= 0 && firstRift[c]) north[label[c]] = true;
+                    float upper = 0, lower = 0, upperArea = 1e-6f, lowerArea = 1e-6f;
+                    for (int a = 0; a < count; a++)
+                        if (north[a]) { upper += pieces[a].Cz * pieces[a].Area; upperArea += pieces[a].Area; } else { lower += pieces[a].Cz * pieces[a].Area; lowerArea += pieces[a].Area; }
+                    float up = upper / upperArea < lower / lowerArea ? -1 : 1, slip = rnd.Range(0.4f, 0.9f) * (rnd.Float() < 0.5f ? 1 : -1);
+                    for (int a = 0; a < count; a++)
+                    {
+                        float dir = north[a] ? up : -up;
+                        // The groups also slide past each other.
+                        pieces[a].HeadZ = dir * 1.1f; pieces[a].HeadX = (pieces[a].Cx - gx) * 2.4f + dir * slip;
+                        for (int b = 0; b < a; b++) apart[a, b] = apart[b, a] = north[a] != north[b] ? rnd.Range(0.16f, 0.22f) : rnd.Range(0.045f, 0.09f);
+                    }
+                    break;
+                case DriftPattern.Reunion:
+                    // The pieces on one side turn round and make a new large continent.
+                    float side = rnd.Float() < 0.5f ? 1 : -1, gathered = 0;
+                    var order = new List<int>();
+                    for (int a = 0; a < count; a++) order.Add(a);
+                    order.Sort((a, b) => (side * pieces[b].Cx).CompareTo(side * pieces[a].Cx));
+                    foreach (int a in order)
+                    {
+                        if (gathered > 0.3f * all || pieces[a].Area > 0.3f * all) continue;
+                        back[a] = true; gathered += pieces[a].Area;
+                        meetZ += pieces[a].Cz * pieces[a].Area;
+                    }
+                    meetZ = 0.5f + ((meetZ / Math.Max(1e-6f, gathered)) - 0.5f) * 0.5f;
+                    meetX = Aspect / 2 + side * 0.27f * Aspect;
+                    break;
+            }
+
             // The traveller: small, and with the least open sea in front of it.
             int india = -1, asia = -1; float nearest = 0.45f;
-            for (int a = 0; a < count; a++)
+            for (int a = 0; a < count && Pattern == DriftPattern.Apart; a++)
             {
                 if (pieces[a].Area > 0.11f * all || pieces[a].Area < 0.015f * all) continue;
                 for (int b = 0; b < count; b++)
@@ -317,6 +437,7 @@ namespace WorldLayout.Plan
             float westSea = SeamWidth * 1.3f, eastSea = westSea, pacific = rnd.Range(0f, 0.08f) * Aspect / 2;
             if (rnd.Float() < 0.5f) westSea += pacific; else eastSea += pacific;
 
+            bool turned = false;
             const int steps = 260;
             int until = (int)Math.Round(steps * stage);
             var start = new (float x, float z)[count];
@@ -324,6 +445,12 @@ namespace WorldLayout.Plan
             {
                 float t = (s + 1f) / steps, open = Math.Min(1, t * 1.25f), pace = 0.0024f * (1 - 0.8f * t);
                 if (s == Math.Max(0, until - 60)) for (int k = 0; k < count; k++) start[k] = (pieces[k].X, pieces[k].Z);
+                bool returning = Pattern == DriftPattern.Reunion && t > 0.5f;
+                if (returning && !turned)
+                {
+                    turned = true;
+                    for (int a = 0; a < count; a++) for (int b = 0; b < count; b++) if (a != b && back[a] && back[b]) apart[a, b] = -0.010f;
+                }
                 var push = new (float x, float z, float turn)[count];
                 Parallel.For(0, count, a =>
                 {
@@ -340,6 +467,8 @@ namespace WorldLayout.Plan
                             var o = pieces[b];
                             var (ux, uz) = o.Back(x, z);
                             float gap = -Sample(o.Inside, ux, uz), want = apart[a, b] * (apart[a, b] < 0 ? 1 : open);
+                            // A fan stays nearly closed at its hinge.
+                            if (Pattern == DriftPattern.Fan) want *= Math.Clamp((float)Math.Sqrt((x - pivotX) * (x - pivotX) + (z - pivotZ) * (z - pivotZ)) / 0.55f, 0.35f, 1.5f);
                             if (gap >= want) continue;
                             const float h = 0.006f;
                             float sx = Sample(o.Inside, ux + h, uz) - Sample(o.Inside, ux - h, uz), sz = Sample(o.Inside, ux, uz + h) - Sample(o.Inside, ux, uz - h);
@@ -361,7 +490,14 @@ namespace WorldLayout.Plan
                 for (int a = 0; a < count; a++)
                 {
                     var p = pieces[a];
-                    float hx = p.HeadX * pace, hz = p.HeadZ * pace;
+                    float hx = p.HeadX * pace, hz = p.HeadZ * pace, whirl = 0;
+                    if (Pattern == DriftPattern.Spiral) Swirl(p, t, ref hx, ref hz, ref whirl);
+                    else if (Pattern == DriftPattern.Fan) Unfold(p, ref hx, ref hz, ref whirl);
+                    else if (returning && back[a])
+                    {
+                        float ex = meetX - p.X, ez = meetZ - p.Z, d = (float)Math.Sqrt(ex * ex + ez * ez) + 1e-4f, v = Math.Min(d * 0.05f, 0.005f);
+                        hx = ex / d * v; hz = ez / d * v;
+                    }
                     if (a == india && t > 0.12f)
                     {
                         // Toward the closest stretch of the other coast, until it is well and truly stuck.
@@ -380,9 +516,12 @@ namespace WorldLayout.Plan
                         }
                         hx = tx * 0.004f; hz = tz * 0.004f;
                     }
+                    // Toward the end the pieces come to rest, and only sort out where they still press on each other.
+                    float rest = Pattern is DriftPattern.Spiral or DriftPattern.Fan ? 1 - Smooth(0.6f, 0.85f, t) : 1;
+                    hx *= rest; hz *= rest; whirl *= rest;
                     p.X += Math.Clamp(push[a].x + hx, -0.008f, 0.008f);
                     p.Z += Math.Clamp(push[a].z + hz, -0.008f, 0.008f);
-                    p.Turn = Math.Clamp(p.Turn + Math.Clamp(push[a].turn, -0.01f, 0.01f), -1.1f, 1.1f);
+                    p.Turn = Math.Clamp(p.Turn + Math.Clamp(push[a].turn, -0.01f, 0.01f) + whirl, -1.9f, 1.9f);
                     p.Place();
                 }
             }
@@ -408,6 +547,25 @@ namespace WorldLayout.Plan
             Character(rnd, all);
         }
 
+        /// <summary>Round the middle and slowly outward, along an ellipse as wide as the planet allows.</summary>
+        void Swirl(Piece p, float t, ref float hx, ref float hz, ref float whirl)
+        {
+            float wide = Math.Max(1, Aspect * 0.8f), ex = p.X - Aspect / 2, ez = p.Z - 0.5f, d = (float)Math.Sqrt(ex * ex / (wide * wide) + ez * ez) + 0.02f;
+            // Inner pieces swing round faster, as in any whirl.
+            float rate = spin * 0.0040f * (1.2f - 0.9f * t) * Math.Clamp(0.30f / d, 0.6f, 1.6f);
+            hx = -ez * wide * rate + ex / d * 0.0006f; hz = ex / wide * rate + ez / d * 0.0004f;
+            whirl = rate * 0.75f;
+        }
+
+        /// <summary>Round the hinge, the more so the further a piece lies from the middle of the fan.</summary>
+        void Unfold(Piece p, ref float hx, ref float hz, ref float whirl)
+        {
+            float away = gulfX >= 0 ? 1 : -1, ex = (p.X - pivotX) * away, ez = p.Z - pivotZ, a = (float)Math.Atan2(ez, Math.Max(0.02f, ex));
+            float rate = 0.0036f * Math.Clamp(a * 1.4f, -1, 1);
+            hx = (-ez * rate + ex * 0.0016f) * away; hz = ex * rate;
+            whirl = rate * away * 0.8f;
+        }
+
         /// <summary>Most pieces stay whole; a few have been stretched thin and stand half under water.</summary>
         void Character(PlanRandom rnd, float all)
         {
@@ -416,9 +574,13 @@ namespace WorldLayout.Plan
             var alone = order.FindAll(p => pieces.FindAll(q => q.Group == p.Group).Count == 1 || stage < 0.05f);
             foreach (var p in order) p.Type = p.Area < 0.045f * all ? LandType.Subcontinent : LandType.Compact;
             var mid = alone.FindAll(p => p.Area > 0.045f * all && p.Area < 0.24f * all);
+            // Where too few are of middling size, the largest splinters or the smallest giants have to do.
+            for (int k = 0; mid.Count < 2 && k < alone.Count; k++) if (alone[k].Area <= 0.045f * all && !mid.Contains(alone[k])) mid.Add(alone[k]);
+            for (int k = alone.Count - 1; mid.Count < 2 && k > 1; k--) if (!mid.Contains(alone[k])) mid.Insert(0, alone[k]);
             if (mid.Count > 0) mid[mid.Count - 1].Type = LandType.Archipelago;
             if (mid.Count > 1) mid[mid.Count - 2].Type = LandType.Island;
             var big = alone.FindAll(p => p.Type == LandType.Compact);
+            if (big.Count == 0) big = alone.FindAll(p => p.Type == LandType.Subcontinent);
             if (big.Count > 0) big[rnd.Int(big.Count)].Type = LandType.Broken;
         }
 
@@ -497,7 +659,7 @@ namespace WorldLayout.Plan
             for (int c = 0; c < n; c++) if (land[c]) caps++; else if (value[c] > none) list.Add(value[c]);
             list.Sort();
             int take = (int)Math.Clamp((LandTarget - 0.005) * n - caps, 1, list.Count - 1);
-            float level = Math.Max(list[list.Count - take], -0.03f);
+            float level = Math.Max(list[list.Count - take], -0.09f);
             for (int c = 0; c < n; c++) if (!land[c] && value[c] > none) land[c] = value[c] >= level;
             FillPonds(value);
             DriftEdges(second, SignedDistance(land));

@@ -42,6 +42,8 @@ namespace WorldLayout
             var config = save.WorldConfiguration;
             if (save.WorldType != "standard" || !config.GetAsBool("planetLayout", true)) return;
             Record = new WorldRecord { PlanVersion = PlanetPlan.Version, LandPercent = config.GetAsString("planetLand", "35").ToInt(35) };
+            string drift = config.GetAsString("planetDrift", "any");
+            if (Enum.TryParse<DriftPattern>(drift, true, out var pattern) && Enum.IsDefined(pattern)) Record.Drift = pattern.ToString();
             SetSize(config.GetAsString("planetSize", "800000x400000"));
             if (sapi.ModLoader.IsModEnabled("continentalworld") || sapi.ModLoader.IsModEnabled("iwantrealisticworlds"))
                 Mod.Logger.Warning("Another mod that replaces the world's sea or climate maps is loaded. They will fight over the same maps; use only one of them.");
@@ -52,8 +54,8 @@ namespace WorldLayout
         {
             var record = save.GetData<WorldRecord>(WorldRecord.Key);
             if (record == null) Mod.Logger.Notification("This world was made without World Layout, so it keeps the game's own maps.");
-            else if (record.PlanVersion != PlanetPlan.Version)
-                Mod.Logger.Warning("This world was planned by another version of World Layout ({0}, now {1}). New land may not line up with land that already exists.", record.PlanVersion, PlanetPlan.Version);
+            else if (record.PlanVersion > PlanetPlan.Version)
+                Mod.Logger.Warning("This world was planned by a newer version of World Layout ({0}, now {1}). New land may not line up with land that already exists.", record.PlanVersion, PlanetPlan.Version);
             return record;
         }
 
@@ -108,10 +110,11 @@ namespace WorldLayout
             if (Plan == null)
             {
                 var watch = System.Diagnostics.Stopwatch.StartNew();
-                Plan = new PlanetPlan(sapi.WorldManager.Seed, sapi.WorldManager.MapSizeX, sapi.WorldManager.MapSizeZ, Record.LandPercent / 100f);
+                Plan = new PlanetPlan(sapi.WorldManager.Seed, sapi.WorldManager.MapSizeX, sapi.WorldManager.MapSizeZ, Record.LandPercent / 100f,
+                    Record.PlanVersion >= PlanetPlan.DriftSince ? 1 : null, Enum.TryParse<DriftPattern>(Record.Drift, out var pattern) ? pattern : null);
                 Seasons.Set(SeasonMap.From(Plan));
-                Mod.Logger.Notification("Planet of {0:N0} by {1:N0} blocks planned in {2} ms: {3:P0} land, {4} continents.", Plan.SizeX, Plan.SizeZ,
-                    watch.ElapsedMilliseconds, Plan.LandShare(), Array.FindAll(Plan.Landmasses, l => l.Type >= LandType.Compact && l.Type <= LandType.Polar).Length);
+                Mod.Logger.Notification("Planet of {0:N0} by {1:N0} blocks planned in {2} ms: {3:P0} land, {4} continents, drift: {5}.", Plan.SizeX, Plan.SizeZ,
+                    watch.ElapsedMilliseconds, Plan.LandShare(), Array.FindAll(Plan.Landmasses, l => l.Type >= LandType.Compact && l.Type <= LandType.Polar).Length, Record.PlanVersion >= PlanetPlan.DriftSince ? Plan.Pattern : "none");
             }
             sapi.ModLoader.GetModSystem<PlanetSystem>().Provide(Plan);
 
