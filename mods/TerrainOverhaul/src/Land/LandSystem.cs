@@ -17,7 +17,10 @@ namespace TerrainOverhaul.Land
     /// </summary>
     public class LandSystem : ModSystem
     {
-        const string SaveKey = "terrainoverhaul:land";
+        const string SaveKey = "terrainoverhaul:land", SeaKey = "terrainoverhaul:seadrop";
+        /// <summary>Blocks below sea level in a world of the game's normal height. Taller worlds get the same, and the rest goes above.</summary>
+        const int NormalSea = 110;
+        int seaDrop;
 
         ICoreServerAPI sapi;
         TerrainOverhaulConfig config;
@@ -33,6 +36,25 @@ namespace TerrainOverhaul.Land
         // After World Layout (0.11) has put its own landform map in place, before the story places (0.2).
         public override double ExecuteOrder() => 0.12;
 
+        /// <summary>
+        /// A tall world puts its sea higher too, so much of the extra height ends up underground. This lowers the sea, and
+        /// with it all land and sea floor, so that mountains get the room. Runs after GenTerra has set the sea level, and
+        /// before anything reads it. The drop is stored, so a world never changes its sea.
+        /// </summary>
+        public override void AssetsFinalize(ICoreAPI api)
+        {
+            if (api is not ICoreServerAPI server) return;
+            var save = server.WorldManager.SaveGame;
+            if (save.WorldType != "standard") return;
+            var settings = TerrainOverhaulConfig.Load(server);
+            if (save.IsNew) save.StoreData(SeaKey, settings.Mountains && settings.LowerSea ? Math.Max(0, TerraGenConfig.seaLevel - NormalSea) : 0);
+            seaDrop = save.GetData(SeaKey, 0);
+            if (seaDrop <= 0) return;
+            TerraGenConfig.seaLevel -= seaDrop;
+            server.WorldManager.SetSeaLevel(TerraGenConfig.seaLevel);
+            Climate.Sealevel = TerraGenConfig.seaLevel;
+        }
+
         public override void StartServerSide(ICoreServerAPI api)
         {
             sapi = api;
@@ -40,6 +62,7 @@ namespace TerrainOverhaul.Land
             maps = api.ModLoader.GetModSystem<GenMaps>();
             planets = api.ModLoader.GetModSystem<PlanetSystem>();
 
+            if (seaDrop > 0) api.Event.InitWorldGenerator(LowerLand, "standard");
             var save = api.WorldManager.SaveGame;
             if (save.IsNew) save.StoreData(SaveKey, config.Mountains ? 1 : 0);
             if (save.GetData(SaveKey, 0) != 1) return;
@@ -49,6 +72,21 @@ namespace TerrainOverhaul.Land
             api.ModLoader.GetModSystem<RiverRouting>().Shaper = Mountains;
             api.Event.InitWorldGenerator(InitWorldGen, "standard");
         }
+
+        void LowerLand()
+        {
+            // The landforms are read anew each time world generation is set up, so this never lowers them twice.
+            var forms = NoiseLandforms.landforms.LandFormsByIndex;
+            if (ReferenceEquals(forms, lowered)) return;
+            lowered = forms;
+            foreach (var form in forms)
+            {
+                var solid = form.TerrainYThresholds;
+                for (int y = 0; y < solid.Length; y++) solid[y] = y + seaDrop < solid.Length ? solid[y + seaDrop] : 1;
+            }
+        }
+
+        LandformVariant[] lowered;
 
         void InitWorldGen()
         {

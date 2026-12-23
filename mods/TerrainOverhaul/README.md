@@ -7,7 +7,9 @@ Mountain ranges replace the game's own mountain landforms.
 
 - **With World Layout** ranges stand where its plates put them: along coasts, where continents met, and old ranges inland. **Without it** winding ranges cover about a third of the land.
 - Young ranges are steep, with sharp crests, spurs and gullies. Old ranges are lower and rounded.
-- Heights scale with the world height. The last few blocks under the ceiling flatten off softly; 384 gives more room than 256.
+- The land around a range lies low, and young ranges break into separate peaks with passes.
+- Heights scale with the world height: about 120 blocks from foot to peak at 256, about 220 at 384.
+- New worlds taller than 256 keep their sea at y=110 (`LowerSea`), so the extra height goes to the mountains. Oceans are as deep as before; the ground under the sea level is as deep as in a 256 world. The sea level is stored in the save.
 - Ranges fade out near story locations.
 - The game's island and lake landforms are replaced by flat land too, as they put water anywhere.
 - A world made before 0.4.0 keeps its old land (stored in the save), so new chunks still fit it.
@@ -42,7 +44,7 @@ How it works: `Hydrology` answers "wet or dry" on a 32-block grid from the plann
 ## Notes
 - Only new chunks change. Best in a new world: at the edge of land explored before installing the mod, a valley can start abruptly.
 - Valleys fade out before story locations.
-- Config `ModConfig/terrainoverhaul.json`: `Mountains`, `MountainHeight`, `Valleys`, `ValleyWidth`, `DryValleys`, `CanyonShare`, `CanyonDepth`, `TerraceShare`, `FedLakes` (false keeps the game's own lakes), `SnowmeltLakes`, `DryDepth`, `LakeRainfall`.
+- Config `ModConfig/terrainoverhaul.json`: `Mountains`, `MountainHeight`, `LowerSea`, `Valleys`, `ValleyWidth`, `DryValleys`, `CanyonShare`, `CanyonDepth`, `TerraceShare`, `FedLakes` (false keeps the game's own lakes), `SnowmeltLakes`, `DryDepth`, `LakeRainfall`.
 - Commands (server control privilege, also from the console): `/valley near`, `/valley probe`, `/valley map [radius] [blocksPerPixel] [east] [south]`, `/valley tour [radius]` (generates, checks and draws the nearest valley of each kind), `/valley stats`.
 
 ## Build

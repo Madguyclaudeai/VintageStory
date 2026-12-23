@@ -10,6 +10,8 @@ namespace TerrainOverhaul
         public bool Mountains = true;
         /// <summary>Scales how high mountains are (1 = the highest peaks reach a little under the world's ceiling).</summary>
         public float MountainHeight = 1f;
+        /// <summary>In new worlds taller than 256: keep the sea at y=110, so that all the extra height goes to the mountains.</summary>
+        public bool LowerSea = true;
         /// <summary>Shape valleys around rivers.</summary>
         public bool Valleys = true;
         /// <summary>Scales how wide valleys are (1 = default).</summary>
