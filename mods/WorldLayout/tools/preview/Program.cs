@@ -84,4 +84,6 @@ foreach (long seed in seeds)
     }
 }
 
-PlanetPlan Make(long seed) => new PlanetPlan(seed, sizeX, sizeZ, float.Parse(Environment.GetEnvironmentVariable("LAND") ?? "0.35", System.Globalization.CultureInfo.InvariantCulture));
+// DRIFT=0..1: made by continental drift, from the supercontinent (0) to the finished planet (1).
+PlanetPlan Make(long seed) => new PlanetPlan(seed, sizeX, sizeZ, float.Parse(Environment.GetEnvironmentVariable("LAND") ?? "0.35", System.Globalization.CultureInfo.InvariantCulture),
+    Environment.GetEnvironmentVariable("DRIFT") is string d ? float.Parse(d, System.Globalization.CultureInfo.InvariantCulture) : null);

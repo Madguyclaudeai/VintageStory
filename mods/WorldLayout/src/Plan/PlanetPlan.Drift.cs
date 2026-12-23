@@ -1,0 +1,538 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using OverhaulCore.Planet;
+
+namespace WorldLayout.Plan
+{
+    // Experiment: continents made the way Earth's were. One supercontinent cracks along rifts, and the pieces drift apart,
+    // turn, and sometimes run into each other. Only the preview tool asks for it.
+    public partial class PlanetPlan
+    {
+        /// <summary>A piece of the supercontinent. Its shape stays in the supercontinent's coordinates; only its place changes.</summary>
+        class Piece
+        {
+            public LandType Type = LandType.Compact;
+            public int Group, Level;
+            public float Area;
+            /// <summary>Middle of the piece in the supercontinent.</summary>
+            public float Cx, Cz;
+            /// <summary>Where that middle is now, and how far the piece has turned.</summary>
+            public float X, Z, Turn, Cos = 1, Sin;
+            public float Vx, Vz;
+            public float HeadX, HeadZ;
+            /// <summary>Distance to the piece's own edge in planet units, positive inside.</summary>
+            public float[] Inside;
+            public List<(float x, float z)> Rim = new List<(float x, float z)>();
+
+            public void Place() { Cos = (float)Math.Cos(Turn); Sin = (float)Math.Sin(Turn); }
+            public (float x, float z) Out(float qx, float qz) { float x = qx - Cx, z = qz - Cz; return (X + x * Cos - z * Sin, Z + x * Sin + z * Cos); }
+            public (float x, float z) Back(float px, float pz) { float x = px - X, z = pz - Z; return (Cx + x * Cos + z * Sin, Cz - x * Sin + z * Cos); }
+        }
+
+        const int DriftRows = 392;
+        int driftCols;
+        readonly List<Piece> pieces = new List<Piece>();
+        float[] outer;                    // planet units to the supercontinent's coast, positive inside
+        float[,] apart;                   // water wanted between two pieces when the drift is over
+        bool[,] split;                    // pieces that were neighbours once
+        float[] oldX, oldZ;               // where in the supercontinent a cell's rock comes from
+        byte[] crustOf;
+        readonly bool drifting;
+        /// <summary>0 is the supercontinent, 1 the finished planet.</summary>
+        readonly float stage;
+
+        void DriftLand()
+        {
+            driftCols = (int)Math.Round(DriftRows * Aspect);
+            BuildSupercontinent();
+            Crack();
+            Drift();
+            ShapePieces();
+        }
+
+        float Sample(float[] g, float x, float z)
+        {
+            float cx = Math.Clamp(x * DriftRows - 0.5f, 0, driftCols - 1.001f), cz = Math.Clamp(z * DriftRows - 0.5f, 0, DriftRows - 1.001f);
+            int i = (int)cx, j = (int)cz, c = j * driftCols + i;
+            float fx = cx - i, fz = cz - j;
+            float a = g[c] + (g[c + 1] - g[c]) * fx, b = g[c + driftCols] + (g[c + driftCols + 1] - g[c + driftCols]) * fx;
+            // Beyond the grid the distance goes on growing.
+            float ox = Math.Max(0, Math.Max(-x, x - Aspect)), oz = Math.Max(0, Math.Max(-z, z - 1));
+            return a + (b - a) * fz - (float)Math.Sqrt(ox * ox + oz * oz);
+        }
+
+        float[] DriftDistance(bool[] mask)
+        {
+            var toSea = Distance(mask, false, driftCols, DriftRows);
+            var toLand = Distance(mask, true, driftCols, DriftRows);
+            var r = new float[mask.Length];
+            for (int c = 0; c < r.Length; c++) r[c] = (mask[c] ? toSea[c] - 0.5f : 0.5f - toLand[c]) / DriftRows;
+            return r;
+        }
+
+        bool[] whole;
+        float middleX;
+
+        /// <summary>A bent mass of land with a great gulf on one side, like Pangaea around the Tethys sea.</summary>
+        void BuildSupercontinent()
+        {
+            var rnd = new PlanRandom(Seed, 400);
+            int n = driftCols * DriftRows;
+            float k = Aspect / 2;
+            middleX = Aspect / 2 + rnd.Range(-0.16f, 0.16f) * k;
+            float bayX = 0, bayZ = 0, bayR = rnd.Range(0.17f, 0.25f), bayTurn = rnd.Range(-0.5f, 0.5f);
+            float open = (rnd.Float() < 0.5f ? 0 : (float)Math.PI) + rnd.Range(-0.45f, 0.45f);
+            float gulf = rnd.Range(0.55f, 1.0f), rx = rnd.Range(0.36f, 0.45f) * k, rz = rnd.Range(0.22f, 0.27f);
+            float fatA = rnd.Range(0.8f, 1.3f), fatB = rnd.Range(0.8f, 1.3f);
+            // The gulf reaches from the open side to a little past the middle, in a bent wedge.
+            bayX = (float)Math.Cos(open); bayZ = (float)Math.Sin(open);
+            middleX += bayX * 0.13f * k;
+            var value = new float[n];
+            Parallel.For(0, DriftRows, j =>
+            {
+                for (int i = 0; i < driftCols; i++)
+                {
+                    float x = (i + 0.5f) / DriftRows, z = (j + 0.5f) / DriftRows;
+                    float wx = x + 0.13f * warpX.Fbm(x * 2.6, z * 2.6, 7, 0.55f), wz = z + 0.13f * warpZ.Fbm(x * 2.6, z * 2.6, 7, 0.55f);
+                    float ux = (wx - middleX) / rx, uz = (wz - 0.5f) / rz;
+                    float a = (float)Math.Atan2(uz, ux) - open;
+                    while (a > Math.PI) a -= 2 * (float)Math.PI;
+                    while (a < -Math.PI) a += 2 * (float)Math.PI;
+                    // The nearest spot on the bend; past its ends, the ends themselves.
+                    float at = Math.Abs(a) < gulf ? (a < 0 ? -gulf : gulf) : a;
+                    float bx = middleX + rx * (float)Math.Cos(at + open), bz = 0.5f + rz * (float)Math.Sin(at + open);
+                    float d = (float)Math.Sqrt((wx - bx) * (wx - bx) / (k * k) + (wz - bz) * (wz - bz));
+                    float fat = fatA + (fatB - fatA) * (0.5f + 0.5f * (float)Math.Sin(at));
+                    fat *= 1 + 0.55f * rangeMask.Fbm(at * 1.3 + 5, 0.5, 2);
+                    float v = 0.19f * fat - d + 0.17f * shapeA.Fbm(x * 3.6, z * 3.6, 8, 0.57f) + 0.13f * rangeB.Fbm(x * 1.9 + 33, z * 1.9, 2);
+                    float along = ((wx - middleX) / k * bayX + (wz - 0.5f) * bayZ) + 0.08f, across = (wz - 0.5f) * bayX - (wx - middleX) / k * bayZ;
+                    across -= bayTurn * along * along;
+                    v -= 0.55f * Smooth(1.0f, 0.55f, Math.Abs(across) / (bayR * (0.35f + 1.5f * Math.Max(0, along)) + 1e-3f)) * Smooth(-0.05f, 0.12f, along);
+                    float edgeZ = Math.Min(z, 1 - z), edgeX = Math.Min(x, Aspect - x);
+                    v -= 0.7f * (1 - Smooth(0.0f, 0.24f, edgeZ + 0.28f * shapeB.Fbm(x * 3.0, z * 3.0, 6, 0.55f))) + 0.6f * (1 - Smooth(0.0f, 0.40f, edgeX + 0.45f * shapeC.Fbm(x * 2.6, z * 2.6, 6, 0.55f)));
+                    value[j * driftCols + i] = v;
+                }
+            });
+            // Rather more crust than land: the edges end up under water as shelves.
+            double capShare = 0.115 * CapHeight / 0.0626;
+            int take = (int)(Math.Max(0.1, LandTarget - capShare * 0.5) * 1.22 * n);
+            var sorted = (float[])value.Clone();
+            Array.Sort(sorted);
+            float cut = sorted[Math.Clamp(n - take, 0, n - 1)];
+            whole = new bool[n];
+            for (int c = 0; c < n; c++) whole[c] = value[c] > cut;
+            // No lakes in it, and no far specks.
+            Tidy(whole, n / 60, n / 900);
+            outer = DriftDistance(whole);
+        }
+
+        void Tidy(bool[] mask, int lake, int speck)
+        {
+            var comp = Parts(mask, driftCols, out var sizes);
+            for (int c = 0; c < mask.Length; c++)
+                if (sizes[comp[c]] < (mask[c] ? speck : lake)) mask[c] = !mask[c];
+        }
+
+        static int[] Parts(bool[] mask, int cols, out List<int> sizes)
+        {
+            var labels = new int[mask.Length];
+            for (int c = 0; c < labels.Length; c++) labels[c] = mask[c] ? 1 : 0;
+            return Parts(labels, cols, out sizes);
+        }
+
+        /// <summary>Numbers each connected patch of cells with the same label.</summary>
+        static int[] Parts(int[] label, int cols, out List<int> sizes)
+        {
+            var comp = new int[label.Length];
+            Array.Fill(comp, -1);
+            sizes = new List<int>();
+            var stack = new Stack<int>();
+            for (int s = 0; s < comp.Length; s++)
+            {
+                if (comp[s] >= 0) continue;
+                int id = sizes.Count, size = 0;
+                comp[s] = id; stack.Push(s);
+                while (stack.Count > 0)
+                {
+                    int c = stack.Pop(), i = c % cols;
+                    size++;
+                    if (i > 0) Visit(c - 1, c);
+                    if (i < cols - 1) Visit(c + 1, c);
+                    if (c >= cols) Visit(c - cols, c);
+                    if (c + cols < comp.Length) Visit(c + cols, c);
+                }
+                sizes.Add(size);
+                void Visit(int m, int from) { if (comp[m] < 0 && label[m] == label[from]) { comp[m] = id; stack.Push(m); } }
+            }
+            return comp;
+        }
+
+        int[] label;
+
+        /// <summary>
+        /// Rifts split the largest piece again and again. Each one is a long bent line with steps and corners in it, so both
+        /// new coasts carry the same outline.
+        /// </summary>
+        void Crack()
+        {
+            var rnd = new PlanRandom(Seed, 410);
+            int n = whole.Length;
+            label = new int[n];
+            for (int c = 0; c < n; c++) label[c] = whole[c] ? 0 : -1;
+            int total = 0;
+            foreach (bool w in whole) if (w) total++;
+            int count = 1;
+            var level = new List<int> { 0 };
+            // First the great rifts, then the splinters that break off along them.
+            int great = 3 + rnd.Int(3), small = 2 + rnd.Int(2);
+            for (int cutNo = 0; cutNo < great + small; cutNo++)
+            {
+                bool splinter = cutNo >= great;
+                var size = new int[count];
+                for (int c = 0; c < n; c++) if (label[c] >= 0) size[label[c]]++;
+                int pick = 0; float best = -1;
+                for (int k = 0; k < count; k++)
+                {
+                    float w = size[k] * (cutNo < 2 ? 1 : rnd.Range(0.45f, 1f));
+                    if (w > best) { best = w; pick = k; }
+                }
+                // Its middle and long axis.
+                double sx = 0, sz = 0, xx = 0, zz = 0, xz = 0;
+                for (int c = 0; c < n; c++) if (label[c] == pick) { sx += c % driftCols; sz += c / driftCols; }
+                sx /= size[pick]; sz /= size[pick];
+                for (int c = 0; c < n; c++) if (label[c] == pick) { double a = c % driftCols - sx, b = c / driftCols - sz; xx += a * a; zz += b * b; xz += a * b; }
+                float axis = 0.5f * (float)Math.Atan2(2 * xz, xx - zz) + rnd.Range(-0.8f, 0.8f);
+                float nx = (float)Math.Cos(axis), nz = (float)Math.Sin(axis), mx = (float)sx / DriftRows, mz = (float)sz / DriftRows;
+                if (rnd.Float() < 0.5f) { nx = -nx; nz = -nz; }
+                float bend = rnd.Range(-1.1f, 1.1f), wave = rnd.Range(0, 100f), length = (float)Math.Sqrt(size[pick]) / DriftRows, swing = 0.34f * length;
+                var side = new float[n];
+                var list = new List<float>();
+                for (int c = 0; c < n; c++)
+                {
+                    if (label[c] != pick) continue;
+                    float x = (c % driftCols + 0.5f) / DriftRows, z = (c / driftCols + 0.5f) / DriftRows;
+                    float ex = x - mx + 0.035f * plateNoise.Fbm(x * 6, z * 6, 5, 0.55f), ez = z - mz + 0.035f * plateNoise.Fbm(x * 6 + 40, z * 6 + 40, 5, 0.55f);
+                    float across = ex * nx + ez * nz, along = ez * nx - ex * nz;
+                    float line = bend * along * along / Math.Max(0.1f, length) + swing * rangeMask.Fbm(along * 1.5 / length + wave, wave * 3.7 + cutNo, 5, 0.52f);
+                    side[c] = across - line;
+                    list.Add(side[c]);
+                }
+                list.Sort();
+                float share = splinter ? Math.Clamp(0.028f * rnd.Range(0.6f, 1.8f) * total / size[pick], 0.05f, 0.4f) : rnd.Range(0.2f, 0.5f);
+                float at = list[(int)(list.Count * (1 - share))];
+                for (int c = 0; c < n; c++) if (label[c] == pick && side[c] > at) label[c] = count;
+                level.Add(splinter ? 3 : cutNo);
+                count++;
+                Settle(ref count, level, total);
+            }
+
+            for (int k = 0; k < count; k++)
+            {
+                var mask = new bool[n];
+                double sx = 0, sz = 0; int cells = 0;
+                for (int c = 0; c < n; c++) if (label[c] == k) { mask[c] = true; sx += c % driftCols + 0.5; sz += c / driftCols + 0.5; cells++; }
+                var p = new Piece { Group = k, Level = level[k], Area = cells / (float)(DriftRows * DriftRows), Cx = (float)(sx / cells / DriftRows), Cz = (float)(sz / cells / DriftRows) };
+                p.X = p.Cx; p.Z = p.Cz;
+                p.Inside = DriftDistance(mask);
+                int seen = 0;
+                for (int c = driftCols; c < n - driftCols; c++)
+                    if (mask[c] && (!mask[c - 1] || !mask[c + 1] || !mask[c - driftCols] || !mask[c + driftCols]) && seen++ % 5 == 0)
+                        p.Rim.Add(((c % driftCols + 0.5f) / DriftRows, (c / driftCols + 0.5f) / DriftRows));
+                pieces.Add(p);
+            }
+            split = new bool[count, count];
+            for (int c = 0; c < n - driftCols; c++)
+            {
+                int a = label[c];
+                if (a < 0) continue;
+                foreach (int m in new[] { c + 1, c + driftCols })
+                    if (label[m] >= 0 && label[m] != a) split[a, label[m]] = split[label[m], a] = true;
+            }
+        }
+
+        /// <summary>A rift can cut a piece into more than two: large parts drift on their own, scraps join their neighbour.</summary>
+        void Settle(ref int count, List<int> level, int total)
+        {
+            var comp = Parts(label, driftCols, out var sizes);
+            var main = new int[count];
+            Array.Fill(main, -1);
+            for (int c = 0; c < label.Length; c++)
+                if (label[c] >= 0 && (main[label[c]] < 0 || sizes[comp[c]] > sizes[main[label[c]]])) main[label[c]] = comp[c];
+            var become = new Dictionary<int, int>();
+            for (int c = 0; c < label.Length; c++)
+            {
+                int l = label[c], p = comp[c];
+                if (l < 0 || p == main[l]) continue;
+                if (become.TryGetValue(p, out int to) && to >= 0) continue;
+                if (sizes[p] > total * 0.03) { become[p] = count++; level.Add(level[l]); continue; }
+                if (!become.ContainsKey(p)) become[p] = -1;
+                foreach (int m in new[] { c - 1, c + 1, c - driftCols, c + driftCols })
+                    if (m >= 0 && m < label.Length && label[m] >= 0 && label[m] != l) become[p] = label[m];
+            }
+            for (int c = 0; c < label.Length; c++) if (label[c] >= 0 && become.TryGetValue(comp[c], out int to) && to >= 0) label[c] = to;
+        }
+
+        /// <summary>
+        /// Moves the pieces step by step. Water opens between former neighbours and pushes them apart and round; each also
+        /// has a heading of its own. One small piece crosses the gulf and runs into the land on the far side.
+        /// </summary>
+        void Drift()
+        {
+            var rnd = new PlanRandom(Seed, 420);
+            int count = pieces.Count;
+            apart = new float[count, count];
+            for (int a = 0; a < count; a++)
+                for (int b = a + 1; b < count; b++)
+                {
+                    int lv = Math.Max(pieces[a].Level, pieces[b].Level);
+                    float w = !split[a, b] ? rnd.Range(0.05f, 0.09f)
+                        : lv <= 1 ? rnd.Range(0.17f, 0.27f) : lv == 2 ? rnd.Range(0.09f, 0.18f) : rnd.Range(0.035f, 0.10f);
+                    apart[a, b] = apart[b, a] = w;
+                }
+            float gx = 0, gz = 0, all = 0;
+            foreach (var p in pieces) { gx += p.Cx * p.Area; gz += p.Cz * p.Area; all += p.Area; }
+            gx /= all; gz /= all;
+            foreach (var p in pieces)
+            {
+                float ex = p.Cx - gx, ez = p.Cz - gz, d = (float)Math.Sqrt(ex * ex + ez * ez) + 0.05f, turn = rnd.Range(-0.5f, 0.5f), speed = rnd.Range(0.5f, 1.3f);
+                p.HeadX = (ex / d * 1.25f - ez / d * turn) * speed; p.HeadZ = (ez / d * 0.7f + ex / d * turn) * speed;
+            }
+            // The traveller: small, and with the least open sea in front of it.
+            int india = -1, asia = -1; float nearest = 0.45f;
+            for (int a = 0; a < count; a++)
+            {
+                if (pieces[a].Area > 0.11f * all || pieces[a].Area < 0.015f * all) continue;
+                for (int b = 0; b < count; b++)
+                {
+                    if (a == b || split[a, b] || pieces[b].Area < 0.12f * all) continue;
+                    float g = 1e9f;
+                    foreach (var (x, z) in pieces[a].Rim) g = Math.Min(g, -Sample(pieces[b].Inside, x, z));
+                    if (g < nearest) { nearest = g; india = a; asia = b; }
+                }
+            }
+            if (india >= 0) { apart[india, asia] = apart[asia, india] = -0.012f; }
+
+            // One side of the planet keeps a great ocean, as wide as the drift allows.
+            float westSea = SeamWidth * 1.3f, eastSea = westSea, pacific = rnd.Range(0f, 0.08f) * Aspect / 2;
+            if (rnd.Float() < 0.5f) westSea += pacific; else eastSea += pacific;
+
+            const int steps = 260;
+            int until = (int)Math.Round(steps * stage);
+            var start = new (float x, float z)[count];
+            for (int s = 0; s < until; s++)
+            {
+                float t = (s + 1f) / steps, open = Math.Min(1, t * 1.25f), pace = 0.0024f * (1 - 0.8f * t);
+                if (s == Math.Max(0, until - 60)) for (int k = 0; k < count; k++) start[k] = (pieces[k].X, pieces[k].Z);
+                var push = new (float x, float z, float turn)[count];
+                Parallel.For(0, count, a =>
+                {
+                    var p = pieces[a];
+                    float fx = 0, fz = 0, torque = 0;
+                    int rim = p.Rim.Count;
+                    foreach (var (qx, qz) in p.Rim)
+                    {
+                        var (x, z) = p.Out(qx, qz);
+                        float px = 0, pz = 0;
+                        for (int b = 0; b < count; b++)
+                        {
+                            if (a == b) continue;
+                            var o = pieces[b];
+                            var (ux, uz) = o.Back(x, z);
+                            float gap = -Sample(o.Inside, ux, uz), want = apart[a, b] * (apart[a, b] < 0 ? 1 : open);
+                            if (gap >= want) continue;
+                            const float h = 0.006f;
+                            float sx = Sample(o.Inside, ux + h, uz) - Sample(o.Inside, ux - h, uz), sz = Sample(o.Inside, ux, uz + h) - Sample(o.Inside, ux, uz - h);
+                            float len = (float)Math.Sqrt(sx * sx + sz * sz) + 1e-6f, f = Math.Min(0.08f, want - gap) * o.Area / (o.Area + p.Area) * 2;
+                            sx = -sx / len; sz = -sz / len;
+                            px += (sx * o.Cos - sz * o.Sin) * f; pz += (sx * o.Sin + sz * o.Cos) * f;
+                        }
+                        // Keep off the ice and the sides of the map.
+                        float top = Math.Max(0.02f, CapReach(x, true)) + PolarSea * 1.1f, bottom = 1 - Math.Max(0.02f, CapReach(x, false)) - PolarSea * 1.1f;
+                        if (z < top) pz += (top - z) * 4; else if (z > bottom) pz -= (z - bottom) * 4;
+                        float left = westSea, right = Aspect - eastSea;
+                        if (x < left) px += (left - x) * 4; else if (x > right) px -= (x - right) * 4;
+                        fx += px; fz += pz;
+                        torque += (x - p.X) * pz - (z - p.Z) * px;
+                    }
+                    float r2 = p.Area / (float)Math.PI;
+                    push[a] = (fx / rim * 1.6f, fz / rim * 1.6f, torque / rim / r2 * 0.8f);
+                });
+                for (int a = 0; a < count; a++)
+                {
+                    var p = pieces[a];
+                    float hx = p.HeadX * pace, hz = p.HeadZ * pace;
+                    if (a == india && t > 0.12f)
+                    {
+                        // Toward the closest stretch of the other coast, until it is well and truly stuck.
+                        float g = 1e9f, tx = 0, tz = 0;
+                        foreach (var (qx, qz) in p.Rim)
+                        {
+                            var (x, z) = p.Out(qx, qz);
+                            var (ux, uz) = pieces[asia].Back(x, z);
+                            float v = -Sample(pieces[asia].Inside, ux, uz);
+                            if (v >= g) continue;
+                            g = v;
+                            const float h = 0.01f;
+                            float sx = Sample(pieces[asia].Inside, ux + h, uz) - Sample(pieces[asia].Inside, ux - h, uz), sz = Sample(pieces[asia].Inside, ux, uz + h) - Sample(pieces[asia].Inside, ux, uz - h);
+                            float len = (float)Math.Sqrt(sx * sx + sz * sz) + 1e-6f;
+                            tx = (sx * pieces[asia].Cos - sz * pieces[asia].Sin) / len; tz = (sx * pieces[asia].Sin + sz * pieces[asia].Cos) / len;
+                        }
+                        hx = tx * 0.004f; hz = tz * 0.004f;
+                    }
+                    p.X += Math.Clamp(push[a].x + hx, -0.008f, 0.008f);
+                    p.Z += Math.Clamp(push[a].z + hz, -0.008f, 0.008f);
+                    p.Turn = Math.Clamp(p.Turn + Math.Clamp(push[a].turn, -0.01f, 0.01f), -1.1f, 1.1f);
+                    p.Place();
+                }
+            }
+            // Direction of travel over the last stretch and the whole way.
+            for (int k = 0; k < count; k++)
+            {
+                var p = pieces[k];
+                float vx = p.X - p.Cx, vz = p.Z - p.Cz, len = (float)Math.Sqrt(vx * vx + vz * vz) + 0.06f;
+                p.Vx = vx / len; p.Vz = vz / len;
+            }
+            // Pieces that ended up against each other are one continent now.
+            for (int a = 0; a < count; a++)
+                for (int b = 0; b < a; b++)
+                {
+                    if (stage < 0.05f) { pieces[a].Group = 0; continue; }
+                    if (apart[a, b] >= 0) continue;
+                    float g = 1e9f;
+                    foreach (var (qx, qz) in pieces[a].Rim) { var (x, z) = pieces[a].Out(qx, qz); var (ux, uz) = pieces[b].Back(x, z); g = Math.Min(g, -Sample(pieces[b].Inside, ux, uz)); }
+                    if (g > 0.012f) continue;
+                    int from = Math.Max(pieces[a].Group, pieces[b].Group), to = Math.Min(pieces[a].Group, pieces[b].Group);
+                    foreach (var p in pieces) if (p.Group == from) p.Group = to;
+                }
+            Character(rnd, all);
+        }
+
+        /// <summary>Most pieces stay whole; a few have been stretched thin and stand half under water.</summary>
+        void Character(PlanRandom rnd, float all)
+        {
+            var order = new List<Piece>(pieces);
+            order.Sort((a, b) => b.Area.CompareTo(a.Area));
+            var alone = order.FindAll(p => pieces.FindAll(q => q.Group == p.Group).Count == 1 || stage < 0.05f);
+            foreach (var p in order) p.Type = p.Area < 0.045f * all ? LandType.Subcontinent : LandType.Compact;
+            var mid = alone.FindAll(p => p.Area > 0.045f * all && p.Area < 0.24f * all);
+            if (mid.Count > 0) mid[mid.Count - 1].Type = LandType.Archipelago;
+            if (mid.Count > 1) mid[mid.Count - 2].Type = LandType.Island;
+            var big = alone.FindAll(p => p.Type == LandType.Compact);
+            if (big.Count > 0) big[rnd.Int(big.Count)].Type = LandType.Broken;
+        }
+
+        void ShapePieces()
+        {
+            int n = Rows * Cols, count = pieces.Count;
+            var ids = new Dictionary<int, int>();
+            var lead = new Dictionary<int, Piece>();
+            foreach (var p in pieces) if (!lead.TryGetValue(p.Group, out var q) || p.Area > q.Area) lead[p.Group] = p;
+            foreach (var p in pieces)
+            {
+                if (ids.ContainsKey(p.Group)) continue;
+                var l = lead[p.Group];
+                ids[p.Group] = territories.Count + 1;
+                territories.Add(new Territory { Id = territories.Count + 1, Type = l.Type, X = l.X, Z = l.Z, R = (float)Math.Sqrt(l.Area / Math.PI) });
+            }
+            foreach (var p in pieces) plates.Add(new PlateSeed { X = p.X, Z = p.Z, Vx = p.Vx + 1e-3f, Vz = p.Vz });
+
+            var value = new float[n];
+            oldX = new float[n]; oldZ = new float[n]; crustOf = new byte[n];
+            edge = new float[n]; squeeze = new float[n];
+            var second = new byte[n];
+            const float none = float.MinValue;
+            float stretch = Smooth(0, 0.8f, stage), torn = 0.06f * (1 - Smooth(0, 0.2f, stage)), wide = (WideGap / Cell + 3) / Rows;
+            Parallel.For(0, Rows, j =>
+            {
+                float z = (j + 0.5f) / Rows;
+                for (int i = 0; i < Cols; i++)
+                {
+                    int c = j * Cols + i;
+                    float x = (i + 0.5f) / Rows;
+                    float capN = CapReach(x, true) - z, capS = CapReach(x, false) - (1 - z);
+                    float d1 = -1e9f, d2 = -1e9f, sx = 0, sz = 0;
+                    int best = 0, next = 0;
+                    for (int k = 0; k < count; k++)
+                    {
+                        var (ux, uz) = pieces[k].Back(x, z);
+                        float d = Sample(pieces[k].Inside, ux, uz);
+                        if (d > d1) { d2 = d1; next = best; d1 = d; best = k; sx = ux; sz = uz; }
+                        else if (d > d2) { d2 = d; next = k; }
+                    }
+                    crustOf[c] = (byte)best; second[c] = (byte)next; plate[c] = (byte)best;
+                    oldX[c] = sx; oldZ[c] = sz;
+                    edge[c] = (d1 - d2) / 2;
+                    var own = pieces[best];
+                    if (capN > 0 || capS > 0) { land[c] = true; owner[c] = (byte)(capN > 0 ? NorthCapId : SouthCapId); value[c] = none; continue; }
+                    owner[c] = (byte)ids[own.Group];
+                    float sea = Math.Min(Math.Min(-Math.Max(capN, capS), Math.Min(z, 1 - z)) - PolarSea * 0.8f, Math.Min(x, Aspect - x) - SeamWidth * 0.8f);
+                    bool joined = pieces[next].Group == own.Group;
+                    if (d1 < (joined ? -2f : -0.5f) / DriftRows || sea < 0 || (!joined && edge[c] < wide / 2 && stage > 0.3f)) { value[c] = none; continue; }
+
+                    float body = Sample(outer, sx, sz);
+                    if (stage > 0.05f) body = Math.Min(body, joined ? d1 + 0.06f * Smooth(-0.07f, 0.0f, d2) : d1 + torn);
+                    // Coasts wear and flood unevenly, each side of a rift in its own way.
+                    float wear = 0.012f * (1 + 2.6f * coastB.Fbm(sx * 9 + best * 7, sz * 9, 6, 0.6f));
+                    // Rifts that failed: long narrow arms of the sea.
+                    float arm = Smooth(0.86f, 0.97f, rangeB.Ridged(sx * 2.3 + 70, sz * 2.3, 2)) * Smooth(0.0f, 0.3f, shapeC.Fbm(sx * 2.7, sz * 2.7 + 50, 2));
+                    float f = Math.Min(0.09f, body) - wear;
+                    // Low ground behind the coast: gulfs and inland seas.
+                    float low = shapeB.Fbm(sx * 4.6 + 13, sz * 4.6, 6, 0.55f);
+                    float drown = own.Type switch
+                    {
+                        LandType.Broken => 0.10f * Smooth(0.0f, 0.55f, low) + 0.07f * Smooth(0.35f, 0.9f, shapeC.Ridged(sx * 5, sz * 5, 4)),
+                        LandType.Compact => 0.10f * Smooth(0.10f, 0.6f, low),
+                        LandType.Subcontinent => 0.02f * Smooth(0.1f, 0.6f, low),
+                        LandType.Archipelago => 0.045f - 0.16f * shapeC.Fbm(sx * 12, sz * 12, 6, 0.56f),
+                        _ => 0.050f - 0.13f * shapeC.Fbm(sx * 9, sz * 9, 6, 0.56f) - 0.07f * Smooth(0.10f, 0.0f, (float)Math.Sqrt((sx - own.Cx) * (sx - own.Cx) + (sz - own.Cz) * (sz - own.Cz)))
+                    };
+                    f -= (drown + 0.11f * arm) * stretch;
+                    value[c] = f;
+                }
+            });
+            // Sea level is where it leaves the wanted share of land dry.
+            int caps = 0;
+            var list = new List<float>(n / 2);
+            for (int c = 0; c < n; c++) if (land[c]) caps++; else if (value[c] > none) list.Add(value[c]);
+            list.Sort();
+            int take = (int)Math.Clamp((LandTarget - 0.005) * n - caps, 1, list.Count - 1);
+            float level = Math.Max(list[list.Count - take], -0.03f);
+            for (int c = 0; c < n; c++) if (!land[c] && value[c] > none) land[c] = value[c] >= level;
+            FillPonds(value);
+            DriftEdges(second, SignedDistance(land));
+        }
+
+        /// <summary>What happens at each plate edge: new sea floor behind a drifting piece, mountains and trenches in front of it.</summary>
+        void DriftEdges(byte[] second, float[] shore)
+        {
+            int n = Rows * Cols;
+            // Which way the nearest coast faces, from a smoothed distance field.
+            var smooth = (float[])shore.Clone();
+            Blur(smooth, Math.Max(1, Rows / 60));
+            Blur(smooth, Math.Max(1, Rows / 60));
+            Parallel.For(0, Rows, j =>
+            {
+                for (int i = 0; i < Cols; i++)
+                {
+                    int c = j * Cols + i;
+                    var p = pieces[crustOf[c]]; var q = pieces[second[c]];
+                    if (land[c] && owner[c] >= NorthCapId) { squeeze[c] = 0; edge[c] = 1; continue; }
+                    float gx = smooth[j * Cols + Math.Min(Cols - 1, i + 2)] - smooth[j * Cols + Math.Max(0, i - 2)], gz = smooth[Math.Min(Rows - 1, j + 2) * Cols + i] - smooth[Math.Max(0, j - 2) * Cols + i];
+                    float len = (float)Math.Sqrt(gx * gx + gz * gz) + 1e-4f;
+                    float forward = -(gx * p.Vx + gz * p.Vz) / len, off = -shore[c] / Rows;
+                    bool parted = split[crustOf[c], second[c]], joined = p.Group == q.Group && crustOf[c] != second[c] && stage > 0.05f;
+                    if (joined && edge[c] < 0.06f) { squeeze[c] = 1; continue; }
+                    if (parted && edge[c] < 0.02f && off > 0.004f) { squeeze[c] = -0.9f * Smooth(0, 0.2f, stage); continue; }
+                    // A trench in front of the coasts that lead the way: close to some, behind an arc of islands at others.
+                    float x = (i + 0.5f) / Rows, z = (j + 0.5f) / Rows;
+                    float arc = 0.016f + 0.030f * Smooth(-0.1f, 0.15f, plateNoise.Fbm(x * 2.2 + 9, z * 2.2, 2));
+                    edge[c] = Math.Abs(off - arc);
+                    // Coasts that face a young ocean stay quiet.
+                    float facing = parted ? 0.25f : 1;
+                    squeeze[c] = Smooth(0.15f, 0.65f, forward) * facing * Smooth(0, 0.3f, stage);
+                }
+            });
+        }
+    }
+}

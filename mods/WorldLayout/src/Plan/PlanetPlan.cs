@@ -64,8 +64,10 @@ namespace WorldLayout.Plan
         /// <summary>Share of the planet that is land, polar land included.</summary>
         public readonly float LandTarget;
 
-        public PlanetPlan(long seed, int sizeX, int sizeZ, float landShare = 0.35f)
+        public PlanetPlan(long seed, int sizeX, int sizeZ, float landShare = 0.35f, float? drift = null)
         {
+            drifting = drift != null;
+            stage = drift ?? 1;
             LandTarget = Math.Clamp(landShare, 0.2f, 0.5f);
             // Less land means smaller polar caps too, or they would be most of it.
             CapHeight = 0.070f * (float)Math.Sqrt(LandTarget / 0.5f);
@@ -89,11 +91,15 @@ namespace WorldLayout.Plan
             rangeA = new PlanNoise(seed, 9); rangeB = new PlanNoise(seed, 10); rangeMask = new PlanNoise(seed, 11);
             climateNoise = new PlanNoise(seed, 12); shelfNoise = new PlanNoise(seed, 13); floorNoise = new PlanNoise(seed, 14);
 
-            PlaceTerritories();
-            ShapeLand();
-            shore = SignedDistance(land);
-            PlacePlates();
-            PlacePlateFields();
+            if (drifting) { DriftLand(); shore = SignedDistance(land); }
+            else
+            {
+                PlaceTerritories();
+                ShapeLand();
+                shore = SignedDistance(land);
+                PlacePlates();
+                PlacePlateFields();
+            }
             PlaceIslands();
             shore = SignedDistance(land);
             BuildRanges();
@@ -498,7 +504,9 @@ namespace WorldLayout.Plan
             return blurred;
         }
 
-        internal float[] Distance(bool[] mask, bool to)
+        internal float[] Distance(bool[] mask, bool to) => Distance(mask, to, Cols, Rows);
+
+        static float[] Distance(bool[] mask, bool to, int Cols, int Rows)
         {
             const float inf = 1e12f;
             var g = new float[mask.Length];

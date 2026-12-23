@@ -222,7 +222,8 @@ namespace WorldLayout.Plan
                     // Where two pieces of continent meet.
                     float collision = Math.Max(0, s) * (1 - Smooth(0.008f, 0.040f, e)) * Smooth(0.0f, 0.012f, dist) * along * 1.6f;
                     // Old, worn ranges and a few that follow no rule.
-                    float crest = rangeA.Ridged(x * 3.1, z * 3.1, 3), crest2 = rangeB.Ridged(x * 6.3, z * 6.3, 3);
+                    // Old ranges are older than the rifts, so on a drifted planet they go on across the ocean.
+                    float crest = drifting ? rangeA.Ridged(oldX[c] * 3.1, oldZ[c] * 3.1, 3) : rangeA.Ridged(x * 3.1, z * 3.1, 3), crest2 = rangeB.Ridged(x * 6.3, z * 6.3, 3);
                     float old = Smooth(0.62f, 0.92f, crest) * Smooth(-0.15f, 0.35f, rangeMask.Fbm(x * 2.1 + 9, z * 2.1, 2)) * 0.75f;
                     float random = Smooth(0.66f, 0.95f, crest2) * Smooth(0.0f, 0.45f, rangeMask.Fbm(x * 3.3 - 20, z * 3.3, 2)) * 0.6f;
                     float young = Math.Max(coastal, collision), worn = Math.Max(old, random);
