@@ -1,0 +1,166 @@
+{
+  "code": "looseceiling",
+  "class": "RuinsOverhaul.LooseCeiling",
+  "variantgroups": [
+    {
+      "code": "rock",
+      "states": [
+        "andesite",
+        "basalt",
+        "bauxite",
+        "chalk",
+        "chert",
+        "claystone",
+        "conglomerate",
+        "granite",
+        "greenmarble",
+        "halite",
+        "kimberlite",
+        "limestone",
+        "obsidian",
+        "peridotite",
+        "phyllite",
+        "redmarble",
+        "sandstone",
+        "scoria",
+        "shale",
+        "slate",
+        "suevite",
+        "travertine",
+        "tuff",
+        "whitemarble",
+        "earth"
+      ]
+    }
+  ],
+  "attributesByType": {
+    "*-earth": {
+      "fallsAs": "game:drypackeddirt"
+    },
+    "*": {
+      "fallsAs": "game:gravel-{rock}"
+    }
+  },
+  "creativeinventory": {
+    "general": [
+      "*"
+    ],
+    "terrain": [
+      "*"
+    ]
+  },
+  "shape": {
+    "base": "game:block/basic/cube"
+  },
+  "drawtype": "cube",
+  "replaceable": 90,
+  "fertility": 0,
+  "resistance": 1.5,
+  "blockmaterialByType": {
+    "*-earth": "Soil",
+    "*": "Stone"
+  },
+  "texturesByType": {
+    "*-earth": {
+      "all": {
+        "base": "game:block/soil/drypackeddirt",
+        "overlays": [
+          "game:block/overlay/rock/cracked1"
+        ],
+        "alternates": [
+          {
+            "base": "game:block/soil/drypackeddirt",
+            "overlays": [
+              "game:block/overlay/rock/cracked2"
+            ]
+          },
+          {
+            "base": "game:block/soil/drypackeddirt",
+            "overlays": [
+              "game:block/overlay/rock/cracked3"
+            ]
+          },
+          {
+            "base": "game:block/soil/drypackeddirt",
+            "overlays": [
+              "game:block/overlay/rock/cracked4"
+            ]
+          },
+          {
+            "base": "game:block/soil/drypackeddirt",
+            "overlays": [
+              "game:block/overlay/rock/cracked5"
+            ]
+          },
+          {
+            "base": "game:block/soil/drypackeddirt",
+            "overlays": [
+              "game:block/overlay/rock/cracked6"
+            ]
+          }
+        ]
+      }
+    },
+    "*": {
+      "all": {
+        "base": "game:block/stone/rock/{rock}1",
+        "overlays": [
+          "game:block/overlay/rock/cracked1"
+        ],
+        "alternates": [
+          {
+            "base": "game:block/stone/rock/{rock}1",
+            "overlays": [
+              "game:block/overlay/rock/cracked2"
+            ]
+          },
+          {
+            "base": "game:block/stone/rock/{rock}1",
+            "overlays": [
+              "game:block/overlay/rock/cracked3"
+            ]
+          },
+          {
+            "base": "game:block/stone/rock/{rock}1",
+            "overlays": [
+              "game:block/overlay/rock/cracked4"
+            ]
+          },
+          {
+            "base": "game:block/stone/rock/{rock}1",
+            "overlays": [
+              "game:block/overlay/rock/cracked5"
+            ]
+          },
+          {
+            "base": "game:block/stone/rock/{rock}1",
+            "overlays": [
+              "game:block/overlay/rock/cracked6"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "sounds": {
+    "walk": "game:walk/stone"
+  },
+  "dropsByType": {
+    "*-earth": [
+      {
+        "type": "block",
+        "code": "game:drypackeddirt"
+      }
+    ],
+    "*": [
+      {
+        "type": "item",
+        "code": "game:stone-{rock}",
+        "quantity": {
+          "avg": 2,
+          "var": 0.5
+        }
+      }
+    ]
+  }
+}
