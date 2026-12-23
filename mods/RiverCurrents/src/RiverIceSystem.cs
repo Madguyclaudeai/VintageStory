@@ -54,6 +54,10 @@ namespace RiverCurrents
         /// <summary>Correction added to the terrain estimate rivers are planned on (real ground runs lower than the estimate).</summary>
         /// <summary>Added to the planned ground height (0.4.4: exact heights, so 0; the old WorldgenHeightOffset key is ignored).</summary>
         public float WorldgenHeightAdjust = 0f;
+        /// <summary>Worldgen: calm deep pools below falls and rapids and on the outside of sharp bends (fishing spots).</summary>
+        public bool WorldgenPools = true;
+        /// <summary>Worldgen: chance that a sharp lowland bend of a river at least 5 wide has an oxbow lake beside it.</summary>
+        public double WorldgenOxbowChance = 0.3;
 
         /// <summary>Seasonal rivers: speed and level change through the year, floods, low water, snowmelt and flash floods.</summary>
         public bool Seasons = true;

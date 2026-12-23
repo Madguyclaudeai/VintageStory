@@ -37,6 +37,11 @@ namespace RiverCurrents.Worldgen
                     .WithArgs(parsers.OptionalInt("radius", 3000))
                     .HandleWith(args => Test(sapi, gen, Where(sapi, args), GameMath.Clamp((int)args[0], 64, 4000)))
                 .EndSubCommand()
+                .BeginSubCommand("pools")
+                    .WithDescription("Generate round the nearest plunge pool, bend pool and oxbow and log their water columns (works from the console)")
+                    .WithArgs(parsers.OptionalInt("radius", 3000))
+                    .HandleWith(args => Pools(sapi, gen, Where(sapi, args), GameMath.Clamp((int)args[0], 64, 4000)))
+                .EndSubCommand()
                 .BeginSubCommand("stats")
                     .WithDescription("What the river generator has done since the server started")
                     .HandleWith(args =>
@@ -44,6 +49,7 @@ namespace RiverCurrents.Worldgen
                         string t = string.Format("River worldgen since start: {0} chunk columns seen, {1} before the generator was ready, {2} with a river nearby, {3} river columns carved, {4} errors.{5}",
                             gen.StatChunks, gen.StatNotReady, gen.StatWithRivers, gen.StatColumnsCarved, gen.StatErrors,
                             gen.LastError != null ? " Last error: " + gen.LastError.Split('\n')[0] : "");
+                        t += string.Format(" Pools: {0} plunge pool columns, {1} bend pool columns, {2} oxbow lake columns.", gen.StatPoolColumns, gen.StatBendPoolColumns, gen.StatOxbowColumns);
                         sapi.Logger.Notification("[rivercurrents] " + t);
                         return TextCommandResult.Success(t);
                     })
@@ -115,6 +121,93 @@ namespace RiverCurrents.Worldgen
                     });
                 }
             return TextCommandResult.Success(string.Format("Loading 5x5 chunk columns around the river at x={0} z={1} (planned surface y={2}, width {3:0}); the result goes to the server log as '[rivercurrents] /rivergen test'.", bx, bz, best.Y, best.Width));
+        }
+
+        static TextCommandResult Pools(ICoreServerAPI sapi, RiverWorldgen gen, BlockPos p, int radius)
+        {
+            if (!gen.EnsureInit()) return TextCommandResult.Error("World generator not ready");
+            var samples = new List<RiverWorldgen.Sample>();
+            var lakes = new List<RiverWorldgen.Lake>();
+            gen.Collect(p.X - radius, p.Z - radius, p.X + radius, p.Z + radius, samples, lakes);
+            var targets = new List<(string name, int x, int z, int y)>();
+            RiverWorldgen.Sample? Near(System.Func<RiverWorldgen.Sample, bool> ok)
+            {
+                RiverWorldgen.Sample? best = null; double bd = double.MaxValue;
+                foreach (var s in samples)
+                {
+                    if (!ok(s)) continue;
+                    double d = (s.X - p.X) * (s.X - p.X) + (s.Z - p.Z) * (s.Z - p.Z);
+                    if (d < bd) { bd = d; best = s; }
+                }
+                return best;
+            }
+            var plunge = Near(s => s.PoolDepth > 0 && !s.Salt && s.Y >= sapi.World.SeaLevel);
+            if (plunge != null) targets.Add(("plunge pool", (int)plunge.Value.X, (int)plunge.Value.Z, plunge.Value.Y));
+            var bend = Near(s => s.Outside != 0 && !s.Salt && s.Y >= sapi.World.SeaLevel);
+            if (bend != null)
+            {
+                // A point on the outside of the bend, a third of the way out from the centre line.
+                var b = bend.Value;
+                float nx = -b.Tz * b.Outside, nz = b.Tx * b.Outside;
+                targets.Add(("bend pool", (int)Math.Floor(b.X + nx * b.Width / 4f), (int)Math.Floor(b.Z + nz * b.Width / 4f), b.Y));
+            }
+            RiverWorldgen.Lake? ox = null; double od = double.MaxValue;
+            foreach (var l in lakes)
+            {
+                if (l.Ring <= 0) continue;
+                double d = (l.X - p.X) * (l.X - p.X) + (l.Z - p.Z) * (l.Z - p.Z);
+                if (d < od) { od = d; ox = l; }
+            }
+            if (ox != null)
+            {
+                // The far side of the crescent, away from the river.
+                var l = ox.Value;
+                targets.Add(("oxbow", (int)Math.Floor(l.X - l.OpenX * l.Radius), (int)Math.Floor(l.Z - l.OpenZ * l.Radius), l.Y));
+            }
+            if (targets.Count == 0) return TextCommandResult.Success("No pools planned within " + radius + " blocks.");
+            int cs = GlobalConstants.ChunkSize;
+            foreach (var t in targets)
+            {
+                int pending = 9;
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int dz = -1; dz <= 1; dz++)
+                    {
+                        sapi.WorldManager.LoadChunkColumnPriority(t.x / cs + dx, t.z / cs + dz, new ChunkLoadOptions
+                        {
+                            KeepLoaded = true,
+                            OnLoaded = () =>
+                            {
+                                if (--pending > 0) return;
+                                var ba = sapi.World.BlockAccessor;
+                                var lines = new List<string>();
+                                var pos = new BlockPos(0);
+                                for (int y = t.y + 2; y >= t.y - 6; y--)
+                                {
+                                    pos.Set(t.x, y, t.z);
+                                    Block solid = ba.GetBlock(pos, BlockLayersAccess.Solid);
+                                    Block fluid = ba.GetBlock(pos, BlockLayersAccess.Fluid);
+                                    lines.Add(string.Format("y{0}: {1}{2}", y, solid.Id == 0 ? "air" : solid.Code.ToShortString(), fluid.Id == 0 ? "" : " + " + fluid.Code.ToShortString()));
+                                }
+                                // Slow or still water and rapids within 10 blocks (what a fishing spot looks for).
+                                int slow = 0, rapids = 0;
+                                for (int x = t.x - 10; x <= t.x + 10; x++)
+                                    for (int z = t.z - 10; z <= t.z + 10; z++)
+                                        for (int y = t.y - 6; y <= t.y + 1; y++)
+                                        {
+                                            pos.Set(x, y, z);
+                                            Block f = ba.GetBlock(pos, BlockLayersAccess.Fluid);
+                                            if (f.Id == 0) continue;
+                                            string c = f.Code.Path;
+                                            if (c.StartsWith("riverslow") || c.Contains("-still-")) slow++;
+                                            if (c.StartsWith("riverrapids")) rapids++;
+                                        }
+                                sapi.Logger.Notification(string.Format("[rivercurrents] /rivergen pools: {0} at x={1} z={2}: {3}. Within 10 blocks: {4} slow or still water blocks, {5} rapids blocks.",
+                                    t.name, t.x, t.z, string.Join("; ", lines), slow, rapids));
+                            }
+                        });
+                    }
+            }
+            return TextCommandResult.Success("Loading round " + targets.Count + " pools; results go to the server log as '[rivercurrents] /rivergen pools'.");
         }
 
         static string Inspect(ICoreServerAPI sapi, RiverWorldgen.Sample s, int x, int z, long ms)

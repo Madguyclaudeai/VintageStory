@@ -55,6 +55,7 @@ Rivers follow the year, from the climate alone, so a chunk loaded after months a
 - Config: `Seasons`, `SeasonFloods`, `SeasonLowWater`, `WorldgenFloodplains`, `WorldgenWashes`, `FloodMelt`, `RunMelt`, `WetSpringRain`, `LowWaterMaxRain`, `FlashFloodChancePerDay`, `FlashFloodMaxRain`, `FloodFragile`, `FloodSilt`.
 
 ## Changes
+- 0.7.0: fishing pools at worldgen. Plunge pools 5 deep and a little wider where the water calms below a fall or rapids, pools 4 deep on the outside of sharp bends of rivers at least 5 wide, and now and then an oxbow lake (a crescent of still water, banked) beside a sharp lowland bend. Water 4 or more deep runs slow whatever the width, and keeps that speed through the seasons. Config `WorldgenPools`, `WorldgenOxbowChance` (0.3 of sharp lowland bends). `/rivergen pools` loads the nearest of each and logs them.
 - 0.6.1: the new flood and low-water blocks crashed the server at start (BlockWaterflowing needs a particle entry). Chunks are only scanned again when their season changes (or every 2 days), one every 0.4 s.
 - 0.6.0: seasonal rivers (above). Needs Overhaul Core 0.1.3 or later (snowmelt channels).
 - 0.5.1: the shared plan's options (WorldgenSpringChance, WorldgenHeightAdjust) are set when the world generator starts, before any mod plans: with Terrain Overhaul installed they were ignored. Needs Overhaul Core 0.1.2 (loads on clients too, for multiplayer).

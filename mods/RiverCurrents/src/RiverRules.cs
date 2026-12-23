@@ -344,10 +344,13 @@ namespace RiverCurrents
             int width = ChannelWidth(ba, SurfaceOf(ba, pos, ours), flow);
             if (width < 0) return null;
             RiverTier tier = RiverTiers.FromWidth(width);
-            if (width >= 3 && Depth(ba, pos, ours) == 1) tier = RiverTiers.Slower(tier);
+            int depth = Depth(ba, pos, ours);
+            if (width >= 3 && depth == 1) tier = RiverTiers.Slower(tier);
+            // Deep water runs slow: pools 4 or more deep (below falls, outside bends) stay slow.
+            if (depth >= 4 && tier < RiverTier.Slow) tier = RiverTier.Slow;
             // Seasonal rivers: one tier faster in spring and snowmelt, one slower in late summer (still shallows stay still).
             var seasons = SeasonalRivers.Instance?.Model;
-            if (seasons != null && Config.Seasons && tier != RiverTier.Still)
+            if (seasons != null && Config.Seasons && tier != RiverTier.Still && depth < 4)
             {
                 int shifted = (int)tier + seasons.PhaseAt(pos).Shift;
                 tier = (RiverTier)GameMath.Clamp(shifted, (int)RiverTier.Rapids, (int)RiverTier.Slow);

@@ -115,12 +115,16 @@ namespace RiverCurrents.Worldgen
             public bool SpringStart; // the very first sample of a river
             public bool Ford;        // a half-height crossing
             public int Wash;         // dry channels: index of the wash system + 1 (0 = a river)
+            public int PoolDepth;    // a calm, deep pool (below a fall or rapids): water this deep, slow
+            public int Outside;      // a bend: the side (sign of Tx*dz - Tz*dx) whose water is a deep slow pool, 0 = none
         }
 
         public struct Lake
         {
             public float X, Z, Radius;
             public int Y;
+            /// <summary>Oxbow: a crescent of this width round the circle (0 = a round lake), open toward OpenX/OpenZ.</summary>
+            public float Ring, OpenX, OpenZ;
         }
 
         static float Lerp(float a, float b, float t) => a + (b - a) * t;
@@ -179,6 +183,25 @@ namespace RiverCurrents.Worldgen
                         bool ford = !steep && !(yU > yN) && !m.Sea && Math.Min(wIn, wOut) >= 5
                             && planner.Hash01(n.I, n.J, 77) < RiverRules.Config.WorldgenFordChance;
                         AddCurve(samples, mx, mz, n.X, n.Z, ox, oz, wIn, wOut, yN, m.Sea, steep, yU > yN, ford);
+                        // The odd oxbow lake: a cut-off loop beside a sharp lowland bend.
+                        float t0x = n.X - mx, t0z = n.Z - mz, t1x = ox - n.X, t1z = oz - n.Z;
+                        float l0 = (float)Math.Sqrt(t0x * t0x + t0z * t0z), l1 = (float)Math.Sqrt(t1x * t1x + t1z * t1z);
+                        if (!steep && !m.Sea && Math.Min(wIn, wOut) >= 5 && l0 > 1 && l1 > 1 && n.Height - yN <= 8
+                            && (t0x * t1x + t0z * t1z) / (l0 * l1) < 0.35f
+                            && planner.Hash01(n.I, n.J, 91) < RiverRules.Config.WorldgenOxbowChance)
+                        {
+                            float inx = t1x / l1 - t0x / l0, inz = t1z / l1 - t0z / l0, li = (float)Math.Sqrt(inx * inx + inz * inz);
+                            if (li > 0.01f)
+                            {
+                                float outx = -inx / li, outz = -inz / li, w = Math.Min(wIn, wOut);
+                                float r = w * 1.2f + 4, ring = Math.Max(3, w * 0.6f);
+                                lakes.Add(new Lake
+                                {
+                                    X = n.X + outx * (w / 2 + 6 + r), Z = n.Z + outz * (w / 2 + 6 + r), Radius = r, Ring = ring,
+                                    OpenX = -outx, OpenZ = -outz, Y = yN
+                                });
+                            }
+                        }
                     }
                 }
             }
@@ -286,6 +309,15 @@ namespace RiverCurrents.Worldgen
         {
             // Quadratic Bezier from midpoint to midpoint with the node as control point.
             float approx = (float)(Math.Sqrt((cx - ax) * (cx - ax) + (cz - az) * (cz - az)) + Math.Sqrt((bx - cx) * (bx - cx) + (bz - cz) * (bz - cz)));
+            // Bend: how sharply the river turns at the node, and which side is the outside.
+            float t0x = cx - ax, t0z = cz - az, t1x = bx - cx, t1z = bz - cz;
+            float l0 = (float)Math.Sqrt(t0x * t0x + t0z * t0z), l1 = (float)Math.Sqrt(t1x * t1x + t1z * t1z);
+            float cosTurn = l0 > 0.01f && l1 > 0.01f ? (t0x * t1x + t0z * t1z) / (l0 * l1) : 1f;
+            float cross = t0x * t1z - t0z * t1x;
+            bool pools = RiverRules.Config.WorldgenPools;
+            bool bend = pools && cosTurn < 0.7f && !saltEnd && Math.Min(wa, wb) >= 5;
+            int outside = cross > 0 ? -1 : 1;
+            bool pool = pools && !saltEnd;
             int steps = Math.Max(2, (int)(approx * 2));
             float along = 0, px = ax, pz = az;
             for (int s = 0; s <= steps; s++)
@@ -304,8 +336,18 @@ namespace RiverCurrents.Worldgen
                     X = x, Z = z, Tx = dx / Math.Max(dl, 0.001f), Tz = dz / Math.Max(dl, 0.001f), Width = Lerp(wa, wb, t), Y = y,
                     Salt = saltEnd && t > 0.75f, Rapids = (fallAtStart && along < 3) || (steep && along < 8),
                     // A ford 4 blocks long round the node (the middle of the curve).
-                    Ford = ford && Math.Abs(along - approx / 2f) < 2f
+                    Ford = ford && Math.Abs(along - approx / 2f) < 2f && !bend,
+                    // A plunge pool where the water calms below a fall or rapids, a little wider than the river.
+                    PoolDepth = pool && ((fallAtStart && !steep && along >= 3 && along < 10) || (steep && along >= 8 && along < 15)) ? 5 : 0,
+                    // A deep pool on the outside of a sharp bend, round the node.
+                    Outside = bend && Math.Abs(along - approx / 2f) < approx * 0.25f ? outside : 0
                 });
+                if (list[list.Count - 1].PoolDepth > 0)
+                {
+                    var last = list[list.Count - 1];
+                    last.Width = Math.Min(RiverPlanner.MaxWidth, last.Width + 2);
+                    list[list.Count - 1] = last;
+                }
             }
         }
 
@@ -418,7 +460,29 @@ namespace RiverCurrents.Worldgen
                     foreach (var lake in lakes)
                     {
                         float dx = wx - lake.X, dz = wz - lake.Z;
-                        float d = (float)Math.Sqrt(dx * dx + dz * dz) - lake.Radius;
+                        float dist = (float)Math.Sqrt(dx * dx + dz * dz);
+                        float d = dist - lake.Radius;
+                        if (lake.Ring > 0)
+                        {
+                            // Oxbow: a crescent, open on the side toward the river; banked one above the water.
+                            if (dist < 0.01f || (dx * lake.OpenX + dz * lake.OpenZ) / dist > 0.35f) continue;
+                            d = Math.Abs(dist - lake.Radius) - lake.Ring / 2f;
+                            if (bestD <= 2f || ground < lake.Y) continue;
+                            if (d < 0)
+                            {
+                                CarveColumn(chunks, lx, lz, lake.Y, 4, lakeWaterId, ground, maxY, seaTop, terrainH, rainH, mapIndex);
+                                System.Threading.Interlocked.Increment(ref StatOxbowColumns);
+                                bestIdx = -2;
+                                break;
+                            }
+                            if (d <= 1.5f)
+                            {
+                                Bank(chunks, lx, lz, lake.Y, false, ground, maxY, terrainH, rainH, mapIndex);
+                                bestIdx = -2;
+                                break;
+                            }
+                            continue;
+                        }
                         if (d < bestD && d < 0)
                         {
                             CarveColumn(chunks, lx, lz, lake.Y, 3, lakeWaterId, ground, maxY, seaTop, terrainH, rainH, mapIndex);
@@ -445,6 +509,19 @@ namespace RiverCurrents.Worldgen
                         if (smp.Rapids) tier = RiverTier.Rapids;
                         int depth = smp.Width > 8 ? 3 : 2;
                         if (shallow) { tier = RiverTiers.Slower(tier); depth = 1; }
+                        if (smp.PoolDepth > 0 && !smp.Salt && bestD < -1f)
+                        {
+                            depth = smp.PoolDepth;
+                            tier = RiverTier.Slow;
+                            System.Threading.Interlocked.Increment(ref StatPoolColumns);
+                        }
+                        else if (smp.Outside != 0 && !smp.Salt && bestD < -1f
+                            && Math.Sign(smp.Tx * (wz - smp.Z) - smp.Tz * (wx - smp.X)) == smp.Outside)
+                        {
+                            depth = 4;
+                            tier = RiverTier.Slow;
+                            System.Threading.Interlocked.Increment(ref StatBendPoolColumns);
+                        }
                         bool overSea = ground < seaTop;
                         if (smp.Salt && overSea && tier < RiverTier.Slow) tier = RiverTiers.Slower(tier);   // the plume slows in the sea
                         if (smp.Salt && tier == RiverTier.Still) tier = RiverTier.Slow;
@@ -495,7 +572,7 @@ namespace RiverCurrents.Worldgen
             System.Threading.Interlocked.Add(ref StatWashCells, marks.Washes.Count);
         }
 
-        public long StatFloodplainCells, StatWashCells;
+        public long StatFloodplainCells, StatWashCells, StatPoolColumns, StatBendPoolColumns, StatOxbowColumns;
 
         /// <summary>Width of the flat floodplain beside a river (0 where it has none: narrow, salt, or in hills).</summary>
         static float FloodplainWidth(Sample smp, int ground)
