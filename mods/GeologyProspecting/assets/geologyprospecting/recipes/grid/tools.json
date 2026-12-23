@@ -1,0 +1,48 @@
+[
+	{
+		ingredientPattern: "S,G",
+		ingredients: { "S": { type: "item", code: "game:stone-*", allowedVariants: ["slate", "basalt", "phyllite", "shale", "chert", "andesite", "granite", "peridotite"] }, "G": { type: "block", code: "game:sand-*" } },
+		width: 1, height: 2,
+		output: { type: "item", code: "geologyprospecting:touchstone" }
+	},
+	{
+		ingredientPattern: "GS,_S,_S",
+		ingredients: { "S": { type: "item", code: "game:stick" }, "G": { type: "item", code: "game:drygrass" } },
+		width: 2, height: 3,
+		output: { type: "block", code: "geologyprospecting:surveystake", quantity: 2 }
+	},
+	{
+		ingredientPattern: "H,R,T",
+		ingredients: {
+			"H": { type: "item", tags: ["tool-hammer"], isTool: true, toolDurabilityCost: 5 },
+			"R": { type: "item", code: "game:rod-*", allowedVariants: ["copper", "tinbronze", "bismuthbronze", "blackbronze", "iron", "meteoriciron", "steel"] },
+			"T": { type: "item", code: "game:flaxtwine" }
+		},
+		width: 1, height: 3,
+		output: { type: "block", code: "geologyprospecting:soundingrod" }
+	},
+	{
+		ingredientPattern: "SHS,_R_,_P_",
+		ingredients: {
+			"H": { type: "item", tags: ["tool-hammer"], isTool: true, toolDurabilityCost: 10 },
+			"S": { type: "item", code: "game:stick" },
+			"R": { type: "item", code: "game:rod-{metal}" },
+			"P": { type: "item", code: "game:metalplate-{metal}" }
+		},
+		allowedVariants: { metal: ["copper", "tinbronze", "bismuthbronze", "blackbronze", "iron", "meteoriciron", "steel"] },
+		width: 3, height: 3,
+		output: { type: "item", code: "geologyprospecting:coredrill-{metal}" }
+	},
+	{
+		ingredientPattern: "BNR,PPP,S_S",
+		ingredients: {
+			"B": { type: "block", code: "game:bowl-*-fired" },
+			"N": { type: "item", code: "game:metalnailsandstrips-*" },
+			"R": { type: "item", code: "game:rod-*" },
+			"P": { type: "item", code: "game:plank-*", quantity: 2 },
+			"S": { type: "item", code: "game:stick", quantity: 2 }
+		},
+		width: 3, height: 3,
+		output: { type: "block", code: "geologyprospecting:assaytable-north" }
+	}
+]
