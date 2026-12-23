@@ -111,7 +111,7 @@ namespace WorldLayout
             {
                 var watch = System.Diagnostics.Stopwatch.StartNew();
                 Plan = new PlanetPlan(sapi.WorldManager.Seed, sapi.WorldManager.MapSizeX, sapi.WorldManager.MapSizeZ, Record.LandPercent / 100f,
-                    Record.PlanVersion >= PlanetPlan.DriftSince ? 1 : null, Enum.TryParse<DriftPattern>(Record.Drift, out var pattern) ? pattern : null);
+                    Record.PlanVersion >= PlanetPlan.DriftSince ? 1 : null, Enum.TryParse<DriftPattern>(Record.Drift, out var pattern) ? pattern : null, Record.PlanVersion);
                 Seasons.Set(SeasonMap.From(Plan));
                 Mod.Logger.Notification("Planet of {0:N0} by {1:N0} blocks planned in {2} ms: {3:P0} land, {4} continents, drift: {5}.", Plan.SizeX, Plan.SizeZ,
                     watch.ElapsedMilliseconds, Plan.LandShare(), Array.FindAll(Plan.Landmasses, l => l.Type >= LandType.Compact && l.Type <= LandType.Polar).Length, Record.PlanVersion >= PlanetPlan.DriftSince ? Plan.Pattern : "none");

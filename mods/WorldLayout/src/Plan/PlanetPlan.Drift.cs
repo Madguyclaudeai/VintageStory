@@ -60,6 +60,10 @@ namespace WorldLayout.Plan
         float[] oldX, oldZ;               // where in the supercontinent a cell's rock comes from
         byte[] crustOf;
         readonly bool drifting;
+        readonly int version;
+        /// <summary>A spiral's middle continent, which hardly moves; -1 when there is none.</summary>
+        int core = -1;
+        bool HasCore => Pattern == DriftPattern.Spiral && version >= CoreSince;
         /// <summary>0 is the supercontinent, 1 the finished planet.</summary>
         readonly float stage;
 
@@ -131,10 +135,12 @@ namespace WorldLayout.Plan
                     float d = (float)Math.Sqrt((wx - bx) * (wx - bx) / (k * k) + (wz - bz) * (wz - bz));
                     float fat = fatA + (fatB - fatA) * (0.5f + 0.5f * (float)Math.Sin(at));
                     fat *= 1 + 0.55f * rangeMask.Fbm(at * 1.3 + 5, 0.5, 2);
+                    // Around a middle that stays, land on every side: a broad round mass with bays instead of the gulf.
+                    if (HasCore) d = 0.75f * (float)Math.Sqrt((wx - middleX) * (wx - middleX) / (k * k * 2.2f) + (wz - 0.5f) * (wz - 0.5f));
                     float v = 0.19f * fat - d + 0.17f * shapeA.Fbm(x * 3.6, z * 3.6, 8, 0.57f) + 0.13f * rangeB.Fbm(x * 1.9 + 33, z * 1.9, 2);
                     float along = ((wx - middleX) / k * bayX + (wz - 0.5f) * bayZ) + 0.08f, across = (wz - 0.5f) * bayX - (wx - middleX) / k * bayZ;
                     across -= bayTurn * along * along;
-                    v -= 0.55f * Smooth(1.0f, 0.55f, Math.Abs(across) / (bayR * (0.35f + 1.5f * Math.Max(0, along)) + 1e-3f)) * Smooth(-0.05f, 0.12f, along);
+                    v -= (HasCore ? 0.12f : 0.55f) * Smooth(1.0f, 0.55f, Math.Abs(across) / (bayR * (0.35f + 1.5f * Math.Max(0, along)) + 1e-3f)) * Smooth(-0.05f, 0.12f, along);
                     float edgeZ = Math.Min(z, 1 - z), edgeX = Math.Min(x, Aspect - x);
                     v -= 0.7f * (1 - Smooth(0.0f, 0.24f, edgeZ + 0.28f * shapeB.Fbm(x * 3.0, z * 3.0, 6, 0.55f))) + 0.6f * (1 - Smooth(0.0f, 0.40f, edgeX + 0.45f * shapeC.Fbm(x * 2.6, z * 2.6, 6, 0.55f)));
                     value[j * driftCols + i] = v;
@@ -214,7 +220,8 @@ namespace WorldLayout.Plan
             // First the great rifts, then the splinters that break off along them.
             int great = 3 + rnd.Int(3), small = 2 + rnd.Int(2);
             if (Pattern == DriftPattern.Reunion) great = Math.Max(great, 4) + 1;
-            if (Pattern is DriftPattern.Spiral or DriftPattern.Fan) { Sectors(rnd, ref count, level, total); great = 1; }
+            if (HasCore) { Arms(rnd, ref count, level, total); great = 0; small = 1; }
+            else if (Pattern is DriftPattern.Spiral or DriftPattern.Fan) { Sectors(rnd, ref count, level, total); great = 1; }
             for (int cutNo = 0; cutNo < great + small; cutNo++)
             {
                 bool splinter = cutNo >= great;
@@ -224,7 +231,7 @@ namespace WorldLayout.Plan
                 for (int k = 0; k < count; k++)
                 {
                     float w = size[k] * (cutNo < 2 ? 1 : rnd.Range(0.45f, 1f));
-                    if (w > best) { best = w; pick = k; }
+                    if (k != core && w > best) { best = w; pick = k; }
                 }
                 // Its middle and long axis.
                 double sx = 0, sz = 0, xx = 0, zz = 0, xz = 0;
@@ -281,6 +288,77 @@ namespace WorldLayout.Plan
                 foreach (int m in new[] { c + 1, c + driftCols })
                     if (label[m] >= 0 && label[m] != a) split[a, label[m]] = split[label[m], a] = true;
             }
+        }
+
+        /// <summary>
+        /// A spiral around a continent that stays: a solid piece from the thick of the supercontinent, and arms that curl away
+        /// from its edge. Most arms are cut again on the way out, so the pieces get smaller toward the tips.
+        /// </summary>
+        void Arms(PlanRandom rnd, ref int count, List<int> level, int total)
+        {
+            int n = label.Length;
+            double sx = 0, sz = 0;
+            for (int c = 0; c < n; c++) if (label[c] >= 0) { sx += c % driftCols + 0.5; sz += c / driftCols + 0.5; }
+            float midX = (float)(sx / total / DriftRows) + rnd.Range(-0.06f, 0.06f), midZ = (float)(sz / total / DriftRows) + rnd.Range(-0.04f, 0.04f), best = -1e9f;
+            // Near the middle, but well inland.
+            for (int c = 0; c < n; c += 3)
+            {
+                float x = (c % driftCols + 0.5f) / DriftRows, z = (c / driftCols + 0.5f) / DriftRows;
+                float v = Math.Min(outer[c], 0.2f) - 0.7f * (float)Math.Sqrt((x - midX) * (x - midX) + (z - midZ) * (z - midZ));
+                if (v > best) { best = v; pivotX = x; pivotZ = z; }
+            }
+            spin = rnd.Float() < 0.5f ? 1 : -1;
+            float turn = rnd.Range(0, (float)Math.PI), cos = (float)Math.Cos(turn), sin = (float)Math.Sin(turn), stretch = rnd.Range(1f, 1.3f);
+            float wide = 1.35f, wind = rnd.Range(1.9f, 2.5f);
+            var far = new float[n];
+            var angle = new float[n];
+            var sorted = new List<float>();
+            for (int c = 0; c < n; c++)
+            {
+                if (label[c] < 0) continue;
+                float x = (c % driftCols + 0.5f) / DriftRows, z = (c / driftCols + 0.5f) / DriftRows;
+                float ex = x - pivotX + 0.06f * plateNoise.Fbm(x * 4, z * 4, 6, 0.55f), ez = z - pivotZ + 0.06f * plateNoise.Fbm(x * 4 + 40, z * 4 + 40, 6, 0.55f);
+                float u = (ex * cos + ez * sin) / stretch, v = (ez * cos - ex * sin) * stretch;
+                far[c] = (float)Math.Sqrt(u * u + v * v) * (1 + 0.45f * shapeC.Fbm(x * 3.5 + 7, z * 3.5, 4));
+                float d = (float)Math.Sqrt(ex * ex / (wide * wide) + ez * ez), a = (float)Math.Atan2(ez, ex / wide) + spin * wind * (float)Math.Log(Math.Max(d, 0.05f) / 0.3f);
+                angle[c] = a - 2 * (float)Math.PI * (float)Math.Floor(a / (2 * Math.PI));
+                sorted.Add(far[c]);
+            }
+            sorted.Sort();
+            float edgeOfCore = sorted[(int)(sorted.Count * rnd.Range(0.13f, 0.22f))];
+
+            // Arms by angle, of different width.
+            int arms = 3 + rnd.Int(3);
+            var bounds = new float[arms];
+            float at = 0, sum = 0, first = rnd.Range(0, 2 * (float)Math.PI);
+            for (int k = 0; k < arms; k++) sum += bounds[k] = rnd.Range(0.6f, 1.4f);
+            for (int k = 0; k < arms; k++) { at += bounds[k] / sum; bounds[k] = at * 2 * (float)Math.PI; }
+            var reach = new List<float>[arms];
+            for (int k = 0; k < arms; k++) reach[k] = new List<float>();
+            for (int c = 0; c < n; c++)
+            {
+                if (label[c] < 0) continue;
+                if (far[c] <= edgeOfCore) { label[c] = 0; continue; }
+                float a = angle[c] - first;
+                if (a < 0) a += 2 * (float)Math.PI;
+                int k = 0;
+                while (k < arms - 1 && a > bounds[k]) k++;
+                label[c] = k + 1;
+                reach[k].Add(far[c]);
+            }
+            core = 0;
+            count = arms + 1;
+            for (int k = 0; k < arms; k++) level.Add(1);
+            for (int k = 0; k < arms; k++)
+            {
+                if (reach[k].Count < total * 0.10f) continue;
+                reach[k].Sort();
+                float tip = reach[k][(int)(reach[k].Count * rnd.Range(0.68f, 0.82f))];
+                for (int c = 0; c < n; c++) if (label[c] == k + 1 && far[c] > tip) label[c] = count;
+                level.Add(2);
+                count++;
+            }
+            Settle(ref count, level, total);
         }
 
         /// <summary>Rifts that all leave from one spot: bent like the arms of a whirl for a spiral, straighter for a fan.</summary>
@@ -368,7 +446,7 @@ namespace WorldLayout.Plan
                 for (int b = a + 1; b < count; b++)
                 {
                     int lv = Math.Max(pieces[a].Level, pieces[b].Level);
-                    float w = Pattern == DriftPattern.Spiral ? rnd.Range(0.05f, 0.11f) : !split[a, b] ? rnd.Range(0.05f, 0.09f)
+                    float w = core >= 0 ? (a == core || b == core ? rnd.Range(0.05f, 0.075f) : rnd.Range(0.035f, 0.065f)) : Pattern == DriftPattern.Spiral ? rnd.Range(0.05f, 0.11f) : !split[a, b] ? rnd.Range(0.05f, 0.09f)
                         : lv <= 1 ? rnd.Range(0.17f, 0.27f) : lv == 2 ? rnd.Range(0.09f, 0.18f) : rnd.Range(0.035f, 0.10f);
                     apart[a, b] = apart[b, a] = w;
                 }
@@ -438,6 +516,9 @@ namespace WorldLayout.Plan
             if (rnd.Float() < 0.5f) westSea += pacific; else eastSea += pacific;
 
             bool turned = false;
+            // A spiral's middle ends up a little off the middle of the planet.
+            var place = new PlanRandom(Seed, 421);
+            float restX = Aspect / 2 + place.Range(-0.12f, 0.12f) * Aspect / 2, restZ = 0.5f + place.Range(-0.05f, 0.05f);
             const int steps = 260;
             int until = (int)Math.Round(steps * stage);
             var start = new (float x, float z)[count];
@@ -472,7 +553,7 @@ namespace WorldLayout.Plan
                             if (gap >= want) continue;
                             const float h = 0.006f;
                             float sx = Sample(o.Inside, ux + h, uz) - Sample(o.Inside, ux - h, uz), sz = Sample(o.Inside, ux, uz + h) - Sample(o.Inside, ux, uz - h);
-                            float len = (float)Math.Sqrt(sx * sx + sz * sz) + 1e-6f, f = Math.Min(0.08f, want - gap) * o.Area / (o.Area + p.Area) * 2;
+                            float len = (float)Math.Sqrt(sx * sx + sz * sz) + 1e-6f, f = b == core ? Math.Min(0.08f, want - gap) * 1.6f : Math.Min(0.08f, want - gap) * o.Area / (o.Area + p.Area) * 2;
                             sx = -sx / len; sz = -sz / len;
                             px += (sx * o.Cos - sz * o.Sin) * f; pz += (sx * o.Sin + sz * o.Cos) * f;
                         }
@@ -491,6 +572,14 @@ namespace WorldLayout.Plan
                 {
                     var p = pieces[a];
                     float hx = p.HeadX * pace, hz = p.HeadZ * pace, whirl = 0;
+                    if (a == core)
+                    {
+                        // The middle stays; the rest makes way for it.
+                        whirl = spin * 0.0007f;
+                        p.X += Math.Clamp(restX - p.X, -0.0025f, 0.0025f); p.Z += Math.Clamp(restZ - p.Z, -0.0025f, 0.0025f);
+                        p.Turn += whirl; p.Place();
+                        continue;
+                    }
                     if (Pattern == DriftPattern.Spiral) Swirl(p, t, ref hx, ref hz, ref whirl);
                     else if (Pattern == DriftPattern.Fan) Unfold(p, ref hx, ref hz, ref whirl);
                     else if (returning && back[a])
@@ -550,9 +639,9 @@ namespace WorldLayout.Plan
         /// <summary>Round the middle and slowly outward, along an ellipse as wide as the planet allows.</summary>
         void Swirl(Piece p, float t, ref float hx, ref float hz, ref float whirl)
         {
-            float wide = Math.Max(1, Aspect * 0.8f), ex = p.X - Aspect / 2, ez = p.Z - 0.5f, d = (float)Math.Sqrt(ex * ex / (wide * wide) + ez * ez) + 0.02f;
+            float wide = Math.Max(1, Aspect * 0.8f), ex = p.X - (core >= 0 ? pieces[core].X : Aspect / 2), ez = p.Z - (core >= 0 ? pieces[core].Z : 0.5f), d = (float)Math.Sqrt(ex * ex / (wide * wide) + ez * ez) + 0.02f;
             // Inner pieces swing round faster, as in any whirl.
-            float rate = spin * 0.0040f * (1.2f - 0.9f * t) * Math.Clamp(0.30f / d, 0.6f, 1.6f);
+            float rate = spin * (core >= 0 ? 0.0024f : 0.0040f) * (1.2f - 0.9f * t) * Math.Clamp(0.30f / d, 0.6f, 1.6f);
             hx = -ez * wide * rate + ex / d * 0.0006f; hz = ex / wide * rate + ez / d * 0.0004f;
             whirl = rate * 0.75f;
         }

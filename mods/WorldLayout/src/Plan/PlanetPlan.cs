@@ -15,9 +15,11 @@ namespace WorldLayout.Plan
     public partial class PlanetPlan : IPlanet
     {
         /// <summary>Raised when the same seed would give a different planet. Saved with each world.</summary>
-        public const int Version = 2;
+        public const int Version = 3;
         /// <summary>Worlds planned before this version keep the older layout, without continental drift.</summary>
         public const int DriftSince = 2;
+        /// <summary>From this version on, one continent stays in the middle of a spiral.</summary>
+        const int CoreSince = 3;
         const int TargetRows = 784;
 
         public int SizeX { get; }
@@ -66,10 +68,11 @@ namespace WorldLayout.Plan
         /// <summary>Share of the planet that is land, polar land included.</summary>
         public readonly float LandTarget;
 
-        public PlanetPlan(long seed, int sizeX, int sizeZ, float landShare = 0.35f, float? drift = null, DriftPattern? pattern = null)
+        public PlanetPlan(long seed, int sizeX, int sizeZ, float landShare = 0.35f, float? drift = null, DriftPattern? pattern = null, int version = Version)
         {
             drifting = drift != null;
             stage = drift ?? 1;
+            this.version = version;
             Pattern = pattern ?? AnyPattern[new PlanRandom(seed, 430).Int(AnyPattern.Length)];
             LandTarget = Math.Clamp(landShare, 0.2f, 0.5f);
             // Less land means smaller polar caps too, or they would be most of it.
