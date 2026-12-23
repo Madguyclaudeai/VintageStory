@@ -1,0 +1,23 @@
+{
+	code: "surveystake",
+	class: "geologyprospecting.SurveyStake",
+	entityclass: "geologyprospecting.SurveyStake",
+	behaviors: [ { name: "Unstable" } ],
+	creativeinventory: { "general": ["*"], "tools": ["*"], "geologyprospecting": ["*"] },
+	shape: { base: "geologyprospecting:block/surveystake" },
+	drawtype: "JSON",
+	blockmaterial: "Wood",
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	replaceable: 500,
+	resistance: 1,
+	lightAbsorption: 0,
+	rainPermeable: true,
+	maxstacksize: 32,
+	collisionbox: null,
+	selectionbox: { x1: 0.27, y1: 0, z1: 0.4, x2: 0.82, y2: 0.95, z2: 0.6 },
+	sounds: { "place": "block/planks", "break": "block/planks", "hit": "block/planks" },
+	materialDensity: 600,
+	combustibleProps: { burnTemperature: 600, burnDuration: 8 },
+	guiTransform: { translation: { x: 0, y: 3, z: 0 }, rotation: { x: -15, y: -35, z: 0 }, origin: { x: 0.5, y: 0.5, z: 0.5 }, scale: 1.6 }
+}

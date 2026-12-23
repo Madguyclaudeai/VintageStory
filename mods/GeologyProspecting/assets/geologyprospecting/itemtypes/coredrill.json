@@ -1,0 +1,20 @@
+{
+	code: "coredrill",
+	class: "geologyprospecting.CoreDrill",
+	variantgroups: [ { code: "metal", states: ["copper", "tinbronze", "bismuthbronze", "blackbronze", "iron", "meteoriciron", "steel"] } ],
+	maxstacksize: 1,
+	attributes: {
+		handbook: { groupBy: ["coredrill-*"] },
+		drillDepthByType: { "*-copper": 40, "*bronze": 60, "*iron": 90, "*-steel": 128 },
+		drillSecondsByType: { "*-copper": 8, "*bronze": 7, "*iron": 6, "*-steel": 5 }
+	},
+	durabilityByType: { "*-copper": 40, "*bronze": 70, "*iron": 130, "*-steel": 260 },
+	shape: { base: "geologyprospecting:item/coredrill" },
+	textures: { "metal": { base: "game:block/metal/ingot/{metal}" } },
+	creativeinventory: { "general": ["*"], "items": ["*"], "tools": ["*"], "geologyprospecting": ["*"] },
+	heldTpUseAnimation: "interactstatic",
+	materialDensity: 4000,
+	guiTransform: { translation: { x: 0, y: 0, z: 0 }, rotation: { x: -15, y: 35, z: 35 }, origin: { x: 0.5, y: 0.46, z: 0.5 }, scale: 1.7 },
+	groundTransform: { translation: { x: 0, y: 0.1, z: 0 }, rotation: { x: 90, y: 0, z: 0 }, origin: { x: 0.5, y: 0.5, z: 0.5 }, scale: 3.5 },
+	tpHandTransform: { translation: { x: -0.6, y: -0.6, z: -0.5 }, rotation: { x: 0, y: 0, z: 0 }, scale: 0.9 }
+}

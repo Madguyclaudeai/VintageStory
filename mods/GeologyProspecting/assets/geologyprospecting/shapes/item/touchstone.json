@@ -1,0 +1,79 @@
+{
+ "textureWidth": 16,
+ "textureHeight": 16,
+ "textures": {
+  "stone": "geologyprospecting:item/touchstone",
+  "streaks": "geologyprospecting:item/touchstone-streaks"
+ },
+ "elements": [
+  {
+   "name": "slab",
+   "from": [
+    4.5,
+    0,
+    6
+   ],
+   "to": [
+    11.5,
+    1.5,
+    10
+   ],
+   "faces": {
+    "north": {
+     "texture": "#stone",
+     "uv": [
+      0,
+      0,
+      7.0,
+      1.5
+     ]
+    },
+    "east": {
+     "texture": "#stone",
+     "uv": [
+      0,
+      0,
+      4,
+      1.5
+     ]
+    },
+    "south": {
+     "texture": "#stone",
+     "uv": [
+      0,
+      0,
+      7.0,
+      1.5
+     ]
+    },
+    "west": {
+     "texture": "#stone",
+     "uv": [
+      0,
+      0,
+      4,
+      1.5
+     ]
+    },
+    "up": {
+     "texture": "#streaks",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "down": {
+     "texture": "#stone",
+     "uv": [
+      0,
+      0,
+      7.0,
+      4
+     ]
+    }
+   }
+  }
+ ]
+}

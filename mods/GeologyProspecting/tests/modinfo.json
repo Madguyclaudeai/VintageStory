@@ -1,0 +1,10 @@
+{
+  "type": "code",
+  "modid": "geologyprospectingtest",
+  "name": "Geology and Prospecting self-test",
+  "description": "Adds the console command /geologytest. For test servers only.",
+  "authors": ["Ginest"],
+  "version": "0.1.0",
+  "side": "Server",
+  "dependencies": { "geologyprospecting": "" }
+}
