@@ -6,6 +6,7 @@ using Vintagestory.API.Common;
 using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
+using Vintagestory.ServerMods;
 using WorldLayout.Plan;
 
 namespace WorldLayout.Worldgen
@@ -40,7 +41,20 @@ namespace WorldLayout.Worldgen
             api.Event.InitWorldGenerator(InitWorldGen, "standard");
             api.Event.ChunkColumnGeneration(OnChunkColumnGen, EnumWorldGenPass.Terrain, "standard");
             api.Event.CanPlaceOrBreakBlock += CanPlaceOrBreak;
+            api.ModLoader.GetModSystem<GenStructures>().OnPreventSchematicPlaceAt += OnIce;
         }
+
+        /// <summary>No ruins standing on the ice. Those deep under it stay.</summary>
+        bool OnIce(IBlockAccessor blockAccessor, BlockPos pos, Cuboidi location, string locationCode)
+        {
+            var plan = layout.Plan;
+            if (plan == null || locationCode != null || location == null || location.Y2 < sapi.World.SeaLevel - 6) return false;
+            int x = (location.X1 + location.X2) / 2, z = (location.Z1 + location.Z2) / 2;
+            var p = plan.At(x, z);
+            return p.IsLand ? IsPolar(plan, p) : FromEdge(z) < FloesTo;
+        }
+
+        static bool IsPolar(PlanetPlan plan, in PlanetSpot p) => p.Landmass > 0 && plan.Landmasses[p.Landmass - 1].Type == LandType.Polar;
 
         bool CanPlaceOrBreak(IServerPlayer player, BlockSelection sel, out string claimant)
         {
@@ -110,7 +124,7 @@ namespace WorldLayout.Worldgen
                     var p = plan.At(x, z);
                     if (p.IsLand)
                     {
-                        if (p.Landmass == 0 || plan.Landmasses[p.Landmass - 1].Type != LandType.Polar) continue;
+                        if (!IsPolar(plan, p)) continue;
                         // Cliffs at the coast, then a long, flattening rise.
                         float cliff = 13 + 6 * surface.Fbm(x / 60.0, z / 60.0, 3);
                         float rise = 78 * tall * (1 - (float)Math.Exp(-p.Shore / (plan.SizeZ * 0.02))) + Math.Min(8, p.Shore / 25);

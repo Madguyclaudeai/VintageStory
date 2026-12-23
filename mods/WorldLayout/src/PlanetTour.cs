@@ -32,14 +32,14 @@ namespace WorldLayout
             if (!layout.Active) return;
             api.ChatCommands.GetOrCreate("planet")
                 .BeginSubCommand("tour")
-                    .WithDescription("Generate land at one place of each kind, or at a position, compare it with the plan and draw it to PlanetMaps in the game's data folder")
+                    .WithDescription("Generate land at one place of each kind, or at a position (x -1 and a number skips that many places), compare it with the plan and draw it to PlanetMaps in the game's data folder")
                     .RequiresPrivilege(Privilege.controlserver)
                     .WithArgs(api.ChatCommands.Parsers.OptionalInt("chunks", 4), api.ChatCommands.Parsers.OptionalInt("x", -1), api.ChatCommands.Parsers.OptionalInt("z", -1))
                     .HandleWith(args =>
                     {
                         if (layout.Plan == null) return TextCommandResult.Error("The planet isn't ready yet.");
                         int half = Math.Clamp((int)args[0], 1, 12);
-                        var stops = new Queue<(string, int, int)>((int)args[1] >= 0 ? new[] { ("here", (int)args[1], (int)args[2]) } : Stops());
+                        var stops = new Queue<(string, int, int)>((int)args[1] >= 0 ? new[] { ("here", (int)args[1], (int)args[2]) } : Stops().Skip(Math.Max(0, (int)args[2])));
                         Next(stops, half);
                         return TextCommandResult.Success(string.Format("Visiting {0} places; see the server log.", stops.Count + 1));
                     })

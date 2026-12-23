@@ -270,7 +270,9 @@ namespace WorldLayout.Start
             var plan = layout.Plan;
             int w = 900, h = Math.Clamp((int)(900L * plan.SizeZ / plan.SizeX), 100, 900);
             var land = PngWriter.Encode(w, h, PlanetRenderer.Draw(plan, w, h, PlanetMapMode.Land));
-            channel.SendPacket(new PlanetPicture { Png = land, SizeX = plan.SizeX, SizeZ = plan.SizeZ, StartX = layout.Record.StartX, StartZ = layout.Record.StartZ }, player);
+            var picture = new PlanetPicture { Png = land, SizeX = plan.SizeX, SizeZ = plan.SizeZ, StartX = layout.Record.StartX, StartZ = layout.Record.StartZ };
+            picture.Describe(plan);
+            channel.SendPacket(picture, player);
         }
 
         void OnChoice(IServerPlayer player, StartChoice choice)

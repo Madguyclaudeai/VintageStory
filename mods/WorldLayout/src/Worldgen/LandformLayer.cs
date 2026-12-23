@@ -85,6 +85,8 @@ namespace WorldLayout.Worldgen
             var here = plan.At(px * (double)scale, pz * (double)scale);
             if (!here.IsLand) return seaBed;
             bool ice = here.Landmass > 0 && plan.Landmasses[here.Landmass - 1].Type == LandType.Polar;
+            // Low ground right at the polar coast, so that none of it shows in front of the ice.
+            if (ice && here.Shore < 120) return seaBed;
 
             // The game's patchwork of landforms, borders bent by noise.
             double wx = px + 15 * wobbleX.Fbm(px / 32.0, pz / 32.0, 2, 0.9f), wz = pz + 15 * wobbleZ.Fbm(px / 32.0, pz / 32.0, 2, 0.9f);

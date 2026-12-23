@@ -169,7 +169,7 @@ namespace WorldLayout.Plan
             p.Inland = s > 0 ? Lerp(inland, cx, cz) : 0;
             if (s > 0)
             {
-                p.Landmass = small != 0 ? small : owner[c];
+                p.Landmass = small != 0 ? small : OwnerNear(c, cx, cz);
                 p.Mountain = small != 0 ? 0.6f * Clamp01(s / 1.2f) : Lerp(mountain, cx, cz);
                 p.Rift = Lerp(rift, cx, cz);
             }
@@ -183,6 +183,24 @@ namespace WorldLayout.Plan
         }
 
         /// <summary>
+        /// The landmass at a spot of land. The bent coastline runs a little past the land cells, and at sea a cell belongs to
+        /// the nearest territory, so beside a polar cap the cell's own owner can be the wrong one.
+        /// </summary>
+        byte OwnerNear(int c, double cx, double cz)
+        {
+            if (land[c]) return owner[c];
+            int col = c % Cols, row = c / Cols, best = c;
+            double nearest = double.MaxValue;
+            for (int j = Math.Max(0, row - 2); j <= Math.Min(Rows - 1, row + 2); j++)
+                for (int i = Math.Max(0, col - 2); i <= Math.Min(Cols - 1, col + 2); i++)
+                {
+                    double d = (i + 0.5 - cx) * (i + 0.5 - cx) + (j + 0.5 - cz) * (j + 0.5 - cz);
+                    if (land[j * Cols + i] && d < nearest) { nearest = d; best = j * Cols + i; }
+                }
+            return owner[best];
+        }
+
+        /// <summary>
         /// Ocean map value by distance offshore: a shelf that is wide on some coasts and narrow on others, a slope, then deep
         /// sea with ridges and trenches. Under the game's rules 3 is one block of depth at world height 256.
         /// </summary>
@@ -192,7 +210,7 @@ namespace WorldLayout.Plan
             shelf = Math.Max(1.5f, shelf);
             // Blocks matter here, not cells: beaches drop at the same rate on a small planet.
             float offBlocks = off * Cell;
-            float v = 7 + 38 * Clamp01(offBlocks / 380f);
+            float v = 28 + 22 * Clamp01(offBlocks / 380f);   // the ground under the sea starts a little above sea level
             float slope = Smooth(shelf, shelf + 4.5f, off);
             float deep = 165 + 22 * floorNoise.Fbm(cx / 22, cz / 22, 3) - 85 * Math.Max(0, ridgeHere) + 55 * Math.Max(0, -ridgeHere);
             return Math.Clamp(v + (deep - v) * slope, 4, 235);

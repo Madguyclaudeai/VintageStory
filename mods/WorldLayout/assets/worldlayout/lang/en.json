@@ -1,12 +1,21 @@
 {
 	"start-title": "Choose where to start",
-	"start-help": "Click a place on the land. North is up. The lines mark the equator, the tropics and the polar regions. Your world has not been made yet, so any place costs nothing.",
-	"start-here": "{0} by {1}: {2}, yearly average {3} °C, rain {4}%",
+	"start-help": "Click a place on the land. North is up; the lines mark the equator, the tropics and the polar regions. The world is made as you explore it, so any place is as good as another.",
+	"start-default": "The red dot is the suggested start.",
+	"start-here": "{0}, {1}, yearly average {2} °C, rain {3}%",
 	"start-lat-north": "{0}° north",
 	"start-lat-south": "{0}° south",
-	"start-pos": "{0}, about {1} blocks from the marked start",
-	"start-default": "The mark shows the suggested start.",
-	"start-keep": "Start at the mark",
-	"start-go": "Start here",
-	"start-nowhere": "There is no land to start on there. Pick another place."
+	"start-far": "About {0} blocks from the suggested start.",
+	"start-sea": "That is open sea. Pick a place on the land.",
+	"start-keep": "Start at the red dot",
+	"start-go": "Start at the yellow dot",
+	"start-later": "You start at the suggested place for now. The planet map opens again when you next join, or with /planet start.",
+	"start-nowhere": "There is no land to start on there. Pick another place.",
+	"land-compact": "Great continent",
+	"land-broken": "Broken continent",
+	"land-island": "Island continent",
+	"land-archipelago": "Archipelago",
+	"land-polar": "Polar ice",
+	"land-subcontinent": "Subcontinent",
+	"land-oceanisland": "Ocean island"
 }

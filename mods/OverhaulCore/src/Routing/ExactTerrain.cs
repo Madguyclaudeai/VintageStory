@@ -156,9 +156,11 @@ namespace OverhaulCore.Routing
         void Corner(int wx, int wz, out RegionMaps r, out int rlX, out int rlZ, out float fx, out float fz)
         {
             int chunkX = wx >> 5, chunkZ = wz >> 5;
-            r = Region(chunkX / regionChunkSize, chunkZ / regionChunkSize);
-            rlX = chunkX % regionChunkSize;
-            rlZ = chunkZ % regionChunkSize;
+            // Rounds down below zero too: planning looks a little past the edge of the map.
+            int rx = (int)Math.Floor(chunkX / (double)regionChunkSize), rz = (int)Math.Floor(chunkZ / (double)regionChunkSize);
+            r = Region(rx, rz);
+            rlX = chunkX - rx * regionChunkSize;
+            rlZ = chunkZ - rz * regionChunkSize;
             fx = (wx & 31) * (1f / Cs);
             fz = (wz & 31) * (1f / Cs);
         }
