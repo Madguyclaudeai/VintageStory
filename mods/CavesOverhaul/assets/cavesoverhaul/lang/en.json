@@ -1,0 +1,11 @@
+{
+	"block-icicle-*": "Icicle",
+	"block-cavefungus-palecap": "Pale cave cap",
+	"block-cavefungus-rustcap": "Rust cave cap",
+	"block-cavefungus-glowcap": "Glowing cave cap",
+	"block-cavepearls": "Cave pearls",
+	"blockdesc-cavefungus-palecap": "Grows in the dark of deeper caves. Edible.",
+	"blockdesc-cavefungus-rustcap": "Grows in the dark of deeper caves. Not edible.",
+	"blockdesc-cavefungus-glowcap": "Grows only far below the ground. Its light needs no fuel and lasts wherever it is planted.",
+	"blockdesc-cavepearls": "Smooth stones, rolled round under dripping water. A quern grinds them to lime."
+}
