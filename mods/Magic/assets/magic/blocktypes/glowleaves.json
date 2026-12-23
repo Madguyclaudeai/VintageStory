@@ -1,0 +1,106 @@
+{
+	"code": "glowleaves",
+	"variantgroups": [
+		{
+			"code": "glow",
+			"states": [
+				"dim",
+				"bright"
+			]
+		},
+		{
+			"code": "palette",
+			"states": [
+				"ice",
+				"teal",
+				"violet",
+				"amber",
+				"aqua"
+			]
+		}
+	],
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"flora": [
+			"*"
+		],
+		"magic": [
+			"*"
+		]
+	},
+	"shape": {
+		"base": "game:block/basic/cube"
+	},
+	"drawtype": "json",
+	"renderpass": "OpaqueNoCull",
+	"textures": {
+		"all": {
+			"base": "magic:block/glowleaves/{glow}-{palette}"
+		}
+	},
+	"blockmaterial": "Leaves",
+	"vertexFlagsByType": {
+		"*-bright-*": {
+			"glowLevel": 170
+		},
+		"*": {
+			"glowLevel": 70
+		}
+	},
+	"lightHsvByType": {
+		"glowleaves-bright-ice": [
+			35,
+			4,
+			10
+		],
+		"glowleaves-bright-teal": [
+			27,
+			5,
+			10
+		],
+		"glowleaves-bright-violet": [
+			52,
+			5,
+			10
+		],
+		"glowleaves-bright-amber": [
+			7,
+			5,
+			10
+		],
+		"glowleaves-bright-aqua": [
+			31,
+			5,
+			10
+		]
+	},
+	"lightAbsorption": 1,
+	"replaceable": 700,
+	"resistance": 0.4,
+	"sidesolid": {
+		"all": false
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"sideao": {
+		"all": true
+	},
+	"collisionbox": null,
+	"drops": [
+		{
+			"type": "item",
+			"code": "glowpetal-{palette}",
+			"quantity": {
+				"avg": 0.15
+			}
+		}
+	],
+	"sounds": {
+		"place": "game:block/plant",
+		"break": "game:block/plant",
+		"hit": "game:block/plant"
+	}
+}

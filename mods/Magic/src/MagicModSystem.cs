@@ -1,0 +1,63 @@
+using System;
+using Magic.Items;
+using Magic.Ley;
+using Magic.Worldgen;
+using Vintagestory.API.Common;
+using Vintagestory.API.Datastructures;
+using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
+
+namespace Magic
+{
+    /// <summary>Settings, class registration, and the questions other code asks about magic.</summary>
+    public class MagicModSystem : ModSystem
+    {
+        const string ConfigFile = "magic.json";
+        ICoreAPI api;
+
+        public MagicConfig Config { get; private set; } = new MagicConfig();
+
+        public override double ExecuteOrder() => 0.01;
+
+        public override void StartPre(ICoreAPI api)
+        {
+            this.api = api;
+            if (api.Side != EnumAppSide.Server) return;
+            try
+            {
+                Config = api.LoadModConfig<MagicConfig>(ConfigFile) ?? new MagicConfig();
+                api.StoreModConfig(Config, ConfigFile);
+            }
+            catch (Exception e)
+            {
+                // Leave the broken file for its owner to fix.
+                Mod.Logger.Error("ModConfig/{0} could not be read, using defaults: {1}", ConfigFile, e.Message);
+                Config = new MagicConfig();
+            }
+        }
+
+        public override void Start(ICoreAPI api)
+        {
+            api.RegisterItemClass("MagicPendulum", typeof(ItemPendulum));
+            api.RegisterBlockClass("MagicGrowth", typeof(BlockMagicGrowth));
+            api.RegisterBlockClass("MagicNexusHeart", typeof(BlockNexusHeart));
+        }
+
+        /// <summary>Leylines and nexuses. Only the server knows them; null on a client.</summary>
+        public LeyPlanner Leylines => api.Side == EnumAppSide.Server ? api.ModLoader.GetModSystem<MagicWorldgen>().Planner : null;
+
+        /// <summary>What the leylines give at a place. Server only.</summary>
+        public LeyReading Read(BlockPos pos) => Leylines?.Read(pos.X + 0.5, pos.Z + 0.5) ?? default;
+
+        /// <summary>Tells mods such as Research that a player found something out. Nothing happens if none listens.</summary>
+        public void Learn(IPlayer player, string subject, string property)
+        {
+            if (player == null || api.Side != EnumAppSide.Server) return;
+            var data = new TreeAttribute();
+            data.SetString("playerUid", player.PlayerUID);
+            data.SetString("subject", subject);
+            data.SetString("property", property);
+            api.Event.PushEvent("research:learn", data);
+        }
+    }
+}

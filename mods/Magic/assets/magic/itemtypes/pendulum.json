@@ -1,0 +1,64 @@
+{
+	"code": "pendulum",
+	"class": "MagicPendulum",
+	"maxstacksize": 1,
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"items": [
+			"*"
+		],
+		"tools": [
+			"*"
+		],
+		"magic": [
+			"*"
+		]
+	},
+	"attributes": {
+		"displaycaseable": true,
+		"shelvable": true
+	},
+	"shape": {
+		"base": "magic:item/pendulum"
+	},
+	"textures": {
+		"crystal": {
+			"base": "magic:block/leycrystal/bright-light1"
+		},
+		"cord": {
+			"base": "game:block/cloth/reedrope"
+		}
+	},
+	"materialDensity": 800,
+	"guiTransform": {
+		"rotation": {
+			"x": -10,
+			"y": -40,
+			"z": 10
+		},
+		"origin": {
+			"x": 0.5,
+			"y": 0.42,
+			"z": 0.5
+		},
+		"scale": 1.9
+	},
+	"groundTransform": {
+		"origin": {
+			"x": 0.5,
+			"y": 0,
+			"z": 0.5
+		},
+		"scale": 2.5
+	},
+	"tpHandTransform": {
+		"translation": {
+			"x": -0.75,
+			"y": -0.55,
+			"z": -0.55
+		},
+		"scale": 0.75
+	}
+}

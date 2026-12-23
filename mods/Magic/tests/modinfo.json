@@ -1,0 +1,1 @@
+{ "type": "code", "modid": "magictest", "name": "Magic tests", "authors": ["Ginest"], "version": "0.1.0", "side": "Server", "dependencies": { "magic": "" } }

@@ -1,0 +1,12 @@
+{
+  "type": "code",
+  "modid": "magic",
+  "name": "Magic",
+  "description": "Leylines of glowing crystal run through the world, each carrying one kind of energy. Where they cross, a nexus grows its own landmark and landscape. Find them with a pendulum.",
+  "authors": ["Ginest"],
+  "version": "0.1.0",
+  "side": "Universal",
+  "requiredOnClient": true,
+  "requiredOnServer": true,
+  "dependencies": { "game": "1.22.7", "survival": "" }
+}
