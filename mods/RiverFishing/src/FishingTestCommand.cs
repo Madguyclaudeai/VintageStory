@@ -5,6 +5,7 @@ using System.Text;
 using HarmonyLib;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
+using Vintagestory.API.Config;
 using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
@@ -31,7 +32,28 @@ namespace RiverFishing
 
         public void Register()
         {
-            sapi.ChatCommands.Create("fishingtest").WithDescription("River Life: Fishing checks").RequiresPrivilege(Privilege.controlserver).HandleWith(_ => Run());
+            sapi.ChatCommands.Create("fishingtest").WithDescription("River Life: Fishing checks").RequiresPrivilege(Privilege.controlserver).HandleWith(_ => LoadAndRun())
+                .BeginSubCommand("spot").WithDescription("Loads a place and logs what the fishing there is like")
+                    .WithArgs(sapi.ChatCommands.Parsers.Int("x"), sapi.ChatCommands.Parsers.Int("z")).HandleWith(LogSpot).EndSubCommand();
+        }
+
+        private TextCommandResult LogSpot(TextCommandCallingArgs args)
+        {
+            int x = (int)args[0], z = (int)args[1], size = GlobalConstants.ChunkSize;
+            sapi.WorldManager.LoadChunkColumnPriority(x / size - 1, z / size - 1, x / size + 1, z / size + 1, new ChunkLoadOptions
+            {
+                KeepLoaded = true,
+                OnLoaded = () =>
+                {
+                    var pos = new BlockPos(x, 0, z, 0);
+                    pos.Y = sapi.World.BlockAccessor.GetRainMapHeightAt(pos);
+                    RiverSpot spot = RiverSpot.Read(sapi.World.BlockAccessor, pos);
+                    string water = sapi.World.BlockAccessor.GetBlock(pos, BlockLayersAccess.Fluid).Code.ToShortString();
+                    sapi.Logger.Notification("[fishingtest] spot " + pos + " " + water + ": " + (spot.Kinds.Count == 0 ? "plain" : string.Join("+", spot.Kinds))
+                        + (spot.River ? ", river" : ", no river") + ", depth " + spot.Depth + ", bonus " + spot.Bonus.ToString("0.00"));
+                }
+            });
+            return TextCommandResult.Success("Loading");
         }
 
         private Block Get(string code) => sapi.World.GetBlock(new AssetLocation(code));
@@ -42,7 +64,20 @@ namespace RiverFishing
             report.AppendLine((ok ? "PASS " : "FAIL ") + name + ": " + detail);
         }
 
-        private TextCommandResult Run()
+        /// <summary>The basin can cross into chunks that aren't loaded, where placing blocks silently does nothing.</summary>
+        private TextCommandResult LoadAndRun()
+        {
+            BlockPos spawn = sapi.World.DefaultSpawnPosition.AsBlockPos;
+            int size = GlobalConstants.ChunkSize;
+            sapi.WorldManager.LoadChunkColumnPriority((spawn.X - Half) / size, (spawn.Z - Half) / size, (spawn.X + Half) / size, (spawn.Z + Half) / size, new ChunkLoadOptions
+            {
+                KeepLoaded = true,
+                OnLoaded = Run
+            });
+            return TextCommandResult.Success("Loading; results go to the server log");
+        }
+
+        private void Run()
         {
             report.Clear();
             passed = failed = 0;
@@ -62,7 +97,6 @@ namespace RiverFishing
             }
             report.Append(passed + " passed, " + failed + " failed");
             foreach (string line in report.ToString().Split('\n')) sapi.Logger.Notification("[fishingtest] " + line.TrimEnd());
-            return TextCommandResult.Success(report.ToString());
         }
 
         private void CheckAssets()
@@ -122,6 +156,13 @@ namespace RiverFishing
                 Check(name, spot.InWater && spot.River == isRiver && found == kinds, (found == "" ? "plain" : found) + (spot.River ? ", river" : ", no river") + ", bonus " + spot.Bonus.ToString("0.00"));
             }
 
+            Basin(3, (_, _) => river);
+            int missing = 0;
+            sapi.World.BlockAccessor.WalkBlocks(centre.AddCopy(1 - Half, 0, 1 - Half), centre.AddCopy(Half - 1, 0, Half - 1), (_, x, y, z) =>
+            {
+                if (!RiverSpot.IsWater(sapi.World.BlockAccessor, new BlockPos(x, y, z, 0))) missing++;
+            });
+            Check("test basin", missing == 0, missing + " blocks missing");
             Basin(3, (_, _) => still);
             Expect("pond", false, "");
             Basin(3, (_, _) => river);
@@ -202,7 +243,7 @@ namespace RiverFishing
 
             BobberFishPatch.Look(pool).Run = mod.Stock.Runs[0];
             var running = Bite(pool, false);
-            Check("run", running.run > casts * 0.6 && running.abundance > better.abundance, running.run + " of " + running.total + " bites, abundance " + running.abundance.ToString("0.00"));
+            Check("run", running.run > casts * 0.6 && running.abundance >= Math.Min(1, better.abundance * 1.5f), running.run + " of " + running.total + " bites, abundance " + running.abundance.ToString("0.00"));
             var landed = Bite(pool, true);
             Check("good spots don't give more young fish", landed.abundance < 0.5f, "chance " + landed.abundance.ToString("0.00"));
 

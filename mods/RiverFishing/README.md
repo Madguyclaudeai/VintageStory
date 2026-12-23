@@ -29,4 +29,4 @@ The first time your bobber lands in each kind of spot, the game tells you.
 - **Add a river fish:** give an `EntityFish` entity the attribute `riverOnly: true`, `baitTags` and a climate in its spawn conditions.
 
 ## Building and testing
-Set `VINTAGE_STORY` to the game folder and run `dotnet build -c Release`; the zip lands in `bin/`. `tools/gen_assets.py` writes the JSON and textures. `/fishingtest` on a server console runs the checks.
+Set `VINTAGE_STORY` to the game folder and run `dotnet build -c Release`; the zip lands in `bin/`. `tools/gen_assets.py` writes the JSON and textures. `/fishingtest` on a server console runs the checks and `/fishingtest spot <x> <z>` shows what the fishing at a place is like; results go to the server log.
