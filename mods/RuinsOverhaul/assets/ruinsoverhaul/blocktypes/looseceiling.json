@@ -63,37 +63,37 @@
   "texturesByType": {
     "*-earth": {
       "all": {
-        "base": "game:block/soil/drypackeddirt",
+        "base": "game:block/soil/flooring/drypackeddirt2",
         "overlays": [
           "game:block/overlay/rock/cracked1"
         ],
         "alternates": [
           {
-            "base": "game:block/soil/drypackeddirt",
+            "base": "game:block/soil/flooring/drypackeddirt2",
             "overlays": [
               "game:block/overlay/rock/cracked2"
             ]
           },
           {
-            "base": "game:block/soil/drypackeddirt",
+            "base": "game:block/soil/flooring/drypackeddirt2",
             "overlays": [
               "game:block/overlay/rock/cracked3"
             ]
           },
           {
-            "base": "game:block/soil/drypackeddirt",
+            "base": "game:block/soil/flooring/drypackeddirt2",
             "overlays": [
               "game:block/overlay/rock/cracked4"
             ]
           },
           {
-            "base": "game:block/soil/drypackeddirt",
+            "base": "game:block/soil/flooring/drypackeddirt2",
             "overlays": [
               "game:block/overlay/rock/cracked5"
             ]
           },
           {
-            "base": "game:block/soil/drypackeddirt",
+            "base": "game:block/soil/flooring/drypackeddirt2",
             "overlays": [
               "game:block/overlay/rock/cracked6"
             ]

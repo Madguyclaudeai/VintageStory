@@ -92,8 +92,7 @@ namespace RuinsOverhaul.Worldgen
         void Well(TownPlan plan, Palette pal)
         {
             var rand = new Hash(plan.Seed, 15);
-            int ground = to.Ground(plan.X, plan.Z);
-            if (to.Flooded(plan.X, plan.Z)) return;
+            int ground = to.AboveWater(plan.X, plan.Z);
             var cistern = plan.Rooms.Find(r => r.Kind == RoomKind.Cistern);
             int bottom = cistern != null ? cistern.Y2 + 1 : ground - 6;
             if (bottom > ground - 3) return;

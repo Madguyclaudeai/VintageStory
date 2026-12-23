@@ -69,6 +69,8 @@ namespace RuinsOverhaul.Worldgen
             double fallen = (weak - (room.Kind == RoomKind.Gallery || earth ? 0.80 : 0.88)) * 22;
             if (fallen > 0)
             {
+                // Always a way through along the middle: over the heap, or past it where timbers hang low.
+                if (OnPath(x, z)) fallen = room.Kind == RoomKind.Gallery ? 0 : Math.Min(fallen, 0.99);
                 for (int y = room.Y1; y <= room.Y2 && fallen > 0; y++, fallen--)
                     to.Put(x, y, z, earth ? pal.Blocks.Get(fallen >= 1 ? "drypackeddirt" : "cobblestone-{rock}") : Collapse.Rubble(pal, room.Kind == RoomKind.Gallery && rand.Chance(0.3), fallen, ref rand));
                 return;
@@ -80,6 +82,10 @@ namespace RuinsOverhaul.Worldgen
                 if (loose != null) { to.Set(x, room.Y2 + 1, z, loose.Id); to.Set(x, room.Y1, z, grit.Id); }
             }
         }
+
+        /// <summary>Middle line of any room, corners where two passages meet included.</summary>
+        bool OnPath(int x, int z) => plan.Rooms.Exists(r => x >= r.X1 && x <= r.X2 && z >= r.Z1 && z <= r.Z2
+            && (r.X2 - r.X1 >= r.Z2 - r.Z1 ? z == (r.Z1 + r.Z2) / 2 : x == (r.X1 + r.X2) / 2));
 
         void Open(Room room, int x, int y, int z)
         {
@@ -239,7 +245,7 @@ namespace RuinsOverhaul.Worldgen
                 {
                     // Straight above or below the end: a raise with a ladder.
                     int step = Math.Sign(gy - y);
-                    for (; y != gy; y += step) { Dig(x, y, z); if (to.Get(x, y, z - 1).SideSolid[2]) Ladder(x, y, z); }
+                    for (; y != gy; y += step) { Dig(x, y, z, true); if (to.Get(x, y, z - 1).SideSolid[2]) Ladder(x, y, z); }
                     Dig(x, y, z); Dig(x, y + 1, z);
                     return;
                 }
@@ -251,8 +257,10 @@ namespace RuinsOverhaul.Worldgen
 
         void Ladder(int x, int y, int z) => to.Put(x, y, z, pal.Blocks.Dir("ladder-wood-aged-{dir}", 0));
 
-        void Dig(int x, int y, int z)
+        void Dig(int x, int y, int z, bool ladder = false)
         {
+            // Only a ladder goes through the floor of a passage, or people would drop into the workings with no way back.
+            if (!ladder && plan.OpenBelow(x, y + 1, z) && !plan.OpenBelow(x, y, z)) return;
             if (!Here(x, z) || y < 3 || y > to.Ground(x, z) - 5) return;
             var block = to.Get(x, y, z);
             if (block.Id == 0 || !Stamper.Natural(block)) return;

@@ -67,6 +67,13 @@ namespace RuinsOverhaul.Planning
             }
         }
 
+        IEnumerable<TownPlan> OnSurface(int x, int z, int distance)
+        {
+            for (int cx = Math.Max(0, x - distance) / Cell; cx <= (x + distance) / Cell; cx++)
+                for (int cz = Math.Max(0, z - distance) / Cell; cz <= (z + distance) / Cell; cz++)
+                    if (PlanCell(false, cx, cz) is TownPlan plan) yield return plan;
+        }
+
         // ---------------------------------------------------------------- where
 
         TownPlan MakePlan(bool buried, int cx, int cz)
@@ -77,17 +84,20 @@ namespace RuinsOverhaul.Planning
 
             int wanted = buried ? rand.Int(38, 52) : rand.Pick(new[] { 42, 50, 58, 66, 74, 88 });
             int margin = 100, bestX = 0, bestZ = 0;
-            double best = double.MaxValue, bestHeight = 0;
-            for (int i = 0; i < 14; i++)
+            double best = double.MaxValue, bestHeight = 0, bestLow = 0;
+            // Nothing gets buried under a town that still stands.
+            var above = buried ? OnSurface(cx * cell + cell / 2, cz * cell + cell / 2, cell / 2 + 400).ToArray() : Array.Empty<TownPlan>();
+            for (int i = 0; i < 24; i++)
             {
                 int x = cx * cell + rand.Int(margin, cell - margin), z = cz * cell + rand.Int(margin, cell - margin);
                 if (x < 300 || z < 300 || x > mapSizeX - 300 || z > mapSizeZ - 300) continue;
                 if (Math.Sqrt(Sq(x - spawn.X) + Sq(z - spawn.Z)) < config.MinSpawnDistance + (buried ? 0 : wanted)) continue;
                 if (blocked(x, z, wanted + 60)) continue;
-                double score = SiteScore(x, z, wanted, buried, out double height);
-                if (score < best) { best = score; bestX = x; bestZ = z; bestHeight = height; }
+                if (Array.Exists(above, t => Math.Max(Math.Abs(t.X - x), Math.Abs(t.Z - z)) < t.Reach + wanted + 20)) continue;
+                double score = SiteScore(x, z, wanted, buried, out double height, out double low);
+                if (score < best) { best = score; bestX = x; bestZ = z; bestHeight = height; bestLow = low; }
             }
-            if (best > (buried ? 40 : 22)) return null;
+            if (best > (buried ? 40 : 18)) return null;
 
             var climate = Maps.Climate(bestX, bestZ);
             var style = PickStyle(bestX, bestZ, climate.temp, climate.rain, ref rand);
@@ -103,7 +113,10 @@ namespace RuinsOverhaul.Planning
             };
             plan.Cause = buried ? Cause.Landslide : PickCause(ref rand, climate.rain, bestHeight - Maps.SeaLevel);
             plan.Walled = !buried && wanted > 55 && rand.Chance(0.75);
-            plan.UnderY = Math.Max(20, (int)bestHeight - (buried ? rand.Int(26, 32) : rand.Int(19, 23)));
+            // Deep enough for a roof over it at the lowest corner of the town, too.
+            // High land is cut by valleys the estimate cannot see, so the higher the town, the deeper it digs.
+            double cut = Math.Max(0, bestHeight - Maps.SeaLevel - 6) * 0.6;
+            plan.UnderY = Math.Max(20, (int)(Math.Min(bestHeight - (buried ? rand.Int(26, 32) : rand.Int(19, 23)), bestLow - (buried ? 20 : 12)) - cut));
 
             LayOut(plan, ref rand);
             if (buried) DigBuried(plan, ref rand); else DigBelow(plan, ref rand);
@@ -117,24 +130,28 @@ namespace RuinsOverhaul.Planning
         static double Sq(double a) => a * a;
 
         /// <summary>Lower is better: level, dry, calm land.</summary>
-        double SiteScore(int x, int z, int radius, bool buried, out double height)
+        double SiteScore(int x, int z, int radius, bool buried, out double height, out double low)
         {
-            height = 0;
-            double min = double.MaxValue, max = double.MinValue, sum = 0, rough = 0;
-            const int n = 9;
+            height = low = 0;
+            double min = double.MaxValue, max = double.MinValue, sum = 0, rough = 0, wet = 0;
+            const int n = 17;
             for (int i = 0; i < n; i++)
             {
-                double a = i * Math.PI / 4, r = i == 8 ? 0 : radius;
+                // The middle, a ring halfway out and a ring at the edge.
+                double a = i * Math.PI / 4, r = i == 16 ? 0 : i < 8 ? radius : radius / 2.0;
                 double px = x + Math.Cos(a) * r, pz = z + Math.Sin(a) * r;
                 if (Maps.IsOcean(px, pz)) return double.MaxValue;
                 var (h, swing) = Maps.Ground(px, pz);
                 min = Math.Min(min, h); max = Math.Max(max, h);
                 sum += h; rough += swing;
+                // Ground that dips to sea level here and there is marsh: no building would stand on it.
+                wet += Math.Max(0, 3 + swing * 0.5 - (h - Maps.SeaLevel));
             }
             height = sum / n;
+            low = min;
             double above = height - Maps.SeaLevel;
             double score = (max - min) + rough / n * 0.8;
-            if (!buried) score += Math.Max(0, 3 - above) * 3 + Math.Max(0, above - 45) * 0.5;
+            if (!buried) score += wet / n * 6 + Math.Max(0, above - 35) * 0.5;
             else score += Math.Max(0, 4 - above) * 3;
             return score;
         }

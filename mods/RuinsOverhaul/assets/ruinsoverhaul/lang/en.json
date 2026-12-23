@@ -45,6 +45,7 @@
   "chronicle-landslide": "The slope above {0} had been wet for weeks. It came down in one breath. We dug a tower to the streets and found lamps still burning and nobody to put them out.",
   "craft-title": "Craftsman's note",
   "craft-smelt": "{0}: put it in a crucible. It gives {1} once the heat passes {2} degrees. Count {3} pieces for each one.",
+  "craft-bloomery": "{0}: no crucible will do. Put it in a bloomery with charcoal, {3} pieces for each {1}. It needs {2} degrees.",
   "craft-part": "{0}: {1} to {2} parts in a hundred",
   "craft-alloy": "To make {0}, melt together in one crucible:\n\n{1}",
   "craft-faded": "The ink has faded."

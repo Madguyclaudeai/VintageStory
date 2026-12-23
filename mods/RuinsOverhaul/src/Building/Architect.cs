@@ -51,16 +51,16 @@ namespace RuinsOverhaul.Building
 
         void Dwelling(int floors, string[] things, string cache)
         {
-            bool cellar = rand.Chance(0.45) && !plan.Buried;
+            bool cellar = rand.Chance(0.35) && !plan.Buried;
             Shell(floors, 3, cellar ? 4 : 1);
             Door(w / 2, 1);
             Windows(floors, 3, 3);
             if (floors > 1) InnerStairs(3);
             Hearth(w - 2);
             Furnish(0, things, 0.3);
-            Store(0, cache, rand.Int(1, 2));
-            if (floors > 1) { Furnish(4, things, 0.25); Store(4, cache, 1); }
-            if (cellar) Cellar("cellar", rand.Int(1, 3));
+            Store(0, cache, rand.Chance(0.65) ? 1 : 0);
+            if (floors > 1) { Furnish(4, things, 0.25); Store(4, cache, rand.Chance(0.4) ? 1 : 0); }
+            if (cellar) Cellar("cellar", rand.Int(1, 2));
         }
 
         void Smithy()
@@ -92,8 +92,8 @@ namespace RuinsOverhaul.Building
                     if (rand.Chance(0.6)) v.Set(x, 1, z + 1, Part.Furniture, pal.Clutter("crate/crate-large-rot", West));
                 }
             Furnish(0, new[] { "sacks2", "agriculture1", "agriculture3", "crate/crate-large-rot", "crate/crate-small-rot" }, 0.35);
-            Store(0, "granary", 3);
-            if (v.Deep > 3) Cellar("granary", 2);
+            Store(0, "granary", 2);
+            if (v.Deep > 3) Cellar("granary", 1);
         }
 
         void Tavern()
@@ -111,8 +111,8 @@ namespace RuinsOverhaul.Building
             Furnish(0, new[] { "barrel-big", "jars1", "jars3", "barrel-metal1", "pile-pottery5", "candlestubs-bunch2" }, 0.35);
             Furnish(4, new[] { "bed/bed-ruined1", "bed/bed-ruined4", "wardrobe-small", "chair-aged", "pile-cloth1" }, 0.35);
             Store(0, "household", 1);
-            Store(4, "household", 2);
-            Cellar("cellar", 3);
+            Store(4, "household", 1);
+            Cellar("cellar", 2);
         }
 
         void Hall()
@@ -126,8 +126,8 @@ namespace RuinsOverhaul.Building
             v.Set(w / 2 - 1, 1, d - 3, Part.Furniture, pal.Clutter("chair-long", South));
             Furnish(0, new[] { "bookshelves/scrollrack-ruined1", "bookshelves/lecturn-ruined", "table-long", "chair-ruined2", "banner-aged-red-bottom", "bookshelves/bookpile-aged3" }, 0.3);
             Furnish(5, new[] { "bookshelves/scrollrack-ruined2", "bookshelves/bookpile-aged1", "wardrobe-small", "table-noble-single", "globe2", "bed/bed-fancy-ruined2" }, 0.35);
-            Store(0, "archive", 2);
-            Store(5, "archive", 2);
+            Store(0, "archive", 1);
+            Store(5, "archive", 1);
         }
 
         void Temple()

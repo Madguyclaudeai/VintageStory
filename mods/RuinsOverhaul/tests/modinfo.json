@@ -1,0 +1,10 @@
+{
+  "type": "code",
+  "modid": "ruinsoverhaultest",
+  "name": "Ruins Overhaul self-test",
+  "description": "Adds the console command /ruinstest. For test servers only.",
+  "authors": ["Ginest"],
+  "version": "0.1.0",
+  "side": "Server",
+  "dependencies": { "ruinsoverhaul": "" }
+}

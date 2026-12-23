@@ -16,12 +16,13 @@ namespace RuinsOverhaul.Worldgen
         static readonly int[] Rise = { 3, 3, 2, 2, 1, 1, 0, 0 };
 
         /// <param name="floor">Height of the floor block it comes out through.</param>
-        public static bool Place(Stamper to, TownPlan plan, Shaft shaft, int floor, Palette pal)
+        /// <param name="tower">Stands by itself, with walls of its own above ground.</param>
+        public static bool Place(Stamper to, TownPlan plan, Shaft shaft, int floor, Palette pal, bool tower)
         {
             int bottom = shaft.Bottom, climb = floor + 1 - bottom;
             if (climb < 6) return false;
             var rand = new Hash(plan.Seed, shaft.X, shaft.Z, 9);
-            int top = shaft.Tower ? floor + 5 + rand.Int(0, 3) : floor + 2;
+            int top = tower ? floor + 5 + rand.Int(0, 3) : floor + 2;
 
             for (int y = bottom - 1; y <= top + 2; y++)
                 for (int dx = -2; dx <= 2; dx++)
@@ -30,7 +31,7 @@ namespace RuinsOverhaul.Worldgen
                         int x = shaft.X + dx, z = shaft.Z + dz;
                         if (Math.Abs(dx) == 2 || Math.Abs(dz) == 2)
                         {
-                            if (y > floor && !shaft.Tower || y == floor && !shaft.Tower) continue;
+                            if (y > floor && !tower || y == floor && !tower) continue;
                             if (y <= floor && (plan.OpenBelow(x, y, z) || plan.Buried && plan.LotAt(x, z) != null)) continue;
                             // Above ground the tower ends in a ragged edge.
                             if (y > floor && Hash.Smooth(plan.Seed, x, 0, z, 2.5) * 6 + floor + 1 < y) continue;
@@ -51,11 +52,29 @@ namespace RuinsOverhaul.Worldgen
                 // One more level place, with the way out beside it.
                 int last = (step + 2) % 8;
                 to.Put(shaft.X + RingX[last], y, shaft.Z + RingZ[last], pal.TownWall(ref rand));
-                if (shaft.Tower)
-                    for (int h = 1; h <= 2; h++)
-                        for (int far = 2; far <= 3; far++) to.Air(shaft.X + RingX[last] * far, floor + h, shaft.Z + RingZ[last] * far);
+                if (tower)
+                    // Out through the wall.
+                    for (int far = 2; far <= 3; far++)
+                        for (int h = 1; h <= 3; h++) to.Air(shaft.X + RingX[last] * far, floor + h, shaft.Z + RingZ[last] * far);
             }
             return true;
+        }
+
+        /// <summary>
+        /// Floor height for a tower that stands by itself. The way out moves a quarter round with every block, so on a slope the
+        /// tower ends where it meets the ground outside.
+        /// </summary>
+        public static int TowerFloor(Stamper to, Shaft shaft)
+        {
+            int ground = to.AboveWater(shaft.X, shaft.Z);
+            for (int away = 0; away <= 14; away++)
+                for (int sign = 1; sign >= -1; sign -= 2)
+                {
+                    if (away > 3 && sign < 0) continue;
+                    int floor = ground + away * sign, last = (shaft.Door * 2 + (floor + 1 - shaft.Bottom) * 2 + 2) % 8;
+                    if (Math.Abs(to.AboveWater(shaft.X + RingX[last] * 3, shaft.Z + RingZ[last] * 3) - floor) <= 1) return floor;
+                }
+            return ground;
         }
     }
 }

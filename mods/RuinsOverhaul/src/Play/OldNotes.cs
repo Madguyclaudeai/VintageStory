@@ -136,7 +136,7 @@ namespace RuinsOverhaul.Play
 
         // ---------------------------------------------------------------- maps
 
-        /// <summary>The nearest town that isn't here and really stands. Its middle is loaded first, or made if nobody has been there.</summary>
+        /// <summary>The nearest town that isn't here and really stands. It is loaded first, or made if nobody has been there.</summary>
         void FindOtherTown(BlockPos pos, Action<TownPlan> found)
         {
             var gen = sapi.ModLoader.GetModSystem<RuinsWorldgen>();
@@ -145,7 +145,8 @@ namespace RuinsOverhaul.Play
             void Next(int i)
             {
                 if (i >= towns.Count) { found(null); return; }
-                sapi.WorldManager.LoadChunkColumnPriority(towns[i].X / GlobalConstants.ChunkSize, towns[i].Z / GlobalConstants.ChunkSize, new ChunkLoadOptions
+                int cs = GlobalConstants.ChunkSize, r = towns[i].Radius;
+                sapi.WorldManager.LoadChunkColumnPriority((towns[i].X - r) / cs, (towns[i].Z - r) / cs, (towns[i].X + r) / cs, (towns[i].Z + r) / cs, new ChunkLoadOptions
                 {
                     OnLoaded = () => { if (gen.Stands(towns[i])) found(towns[i]); else Next(i + 1); }
                 });
@@ -168,10 +169,14 @@ namespace RuinsOverhaul.Play
             stack.Attributes.SetInt("townZ", town.Z);
         }
 
-        static string Below(TownPlan town)
+        /// <summary>What lies under the town, as far as it was dug: rooms that would have come out of a hillside were left out.</summary>
+        string Below(TownPlan town)
         {
+            var ba = sapi.World.BlockAccessor;
+            bool Dug(Planning.Room r) => new[] { (r.X1, r.Z1), (r.X2, r.Z1), (r.X1, r.Z2), (r.X2, r.Z2), ((r.X1 + r.X2) / 2, (r.Z1 + r.Z2) / 2) }.All(p =>
+                ba.GetChunkAtBlockPos(new BlockPos(p.Item1, r.Y1, p.Item2, 0)) != null && ba.GetTerrainMapheightAt(new BlockPos(p.Item1, 0, p.Item2, 0)) >= r.Y2 + 4);
             var parts = new List<string>();
-            void Add(RoomKind kind, string code) { if (town.Rooms.Exists(r => r.Kind == kind)) parts.Add(Lang.Get("ruinsoverhaul:below-" + code)); }
+            void Add(RoomKind kind, string code) { if (town.Rooms.Exists(r => r.Kind == kind && Dug(r))) parts.Add(Lang.Get("ruinsoverhaul:below-" + code)); }
             Add(RoomKind.Vault, "vault"); Add(RoomKind.Crypt, "crypt"); Add(RoomKind.Cistern, "cistern"); Add(RoomKind.Gallery, "mine");
             return parts.Count == 0 ? null : string.Join(" ", parts);
         }
@@ -211,14 +216,18 @@ namespace RuinsOverhaul.Play
         {
             if (crafts != null) return crafts;
             var list = new List<Craft>();
+            int hottest = sapi.World.Collectibles.Max(c => c?.CombustibleProps?.BurnTemperature ?? 0);
             foreach (var item in sapi.World.Items)
             {
                 if (item?.Code == null || !item.Code.Path.StartsWith("nugget-", StringComparison.Ordinal)) continue;
                 var smelt = item.CombustibleProps;
                 var metal = smelt?.SmeltedStack?.ResolvedItemstack;
                 if (metal == null || smelt.SmeltingType != EnumSmeltType.Smelt || !smelt.RequiresContainer) continue;
-                var craft = new Craft { Key = item.Code.ToString(), Title = Lang.Get("ruinsoverhaul:craft-title"), Text = Lang.Get("ruinsoverhaul:craft-smelt", new ItemStack(item).GetName(), metal.GetName(), smelt.MeltingPoint, smelt.SmeltedRatio) };
-                craft.Facts.Add((Subject(item), "becomes/crucible", Subject(metal.Collectible)));
+                // Iron comes out of a bloomery; and some metals melt at a heat that no fuel gives.
+                bool bloom = metal.Collectible.Code.Path == "ironbloom" && smelt.MeltingPoint < BlockEntityBloomery.MaxTemp;
+                if (!bloom && (!metal.Collectible.Code.Path.StartsWith("ingot-", StringComparison.Ordinal) || smelt.MeltingPoint > hottest)) continue;
+                var craft = new Craft { Key = item.Code.ToString(), Title = Lang.Get("ruinsoverhaul:craft-title"), Text = Lang.Get(bloom ? "ruinsoverhaul:craft-bloomery" : "ruinsoverhaul:craft-smelt", new ItemStack(item).GetName(), metal.GetName(), smelt.MeltingPoint, smelt.SmeltedRatio) };
+                if (!bloom) craft.Facts.Add((Subject(item), "becomes/crucible", Subject(metal.Collectible)));
                 list.Add(craft);
             }
             foreach (var alloy in sapi.GetMetalAlloys())

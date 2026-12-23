@@ -17,6 +17,8 @@ namespace RuinsOverhaul.Building
         Hash rand;
         /// <summary>Heading of the quake, wind or water as the building sees it.</summary>
         readonly double headX, headZ;
+        /// <summary>Middle of the stairs down, as the building sees it. -1 without any.</summary>
+        readonly int stairX = -1, stairZ = -1;
 
         Collapse(TownPlan plan, Lot lot, Volume v, Palette pal)
         {
@@ -24,6 +26,10 @@ namespace RuinsOverhaul.Building
             rand = new Hash(lot.Seed, 3);
             double a = plan.Heading + lot.Turn * Math.PI / 2;
             headX = Math.Cos(a); headZ = Math.Sin(a);
+            if (lot.Shaft != null)
+                for (int x = 0; x < v.W; x++)
+                    for (int z = 0; z < v.D; z++)
+                        if (lot.ToWorld(x, z) == (lot.Shaft.X, lot.Shaft.Z)) { stairX = x; stairZ = z; }
         }
 
         public static void Apply(TownPlan plan, Lot lot, Volume v, Palette pal)
@@ -31,6 +37,7 @@ namespace RuinsOverhaul.Building
             var c = new Collapse(plan, lot, v, pal);
             c.Weaken();
             c.Fall();
+            c.ClearWay();
             if (plan.Cause == Cause.Fire) c.Char();
             if (plan.Cause == Cause.Rust) c.Corrode();
             if (plan.Cause == Cause.Flood) c.Silt();
@@ -83,6 +90,8 @@ namespace RuinsOverhaul.Building
                         // -1 on the side the force came from, 1 on the far side.
                         double along = ((x + 0.5 - v.W / 2.0) * headX + (z + 0.5 - v.D / 2.0) * headZ) / half;
                         double harm = age * (0.12 + 0.4 * h) + (Hash.Smooth(lot.Seed, x, y, z, 3.2) - 0.5) * 1.1 + (Hash.At(lot.Seed, x, y, z) - 0.5) * 0.12;
+                        // Roofs go first: hardly one is left on the oldest towns.
+                        if (c.Part == Part.Roof) harm += age * age * 0.45;
                         switch (plan.Cause)
                         {
                             case Cause.Fire:
@@ -174,7 +183,7 @@ namespace RuinsOverhaul.Building
 
         void Corrode()
         {
-            var plates = new[] { "metalblock-corroded-sheet-iron", "metalblock-corroded-riveted-iron" };
+            var plates = new[] { "metalblock-corroded-plain-rusty-iron", "metalblock-corroded-riveted-iron" };
             for (int y = 1; y <= v.Top; y++)
                 for (int z = 0; z < v.D; z++)
                     for (int x = 0; x < v.W; x++)
@@ -187,12 +196,34 @@ namespace RuinsOverhaul.Building
             }
         }
 
+        /// <summary>Just inside the front door, where anything on the floor would leave too little height to get in.</summary>
+        bool AtDoor(int x, int z, int deep) => z <= deep && Math.Abs(x - v.W / 2) <= 1;
+
+        /// <summary>From the front door to the stairs down and around them, so nobody has to dig their way out.</summary>
+        bool OnWay(int x, int z)
+        {
+            if (stairX < 0) return false;
+            int door = v.W / 2;
+            return x == door && z <= stairZ || z == stairZ && x >= Math.Min(door, stairX) && x <= Math.Max(door, stairX)
+                || Math.Abs(x - stairX) <= 2 && Math.Abs(z - stairZ) <= 2;
+        }
+
+        void ClearWay()
+        {
+            if (stairX < 0) return;
+            for (int z = 1; z < v.D - 1; z++)
+                for (int x = 1; x < v.W - 1; x++)
+                    for (int y = 1; y <= 2; y++)
+                        if (OnWay(x, z) && v.At(x, y, z) == Part.Furniture) v[x, y, z] = new Cell { Part = Part.Air };
+        }
+
         void Silt()
         {
             int deep = lot.Damage > 0.6 ? 2 : 1;
             for (int z = 1; z < v.D - 1; z++)
                 for (int x = 1; x < v.W - 1; x++)
                 {
+                    if (AtDoor(x, z, 2) || OnWay(x, z)) continue;
                     double level = deep * (0.55 + 0.9 * Hash.Smooth(lot.Seed + 6, x, 0, z, 4));
                     for (int y = 1; y <= level; y++)
                     {
@@ -211,7 +242,7 @@ namespace RuinsOverhaul.Building
                     int c = v.Column(x, z), y = 1;
                     while (y <= v.Top && !v.Open(x, y, z)) y++;
                     // Doorways stay passable, and nothing hangs over a cellar hatch.
-                    if (y > v.Top || v.Open(x, y - 1, z) || z == 0 && y == 1) continue;
+                    if (y > v.Top || v.Open(x, y - 1, z) || y == 1 && (z == 0 || AtDoor(x, z, 1) || OnWay(x, z))) continue;
                     double heap = (v.Stone[c] + v.Wood[c]) * (plan.Buried ? 0.15 : 0.3) * (0.4 + 1.2 * Hash.Smooth(lot.Seed + 8, x, 0, z, 3));
                     for (; heap > 0 && y <= v.Top && v.At(x, y, z) == Part.Air; heap--, y++)
                         v.Set(x, y, z, Part.Debris, Rubble(pal, v.Wood[c] > v.Stone[c], heap, ref rand));
@@ -223,7 +254,12 @@ namespace RuinsOverhaul.Building
         {
             if (left >= 1) return wood ? pal.Blocks.Axis("planks-veryaged-{axis}", rand.Chance(0.5)) : pal.Foundation(ref rand);
             if (left < 0.2) return null;
-            if (wood) return pal.Clutter("rubble-wood" + rand.Int(1, 4), rand.Int(0, 3));
+            if (wood)
+            {
+                if (left > 0.55) return pal.Blocks.Get("plankslab-aged-down-free");
+                // Clutter costs the game more than plain blocks do, so only some of it.
+                return rand.Chance(0.3) ? pal.Clutter("rubble-wood" + rand.Int(1, 4), rand.Int(0, 3)) : rand.Chance(0.4) ? pal.Blocks.Get("loosestick-free") : null;
+            }
             return left > 0.6 ? pal.Blocks.Get("cobblestoneslab-{rock}-down-free") : pal.Blocks.Get(left > 0.4 ? "looseboulders-{rock}-free" : "loosestones-{rock}-free");
         }
     }

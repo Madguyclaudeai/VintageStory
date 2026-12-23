@@ -83,7 +83,9 @@ namespace RuinsOverhaul.Planning
 
             // The ground lies where the height curve passes the middle of the terrain noise, and swings between the outer thirds.
             double low = Crossing(lf, shift, 0.3), mid = Crossing(lf, shift, 0.5), high = Crossing(lf, shift, 0.7);
-            return (mid, high - low);
+            // Pillars and pits are only in the tails, but nobody builds a town between them.
+            double tails = Crossing(lf, shift, 0.9) - Crossing(lf, shift, 0.1);
+            return (mid, (high - low) + Math.Max(0, tails - 30) * 0.4);
         }
 
         double Crossing(int[] lf, double shift, double level)

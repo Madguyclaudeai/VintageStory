@@ -59,7 +59,7 @@ namespace RuinsOverhaul.Play
             return TextCommandResult.Success(lines.Count == 0 ? "No towns that near." : string.Join("\n", lines));
         }
 
-        public string Stats() => $"{gen.StatChunks} chunk columns, {gen.StatTouched} with ruins, {gen.StatBuildings} buildings, {gen.StatSkipped} left out (water or cliffs), {gen.StatErrors} errors, {gen.MsPerChunk:0.00} ms per column"
+        public string Stats() => $"{gen.StatChunks} chunk columns, {gen.StatTouched} with ruins, {gen.StatBuildings} buildings, left out for water {gen.StatWet}, for steep ground {gen.StatSteep}, {gen.StatErrors} errors, {gen.MsPerChunk:0.00} ms per column"
             + (gen.LastError == null ? "" : "\nLast error: " + gen.LastError);
     }
 }

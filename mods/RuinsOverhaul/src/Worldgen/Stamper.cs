@@ -32,6 +32,9 @@ namespace RuinsOverhaul.Worldgen
         /// <summary>Water on or in the ground here.</summary>
         public bool Flooded(int x, int z) { int y = Ground(x, z); return Wet(x, y, z) || Wet(x, y + 1, z); }
 
+        /// <summary>The ground, or the water level where the ground is below it.</summary>
+        public int AboveWater(int x, int z) { int y = Ground(x, z); while (y < height - 2 && Wet(x, y + 1, z)) y++; return y; }
+
         public void Set(int x, int y, int z, int id, bool keepFluid = false)
         {
             if (y < 1 || y >= height) return;

@@ -9,9 +9,13 @@ namespace RuinsOverhaul.Worldgen
     /// <summary>Puts one building on (or in) the ground, all at once, from the chunk that holds its middle.</summary>
     public static class BuildingStamp
     {
+        /// <summary>Steepest ground to build on: height difference within the building.</summary>
+        const int MaxSlope = 8;
+
         /// <returns>The space the building takes, or null when the ground doesn't allow it.</returns>
-        public static Cuboidi Place(Stamper to, TownPlan plan, Lot lot, Palette pal)
+        public static Cuboidi Place(Stamper to, TownPlan plan, Lot lot, Palette pal, out bool wet)
         {
+            wet = false;
             int floor;
             if (plan.Buried)
             {
@@ -24,13 +28,15 @@ namespace RuinsOverhaul.Worldgen
                     for (int z = 0; z < lot.SizeZ; z++, i++)
                     {
                         heights[i] = to.Ground(lot.X + x, lot.Z + z);
-                        if ((x % 3 == 0 || z % 3 == 0) && to.Flooded(lot.X + x, lot.Z + z)) return null;
+                        if ((x % 3 == 0 || z % 3 == 0) && to.Flooded(lot.X + x, lot.Z + z)) { wet = true; return null; }
                     }
                 Array.Sort(heights);
                 // Leave out the odd hole or boulder when judging the slope.
                 int cut = heights.Length / 12, low = heights[cut], high = heights[heights.Length - 1 - cut];
-                if (high - low > 5) return null;
-                floor = heights[heights.Length / 2];
+                if (high - low > MaxSlope) return null;
+                // Level with the street at the door; the back is dug into the slope or stands on a footing.
+                var (doorX, doorZ) = lot.ToWorld(lot.Width / 2, -2);
+                floor = Math.Clamp(to.Ground(doorX, doorZ), Math.Max(low, high - 6), high);
                 // Old ruins have sunk into the soil that gathered around them.
                 if (plan.Age > 0.65) floor--;
             }
@@ -68,9 +74,26 @@ namespace RuinsOverhaul.Worldgen
             {
                 Overgrow(to, plan, lot, v, floor, ref rand);
                 Spill(to, plan, lot, v, pal, ref rand);
+                Approach(to, plan, lot, v, floor, pal, ref rand);
             }
-            if (lot.Shaft != null) ShaftStamp.Place(to, plan, lot.Shaft, floor, pal);
+            if (lot.Shaft != null) ShaftStamp.Place(to, plan, lot.Shaft, floor, pal, false);
             return new Cuboidi(lot.X - 1, floor - v.Deep, lot.Z - 1, lot.X + lot.SizeX + 1, floor + v.Top, lot.Z + lot.SizeZ + 1);
+        }
+
+        /// <summary>Where the ground in front stands higher than the door, a ramp is cut down to it.</summary>
+        static void Approach(Stamper to, TownPlan plan, Lot lot, Volume v, int floor, Palette pal, ref Hash rand)
+        {
+            for (int away = 1; away <= 8; away++)
+                for (int side = -1; side <= 1; side++)
+                {
+                    var (x, z) = lot.ToWorld(v.W / 2 + side, -away);
+                    var other = plan.LotAt(x, z, 1);
+                    if (other != null && other != lot) continue;
+                    int ground = to.Ground(x, z), most = floor + away - 1;
+                    if (ground <= most || to.Wet(x, ground + 1, z)) continue;
+                    for (int y = ground + 1; y > most; y--) to.Air(x, y, z);
+                    to.Put(x, most, z, pal.Paving(ref rand));
+                }
         }
 
         /// <summary>Where the rain gets in, floors turn to soil and grass.</summary>

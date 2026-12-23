@@ -33,12 +33,12 @@ namespace RuinsOverhaul.Worldgen
         readonly ConcurrentDictionary<string, BlockSource> sources = new ConcurrentDictionary<string, BlockSource>();
         readonly HashSet<string> missing = new HashSet<string>();
         readonly Dictionary<WorldGenStructure, float> vanillaChances = new Dictionary<WorldGenStructure, float>();
-        int[] noWater;
+        int[] keptOut;
 
         public TownPlanner Towns { get; private set; }
         public RoadPlanner Roads { get; private set; }
 
-        public long StatChunks, StatTouched, StatBuildings, StatSkipped, StatErrors, StatTicks;
+        public long StatChunks, StatTouched, StatBuildings, StatWet, StatSteep, StatErrors, StatTicks;
         public string LastError;
         public double MsPerChunk => StatTicks * 1000.0 / Stopwatch.Frequency / Math.Max(1, StatChunks);
 
@@ -55,13 +55,11 @@ namespace RuinsOverhaul.Worldgen
             api.Event.ChunkColumnGeneration(OnChunkColumnGen, EnumWorldGenPass.TerrainFeatures, "standard");
             api.ModLoader.GetModSystem<ModSystemWorldGenStructures>().RegisterProvider(this);
             api.ModLoader.GetModSystem<GenStructures>().OnPreventSchematicPlaceAt += (_, _, box, _) => TakesSpace(box);
-            // The game sets up its own structures after us, so thin them out once the world runs its generators.
-            api.Event.ServerRunPhase(EnumServerRunPhase.WorldReady, ThinOutVanilla);
         }
 
         void Init()
         {
-            noWater = new[] { ModStdWorldGen.PondsHashCode, ModStdWorldGen.HotSpringsHashCode, ModStdWorldGen.RivuletsHashCode };
+            keptOut = new[] { ModStdWorldGen.PondsHashCode, ModStdWorldGen.HotSpringsHashCode, ModStdWorldGen.RivuletsHashCode, ModStdWorldGen.StalagHashCode };
             var styles = new List<Style>();
             foreach (var asset in sapi.Assets.GetMany<Style[]>(Mod.Logger, "config/ruinstyles.json")) styles.AddRange(asset.Value);
             var size = new Vec3i(sapi.WorldManager.MapSizeX, sapi.WorldManager.MapSizeY, sapi.WorldManager.MapSizeZ);
@@ -69,7 +67,6 @@ namespace RuinsOverhaul.Worldgen
             var spawn = spawnPos != null ? new Vec3i(spawnPos.x, 0, spawnPos.z) : new Vec3i(size.X / 2, 0, size.Z / 2);
             Towns = new TownPlanner(sapi.WorldManager.Seed, size, spawn, new WorldMaps(sapi), styles.ToArray(), config, StoryNear);
             Roads = new RoadPlanner(Towns);
-            ThinOutVanilla();
         }
 
         bool StoryNear(int x, int z, int radius)
@@ -86,7 +83,7 @@ namespace RuinsOverhaul.Worldgen
         }
 
         /// <summary>The game's ruined villages are replaced by towns, its lone ruins made rarer. Lore ruins, traders, translocators and geodes stay.</summary>
-        void ThinOutVanilla()
+        internal void ThinOutVanilla()
         {
             var gen = sapi.ModLoader.GetModSystem<GenStructures>();
             if (config.ReplaceVanillaVillages && gen.vcfg?.VillageTypes != null)
@@ -121,10 +118,10 @@ namespace RuinsOverhaul.Worldgen
 
         // ---------------------------------------------------------------- keeping others out
 
-        /// <summary>No ponds, hot springs or little waterfalls inside towns: they would fill every cellar.</summary>
+        /// <summary>No ponds, hot springs or little waterfalls inside towns: they would fill every cellar. No dripstones: they block the stairs.</summary>
         public IStructureLocation GetBlockingStructureAt(int x, int z, int category)
         {
-            if (Towns == null || noWater == null || Array.IndexOf(noWater, category) < 0) return null;
+            if (Towns == null || keptOut == null || Array.IndexOf(keptOut, category) < 0) return null;
             const int margin = 40;   // ponds are asked about per chunk and can spread
             foreach (var plan in Towns.Near(x, z, FarReach))
             {
@@ -202,21 +199,31 @@ namespace RuinsOverhaul.Worldgen
                 foreach (var lot in plan.Lots)
                 {
                     if (lot.CenterX < x0 || lot.CenterZ < z0 || lot.CenterX >= x0 + Cs || lot.CenterZ >= z0 + Cs) continue;
-                    var box = BuildingStamp.Place(to, plan, lot, pal);
-                    if (box == null) { Interlocked.Increment(ref StatSkipped); continue; }
+                    var box = BuildingStamp.Place(to, plan, lot, pal, out bool wet);
+                    if (box == null)
+                    {
+                        Interlocked.Increment(ref wet ? ref StatWet : ref StatSteep);
+                        // The way down stays, even where nothing could stand over it.
+                        if (lot.Shaft != null && !plan.Buried) Tower(request, to, plan, lot.Shaft, pal);
+                        continue;
+                    }
                     Interlocked.Increment(ref StatBuildings);
                     Record(request, lot.Kind.ToString().ToLowerInvariant(), box, plan.Age < 0.6 || plan.Buried);
                 }
                 foreach (var shaft in plan.Shafts)
                 {
-                    if (!shaft.Tower || shaft.X < x0 || shaft.Z < z0 || shaft.X >= x0 + Cs || shaft.Z >= z0 + Cs || to.Flooded(shaft.X, shaft.Z)) continue;
-                    int floor = to.Ground(shaft.X, shaft.Z);
-                    if (ShaftStamp.Place(to, plan, shaft, floor, pal)) Record(request, "tower", new Cuboidi(shaft.X - 2, shaft.Bottom - 1, shaft.Z - 2, shaft.X + 3, floor + 9, shaft.Z + 3), true);
+                    if (shaft.Tower && shaft.X >= x0 && shaft.Z >= z0 && shaft.X < x0 + Cs && shaft.Z < z0 + Cs) Tower(request, to, plan, shaft, pal);
                 }
             }
             if (config.Roads)
                 foreach (var road in Roads.Near(x0, z0, Cs)) { Ready(); new GroundStamp(to, x0, z0).Road(road, blocks); }
             if (to != null) Interlocked.Increment(ref StatTouched);
+        }
+
+        static void Tower(IChunkColumnGenerateRequest request, Stamper to, TownPlan plan, Shaft shaft, Palette pal)
+        {
+            int floor = ShaftStamp.TowerFloor(to, shaft);
+            if (ShaftStamp.Place(to, plan, shaft, floor, pal, true)) Record(request, "tower", new Cuboidi(shaft.X - 2, shaft.Bottom - 1, shaft.Z - 2, shaft.X + 3, floor + 9, shaft.Z + 3), true);
         }
 
         static void Record(IChunkColumnGenerateRequest request, string kind, Cuboidi box, bool clear)
@@ -237,6 +244,17 @@ namespace RuinsOverhaul.Worldgen
                 // Quartz is everywhere and worth little by itself.
                 return b.BlockMaterial == EnumBlockMaterial.Ore && b.Variant["type"] != "quartz";
             }
+        }
+    }
+
+    /// <summary>Runs after the game has loaded its own structures, so there is something to thin out.</summary>
+    public class VanillaRuins : ModSystem
+    {
+        public override bool ShouldLoad(EnumAppSide side) => side == EnumAppSide.Server;
+        public override double ExecuteOrder() => 0.9;
+        public override void StartServerSide(ICoreServerAPI api)
+        {
+            if (TerraGenConfig.DoDecorationPass) api.Event.InitWorldGenerator(api.ModLoader.GetModSystem<RuinsWorldgen>().ThinOutVanilla, "standard");
         }
     }
 }
