@@ -1,0 +1,24 @@
+{
+	code: "icicle",
+	class: "CavesOverhaul.BlockIcicle",
+	variantgroups: [ { code: "thickness", states: ["04", "06", "08"] } ],
+	attributes: { canStep: false, handbook: { groupBy: ["icicle-*"] } },
+	creativeinventory: { "general": ["*"], "terrain": ["*"] },
+	shape: { base: "game:block/stone/stalagtite/normal{thickness}" },
+	textures: { rock: { base: "game:block/liquid/ice/glacier1" } },
+	renderpass: "transparent",
+	blockmaterial: "Ice",
+	replaceable: 900,
+	resistance: 0.4,
+	lightAbsorption: 0,
+	sideopaque: { all: false },
+	sidesolid: { all: false },
+	sideao: { all: false },
+	sounds: { place: "game:block/glass", break: "game:block/glass", hit: "game:block/glass", walk: "game:walk/stone" },
+	collisionselectionboxbytype: {
+		"*-04": { x1: 0.375, y1: 0, z1: 0.375, x2: 0.625, y2: 1, z2: 0.625 },
+		"*-06": { x1: 0.3125, y1: 0, z1: 0.3125, x2: 0.6875, y2: 1, z2: 0.6875 },
+		"*-08": { x1: 0.25, y1: 0, z1: 0.25, x2: 0.75, y2: 1, z2: 0.75 }
+	},
+	drops: []
+}
