@@ -10,6 +10,8 @@ namespace Skills
     /// <summary>Content that is only used while at least one of the listed mods is installed.</summary>
     public abstract class SkillsDef
     {
+        /// <summary>The mod whose file this came from.</summary>
+        [JsonIgnore] public string Domain;
         public string[] RequiresMods = Array.Empty<string>();
 
         public bool Available(ICoreAPI api) => RequiresMods.Length == 0 || RequiresMods.Any(api.ModLoader.IsModEnabled);
@@ -145,6 +147,7 @@ namespace Skills
                 {
                     foreach (T def in JsonConvert.DeserializeObject<List<T>>(asset.ToText()))
                     {
+                        def.Domain = asset.Location.Domain;
                         if (def.Available(api)) all.Add(def);
                         else onSkipped?.Invoke(def);
                     }

@@ -177,8 +177,10 @@ namespace Skills
             var vanilla = body.Stats.Select(stat => stat.Key).Append("fallDamageFactor").ToList();
             bool Known(string stat) => vanilla.Contains(stat) || own.Contains(stat) || stat == "researchPrecision"
                 || own.Any(prefix => prefix.EndsWith('-') && stat.StartsWith(prefix) && tools.Contains(stat.Substring(prefix.Length)));
-            var unknown = Content.Perks.Values.SelectMany(perk => perk.Stats.Keys).Where(stat => !Known(stat)).Distinct();
-            Check("every perk changes a stat that exists", !unknown.Any(), string.Join(", ", unknown));
+            var unknown = Content.Perks.Values.Where(perk => perk.Stats.Keys.Any(stat => !Known(stat))).ToLookup(perk => perk.Domain == "skills", perk => perk.Domain + ":" + perk.Code);
+            Check("every perk changes a stat that exists", !unknown[true].Any(), string.Join(", ", unknown[true]));
+            // Another mod may read a stat of its own, which can't be checked from here
+            if (unknown[false].Any()) sapi.Logger.Notification("[skillstest] note: perks with stats that only their own mod can know: {0}", string.Join(", ", unknown[false]));
 
             var unknownClasses = Content.Classes.Values.Where(def => sapi.ModLoader.GetModSystem<CharacterSystem>().characterClassesByCode.Count > 0 && !sapi.ModLoader.GetModSystem<CharacterSystem>().characterClassesByCode.ContainsKey(def.Class)).Select(def => def.Class);
             Check("every class exists", !unknownClasses.Any(), string.Join(", ", unknownClasses));
