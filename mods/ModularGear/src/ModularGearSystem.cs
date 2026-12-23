@@ -128,21 +128,16 @@ namespace ModularGear
                 if (item?.Code == null) continue;
 
                 PartEntry entry = entries.FirstOrDefault(e => WildcardUtil.Match(new AssetLocation(e.Match), item.Code));
-                if (entry != null) EditAttributes(item)[PartAttribute] = JObject.FromObject(entry.Stats, JsonUtilSerializer);
+                if (entry != null) GearItems.EditAttributes(item)[PartAttribute] = GearItems.ToJson(entry.Stats);
 
                 PartStats stats = item.Attributes?[PartAttribute]?.AsObject<PartStats>();
                 if (stats == null || stats.Kinds.Length == 0) continue;
 
                 AddTags(sapi, item, stats);
-                AddBehavior(item, new CollectibleBehaviorModularPart(item), null);
+                GearItems.AddBehavior(item, new CollectibleBehaviorModularPart(item), null);
                 PartCount++;
             }
         }
-
-        private static readonly Newtonsoft.Json.JsonSerializer JsonUtilSerializer = Newtonsoft.Json.JsonSerializer.Create(new Newtonsoft.Json.JsonSerializerSettings
-        {
-            Converters = { new AssetLocationAsText() }
-        });
 
         private void AddTags(ICoreServerAPI sapi, Item item, PartStats stats)
         {
@@ -169,9 +164,9 @@ namespace ModularGear
                 if (profile == null || item.Durability <= 1) continue;
 
                 ToolSetup setup = Resolve(sapi, item, profile, hafting);
-                AddBehavior(item, new CollectibleBehaviorModularTool(item), JObject.FromObject(setup));
+                GearItems.AddBehavior(item, new CollectibleBehaviorModularTool(item), JObject.FromObject(setup));
                 // A broken tool counts as no tool, but still belongs on a tool rack
-                EditAttributes(item)["rackable"] = true;
+                GearItems.EditAttributes(item)["rackable"] = true;
                 ToolCount++;
 
                 if (setup.HeadItem != null)
@@ -179,7 +174,7 @@ namespace ModularGear
                     Item head = sapi.World.GetItem(new AssetLocation(setup.HeadItem));
                     if (!head.HasBehavior<CollectibleBehaviorModularHead>())
                     {
-                        AddBehavior(head, new CollectibleBehaviorModularHead(head), null);
+                        GearItems.AddBehavior(head, new CollectibleBehaviorModularHead(head), null);
                         HeadCount++;
                     }
                     scrap[setup.HeadItem] = setup.Material;
@@ -190,10 +185,22 @@ namespace ModularGear
             }
 
             SetUpArrows(sapi, files);
+            AddMending(sapi, recipes);
 
             foreach (var (code, material) in scrap) recipes.AddScrap(code, material);
             RecipeCount = recipes.Loaded;
             FailedRecipes = recipes.Failed;
+        }
+
+        private void AddMending(ICoreServerAPI sapi, GearRecipes recipes)
+        {
+            var mending = sapi.Assets.GetMany<ArmorFile>(Mod.Logger, "config/modulargear/armor").Values.SelectMany(f => f.Mending).ToList();
+            foreach (Item item in sapi.World.Items.Where(i => i is ItemArmorPiece).OrderBy(i => i.Code.ToString(), StringComparer.Ordinal))
+            {
+                string made = item.Variant["construction"] + "-" + item.Variant["material"];
+                string with = mending.FirstOrDefault(m => WildcardUtil.Match(m.Key, made)).Value?.Replace("{material}", item.Variant["material"]);
+                if (with != null) recipes.AddMending(item, with);
+            }
         }
 
         /// <summary>Notes on every arrow which head can be picked up when it breaks.</summary>
@@ -206,7 +213,7 @@ namespace ModularGear
                 head = head?.Replace("{material}", item.LastCodePart());
                 if (head == null || sapi.World.GetItem(new AssetLocation(head)) == null) continue;
 
-                EditAttributes(item)[BrokenArrowAttribute] = head;
+                GearItems.EditAttributes(item)[BrokenArrowAttribute] = head;
                 ArrowCount++;
             }
         }
@@ -243,9 +250,20 @@ namespace ModularGear
         {
             return patterns.Any(p => WildcardUtil.Match(new AssetLocation(p), item.Code));
         }
+    }
+
+    /// <summary>Changes to loaded items, made on the server before it sends them to clients.</summary>
+    internal static class GearItems
+    {
+        private static readonly Newtonsoft.Json.JsonSerializer serializer = Newtonsoft.Json.JsonSerializer.Create(new Newtonsoft.Json.JsonSerializerSettings
+        {
+            Converters = { new AssetLocationAsText() }
+        });
+
+        public static JObject ToJson(object data) => JObject.FromObject(data, serializer);
 
         /// <summary>The attributes of one item, safe to change: variants can share the same object.</summary>
-        private static JObject EditAttributes(Item item)
+        public static JObject EditAttributes(Item item)
         {
             JObject own = item.Attributes?.Token is JObject shared ? (JObject)shared.DeepClone() : new JObject();
             item.Attributes = new JsonObject(own);
@@ -253,7 +271,7 @@ namespace ModularGear
         }
 
         /// <summary>The properties are stored as text because that is what the server sends to clients.</summary>
-        private static void AddBehavior(Item item, CollectibleBehavior behavior, JObject properties)
+        public static void AddBehavior(Item item, CollectibleBehavior behavior, JObject properties)
         {
             behavior.Initialize(new JsonObject(properties ?? new JObject()));
             item.CollectibleBehaviors = item.CollectibleBehaviors.Append(behavior).ToArray();

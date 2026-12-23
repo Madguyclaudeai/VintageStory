@@ -36,7 +36,8 @@ namespace ModularGear
         {
             Check(system.FailedRecipes == 0, "all recipes load");
 
-            foreach (Action test in new Action[] { OldTool, DullAndCracked, Sharpening, Handles, Bindings, TakeApart, Bow, Shield, SwordGuard, Arrows, Crafting, VanillaRecipe, Quenched, EveryTool })
+            ArmorTests armor = new ArmorTests(api, Check);
+            foreach (Action test in new Action[] { OldTool, DullAndCracked, Sharpening, Handles, Bindings, TakeApart, Bow, Shield, SwordGuard, Arrows, Crafting, VanillaRecipe, Quenched, EveryTool, ArmorCrafting }.Concat(armor.All))
             {
                 try
                 {
@@ -51,12 +52,28 @@ namespace ModularGear
 
             StringBuilder report = new StringBuilder();
             report.AppendLine($"Modular Gear: {system.ToolCount} tools, {system.HeadCount} heads, {system.PartCount} parts, {system.ArrowCount} arrows, {system.RecipeCount} recipes");
+            report.AppendLine(armor.Summary);
             report.AppendLine($"{checks} checks, {failures.Count} failed");
             foreach (string failure in failures) report.AppendLine("FAILED: " + failure);
             return failures.Count == 0 ? TextCommandResult.Success(report.ToString()) : TextCommandResult.Error(report.ToString());
         }
 
         // --- Tests ---
+
+        private void ArmorCrafting()
+        {
+            ItemStack plate = Stack("game:metalplate-iron"), hammer = Stack("game:hammer-copper"), strap = Stack("modulargear:strap-leather");
+            ItemStack made = CraftAny("piece-breastplate-plate-iron", plate, hammer, null, plate, null, null, strap);
+            Check(made?.StackSize == 1, "a breastplate can be made");
+            Check(CraftAny("piece-pauldron-plate-iron", plate, strap, strap, hammer)?.StackSize == 2, "pauldrons come in pairs");
+            if (made == null) return;
+
+            ItemStack nails = Stack("game:metalnailsandstrips-iron");
+            Check(Craft(GearOp.MendArmor, made, nails, hammer) == null, "a whole piece can't be mended");
+            made.Collectible.SetDurability(made, 0);
+            ItemStack mended = Craft(GearOp.MendArmor, made, nails, hammer);
+            Check(mended != null && Math.Abs(Left(mended) * 2 - Max(mended)) <= 1, "mending restores half");
+        }
 
         /// <summary>A stack as an old save holds it: a durability and nothing else.</summary>
         private void OldTool()

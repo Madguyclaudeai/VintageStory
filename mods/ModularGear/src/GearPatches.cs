@@ -66,7 +66,12 @@ namespace ModularGear
         {
             private static void Postfix(ItemStack inputStack, IRecipeBase recipe, IRecipeIngredient ingredient, ref bool __result)
             {
-                if (!__result || ModularOf(inputStack) is not { } modular) return;
+                if (!__result) return;
+                if (inputStack.Collectible is ItemArmorPiece piece && GearRecipes.GetOp(recipe) == GearOp.MendArmor)
+                {
+                    __result = piece.GetRemainingDurability(inputStack) < piece.GetMaxDurability(inputStack);
+                }
+                if (ModularOf(inputStack) is not { } modular) return;
 
                 if (!ingredient.ConsumeProperties.Consume) __result = modular.IsUsable(inputStack);
                 else if (GearRecipes.GetOp(recipe) == GearOp.Sharpen) __result = modular.CanSharpen(inputStack);

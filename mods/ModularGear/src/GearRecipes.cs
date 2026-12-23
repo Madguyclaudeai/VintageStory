@@ -18,7 +18,8 @@ namespace ModularGear
         Guard,
         NewHead,
         Sharpen,
-        Disassemble
+        Disassemble,
+        MendArmor
     }
 
     /// <summary>Generates the grid recipes that build, mend and take apart every modular tool.</summary>
@@ -95,6 +96,14 @@ namespace ModularGear
                 ["ingredients"] = new JObject { ["C"] = Tool("tool-chisel"), ["H"] = Exact(itemCode) },
                 ["output"] = new JObject { ["type"] = "item", ["code"] = bits, ["quantity"] = ScrapBits }
             }, "scrap-" + new AssetLocation(itemCode).Path);
+        }
+
+        /// <summary>Beats the dents out of a piece of armour. What it is mended with is left out if the game has no such item.</summary>
+        public void AddMending(Item piece, string material)
+        {
+            if (api.World.GetItem(new AssetLocation(material)) == null) return;
+            string code = piece.Code.ToString();
+            Add(GearOp.MendArmor, code, Exact(code), Exact(material), Tool("tool-hammer"));
         }
 
         private static JObject Exact(string code) => new JObject { ["type"] = "item", ["code"] = code };
