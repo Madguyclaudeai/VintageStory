@@ -1,0 +1,39 @@
+{
+	"block-ventpipe": "Vent pipe",
+	"blockdesc-ventpipe": "Build one low and one high into the walls of a cellar, both reaching the open air, at least two blocks apart in height. Pipes connect to each other, so they can go up through the ground. Cold air sinks in at the bottom and warm air leaves at the top, which keeps the cellar colder.",
+	"block-icepit-empty": "Ice pit",
+	"block-icepit-full": "Ice pit",
+	"blockdesc-icepit-*": "Fill it with ice or snow and the cellar around it stays colder. Filled up in winter it lasts all year. Empty, it does no harm.",
+	"block-strawceiling": "Straw ceiling",
+	"blockdesc-strawceiling": "Hang it under at least half of a cellar's ceiling and a bigger cellar still cools fully.",
+	"block-waterjars": "Water jars",
+	"blockdesc-waterjars": "Jars full of water soak up the sun by day and warm a greenhouse by night. One rack is enough for the whole greenhouse.",
+	"block-curtain-*": "Hide curtain",
+	"blockdesc-curtain-*": "Hang one over the other in a doorway. You can walk right through, but it keeps the air in.",
+
+	"icepit-days": "Ice for about {0} more days",
+	"icepit-empty": "No ice left. Add ice or snow (hold Ctrl to add a stack).",
+	"icepit-isfull": "The pit is full",
+
+	"glass-bonus": "+{0}°C from glass and shelter",
+
+	"place-unknown": "Too far from the loaded area to tell what this place is.",
+	"place-outdoors": "Outdoors",
+	"place-sheltered": "Sheltered: there is a roof, but air gets out, so it doesn't cool like a cellar.",
+	"place-room": "Sealed room, {0} blocks of air. Cellar cooling: {1}%.",
+	"loss-size": "Its size holds it back most.",
+	"loss-walls": "Stone or earth walls would cool better.",
+	"loss-daylight": "Daylight holds it back most.",
+	"loss-draft": "A drafty door holds it back.",
+	"has-vents": "Vented.",
+	"has-ice": "Cooled by ice.",
+	"has-straw": "Straw ceiling.",
+	"has-jars": "Water jars.",
+
+	"door-seals": "Keeps the air in, open or shut",
+	"door-drafty": "Keeps the air in, but it's drafty",
+	"door-open": "Air gets through, even when shut",
+	"wall-cools": "Keeps the air in, and cools a cellar",
+	"wall-seals": "Keeps the air in, but doesn't cool",
+	"wall-open": "Air gets past here"
+}

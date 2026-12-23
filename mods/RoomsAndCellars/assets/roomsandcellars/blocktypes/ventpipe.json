@@ -1,0 +1,17 @@
+{
+	code: "ventpipe",
+	class: "Block",
+	attributes: { roomFeature: "roomsandcellars:vent" },
+	shape: { base: "block/ventpipe" },
+	textures: {
+		"brick": { base: "game:block/clay/ceramic" },
+		"hole": { base: "game:block/clay/ceramic-dark" }
+	},
+	creativeinventory: { "general": ["*"], "construction": ["*"] },
+	drawtype: "json",
+	blockmaterial: "Ceramic",
+	requiredMiningTier: 0,
+	resistance: 2.5,
+	replaceable: 100,
+	sounds: { place: "game:block/ceramicplace", break: "game:block/ceramicbreak", hit: "game:block/ceramichit", walk: "game:walk/stone" }
+}

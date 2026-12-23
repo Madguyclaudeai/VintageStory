@@ -1,0 +1,42 @@
+[
+	{
+		ingredientPattern: "B_B,B_B,B_B", width: 3, height: 3,
+		ingredients: { "B": { type: "item", code: "game:burnedbrick-*" } },
+		output: { type: "block", code: "roomsandcellars:ventpipe", quantity: 4 }
+	},
+	{
+		ingredientPattern: "CGC,CGC,CCC", width: 3, height: 3,
+		ingredients: {
+			"C": { type: "block", code: "game:cobblestone-*" },
+			"G": { type: "item", code: "game:drygrass", quantity: 4 }
+		},
+		output: { type: "block", code: "roomsandcellars:icepit-empty" }
+	},
+	{
+		ingredientPattern: "SSS,GGG", width: 3, height: 2,
+		ingredients: {
+			"S": { type: "item", code: "game:stick" },
+			"G": { type: "item", code: "game:drygrass", quantity: 2 }
+		},
+		output: { type: "block", code: "roomsandcellars:strawceiling", quantity: 4 }
+	},
+	{
+		ingredientPattern: "JJJ,PPP", width: 3, height: 2,
+		ingredients: {
+			"J": {
+				type: "block", code: "game:jug-*-fired",
+				recipeAttributes: { requiresContent: { type: "item", code: "game:waterportion" }, requiresLitres: 3, consumeContainer: true }
+			},
+			"P": { type: "item", code: "game:plank-*" }
+		},
+		output: { type: "block", code: "roomsandcellars:waterjars-north" }
+	},
+	{
+		ingredientPattern: "S,L", width: 1, height: 2,
+		ingredients: {
+			"S": { type: "item", code: "game:stick" },
+			"L": { type: "item", code: "game:leather-normal-*" }
+		},
+		output: { type: "block", code: "roomsandcellars:curtain-north", quantity: 2 }
+	}
+]
