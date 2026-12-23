@@ -1,0 +1,27 @@
+// The magic branch of the Tech Web mod. Ignored without it.
+[
+	{ code: "magic-shard", branch: "magic", tier: 1, icon: "magic:leyshard-light",
+		steps: [{ text: "magic:step-shard", any: ["item:magic:leyshard-*|handled"] }] },
+	{ code: "magic-sensing", branch: "magic", tier: 2, icon: "magic:pendulum", parents: ["magic-shard"],
+		steps: [{ text: "magic:step-sensing", any: ["leyline:*|sensed"] }] },
+	{ code: "magic-nexus", branch: "magic", tier: 3, icon: "magic:nexusheart-minor", parents: ["magic-sensing"], points: 2,
+		steps: [{ text: "magic:step-nexus", any: ["nexus:*|sensed", "nexus:*|touched"] }] },
+	{ code: "magic-greatnexus", branch: "magic", tier: 4, icon: "magic:nexusheart-great", parents: ["magic-nexus"], points: 2,
+		steps: [{ text: "magic:step-greatnexus", any: ["nexus:major|*", "nexus:great|*", "nexus:overloaded|*"] }] },
+	{ code: "magic-tapping", branch: "magic", tier: 3, icon: "magic:leytap-copper", parents: ["magic-sensing"],
+		steps: [{ text: "magic:step-tapping", any: ["leyline:*|tapped"] }] },
+	{ code: "magic-refining", branch: "magic", tier: 4, icon: "magic:refinedcrystal-light", parents: ["magic-tapping"], points: 2,
+		steps: [{ text: "magic:step-refining", any: ["leycrystal:*|refined"] }], recipes: ["magic:leyward"] },
+	{ code: "magic-spells", branch: "magic", tier: 4, icon: "magic:focus-copper-fire", parents: ["magic-refining"], points: 2,
+		steps: [{ text: "magic:step-spells", any: ["spell:*|studied"] }] },
+	{ code: "magic-mastery", branch: "magic", tier: 5, icon: "magic:focus-steel-shadow", parents: ["magic-spells"], points: 2,
+		steps: [{ text: "magic:step-mastery", any: ["spell:*|cast"] }] },
+	{ code: "magic-guardian", branch: "magic", tier: 5, icon: "magic:guardiancore-fire", parents: ["magic-greatnexus"], points: 2,
+		steps: [{ text: "magic:step-guardian", any: ["guardian:*|bonded", "guardian:*|dominated", "guardian:*|slain"] }] },
+	{ code: "magic-alchemy", branch: "magic", tier: 3, icon: "magic:potion-life", parents: ["magic-shard"],
+		steps: [{ text: "magic:step-alchemy", any: ["potion:*|brewed"] }] },
+	{ code: "magic-shaping", branch: "magic", tier: 5, icon: "magic:leyshaper", parents: ["magic-refining"], points: 2,
+		steps: [{ text: "magic:step-shaping", any: ["leyline:*|bent", "leyline:*|strengthened"] }] },
+	{ code: "magic-restoring", branch: "magic", tier: 6, icon: "magic:nexusheart-restored", parents: ["magic-shaping", "magic-guardian"], points: 3,
+		steps: [{ text: "magic:step-restoring", any: ["nexus:overloaded|restored"] }] }
+]

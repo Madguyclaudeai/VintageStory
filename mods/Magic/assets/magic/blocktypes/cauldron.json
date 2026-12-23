@@ -1,0 +1,123 @@
+{
+	"code": "cauldron",
+	"entityClass": "MagicCauldron",
+	"class": "MagicDevice",
+	"creativeinventory": {
+		"general": [
+			"*-empty"
+		],
+		"magic": [
+			"*-empty"
+		]
+	},
+	"drawtype": "json",
+	"lightAbsorption": 0,
+	"sidesolid": {
+		"all": false
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"sideao": {
+		"all": false
+	},
+	"sounds": {
+		"place": "game:block/plate",
+		"break": "game:block/plate",
+		"hit": "game:block/plate",
+		"walk": "game:walk/stone"
+	},
+	"blockmaterial": "Metal",
+	"replaceable": 120,
+	"resistance": 3,
+	"vertexFlags": {
+		"glowLevel": 0
+	},
+	"collisionSelectionBox": {
+		"x1": 0.06,
+		"y1": 0,
+		"z1": 0.06,
+		"x2": 0.94,
+		"y2": 0.82,
+		"z2": 0.94
+	},
+	"variantgroups": [
+		{
+			"code": "content",
+			"states": [
+				"empty",
+				"plain",
+				"fire",
+				"water",
+				"earth",
+				"air",
+				"frost",
+				"life",
+				"light",
+				"shadow"
+			]
+		}
+	],
+	"shapeByType": {
+		"*-empty": {
+			"base": "magic:block/cauldron-empty"
+		},
+		"*": {
+			"base": "magic:block/cauldron-full"
+		}
+	},
+	"texturesByType": {
+		"*-empty": {},
+		"*-plain": {
+			"liquid": {
+				"base": "magic:block/brew/water"
+			}
+		},
+		"*-fire": {
+			"liquid": {
+				"base": "magic:block/brew/potion-fire"
+			}
+		},
+		"*-water": {
+			"liquid": {
+				"base": "magic:block/brew/potion-water"
+			}
+		},
+		"*-earth": {
+			"liquid": {
+				"base": "magic:block/brew/potion-earth"
+			}
+		},
+		"*-air": {
+			"liquid": {
+				"base": "magic:block/brew/potion-air"
+			}
+		},
+		"*-frost": {
+			"liquid": {
+				"base": "magic:block/brew/potion-frost"
+			}
+		},
+		"*-life": {
+			"liquid": {
+				"base": "magic:block/brew/potion-life"
+			}
+		},
+		"*-light": {
+			"liquid": {
+				"base": "magic:block/brew/potion-light"
+			}
+		},
+		"*-shadow": {
+			"liquid": {
+				"base": "magic:block/brew/potion-shadow"
+			}
+		}
+	},
+	"drops": [
+		{
+			"type": "block",
+			"code": "cauldron-empty"
+		}
+	]
+}

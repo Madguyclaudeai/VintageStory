@@ -1,0 +1,75 @@
+{
+	"code": "leyshard",
+	"variantgroups": [
+		{
+			"code": "aspect",
+			"states": [
+				"fire",
+				"water",
+				"earth",
+				"air",
+				"frost",
+				"life",
+				"light",
+				"shadow"
+			]
+		}
+	],
+	"maxstacksize": 64,
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"items": [
+			"*"
+		],
+		"magic": [
+			"*"
+		]
+	},
+	"attributes": {
+		"displaycaseable": true,
+		"shelvable": true
+	},
+	"shape": {
+		"base": "magic:item/leyshard"
+	},
+	"textures": {
+		"crystal": {
+			"base": "magic:block/leycrystal/bright-{aspect}1"
+		}
+	},
+	"vertexFlags": {
+		"glowLevel": 120
+	},
+	"materialDensity": 2600,
+	"guiTransform": {
+		"rotation": {
+			"x": -22,
+			"y": -40,
+			"z": 25
+		},
+		"origin": {
+			"x": 0.5,
+			"y": 0.3,
+			"z": 0.5
+		},
+		"scale": 3
+	},
+	"groundTransform": {
+		"origin": {
+			"x": 0.5,
+			"y": 0,
+			"z": 0.5
+		},
+		"scale": 3
+	},
+	"tpHandTransform": {
+		"translation": {
+			"x": -0.7,
+			"y": -0.1,
+			"z": -0.55
+		},
+		"scale": 0.7
+	}
+}

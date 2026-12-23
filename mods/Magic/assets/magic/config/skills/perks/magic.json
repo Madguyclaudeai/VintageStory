@@ -1,0 +1,2 @@
+[{ "code": "farsense", "category": "magic", "order": 10, "name": "magic:perk-farsense", "text": "magic:perk-farsense-text", "cost": [30, 70, 140], "stats": { "magicReach": 0.25 } },
+ { "code": "quickflow", "category": "magic", "order": 20, "name": "magic:perk-quickflow", "text": "magic:perk-quickflow-text", "cost": [30, 70, 140], "stats": { "magicRecharge": 0.15 } }]

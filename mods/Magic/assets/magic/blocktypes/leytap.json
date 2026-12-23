@@ -1,0 +1,94 @@
+{
+	"code": "leytap",
+	"class": "MagicTap",
+	"entityClass": "MagicTap",
+	"variantgroups": [
+		{
+			"code": "metal",
+			"states": [
+				"copper",
+				"tinbronze",
+				"bismuthbronze",
+				"blackbronze",
+				"iron",
+				"meteoriciron",
+				"steel"
+			]
+		}
+	],
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"magic": [
+			"*"
+		]
+	},
+	"attributesByType": {
+		"leytap-copper": {
+			"efficiency": 0.5
+		},
+		"leytap-tinbronze": {
+			"efficiency": 0.65
+		},
+		"leytap-bismuthbronze": {
+			"efficiency": 0.65
+		},
+		"leytap-blackbronze": {
+			"efficiency": 0.7
+		},
+		"leytap-iron": {
+			"efficiency": 0.8
+		},
+		"leytap-meteoriciron": {
+			"efficiency": 0.85
+		},
+		"leytap-steel": {
+			"efficiency": 1
+		}
+	},
+	"shape": {
+		"base": "magic:block/leytap"
+	},
+	"textures": {
+		"metal": {
+			"base": "game:block/metal/sheet/{metal}1"
+		}
+	},
+	"drawtype": "json",
+	"lightAbsorption": 0,
+	"sidesolid": {
+		"all": false
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"sideao": {
+		"all": false
+	},
+	"sounds": {
+		"place": "game:block/plate",
+		"break": "game:block/plate",
+		"hit": "game:block/plate",
+		"walk": "game:walk/stone"
+	},
+	"blockmaterial": "Metal",
+	"vertexFlags": {
+		"glowLevel": 40
+	},
+	"lightHsv": [
+		9,
+		2,
+		8
+	],
+	"replaceable": 120,
+	"resistance": 3,
+	"collisionSelectionBox": {
+		"x1": 0.18,
+		"y1": 0,
+		"z1": 0.18,
+		"x2": 0.82,
+		"y2": 1,
+		"z2": 0.82
+	}
+}

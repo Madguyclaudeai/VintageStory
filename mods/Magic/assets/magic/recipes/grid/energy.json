@@ -1,0 +1,124 @@
+[
+	{
+		"ingredientPattern": "_S_,SPS,_S_",
+		"width": 3,
+		"height": 3,
+		"ingredients": {
+			"S": {
+				"type": "item",
+				"code": "leyshard-*"
+			},
+			"P": {
+				"type": "item",
+				"code": "game:metalplate-*",
+				"name": "metal",
+				"allowedVariants": [
+					"copper",
+					"tinbronze",
+					"bismuthbronze",
+					"blackbronze",
+					"iron",
+					"meteoriciron",
+					"steel"
+				]
+			}
+		},
+		"output": {
+			"type": "block",
+			"code": "leytap-{metal}"
+		}
+	},
+	{
+		"ingredientPattern": "NSN",
+		"width": 3,
+		"height": 1,
+		"ingredients": {
+			"S": {
+				"type": "item",
+				"code": "leyshard-*"
+			},
+			"N": {
+				"type": "item",
+				"code": "game:metalnailsandstrips-copper"
+			}
+		},
+		"output": {
+			"type": "block",
+			"code": "leyconduit-ew",
+			"quantity": 8
+		}
+	},
+	{
+		"ingredientPattern": "PSP,RRR",
+		"width": 3,
+		"height": 2,
+		"ingredients": {
+			"P": {
+				"type": "item",
+				"code": "game:metalplate-copper"
+			},
+			"S": {
+				"type": "item",
+				"code": "leyshard-*",
+				"quantity": 4
+			},
+			"R": {
+				"type": "item",
+				"code": "game:stone-*",
+				"quantity": 2
+			}
+		},
+		"output": {
+			"type": "block",
+			"code": "refiner"
+		}
+	},
+	{
+		"ingredientPattern": "NCN,RRR",
+		"width": 3,
+		"height": 2,
+		"ingredients": {
+			"N": {
+				"type": "item",
+				"code": "game:metalnailsandstrips-copper"
+			},
+			"C": {
+				"type": "item",
+				"code": "refinedcrystal-light"
+			},
+			"R": {
+				"type": "item",
+				"code": "game:stone-*",
+				"quantity": 2
+			}
+		},
+		"output": {
+			"type": "block",
+			"code": "leyward"
+		}
+	},
+	{
+		"ingredientPattern": "NCN,RRR",
+		"width": 3,
+		"height": 2,
+		"ingredients": {
+			"N": {
+				"type": "item",
+				"code": "game:metalnailsandstrips-copper"
+			},
+			"C": {
+				"type": "item",
+				"code": "refinedcrystal-life"
+			},
+			"R": {
+				"type": "item",
+				"code": "game:stone-*",
+				"quantity": 2
+			}
+		},
+		"output": {
+			"type": "block",
+			"code": "leyward"
+		}
+	}
+]

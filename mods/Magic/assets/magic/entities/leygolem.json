@@ -1,0 +1,222 @@
+{
+	"code": "leygolem",
+	"class": "MagicCreature",
+	"tags": [
+		"habitat-land"
+	],
+	"variantgroups": [
+		{
+			"code": "aspect",
+			"states": [
+				"fire",
+				"earth"
+			]
+		}
+	],
+	"weight": 180,
+	"hitboxSize": {
+		"x": 0.95,
+		"y": 1.25
+	},
+	"deadHitboxSize": {
+		"x": 0.95,
+		"y": 0.5
+	},
+	"eyeHeight": 1.1,
+	"knockbackResistance": 0.4,
+	"drops": [],
+	"attributes": {
+		"guardian": false,
+		"body": "golem"
+	},
+	"client": {
+		"renderer": "Shape",
+		"shape": {
+			"base": "magic:entity/golem"
+		},
+		"size": 1,
+		"glowLevel": 40,
+		"lightHsv": [
+			9,
+			2,
+			5
+		],
+		"texturesByType": {
+			"*-fire": {
+				"crystal": {
+					"base": "magic:block/leycrystal/bright-fire1"
+				},
+				"stone": {
+					"base": "game:block/stone/rock/basalt1"
+				}
+			},
+			"*-earth": {
+				"crystal": {
+					"base": "magic:block/leycrystal/bright-earth1"
+				},
+				"stone": {
+					"base": "game:block/stone/rock/sandstone1"
+				}
+			}
+		},
+		"behaviors": [
+			{
+				"code": "repulseagents"
+			},
+			{
+				"code": "controlledphysics",
+				"stepHeight": 1.1251
+			},
+			{
+				"code": "interpolateposition"
+			},
+			{
+				"code": "floatupwhenstuck",
+				"onlyWhenDead": true
+			}
+		],
+		"animations": [
+			{
+				"code": "hurt",
+				"animation": "attack",
+				"animationSpeed": 2.2,
+				"weight": 0.2,
+				"blendMode": "Add"
+			},
+			{
+				"code": "die",
+				"animation": "die",
+				"weight": 10,
+				"blendMode": "Average",
+				"triggeredBy": {
+					"onControls": [
+						"dead"
+					]
+				}
+			},
+			{
+				"code": "idle",
+				"animation": "idle",
+				"blendMode": "Average",
+				"triggeredBy": {
+					"defaultAnim": true
+				}
+			},
+			{
+				"code": "walk",
+				"animation": "walk",
+				"blendMode": "Average"
+			},
+			{
+				"code": "run",
+				"animation": "run",
+				"blendMode": "Average"
+			},
+			{
+				"code": "attack",
+				"animation": "attack",
+				"weight": 10,
+				"blendMode": "Average"
+			}
+		]
+	},
+	"server": {
+		"behaviors": [
+			{
+				"code": "repulseagents"
+			},
+			{
+				"code": "controlledphysics",
+				"stepHeight": 1.1251
+			},
+			{
+				"code": "health",
+				"currenthealth": 28,
+				"maxhealth": 28
+			},
+			{
+				"code": "deaddecay",
+				"hoursToDecay": 0.25
+			},
+			{
+				"code": "floatupwhenstuck",
+				"onlyWhenDead": true
+			},
+			{
+				"code": "emotionstates",
+				"states": [
+					{
+						"code": "aggressiveondamage",
+						"duration": 12,
+						"chance": 1,
+						"slot": 0,
+						"priority": 1,
+						"accumType": "max"
+					}
+				]
+			},
+			{
+				"code": "taskai",
+				"aiCreatureType": "LandCreature",
+				"aitasks": [
+					{
+						"code": "magic-melee",
+						"entityCodes": [
+							"*"
+						],
+						"priority": 3,
+						"damage": 6,
+						"damageTier": 2,
+						"damageType": "BluntAttack",
+						"slot": 1,
+						"mincooldown": 1400,
+						"maxcooldown": 2200,
+						"attackDurationMs": 1000,
+						"damagePlayerAtMs": 550,
+						"minDist": 1.4,
+						"minVerDist": 1.2,
+						"attackAngleRangeDeg": 35,
+						"knockbackStrength": 0.6,
+						"animation": "attack",
+						"animationSpeed": 1
+					},
+					{
+						"code": "magic-seek",
+						"entityCodes": [
+							"*"
+						],
+						"priority": 2.5,
+						"movespeed": 0.028,
+						"seekingRange": 18,
+						"searchWaitMs": 1000,
+						"executionChance": 0.6,
+						"maxFollowTime": 40,
+						"animation": "run",
+						"animationSpeed": 1.2
+					},
+					{
+						"code": "getoutofwater",
+						"movespeed": 0.011,
+						"animation": "walk"
+					},
+					{
+						"code": "wander",
+						"priority": 1,
+						"movespeed": 0.011,
+						"animation": "walk",
+						"wanderChance": 0.008,
+						"maxDistanceToSpawn": 30
+					},
+					{
+						"code": "lookaround",
+						"priority": 0.5
+					}
+				]
+			}
+		]
+	},
+	"sounds": {
+		"hurt": "game:block/ceramicbreak",
+		"death": "game:block/ceramicbreak"
+	}
+}
