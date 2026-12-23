@@ -35,6 +35,7 @@ namespace TechWeb
             Run(Content);
             Run(BadContent);
             Run(ProgressFromFacts);
+            Run(Journal);
             Run(Locks);
             Run(Bonuses);
             Run(Tools);
@@ -176,6 +177,17 @@ namespace TechWeb
 
             sapi.Event.UnregisterEventBusListener(listener);
             server.HasResearch = hadResearch;
+        }
+
+        void Journal()
+        {
+            if (!sapi.ModLoader.IsModEnabled("research")) return;
+            // Research writes the event down as well; afterwards the web starts over and has only the journal to go by
+            Fact("process:pitkiln", "fired");
+            Fact("item:game:firewood", "fuel");
+            system.Server.Reset(Uid);
+            system.Server.Sources.ReadJournal(Uid);
+            Check(system.Server.Of(Uid).Open.Contains("mundane-pottery"), "what the Research journal knows opens nodes");
         }
 
         // ---- A stand-in player ----

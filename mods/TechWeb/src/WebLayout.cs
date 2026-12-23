@@ -11,7 +11,7 @@ namespace TechWeb
     public class WebLayout
     {
         public const double NodeSize = 56;
-        const double Corner = 1000, TierStep = 118, Spacing = 104, SideStart = 470;
+        const double Corner = 880, TierStep = 112, Spacing = 104, SideStart = 410;
 
         public Dictionary<string, (double x, double y)> Positions { get; } = new();
         /// <summary>Where each branch's name goes, just outside its first tier.</summary>

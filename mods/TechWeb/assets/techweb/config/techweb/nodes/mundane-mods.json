@@ -6,7 +6,7 @@
 		steps: [{ text: "techweb:step-cooking", any: ["block:foodandcooking:preptable-*|handled"] }] },
 	{ code: "mundane-hearth", branch: "mundane", tier: 3, icon: "harshseasons:fireplace-granite-unlit-north", parents: ["mundane-pottery"], mods: ["harshseasons"],
 		steps: [{ text: "techweb:step-hearth", any: ["block:harshseasons:fireplace-*|handled"] }] },
-	{ code: "mundane-irrigation", branch: "mundane", tier: 4, icon: "irrigation:noria-north", parents: ["mundane-farming"], mods: ["irrigation"],
+	{ code: "mundane-irrigation", branch: "mundane", tier: 4, icon: "irrigation:noria-ew", parents: ["mundane-farming"], mods: ["irrigation"],
 		steps: [{ text: "techweb:step-irrigation", any: ["block:irrigation:*|placed", "block:irrigation:*|handled"] }] },
 	{ code: "mundane-prospecting", branch: "mundane", tier: 4, icon: "geologyprospecting:assaytable-north", parents: ["mundane-copper"], mods: ["geologyprospecting"],
 		steps: [{ text: "techweb:step-prospecting", any: ["item:geologyprospecting:surveyreport*|handled", "block:geologyprospecting:assaytable-*|used"] }] },

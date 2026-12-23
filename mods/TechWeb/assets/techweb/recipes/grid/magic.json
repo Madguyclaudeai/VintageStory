@@ -1,4 +1,3 @@
-// Off by default because these need Magic's items; patches/magic.json turns them on when it is installed.
 [
 	{
 		enabled: false,
