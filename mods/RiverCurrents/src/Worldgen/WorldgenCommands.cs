@@ -50,6 +50,7 @@ namespace RiverCurrents.Worldgen
                             gen.StatChunks, gen.StatNotReady, gen.StatWithRivers, gen.StatColumnsCarved, gen.StatErrors,
                             gen.LastError != null ? " Last error: " + gen.LastError.Split('\n')[0] : "");
                         t += string.Format(" Pools: {0} plunge pool columns, {1} bend pool columns, {2} oxbow lake columns ({3} oxbows planned; columns left out: {4} too near a river, {5} ground too low).", gen.StatPoolColumns, gen.StatBendPoolColumns, gen.StatOxbowColumns, gen.StatOxbowsPlanned, gen.StatOxbowNearRiver, gen.StatOxbowLowGround);
+                        t += string.Format(" Washes: {0} cells, {1} joined to lakes they run into.", gen.StatWashCells, gen.StatWashJoined);
                         sapi.Logger.Notification("[rivercurrents] " + t);
                         return TextCommandResult.Success(t);
                     })

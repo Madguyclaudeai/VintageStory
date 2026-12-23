@@ -30,12 +30,12 @@ namespace RiverCurrents
 
         ICoreServerAPI sapi;
         readonly ConcurrentQueue<Vec2i> queue = new ConcurrentQueue<Vec2i>();
-        readonly Dictionary<long, ChunkSeason> chunks = new Dictionary<long, ChunkSeason>();
+        readonly Dictionary<long, ChunkSeason> chunks = new Dictionary<long, ChunkSeason>(KeyComparer.Instance);
         /// <summary>Wash cells holding wash water now: these count as fed (no spring upstream).</summary>
-        readonly ConcurrentDictionary<long, byte> wetCells = new ConcurrentDictionary<long, byte>();
+        readonly ConcurrentDictionary<long, byte> wetCells = new ConcurrentDictionary<long, byte>(KeyComparer.Instance);
         /// <summary>Test aid: flash floods started by /riverseason flash, by system key.</summary>
-        readonly Dictionary<long, double> forcedFlash = new Dictionary<long, double>();
-        readonly Dictionary<long, double> warned = new Dictionary<long, double>();
+        readonly Dictionary<long, double> forcedFlash = new Dictionary<long, double>(KeyComparer.Instance);
+        readonly Dictionary<long, double> warned = new Dictionary<long, double>(KeyComparer.Instance);
 
         Block[] floodFull = new Block[9];
         Block floodSheet;

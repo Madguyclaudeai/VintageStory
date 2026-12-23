@@ -29,7 +29,7 @@ namespace RiverCurrents.Worldgen
         /// writes vanilla water as a placeholder and records the river block for each cell; the terrain features pass,
         /// after the block layers, swaps them in.
         /// </summary>
-        readonly ConcurrentDictionary<long, List<int[]>> pending = new ConcurrentDictionary<long, List<int[]>>();
+        readonly ConcurrentDictionary<long, List<int[]>> pending = new ConcurrentDictionary<long, List<int[]>>(KeyComparer.Instance);
         [ThreadStatic] static List<int[]> current;
         readonly object initLock = new object();
         readonly Dictionary<(bool, RiverTier, string), int> waterIds = new Dictionary<(bool, RiverTier, string), int>();
@@ -569,14 +569,62 @@ namespace RiverCurrents.Worldgen
             for (int i = 0; i < rainH.Length; i++) ymax = Math.Max(ymax, rainH[i]);
             mapChunk.YMax = ymax;
 
+            JoinWashesToLakes(chunks, marks);
             if (marks.Floodplain.Count > 0) mapChunk.SetModdata(SeasonData.FloodplainKey, marks.FloodplainBytes());
             if (marks.Washes.Count > 0) mapChunk.SetModdata(SeasonData.WashKey, marks.WashBytes());
             System.Threading.Interlocked.Add(ref StatFloodplainCells, marks.Floodplain.Count);
             System.Threading.Interlocked.Add(ref StatWashCells, marks.Washes.Count);
         }
 
+        /// <summary>
+        /// A dry wash that runs into a lake (or the sea) would leave the lake's water standing beside the open bed.
+        /// Wash cells touching standing water at their level take the lake's water instead, cell by cell up the bed
+        /// while the bed is no higher than the lake, so the mouth becomes an inlet of the lake (within this chunk).
+        /// </summary>
+        void JoinWashesToLakes(IServerChunk[] chunks, SeasonData marks)
+        {
+            if (marks.Washes.Count == 0) return;
+            const int cs = GlobalConstants.ChunkSize;
+            // River water is only a placeholder at this point: leave a wash that joins a river alone.
+            var river = new HashSet<long>();
+            if (current != null) foreach (var r in current) river.Add(((long)r[0] << 32) | (uint)r[1]);
+            bool IsLake(int fluid) => fluid != 0 && (fluid == lakeWaterId || fluid == freshPlaceholderId || fluid == saltPlaceholderId);
+            int FluidAt(int lx, int y, int lz)
+            {
+                if (lx < 0 || lz < 0 || lx >= cs || lz >= cs) return 0;
+                int cy = y / cs;
+                if (cy < 0 || cy >= chunks.Length) return 0;
+                if (river.Contains(((long)cy << 32) | (uint)Index(lx, y, lz))) return 0;
+                return chunks[cy].Data.GetFluid(Index(lx, y, lz));
+            }
+            bool changed = true;
+            int joined = 0;
+            while (changed)
+            {
+                changed = false;
+                for (int i = marks.Washes.Count - 1; i >= 0; i--)
+                {
+                    var c = marks.Washes[i];
+                    int lx = c.Index % cs, lz = c.Index / cs;
+                    int bottom = c.WaterY - c.Depth + 1, top = -1;
+                    for (int y = c.WaterY; y >= bottom && top < 0; y--)
+                    {
+                        if (IsLake(FluidAt(lx + 1, y, lz)) || IsLake(FluidAt(lx - 1, y, lz)) || IsLake(FluidAt(lx, y, lz + 1)) || IsLake(FluidAt(lx, y, lz - 1))) top = y;
+                    }
+                    if (top < 0) continue;
+                    for (int y = bottom; y <= top; y++) SetFluid(chunks, lx, y, lz, lakeWaterId);
+                    marks.Washes.RemoveAt(i);
+                    changed = true;
+                    joined++;
+                }
+            }
+            if (joined > 0) System.Threading.Interlocked.Add(ref StatWashJoined, joined);
+        }
+
+        public long StatWashJoined;
+
         public long StatFloodplainCells, StatWashCells, StatPoolColumns, StatBendPoolColumns, StatOxbowColumns, StatOxbowNearRiver, StatOxbowLowGround;
-        readonly ConcurrentDictionary<long, byte> oxbowsPlanned = new ConcurrentDictionary<long, byte>();
+        readonly ConcurrentDictionary<long, byte> oxbowsPlanned = new ConcurrentDictionary<long, byte>(KeyComparer.Instance);
         public int StatOxbowsPlanned => oxbowsPlanned.Count;
 
         /// <summary>Width of the flat floodplain beside a river (0 where it has none: narrow, salt, or in hills).</summary>

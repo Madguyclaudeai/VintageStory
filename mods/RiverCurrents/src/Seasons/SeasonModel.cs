@@ -41,7 +41,7 @@ namespace RiverCurrents
 
         readonly IWorldAccessor world;
         readonly IceModel temps;
-        readonly ConcurrentDictionary<long, Entry> cache = new ConcurrentDictionary<long, Entry>();
+        readonly ConcurrentDictionary<long, Entry> cache = new ConcurrentDictionary<long, Entry>(KeyComparer.Instance);
 
         /// <summary>Test aid: when set, every river uses this phase (/riverseason set).</summary>
         public SeasonPhase? Override;

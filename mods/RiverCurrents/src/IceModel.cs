@@ -28,7 +28,7 @@ namespace RiverCurrents
         public const float VisibleCm = 2f;
 
         readonly IWorldAccessor world;
-        readonly ConcurrentDictionary<long, Entry> cache = new ConcurrentDictionary<long, Entry>();
+        readonly ConcurrentDictionary<long, Entry> cache = new ConcurrentDictionary<long, Entry>(KeyComparer.Instance);
 
         class Entry
         {
