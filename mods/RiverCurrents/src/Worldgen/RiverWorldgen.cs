@@ -193,6 +193,7 @@ namespace RiverCurrents.Worldgen
                             float inx = t1x / l1 - t0x / l0, inz = t1z / l1 - t0z / l0, li = (float)Math.Sqrt(inx * inx + inz * inz);
                             if (li > 0.01f)
                             {
+                                oxbowsPlanned.TryAdd(RiverPlanner.Key(n.I, n.J), 0);
                                 float outx = -inx / li, outz = -inz / li, w = Math.Min(wIn, wOut);
                                 float r = w * 1.2f + 4, ring = Math.Max(3, w * 0.6f);
                                 lakes.Add(new Lake
@@ -467,7 +468,9 @@ namespace RiverCurrents.Worldgen
                             // Oxbow: a crescent, open on the side toward the river; banked one above the water.
                             if (dist < 0.01f || (dx * lake.OpenX + dz * lake.OpenZ) / dist > 0.35f) continue;
                             d = Math.Abs(dist - lake.Radius) - lake.Ring / 2f;
-                            if (bestD <= 2f || ground < lake.Y) continue;
+                            if (bestD <= 2f) { if (d < 0) System.Threading.Interlocked.Increment(ref StatOxbowNearRiver); continue; }
+                            // Low ground: up to 4 below the water is banked up like a levee; lower than that is left alone.
+                            if (ground < lake.Y - 4) { if (d < 0) System.Threading.Interlocked.Increment(ref StatOxbowLowGround); continue; }
                             if (d < 0)
                             {
                                 CarveColumn(chunks, lx, lz, lake.Y, 4, lakeWaterId, ground, maxY, seaTop, terrainH, rainH, mapIndex);
@@ -572,7 +575,9 @@ namespace RiverCurrents.Worldgen
             System.Threading.Interlocked.Add(ref StatWashCells, marks.Washes.Count);
         }
 
-        public long StatFloodplainCells, StatWashCells, StatPoolColumns, StatBendPoolColumns, StatOxbowColumns;
+        public long StatFloodplainCells, StatWashCells, StatPoolColumns, StatBendPoolColumns, StatOxbowColumns, StatOxbowNearRiver, StatOxbowLowGround;
+        readonly ConcurrentDictionary<long, byte> oxbowsPlanned = new ConcurrentDictionary<long, byte>();
+        public int StatOxbowsPlanned => oxbowsPlanned.Count;
 
         /// <summary>Width of the flat floodplain beside a river (0 where it has none: narrow, salt, or in hills).</summary>
         static float FloodplainWidth(Sample smp, int ground)

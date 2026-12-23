@@ -49,7 +49,7 @@ namespace RiverCurrents.Worldgen
                         string t = string.Format("River worldgen since start: {0} chunk columns seen, {1} before the generator was ready, {2} with a river nearby, {3} river columns carved, {4} errors.{5}",
                             gen.StatChunks, gen.StatNotReady, gen.StatWithRivers, gen.StatColumnsCarved, gen.StatErrors,
                             gen.LastError != null ? " Last error: " + gen.LastError.Split('\n')[0] : "");
-                        t += string.Format(" Pools: {0} plunge pool columns, {1} bend pool columns, {2} oxbow lake columns.", gen.StatPoolColumns, gen.StatBendPoolColumns, gen.StatOxbowColumns);
+                        t += string.Format(" Pools: {0} plunge pool columns, {1} bend pool columns, {2} oxbow lake columns ({3} oxbows planned; columns left out: {4} too near a river, {5} ground too low).", gen.StatPoolColumns, gen.StatBendPoolColumns, gen.StatOxbowColumns, gen.StatOxbowsPlanned, gen.StatOxbowNearRiver, gen.StatOxbowLowGround);
                         sapi.Logger.Notification("[rivercurrents] " + t);
                         return TextCommandResult.Success(t);
                     })
@@ -201,8 +201,22 @@ namespace RiverCurrents.Worldgen
                                             if (c.StartsWith("riverslow") || c.Contains("-still-")) slow++;
                                             if (c.StartsWith("riverrapids")) rapids++;
                                         }
-                                sapi.Logger.Notification(string.Format("[rivercurrents] /rivergen pools: {0} at x={1} z={2}: {3}. Within 10 blocks: {4} slow or still water blocks, {5} rapids blocks.",
-                                    t.name, t.x, t.z, string.Join("; ", lines), slow, rapids));
+                                int deepest = 0, dx0 = 0, dz0 = 0;
+                                for (int x = t.x - 6; x <= t.x + 6; x++)
+                                    for (int z = t.z - 6; z <= t.z + 6; z++)
+                                    {
+                                        int dep = 0;
+                                        for (int y = t.y + 1; y >= t.y - 8; y--)
+                                        {
+                                            pos.Set(x, y, z);
+                                            Block f = ba.GetBlock(pos, BlockLayersAccess.Fluid);
+                                            if (f.Id != 0 && !f.Code.Path.StartsWith("riverflood")) dep++;
+                                            else if (dep > 0) break;
+                                        }
+                                        if (dep > deepest) { deepest = dep; dx0 = x - t.x; dz0 = z - t.z; }
+                                    }
+                                sapi.Logger.Notification(string.Format("[rivercurrents] /rivergen pools: {0} at x={1} z={2}: {3}. Within 10 blocks: {4} slow or still water blocks, {5} rapids blocks. Deepest water within 6 blocks: {6} (at {7},{8} from here).",
+                                    t.name, t.x, t.z, string.Join("; ", lines), slow, rapids, deepest, dx0, dz0));
                             }
                         });
                     }
