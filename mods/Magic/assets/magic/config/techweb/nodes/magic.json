@@ -19,5 +19,9 @@
 	{ code: "magic-guardian", branch: "magic", tier: 5, icon: "magic:guardiancore-fire", parents: ["magic-greatnexus"], points: 2,
 		steps: [{ text: "magic:step-guardian", any: ["guardian:*|bonded", "guardian:*|dominated", "guardian:*|slain"] }] },
 	{ code: "magic-alchemy", branch: "magic", tier: 3, icon: "magic:potion-life", parents: ["magic-shard"],
-		steps: [{ text: "magic:step-alchemy", any: ["potion:*|brewed"] }] }
+		steps: [{ text: "magic:step-alchemy", any: ["potion:*|brewed"] }] },
+	{ code: "magic-shaping", branch: "magic", tier: 5, icon: "magic:leyshaper", parents: ["magic-refining"], points: 2,
+		steps: [{ text: "magic:step-shaping", any: ["leyline:*|bent", "leyline:*|strengthened"] }] },
+	{ code: "magic-restoring", branch: "magic", tier: 6, icon: "magic:nexusheart-restored", parents: ["magic-shaping", "magic-guardian"], points: 3,
+		steps: [{ text: "magic:step-restoring", any: ["nexus:overloaded|restored"] }] }
 ]

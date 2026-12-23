@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 namespace Magic.Ley
 {
@@ -15,6 +16,13 @@ namespace Magic.Ley
         /// <summary>Index of the point that lies on the line's own nexus.</summary>
         public readonly int Anchor;
         public readonly double MinX, MinZ, MaxX, MaxZ;
+
+        /// <summary>Stretches that players made stronger: the place along the line, and how much.</summary>
+        readonly (double at, double amount)[] boosts = Array.Empty<(double, double)>();
+        /// <summary>Points that players have moved. Null when none were.</summary>
+        readonly bool[] moved;
+        /// <summary>Points to each side of a boost that feel it.</summary>
+        const double BoostReach = 16;
 
         readonly double[] boxes;   // minX, minZ, maxX, maxZ per BlockSize segments, to skip far stretches quickly
         readonly double p1, p2, p3, p4;
@@ -41,9 +49,51 @@ namespace Magic.Ley
                     Z[i] = Z[i - dir] + dir * Step * Math.Sin(angle);
                 }
 
+            boxes = Boxes(out MinX, out MinZ, out MaxX, out MaxZ);
+        }
+
+        /// <summary>A line with another path or other boosts, and all else the same.</summary>
+        LeyLine(LeyLine from, double[] x, double[] z, (double, double)[] boosts, bool[] moved)
+        {
+            Id = from.Id; Aspect = from.Aspect; Anchor = from.Anchor;
+            p1 = from.p1; p2 = from.p2; p3 = from.p3; p4 = from.p4;
+            X = x; Z = z;
+            this.moved = moved;
+            this.boosts = boosts;
+            boxes = Boxes(out MinX, out MinZ, out MaxX, out MaxZ);
+        }
+
+        /// <summary>
+        /// The same line, pulled aside by (dx, dz) at one place and less and less for <paramref name="reach"/> points to both sides.
+        /// It always stays fixed at its nexus.
+        /// </summary>
+        public LeyLine Bent(double at, double dx, double dz, double reach)
+        {
+            double[] x = (double[])X.Clone(), z = (double[])Z.Clone();
+            var touched = (bool[])moved?.Clone() ?? new bool[x.Length];
+            double toNexus = Math.Min(reach, Math.Abs(at - Anchor));
+            for (int i = 0; i < x.Length; i++)
+            {
+                double t = Math.Abs(i - at) / (i > at == Anchor > at ? toNexus : reach);
+                if (t >= 1 || i == Anchor) continue;
+                double pull = Math.Cos(t * Math.PI / 2);
+                x[i] += dx * pull * pull;
+                z[i] += dz * pull * pull;
+                touched[i] = true;
+            }
+            return new LeyLine(this, x, z, boosts, touched);
+        }
+
+        public LeyLine Boosted(double at, double amount) => new LeyLine(this, X, Z, boosts.Append((at, amount)).ToArray(), moved);
+
+        /// <summary>Whether players have moved the line at this place.</summary>
+        public bool Moved(double at) => moved != null && (moved[(int)at] || moved[Math.Min(Segments, (int)at + 1)]);
+
+        double[] Boxes(out double minX, out double minZ, out double maxX, out double maxZ)
+        {
             int n = (Segments + BlockSize - 1) / BlockSize;
-            boxes = new double[n * 4];
-            MinX = MinZ = double.MaxValue; MaxX = MaxZ = double.MinValue;
+            var boxes = new double[n * 4];
+            minX = minZ = double.MaxValue; maxX = maxZ = double.MinValue;
             for (int b = 0; b < n; b++)
             {
                 double x1 = double.MaxValue, z1 = double.MaxValue, x2 = double.MinValue, z2 = double.MinValue;
@@ -53,8 +103,9 @@ namespace Magic.Ley
                     z1 = Math.Min(z1, Z[i]); z2 = Math.Max(z2, Z[i]);
                 }
                 boxes[b * 4] = x1; boxes[b * 4 + 1] = z1; boxes[b * 4 + 2] = x2; boxes[b * 4 + 3] = z2;
-                MinX = Math.Min(MinX, x1); MinZ = Math.Min(MinZ, z1); MaxX = Math.Max(MaxX, x2); MaxZ = Math.Max(MaxZ, z2);
+                minX = Math.Min(minX, x1); minZ = Math.Min(minZ, z1); maxX = Math.Max(maxX, x2); maxZ = Math.Max(maxZ, z2);
             }
+            return boxes;
         }
 
         /// <summary>Strength of the line itself, 0 to 1, at a place along it (in points): strongest near its nexus, nothing at its ends.</summary>
@@ -63,7 +114,10 @@ namespace Magic.Ley
             double half = at < Anchor ? Anchor : Segments - Anchor;
             if (half <= 0) return 0;
             double t = Math.Min(1, Math.Abs(at - Anchor) / half), s = (at - Anchor) * Step;
-            return (1 - t * t * t) * (0.8 + 0.2 * Math.Sin(s / 170 + p3));
+            double strength = (1 - t * t * t) * (0.8 + 0.2 * Math.Sin(s / 170 + p3));
+            foreach (var (place, amount) in boosts)
+                if (Math.Abs(at - place) < BoostReach) strength += amount * (1 - Math.Abs(at - place) / BoostReach);
+            return Math.Min(1, strength);
         }
 
         /// <summary>How deep under the ground the vein's centre lies. Below 0 it stands out of the ground.</summary>
@@ -89,7 +143,8 @@ namespace Magic.Ley
                 for (int i = b * BlockSize; i < end; i++)
                 {
                     double dx = X[i + 1] - X[i], dz = Z[i + 1] - Z[i];
-                    double t = ((x - X[i]) * dx + (z - Z[i]) * dz) / (Step * (double)Step);
+                    // A bent line has longer segments than others.
+                    double t = ((x - X[i]) * dx + (z - Z[i]) * dz) / Math.Max(1e-9, dx * dx + dz * dz);
                     t = t < 0 ? 0 : t > 1 ? 1 : t;
                     double ex = X[i] + t * dx - x, ez = Z[i] + t * dz - z, d = Math.Sqrt(ex * ex + ez * ez);
                     if (d < distance || at < 0 && d <= distance) { distance = d; at = i + t; }

@@ -56,6 +56,8 @@ namespace Magic.Energy
         readonly Dictionary<BlockPos, LeyNetwork> byPos = new Dictionary<BlockPos, LeyNetwork>();
         readonly Dictionary<(long, int), int> tapsOnSource = new Dictionary<(long, int), int>();
         internal readonly HashSet<BlockEntityLeyTap> Taps = new HashSet<BlockEntityLeyTap>();
+        /// <summary>Every tap in loaded land, also those that draw nothing.</summary>
+        internal readonly HashSet<BlockEntityLeyTap> Loaded = new HashSet<BlockEntityLeyTap>();
         internal readonly HashSet<BlockEntityLeyWard> Wards = new HashSet<BlockEntityLeyWard>();
 
         public override bool ShouldLoad(EnumAppSide side) => side == EnumAppSide.Server;

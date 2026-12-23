@@ -45,6 +45,8 @@ namespace Magic.Worldgen
         Dictionary<long, NexusSite> sites = new Dictionary<long, NexusSite>();
         readonly ConcurrentDictionary<long, Landmark> landmarks = new ConcurrentDictionary<long, Landmark>();
         MagicBlocks blocks;
+        /// <summary>The blocks of leylines and nexuses. Null until land can be made.</summary>
+        internal MagicBlocks Blocks => blocks;
         int rockId, worldHeight, sea;
 
         public long StatChunks, StatWithLines, StatVein, StatLandmark, StatPlants, StatLights, StatErrors, StatTicks;
@@ -119,6 +121,9 @@ namespace Magic.Worldgen
         }
 
         public NexusSite FindSite(Nexus n) { lock (sites) return sites.TryGetValue(n.Id, out var s) ? s : null; }
+
+        /// <summary>Keeps the generator from building a landmark here, because the land is older than the nexus.</summary>
+        internal void NoLandmark(Nexus n) { lock (sites) sites[n.Id] = new NexusSite { Blocked = true, Palette = "teal" }; }
 
         NexusSite SiteOf(Nexus n, IChunkColumnGenerateRequest request)
         {
@@ -246,6 +251,24 @@ namespace Magic.Worldgen
             UpdateTop(mapChunk);
         }
 
+        internal static double VeinRadius(double strength) => 1.1 + 1.6 * strength;
+
+        /// <summary>The lowest and highest crystal of a vein in one column. <paramref name="half"/> is half its thickness there.</summary>
+        internal static void VeinSpan(ushort[] terrain, int lx, int lz, double depth, double half, ref Hash rand, int worldHeight, out int y1, out int y2)
+        {
+            int i = lz * Cs + lx, ground = terrain[i];
+            // On a slope the vein reaches down to the next column's, so it stays in one piece.
+            int lowest = ground;
+            if (lx > 0) lowest = Math.Min(lowest, terrain[i - 1]);
+            if (lx < Cs - 1) lowest = Math.Min(lowest, terrain[i + 1]);
+            if (lz > 0) lowest = Math.Min(lowest, terrain[i - Cs]);
+            if (lz < Cs - 1) lowest = Math.Min(lowest, terrain[i + Cs]);
+            double top = ground - depth + half;
+            if (top > ground) top -= 1.6 * rand.Next();   // uneven outcrops
+            y1 = Math.Max(2, (int)Math.Ceiling(Math.Max(lowest, ground - 24) - depth - half));
+            y2 = Math.Min(worldHeight - 4, (int)Math.Floor(top));
+        }
+
         /// <summary>The crystal vein of one line, and faint plants above it.</summary>
         void Vein(LeyLine line, IChunkColumnGenerateRequest request, string palette)
         {
@@ -260,7 +283,7 @@ namespace Magic.Worldgen
                     double strength = line.Strength(at);
                     if (strength < 0.06) continue;
                     int i = lz * Cs + lx, ground = terrain[i];
-                    double depth = line.Depth(at), radius = 1.1 + 1.6 * strength;
+                    double depth = line.Depth(at), radius = VeinRadius(strength);
                     var rand = new Hash(line.Id, x, z);
 
                     if (d > radius)
@@ -271,16 +294,7 @@ namespace Magic.Worldgen
                         continue;
                     }
 
-                    double half = Math.Sqrt(radius * radius - d * d);
-                    // On a slope the vein reaches down to the next column's, so it stays in one piece.
-                    int lowest = ground;
-                    if (lx > 0) lowest = Math.Min(lowest, terrain[i - 1]);
-                    if (lx < Cs - 1) lowest = Math.Min(lowest, terrain[i + 1]);
-                    if (lz > 0) lowest = Math.Min(lowest, terrain[i - Cs]);
-                    if (lz < Cs - 1) lowest = Math.Min(lowest, terrain[i + Cs]);
-                    double top = ground - depth + half;
-                    if (top > ground) top -= 1.6 * rand.Next();   // uneven outcrops
-                    int y1 = Math.Max(2, (int)Math.Ceiling(Math.Max(lowest, ground - 24) - depth - half)), y2 = Math.Min(worldHeight - 4, (int)Math.Floor(top));
+                    VeinSpan(terrain, lx, lz, depth, Math.Sqrt(radius * radius - d * d), ref rand, worldHeight, out int y1, out int y2);
                     int placed = 0;
                     for (int y = y1; y <= y2; y++)
                     {

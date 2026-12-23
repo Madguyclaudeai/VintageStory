@@ -1,0 +1,30 @@
+[
+	{
+		"ingredientPattern": "PCP,_S_",
+		"width": 3,
+		"height": 2,
+		"ingredients": {
+			"P": {
+				"type": "item",
+				"code": "game:metalplate-*",
+				"allowedVariants": [
+					"iron",
+					"meteoriciron",
+					"steel"
+				]
+			},
+			"C": {
+				"type": "item",
+				"code": "refinedcrystal-*"
+			},
+			"S": {
+				"type": "item",
+				"code": "game:stick"
+			}
+		},
+		"output": {
+			"type": "item",
+			"code": "leyshaper"
+		}
+	}
+]

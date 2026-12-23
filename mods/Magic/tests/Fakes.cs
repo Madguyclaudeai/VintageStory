@@ -52,6 +52,9 @@ namespace MagicTest
         public readonly DummySlot Hand = new DummySlot();
         public readonly EntityPlayer Entity = new EntityPlayer();
         public readonly IServerPlayer Player;
+        public List<InventoryBase> Bags = new List<InventoryBase>();
+        /// <summary>0 is a visitor who may do nothing special.</summary>
+        public int Level = 99999;
         public PlayerGroupMembership[] Groups = Array.Empty<PlayerGroupMembership>();
 
         public FakePlayer(string name)
@@ -59,17 +62,17 @@ namespace MagicTest
             var inventory = Stub.Make<IPlayerInventoryManager>(null, new Dictionary<string, Answer>
             {
                 ["get_ActiveHotbarSlot"] = _ => Hand,
-                ["get_InventoriesOrdered"] = _ => Array.Empty<InventoryBase>(),
+                ["get_InventoriesOrdered"] = _ => Bags,
                 ["TryGiveItemstack"] = a => { Given.Add((ItemStack)a[0]); return true; }
             });
             var mode = Stub.Make<IWorldPlayerData>(null, new Dictionary<string, Answer> { ["get_CurrentGameMode"] = _ => EnumGameMode.Survival });
-            var role = Stub.Make<IPlayerRole>(null, new Dictionary<string, Answer> { ["get_PrivilegeLevel"] = _ => 99999, ["get_Code"] = _ => "admin" });
+            var role = Stub.Make<IPlayerRole>(null, new Dictionary<string, Answer> { ["get_PrivilegeLevel"] = _ => Level, ["get_Code"] = _ => "admin" });
             Entity.WatchedAttributes.SetString("playerUID", "test-" + name);
             Player = Stub.Make<IServerPlayer>(null, new Dictionary<string, Answer>
             {
                 ["get_PlayerUID"] = _ => "test-" + name,
                 ["get_PlayerName"] = _ => name,
-                ["HasPrivilege"] = _ => true,
+                ["HasPrivilege"] = a => Level > 0 || !((string)a[0]).Contains("everywhere"),
                 ["get_Role"] = _ => role,
                 ["get_LanguageCode"] = _ => "en",
                 ["get_Groups"] = _ => Groups,

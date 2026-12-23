@@ -4,7 +4,7 @@
   "name": "Magic",
   "description": "Leylines of glowing crystal run through the world, each carrying one kind of energy. Where they cross, a nexus grows its own landmark and landscape. Find them with a pendulum, tap them for energy, and design your own spells.",
   "authors": ["Ginest"],
-  "version": "0.5.0",
+  "version": "0.6.0",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,

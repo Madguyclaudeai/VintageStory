@@ -40,5 +40,10 @@ namespace Magic
         public double BrewHours = 2, CauldronPowerPerHour = 60;
         /// <summary>Real minutes an ordinary potion lasts.</summary>
         public double PotionMinutes = 15;
+        /// <summary>Whether players can bend and strengthen leylines, and how many blocks a line can be pulled at once.</summary>
+        public bool LineShaping = true;
+        public int BendReach = 96;
+        /// <summary>To repair an overloaded nexus: overgrown crystals to cut away, and refined crystals of every aspect.</summary>
+        public int OvergrowthToClear = 400, CrystalsToMend = 4;
     }
 }

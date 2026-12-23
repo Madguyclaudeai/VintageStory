@@ -87,6 +87,35 @@ namespace Magic.Ley
             return new Cell { Nexus = nexus, Lines = lines };
         }
 
+        /// <summary>The line with this id that passes near a place, or null.</summary>
+        public LeyLine Find(long lineId, double x, double z, double range = 64) => LinesTouching(x - range, z - range, x + range, z + range).FirstOrDefault(l => l.Id == lineId);
+
+        /// <summary>Whether a line can run this way without leaving the cells in which it is looked for.</summary>
+        public bool Allows(LeyLine line)
+        {
+            int i = CellOf(line.X[line.Anchor]), j = CellOf(line.Z[line.Anchor]);
+            return CellOf(line.MinX) >= i - 1 && CellOf(line.MaxX) <= i + 1 && CellOf(line.MinZ) >= j - 1 && CellOf(line.MaxZ) <= j + 1;
+        }
+
+        /// <summary>Puts a changed line in the place of the one with the same id. The nexus it belongs to stays as it is.</summary>
+        public void Replace(LeyLine line)
+        {
+            int i = CellOf(line.X[line.Anchor]), j = CellOf(line.Z[line.Anchor]);
+            var old = GetCell(i, j);
+            cells[(i, j)] = new Cell { Nexus = old.Nexus, Lines = old.Lines.Select(l => l.Id == line.Id ? line : l).ToArray() };
+            Forget();
+        }
+
+        /// <summary>Works out all crossings again when they are next asked for.</summary>
+        public void Forget()
+        {
+            crossings.Clear();
+            nexuses.Clear();
+        }
+
+        /// <summary>The line of a planned nexus, by the nexus's place and the line's id. For changes read from the savegame.</summary>
+        public LeyLine Own(double anchorX, double anchorZ, long lineId) => GetCell(CellOf(anchorX), CellOf(anchorZ)).Lines.FirstOrDefault(l => l.Id == lineId);
+
         IEnumerable<LeyLine> LinesAround(int i, int j)
         {
             for (int a = i - 1; a <= i + 1; a++)
@@ -103,15 +132,19 @@ namespace Magic.Ley
                 for (int b = a + 1; b < lines.Length; b++)
                 {
                     LeyLine la = lines[a], lb = lines[b];
-                    // Lines of one nexus already meet there, and equal energies pass through each other quietly.
-                    if (la.Aspect == lb.Aspect || la.X[la.Anchor] == lb.X[lb.Anchor] && la.Z[la.Anchor] == lb.Z[lb.Anchor]) continue;
+                    // Equal energies pass through each other quietly.
+                    if (la.Aspect == lb.Aspect) continue;
+                    bool kin = la.X[la.Anchor] == lb.X[lb.Anchor] && la.Z[la.Anchor] == lb.Z[lb.Anchor];
                     LeyLine.Cross(la, lb, (x, z, atA, atB) =>
                     {
                         if (CellOf(x) != k.Item1 || CellOf(z) != k.Item2) return;
+                        bool made = la.Moved(atA) || lb.Moved(atB);
+                        // Lines of one nexus already meet there, and only again if players bend them.
+                        if (kin && !made) return;
                         double sa = la.Strength(atA), sb = lb.Strength(atB);
                         if (Math.Min(sa, sb) < 0.12) return;   // too faint to collide
                         long id = new Hash(la.Id ^ lb.Id, (long)Math.Floor(x), (long)Math.Floor(z)).Long();
-                        found.Add(new Nexus(id, x, z, NexusTier.Minor, new[] { (la.Aspect, sa), (lb.Aspect, sb) }));
+                        found.Add(new Nexus(id, x, z, NexusTier.Minor, new[] { (la.Aspect, sa), (lb.Aspect, sb) }, made));
                     });
                 }
             return found;
@@ -130,9 +163,32 @@ namespace Magic.Ley
                 }
             var result = new List<Nexus> { GetCell(k.Item1, k.Item2).Nexus };
             foreach (var n in Crossings(k.Item1, k.Item2))
-                if (!planned.Any(p => Near(p, n)) && !rivals.Any(r => r.Id < n.Id && Near(r, n))) result.Add(n);
+            {
+                // Of crossings close together one becomes a nexus. What players make never takes the place of one that was there.
+                if (planned.Any(p => Near(p, n)) || rivals.Any(r => r.Made == n.Made && r.Id < n.Id && Near(r, n))) continue;
+                if (n.Made && rivals.Any(r => !r.Made && Near(r, n) && Stands(r))) continue;
+                result.Add(n);
+            }
             return result;
         });
+
+        /// <summary>Whether a crossing that players had no hand in is a nexus.</summary>
+        bool Stands(Nexus n)
+        {
+            for (int a = CellOf(n.X) - 1; a <= CellOf(n.X) + 1; a++)
+                for (int b = CellOf(n.Z) - 1; b <= CellOf(n.Z) + 1; b++)
+                    if (Near(GetCell(a, b).Nexus, n) || Crossings(a, b).Any(r => !r.Made && r.Id < n.Id && Near(r, n))) return false;
+            return true;
+        }
+
+        /// <summary>Places where players crossed lines, whether a nexus came of it or not.</summary>
+        public IEnumerable<Nexus> MadeCrossings(double x1, double z1, double x2, double z2)
+        {
+            for (int i = CellOf(x1); i <= CellOf(x2); i++)
+                for (int j = CellOf(z1); j <= CellOf(z2); j++)
+                    foreach (var n in Crossings(i, j))
+                        if (n.Made && n.X >= x1 && n.X <= x2 && n.Z >= z1 && n.Z <= z2) yield return n;
+        }
 
         static bool Near(Nexus a, Nexus b) => (a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z) < MinNexusSpacing * MinNexusSpacing;
 

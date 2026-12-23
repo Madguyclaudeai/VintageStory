@@ -29,6 +29,13 @@ namespace Magic.Creatures
         /// <summary>Places of the taps on this nexus. Known even while the land isn't loaded.</summary>
         [ProtoMember(10)] public HashSet<string> Taps = new HashSet<string>();
 
+        /// <summary>Overgrown crystal cut away here, for an overloaded nexus.</summary>
+        [ProtoMember(11)] public int Cleared;
+        /// <summary>Refined crystals of each aspect given to mend it. Null when none were.</summary>
+        [ProtoMember(12)] public int[] Mended;
+        /// <summary>It was overloaded, and has been repaired.</summary>
+        [ProtoMember(13)] public bool Restored;
+
         /// <summary>Seconds of being drawn from too hard. Not saved: a restart calms everybody.</summary>
         public double Anger;
         public bool Angry;

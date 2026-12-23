@@ -37,6 +37,8 @@ namespace MagicTest
                 .BeginSubCommand("spells").HandleWith(_ => { Spells(); return TextCommandResult.Success("casting"); }).EndSubCommand()
                 .BeginSubCommand("guardians").HandleWith(_ => { Guardians(); return TextCommandResult.Success("waking"); }).EndSubCommand()
                 .BeginSubCommand("potions").HandleWith(_ => { Potions(); return TextCommandResult.Success("brewing"); }).EndSubCommand()
+                .BeginSubCommand("shaping").HandleWith(_ => { Shaping(); return TextCommandResult.Success("shaping"); }).EndSubCommand()
+                .BeginSubCommand("repair").HandleWith(_ => { Repair(); return TextCommandResult.Success("repairing"); }).EndSubCommand()
                 .BeginSubCommand("dump").WithArgs(parsers.Word("theme")).HandleWith(a => { Dump((string)a[0]); return TextCommandResult.Success("dumping"); }).EndSubCommand();
         }
 
@@ -468,7 +470,7 @@ namespace MagicTest
         void Later(int ms, Action step) => sapi.Event.RegisterCallback(_ =>
         {
             try { step(); }
-            catch (Exception e) { Mod.Logger.Error(e); Mod.Logger.Notification("Spell test / Guardian test / Potion test: stopped by an error after {0} passed, {1} failed", passed, failed); }
+            catch (Exception e) { Mod.Logger.Error(e); Mod.Logger.Notification("Spell test / Guardian test / Potion test / Shaping test: stopped by an error after {0} passed, {1} failed", passed, failed); }
         }, ms);
 
         void TableTest(BlockPos pos)

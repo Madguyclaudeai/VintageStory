@@ -210,6 +210,8 @@ for i, (code, c) in enumerate(PALETTES.items()):
         save(plant(kind, c, 400 + i * 10 + k), f"block/glowplant/{kind}-{code}")
 for i, tier in enumerate(("minor", "major", "great", "overloaded")):
     save(heart(i), f"block/nexusheart/{tier}")
+save(heart(5), "block/nexusheart/restored")
+save(crystal(910, ((52, 52, 58), (104, 104, 112), (168, 168, 176)), 0), "block/spentcrystal")
 save(wood(0), "block/pearlwood/side")
 save(wood(1), "block/pearlwood/top")
 save(crystal(900, ((40, 62, 74), (120, 162, 176), (230, 246, 250)), 0.05), "block/stormglass")

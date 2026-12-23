@@ -8,7 +8,8 @@
 				"minor",
 				"major",
 				"great",
-				"overloaded"
+				"overloaded",
+				"restored"
 			]
 		}
 	],
@@ -46,6 +47,11 @@
 		"*-overloaded": [
 			34,
 			1,
+			23
+		],
+		"*-restored": [
+			9,
+			2,
 			23
 		]
 	},

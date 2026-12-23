@@ -2,7 +2,7 @@
 
 Leylines of glowing crystal run through the world. Each carries one kind of energy: fire, water, earth, air, frost, life, light or shadow. Where lines of different energies cross, a **nexus** grows its own landmark and landscape. Works on its own; needs only the base game.
 
-## What's in it (0.5.0)
+## What's in it (0.6.0)
 - **Leylines:** crystal veins thousands of blocks long, mostly underground, about a fifth of their length at the surface. No tool breaks them. Glowing plants grow above them.
 - **Nexuses:** 28 landscapes, one for each pair of energies, plus the rare **overloaded nexus** where all eight meet. Minor (2 lines), major (3) and great (4) ones differ in size and power. Colours follow the climate.
 - **Ley pendulum:** a shard on a string (flax twine, or 4 dry grass). Hold right click: it leans toward the nearest line within 400 blocks, and on a line it shows the way to a nexus.
@@ -26,6 +26,11 @@ Leylines of glowing crystal run through the world. Each carries one kind of ener
   - Shards set the effect: fire keeps you warm, dry and safer from fire; water lets you breathe under water; earth softens blows; air makes you faster and lighter; frost slows hunger; life heals; light shows you the dark; shadow hides you from creatures. Two kinds in one potion are each a bit weaker.
   - Glowpetals, 2 of a colour and up to two colours, change it: amber makes it stronger, aqua makes it last twice as long, teal gives six vials, violet shares it with players within 10 blocks, ice lets it work beside another potion.
   - Potions last 15 minutes, also through leaving and coming back. A new one replaces the last. Nothing goes wrong when brewing, and an empty hand takes the ingredients back.
+- **Ley shaper:** iron and a refined crystal. F picks what it does.
+  - **Bend:** use it on a leyline, then where the line should run, up to 96 blocks away. Costs 2 refined crystals of the line's kind per 16 blocks. The vein moves; the old one turns to spent crystal, which a pickaxe breaks. A line can't be moved close to its own nexus, or through land of players who don't let you build.
+  - **New nexus:** pull a line across one of another kind, at least 280 blocks from any other nexus. In land that was already explored, its landscape spreads over two weeks.
+  - **Strengthen:** 4 refined crystals make a stretch of line give 15 more energy per hour, up to a full line's 100.
+- **Repairing an overloaded nexus:** slay or dominate its guardian, cut 400 overgrown crystals away with the shaper, then give the heart 4 refined crystals of each of the eight kinds. After that it can be tapped, for far more energy than any other nexus.
 
 Devices need no fuel and no visits. They catch up on the time you were away.
 
@@ -45,6 +50,8 @@ New land only: existing chunks don't change.
 | `Guardians`, `GuardianHealth`, `GuardianRespawnDays` | true, 1, 60 | |
 | `ToleranceMajor`, `ToleranceGreat`, `TolerancePerOffering`, `OfferingsToBond` | 0.55, 0.45, 0.05, 5 | Shares of the nexus's energy |
 | `BrewHours`, `CauldronPowerPerHour`, `PotionMinutes` | 2, 60, 15 | |
+| `LineShaping`, `BendReach` | true, 96 | |
+| `OvergrowthToClear`, `CrystalsToMend` | 400, 4 | |
 | `ShapeTerrain` | true | Volcano cones, basins and hollows |
 | `PlantsAlongLines` | 0.05 | 0 turns them off |
 
@@ -52,11 +59,11 @@ New land only: existing chunks don't change.
 - **Magic as a climate value:** block patches can use `mapCode: "magic"`, or `"magic-fire"`, `"magic-water"` and so on. The denser the magic, the more often the patch grows; far from any line it never does.
 - **Landscapes:** add a `config/nexusthemes.json` in your own domain to replace or add a pair of aspects.
 - **Code:** `MagicModSystem.Read(pos)` gives the line, nexus, magic (0 to 1) and energy per hour at a place (server side).
-- **Skills and Tech Web:** with them installed, magic gets its own skill (with the Far sense perk) and ten nodes.
+- **Skills and Tech Web:** with them installed, magic gets its own skill (with the Far sense perk) and twelve nodes.
 - **Research:** finds are pushed as the event `research:learn` (`leyline:fire` / `sensed`, `nexus:minor` / `sensed` or `touched`).
 
 ## Commands (controlserver)
 `/ley here`, `/ley near [tier, aspect or landscape]`, `/ley map [radius]`, `/ley tour [count] [what]`, `/ley stats`, `/ley guardian`
 
 ## Building and testing
-Set `VINTAGE_STORY` to the game folder and run `dotnet build -c Release`; the mod is `bin/Magic.zip`. `tools/make_art.py` draws the textures, `tools/make_creatures.py [preview.png]` writes the creatures. `tests/` is a separate server mod: `/magictest run` checks the plan and items, `/magictest energy` the taps and devices, `/magictest spells` the spells, `/magictest guardians` the guardians, `/magictest potions` the cauldron and potions, and `/magictest dump <landscape>` with `tools/render_nexus.py` draws a nexus without the game.
+Set `VINTAGE_STORY` to the game folder and run `dotnet build -c Release`; the mod is `bin/Magic.zip`. `tools/make_art.py` draws the textures, `tools/make_creatures.py [preview.png]` writes the creatures. `tests/` is a separate server mod: `/magictest run` checks the plan and items, `/magictest energy` the taps and devices, `/magictest spells` the spells, `/magictest guardians` the guardians, `/magictest potions` the cauldron and potions, `/magictest shaping` bent lines and new nexuses, `/magictest repair` an overloaded nexus, and `/magictest dump <landscape>` with `tools/render_nexus.py` draws a nexus without the game.

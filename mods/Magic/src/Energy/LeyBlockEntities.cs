@@ -36,6 +36,7 @@ namespace Magic.Energy
             base.Initialize(api);
             if (api.Side != EnumAppSide.Server) return;
             networks = api.ModLoader.GetModSystem<LeyNetworks>();
+            networks.Loaded.Add(this);
             Measure();
             networks.Changed();
             RegisterGameTickListener(_ => { if (Math.Abs(Rate - shownRate) > 0.5) { shownRate = Rate; MarkDirty(); } }, 3000);
@@ -44,7 +45,7 @@ namespace Magic.Energy
         void Measure()
         {
             var reading = Api.ModLoader.GetModSystem<MagicModSystem>().Read(Pos);
-            Wild = reading.FromNexus && reading.Nexus.Tier == NexusTier.Overloaded;
+            Wild = reading.FromNexus && reading.Nexus.Tier == NexusTier.Overloaded && !Api.ModLoader.GetModSystem<GuardianKeeper>().IsRestored(reading.Nexus);
             bool onCrystal = Api.World.BlockAccessor.GetBlock(Pos.DownCopy()).Code?.PathStartsWith("leycrystal-") == true;
             full = Wild || !onCrystal ? 0 : reading.PowerPerHour * ((Block as BlockLeyTap)?.Efficiency ?? 0.5);
             Aspects = reading.FromNexus ? reading.Nexus.Aspects : reading.Line != null ? new[] { reading.Line.Aspect } : Array.Empty<int>();
@@ -71,6 +72,18 @@ namespace Magic.Energy
                 Api.ModLoader.GetModSystem<MagicModSystem>().Learn(player, "leyline:" + Ley.Aspects.Codes[Aspects[0]], "tapped", 12);
         }
 
+        /// <summary>Looks again at what flows here, after a line was moved or a nexus repaired.</summary>
+        public void MeasureAgain()
+        {
+            var before = NexusId;
+            Gone();
+            NexusId = null;
+            Measure();
+            if (before.HasValue && before != NexusId) Api.ModLoader.GetModSystem<GuardianKeeper>().TapRemoved(before.Value, Pos);
+            networks.Changed();
+            MarkDirty();
+        }
+
         void Gone()
         {
             if (counted) { networks.RemoveTap(source); networks.Taps.Remove(this); }
@@ -82,10 +95,11 @@ namespace Magic.Energy
         {
             base.OnBlockRemoved();
             Gone();
+            networks?.Loaded.Remove(this);
             if (NexusId.HasValue && Api.Side == EnumAppSide.Server) Api.ModLoader.GetModSystem<GuardianKeeper>().TapRemoved(NexusId.Value, Pos);
         }
 
-        public override void OnBlockUnloaded() { base.OnBlockUnloaded(); Gone(); }
+        public override void OnBlockUnloaded() { base.OnBlockUnloaded(); Gone(); networks?.Loaded.Remove(this); }
 
         public override void ToTreeAttributes(ITreeAttribute tree)
         {

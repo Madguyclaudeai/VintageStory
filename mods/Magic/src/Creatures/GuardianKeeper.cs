@@ -80,6 +80,9 @@ namespace Magic.Creatures
         public NexusState StateOf(Nexus n) => StateOf(n.Id);
         NexusState StateOf(long id) => states.TryGetValue(id, out var s) ? s : states[id] = new NexusState { Id = id };
 
+        /// <summary>Whether this was an overloaded nexus that players repaired.</summary>
+        public bool IsRestored(Nexus n) => states.TryGetValue(n.Id, out var s) && s.Restored;
+
         double Today => sapi.World.Calendar.TotalDays;
 
         // ---- Taps

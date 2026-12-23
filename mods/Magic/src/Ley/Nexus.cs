@@ -17,9 +17,12 @@ namespace Magic.Ley
         /// <summary>Added strength of the lines that meet here.</summary>
         public readonly double LineStrength;
 
-        public Nexus(long id, double x, double z, NexusTier tier, IEnumerable<(int aspect, double strength)> lines)
+        /// <summary>It is where it is because players bent a line.</summary>
+        public readonly bool Made;
+
+        public Nexus(long id, double x, double z, NexusTier tier, IEnumerable<(int aspect, double strength)> lines, bool made = false)
         {
-            Id = id; X = x; Z = z; Tier = tier;
+            Id = id; X = x; Z = z; Tier = tier; Made = made;
             var sorted = lines.OrderByDescending(l => l.strength).ThenBy(l => l.aspect).ToArray();
             Aspects = sorted.Select(l => l.aspect).ToArray();
             LineStrength = sorted.Sum(l => l.strength);

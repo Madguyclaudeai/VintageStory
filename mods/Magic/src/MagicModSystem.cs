@@ -4,6 +4,7 @@ using Magic.Creatures;
 using Magic.Energy;
 using Magic.Items;
 using Magic.Ley;
+using Magic.Shaping;
 using Magic.Spells;
 using Magic.Worldgen;
 using Vintagestory.API.Common;
@@ -48,6 +49,7 @@ namespace Magic
             AiTaskRegistry.Register<AiTaskLeyMelee>("magic-melee");
             AiTaskRegistry.Register<AiTaskLeySeek>("magic-seek");
             api.RegisterItemClass("MagicFocus", typeof(ItemFocus));
+            api.RegisterItemClass("MagicShaper", typeof(ItemLeyShaper));
             api.RegisterItemClass("MagicPotion", typeof(ItemPotion));
             api.RegisterBlockEntityClass("MagicCauldron", typeof(BlockEntityCauldron));
             api.RegisterBlockClass("MagicGrowth", typeof(BlockMagicGrowth));
