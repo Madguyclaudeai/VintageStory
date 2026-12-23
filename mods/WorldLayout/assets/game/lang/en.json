@@ -1,6 +1,6 @@
 {
 	"worldattribute-planetLayout": "Planet layout",
-	"worldattribute-planetLayout-desc": "Lays the world out as a planet: two icy poles, an equator, about ten continents separated by oceans, and climate that follows latitude, wind and mountains. When on, the world's landcover, landmass scale, polar-equator distance and climate distribution settings do nothing.",
+	"worldattribute-planetLayout-desc": "Lays the world out as a planet: two icy poles, an equator, eight continents separated by oceans, and climate that follows latitude, wind and mountains. When on, the world's landcover, landmass scale, polar-equator distance and climate distribution settings do nothing.",
 	"worldattribute-planetSize": "Planet size",
 	"worldattribute-planetSize-desc": "East to west by north to south, in blocks. Smaller planets have the same continents, only closer together. Custom uses the world width and world length settings.",
 	"worldconfig-planetSize-full": "800,000 x 400,000",

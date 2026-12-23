@@ -3,7 +3,7 @@
 	"worldConfigAttributes": [
 		{ "category": "worldgen", "code": "planetLayout", "dataType": "bool", "default": "true", "onlyDuringWorldCreate": true },
 		{ "category": "worldgen", "code": "planetSize", "dataType": "dropdown", "values": ["800000x400000", "400000x200000", "200000x100000", "100000x50000", "custom"], "names": ["full", "half", "quarter", "eighth", "custom"], "default": "800000x400000", "onlyDuringWorldCreate": true },
-		{ "category": "worldgen", "code": "planetLand", "dataType": "dropdown", "values": ["50", "45", "40", "35", "30", "25"], "names": ["50", "45", "40", "35", "30", "25"], "default": "30", "onlyDuringWorldCreate": true },
+		{ "category": "worldgen", "code": "planetLand", "dataType": "dropdown", "values": ["50", "45", "40", "35", "30", "25"], "names": ["50", "45", "40", "35", "30", "25"], "default": "35", "onlyDuringWorldCreate": true },
 		{ "category": "worldgen", "code": "planetStart", "dataType": "dropdown", "values": ["mainland", "island", "archipelago", "any"], "names": ["mainland", "island", "archipelago", "any"], "default": "mainland", "onlyDuringWorldCreate": true },
 		{ "category": "worldgen", "code": "planetStartScreen", "dataType": "bool", "default": "true", "onlyDuringWorldCreate": true }
 	]

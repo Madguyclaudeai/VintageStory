@@ -64,7 +64,7 @@ namespace WorldLayout.Plan
         /// <summary>Share of the planet that is land, polar land included.</summary>
         public readonly float LandTarget;
 
-        public PlanetPlan(long seed, int sizeX, int sizeZ, float landShare = 0.3f)
+        public PlanetPlan(long seed, int sizeX, int sizeZ, float landShare = 0.35f)
         {
             LandTarget = Math.Clamp(landShare, 0.2f, 0.5f);
             // Less land means smaller polar caps too, or they would be most of it.
@@ -117,11 +117,19 @@ namespace WorldLayout.Plan
         /// <summary>Share of the width at each side that is always open sea, where east meets west.</summary>
         float SeamWidth => Math.Min(0.045f, Aspect * 0.04f);
 
+        /// <summary>Continents besides the two polar ones.</summary>
+        internal const int Continents = 6;
+
         void PlaceTerritories()
         {
             var rnd = new PlanRandom(Seed, 100);
-            var types = new List<LandType> { LandType.Compact, LandType.Compact, LandType.Broken, LandType.Broken, LandType.Island, LandType.Island, LandType.Archipelago, LandType.Archipelago };
-            if (rnd.Float() < 0.2f) types.Add(rnd.Float() < 0.5f ? LandType.Compact : LandType.Broken);
+            // One of each type, and the rest at random, more often large ones.
+            var types = new List<LandType> { LandType.Compact, LandType.Broken, LandType.Island, LandType.Archipelago };
+            while (types.Count < Continents)
+            {
+                float kind = rnd.Float();
+                types.Add(kind < 0.35f ? LandType.Compact : kind < 0.65f ? LandType.Broken : kind < 0.85f ? LandType.Island : LandType.Archipelago);
+            }
             int subs = 1 + rnd.Int(3);
             for (int i = 0; i < subs; i++) types.Add(LandType.Subcontinent);
 

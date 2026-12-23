@@ -1,13 +1,13 @@
 # World Layout
 
-New worlds become a planet: a north pole, one equator and a south pole, about ten continents with oceans between them, and
+New worlds become a planet: a north pole, one equator and a south pole, eight continents with oceans between them, and
 climate that follows latitude, wind, mountains and distance from the sea. Needs Overhaul Core 0.5 or newer. Only worlds made
 with the mod are changed; older worlds keep the game's own maps.
 
 ## What a planet has
 
-- At least two each of great, broken, island and archipelago continents, and a polar continent at each pole. Continents never
-  touch. Most are separated by wide ocean; one or two straits per world are narrow enough to see across or nearly so. Every
+- Eight continents: a polar one at each pole, at least one each of great, broken, island and archipelago, and two more of any
+  of those types. A few subcontinents and many islands besides. Continents never touch. Most are separated by wide ocean; one or two straits per world are narrow enough to see across or nearly so. Every
   world has one great ocean and a lesser one; the continents lie around them in looser groups.
 - Shelves, deep sea, ridges and trenches, and island chains: volcanic, offshore and icy.
 - Mountain ranges and rifts along the edges of plates. The game's mountain landforms appear there, hills around them, marshes
@@ -23,7 +23,7 @@ with the mod are changed; older worlds keep the game's own maps.
 |---|---|---|
 | Planet layout | on | Off: the game's own world |
 | Planet size | 800,000 x 400,000 | Down to 100,000 x 50,000, or the game's own width and length |
-| Land | 30% | 25 to 50%, poles included |
+| Land | 35% | 25 to 50%, poles included |
 | Start on | mainland | Great or broken continent, island continent, archipelago or any |
 | Choose the start on a map | on | The first player sees the planet and can click a place to start |
 
