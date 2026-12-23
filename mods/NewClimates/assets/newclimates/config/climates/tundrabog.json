@@ -1,0 +1,16 @@
+{
+	// Frozen peat mounds, thaw ponds and old bones in the permafrost.
+	code: "tundrabog", group: "Earthly", weight: 0.8,
+	where: { minTemp: -20, maxTemp: -2, minRain: 0.2, minHeight: -8, maxHeight: 30, maxRelief: 18, maxSea: 0.3 },
+	maps: { rain: 0.55, forest: 0, shrubs: 0.15 },
+	shape: { type: "mounds", keep: 0.15, amplitude: 2, scale: 50, above: 1, spacing: 30, chance: 0.5, radius: [6, 13], height: [2, 7] },
+	ground: [
+		{ layers: ["game:peat-verysparse*2", "newclimates:permafrost*6"], noiseMin: 0.45, clear: false },
+		{ layers: ["game:soil-low-sparse*1", "newclimates:permafrost*7"], clear: false }
+	],
+	features: [
+		{ type: "pool", perChunk: 0.7, radius: [2, 6], blocks: ["newclimates:permafrost"], liquid: "game:water-still-7" },
+		{ type: "patch", perChunk: 0.1, radius: [2, 3], height: [2, 2], blocks: ["game:bonysoil"] },
+		{ type: "ribcage", perChunk: 0.006, radius: [3, 4], count: [5, 7], blocks: ["newclimates:giantbone-ud", "newclimates:giantbone-ns", "newclimates:giantbone-we"] }
+	]
+}

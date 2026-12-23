@@ -1,0 +1,21 @@
+{
+	// Mats of heat-loving microbes around hot springs. Each colour likes another warmth.
+	code: "microbialmat",
+	variantgroups: [ { code: "color", states: ["orange", "green", "teal"] } ],
+	creativeinventory: { "general": ["*"], "terrain": ["*"], "newclimates": ["*"] },
+	shape: { base: "game:block/basic/cube" },
+	drawtype: "cube",
+	blockmaterial: "Soil",
+	attributesByType: {
+		"*-orange": { mapColorCode: "land", preventsDecay: true, surveyColor: "c9742a" },
+		"*-green": { mapColorCode: "land", preventsDecay: true, surveyColor: "5a7a30" },
+		"*-teal": { mapColorCode: "land", preventsDecay: true, surveyColor: "2c9088" }
+	},
+	textures: { all: { base: "block/ground/mat-{color}*" } },
+	replaceable: 400,
+	fertility: 0,
+	resistance: 1.6,
+	sounds: { place: "game:walk/sludge*", break: "game:walk/sludge*", hit: "game:walk/sludge*", walk: "game:walk/sludge*" },
+	heldTpIdleAnimation: "holdbothhandslarge", heldRightReadyAnimation: "heldblockready", heldTpUseAnimation: "twohandplaceblock",
+	tpHandTransform: { translation: { x: -1.23, y: -0.91, z: -0.8 }, rotation: { x: -2, y: 25, z: -78 }, scale: 0.4 }
+}

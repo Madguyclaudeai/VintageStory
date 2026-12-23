@@ -1,0 +1,24 @@
+{
+	// A volcanic province: many dormant cones, ash plains, basalt columns and vents.
+	code: "volcanic", group: "Earthly", weight: 0.22,
+	where: { minHeight: 2, maxHeight: 70, maxRelief: 26, maxSea: 0.12 },
+	maps: { geologicActivity: 0.75, forest: 0.03, shrubs: 0.12 },
+	shape: { type: "ridges", keep: 0.4, amplitude: 9, scale: 85, above: 3 },
+	rock: { bands: ["game:rock-basalt*9", "game:rock-tuff*2", "game:rock-basalt*7", "game:rock-scoria*2"], depth: 45, bend: 5 },
+	bareCliffs: true,
+	ground: [
+		{ layers: ["newclimates:volcanicash*3"], noiseMin: 0.36, noiseMax: 0.64, scale: 55 },
+		{ layers: ["game:soil-high-normal*2", "newclimates:volcanicash*2"], noiseMax: 0.3, scale: 55, clear: false },
+		{ layers: ["game:gravel-basalt*2"], noiseMin: 0.7, scale: 55 }
+	],
+	landmark: { type: "volcano", spacing: 440, chance: 0.95, radius: [85, 200], height: [38, 95] },
+	features: [
+		{ type: "columns", perChunk: 0.12, radius: [6, 11], height: [6, 16], maxSlope: 8, blocks: ["game:rock-basalt"] },
+		{ type: "boulder", perChunk: 0.5, radius: [1, 2.6], maxSlope: 8, chance: 0.2, blocks: ["game:rock-basalt", "game:rock-scoria", "newclimates:pumice"], extra: ["game:rock-obsidian"] },
+		{ type: "boulder", perChunk: 0.12, radius: [1.5, 2.6], maxSlope: 8, blocks: ["game:rock-obsidian"] },
+		{ type: "vent", perChunk: 0.16, radius: [2, 3.5], height: [1, 3], blocks: ["game:rock-tuff", "game:rock-basalt"], extra: ["newclimates:vent-fumarole"], leaves: ["newclimates:sulfurcrust", "newclimates:volcanicash"], noiseMin: 0.5 },
+		{ type: "pool", perChunk: 0.06, radius: [2.5, 4], blocks: ["game:rock-basalt"], extra: ["newclimates:sulfurcrust"], liquid: "game:boilingwater-still-7", noiseMin: 0.5 },
+		{ type: "gas", perChunk: 0.10, radius: [2, 4], blocks: ["newclimates:volcanicgas"], extra: ["newclimates:sulfurcrust"], noiseMin: 0.5 }
+	],
+	atmosphere: { fog: 0.002, fogColor: [0.62, 0.55, 0.50], fogColorWeight: 0.3 }
+}

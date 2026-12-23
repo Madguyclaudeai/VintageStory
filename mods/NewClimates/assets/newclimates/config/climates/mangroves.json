@@ -1,0 +1,15 @@
+{
+	// Warm muddy coast where trees stand on stilts in the salt water.
+	code: "mangroves", group: "Earthly", weight: 3,
+	where: { minTemp: 18, minRain: 0.35, minHeight: -45, maxHeight: 25, maxRelief: 40, minSea: 0.1, maxSea: 0.8 },
+	maps: { rain: 0.75, forest: 0.35 },
+	shape: { type: "wetland", scale: 55, waterShare: 0.68, depth: 2.6, press: 14, water: "game:saltwater-still-7" },
+	ground: [
+		{ on: "water", layers: ["newclimates:mud*3"], noiseMin: 0.35 },
+		{ on: "land", layers: ["newclimates:mud*3"], noiseMin: 0.5, clear: false }
+	],
+	features: [
+		{ type: "mangrove", on: "coast", perChunk: 16, minDepth: 1, maxDepth: 3, height: [4, 8], blocks: ["game:log-grown-kapok-ud", "game:log-grown-kapok-ns", "game:log-grown-kapok-we"], leaves: ["game:leaves-grown-kapok", "game:leavesbranchy-grown-kapok"], noiseMin: 0.35 },
+		{ type: "plants", on: "land", perChunk: 2, count: [6, 14], spread: 6, blocks: ["game:tallfern"] }
+	]
+}

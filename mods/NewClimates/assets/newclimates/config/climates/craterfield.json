@@ -1,0 +1,12 @@
+{
+	// Land scarred by falling stars, with meteoric iron in the craters.
+	code: "craterfield", group: "Earthly", weight: 0.35,
+	where: { minHeight: 8, maxHeight: 75, maxRelief: 24, maxSea: 0.05 },
+	maps: { forest: 0.03 },
+	shape: { type: "plain", keep: 0.4, amplitude: 3, scale: 70, above: 8 },
+	landmark: { type: "crater", spacing: 230, chance: 0.8, radius: [24, 85], height: [8, 24] },
+	features: [
+		{ type: "boulder", perChunk: 0.12, radius: [1, 2.2], maxSlope: 8, blocks: ["game:rock-suevite"] },
+		{ type: "patch", perChunk: 0.08, radius: [2, 4], maxSlope: 6, blocks: ["newclimates:fusedsand-dark"] }
+	]
+}

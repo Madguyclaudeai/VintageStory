@@ -1,0 +1,16 @@
+{
+	code: "volcanicgas",
+	class: "NewClimatesGas",
+	creativeinventory: { "newclimates": ["*"] },
+	drawtype: "empty",
+	blockmaterial: "Other",
+	attributes: { handbook: { exclude: true } },
+	replaceable: 9999,
+	lightAbsorption: 0,
+	collisionbox: null,
+	selectionbox: null,
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	rainPermeable: true,
+	drops: []
+}

@@ -1,0 +1,20 @@
+{
+	// Ground that still smoulders inside. Warm, but it doesn't set anything alight.
+	code: "emberash",
+	creativeinventory: { "general": ["*"], "terrain": ["*"], "newclimates": ["*"] },
+	shape: { base: "game:block/basic/cube" },
+	drawtype: "cube",
+	blockmaterial: "Soil",
+	attributes: { mapColorCode: "land", preventsDecay: true, surveyColor: "8a3c1c" },
+	behaviors: [ { name: "HeatSource", properties: { heatStrength: 1.5 } } ],
+	textures: { all: { base: "block/ground/emberash*" } },
+	replaceable: 400,
+	fertility: 0,
+	resistance: 2,
+	lightHsv: [ 3, 6, 5 ],
+	vertexFlags: { glowLevel: 48 },
+	drops: [ { type: "block", code: "volcanicash", quantity: { avg: 1, var: 0 } } ],
+	sounds: { place: "game:block/dirt", break: "game:block/dirt", hit: "game:block/dirt", walk: "game:walk/sand*" },
+	heldTpIdleAnimation: "holdbothhandslarge", heldRightReadyAnimation: "heldblockready", heldTpUseAnimation: "twohandplaceblock",
+	tpHandTransform: { translation: { x: -1.23, y: -0.91, z: -0.8 }, rotation: { x: -2, y: 25, z: -78 }, scale: 0.4 }
+}

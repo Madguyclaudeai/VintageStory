@@ -1,0 +1,22 @@
+{
+	code: "blightwood",
+	variantgroups: [ { code: "axis", states: ["ud", "ns", "we"] } ],
+	behaviors: [ { name: "Pillar" } ],
+	creativeinventory: { "general": ["*-ud"], "terrain": ["*-ud"], "newclimates": ["*-ud"] },
+	shape: { base: "game:block/basic/cube" },
+	drawtype: "cube",
+	blockmaterial: "Wood",
+	attributes: { surveyColor: "3a2a34", purifiesTo: "game:log-placed-aged-ud" },
+	texturesByType: {
+		"*-ud": { "all": { base: "block/log/blightwood" }, "up": { base: "block/log/blightwood-end" }, "down": { base: "block/log/blightwood-end" } },
+		"*-ns": { "all": { base: "block/log/blightwood-h" }, "up": { base: "block/log/blightwood" }, "down": { base: "block/log/blightwood" }, "north": { base: "block/log/blightwood-end" }, "south": { base: "block/log/blightwood-end" } },
+		"*-we": { "all": { base: "block/log/blightwood-h" }, "west": { base: "block/log/blightwood-end" }, "east": { base: "block/log/blightwood-end" } }
+	},
+	replaceable: 400,
+	resistance: 3.5,
+	drops: [ { type: "block", code: "blightwood-ud" } ],
+	combustibleProps: { burnTemperature: 700, burnDuration: 30 },
+	sounds: { place: "game:block/planks", walk: "game:walk/wood", hit: "game:block/planks", break: "game:block/planks", byTool: { "Axe": { hit: "game:block/chop", break: "game:block/planks" } } },
+	heldTpIdleAnimation: "holdbothhandslarge", heldRightReadyAnimation: "heldblockready", heldTpUseAnimation: "twohandplaceblock",
+	tpHandTransform: { translation: { x: -1.23, y: -0.91, z: -0.8 }, rotation: { x: -2, y: 25, z: -78 }, scale: 0.4 }
+}

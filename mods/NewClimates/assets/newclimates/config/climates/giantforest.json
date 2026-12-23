@@ -1,0 +1,13 @@
+{
+	// Old-growth forest of giant trees with a layered canopy.
+	code: "giantforest", group: "Earthly", weight: 1.6,
+	where: { minTemp: 4, maxTemp: 26, minRain: 0.42, minHeight: 2, maxHeight: 60, maxRelief: 24, maxSea: 0.12 },
+	maps: { rain: 0.8, forest: 0.5, shrubs: 0.3 },
+	shape: { type: "plain", keep: 0.55, amplitude: 4, scale: 70, above: 2 },
+	features: [
+		{ type: "gianttree", perChunk: 0.75, radius: [2, 3.6], height: [34, 60], maxSlope: 4, blocks: ["game:log-grown-redwood-ud"], leaves: ["game:leaves-grown-redwood", "game:leavesbranchy-grown-redwood"] },
+		{ type: "fallenlog", perChunk: 0.12, radius: [1.5, 2.6], height: [12, 24], blocks: ["game:log-placed-redwood-ud", "game:log-placed-redwood-ns", "game:log-placed-redwood-we"] },
+		{ type: "plants", perChunk: 10, count: [8, 20], spread: 8, blocks: ["game:tallfern", "game:fern-eaglefern", "game:fern-deerfern", "game:fern-hartstongue"] }
+	],
+	atmosphere: { fog: 0.002, fogColor: [0.66, 0.74, 0.62], fogColorWeight: 0.3, brightness: 0.93 }
+}

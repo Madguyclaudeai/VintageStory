@@ -1,0 +1,12 @@
+{
+	// A valley that filled with water and killed its trees, which still stand.
+	code: "drownedforest", group: "Strange",
+	where: { minTemp: -6, maxTemp: 30, minRain: 0.35, minHeight: -8, maxHeight: 24, maxRelief: 18, maxSea: 0.3 },
+	maps: { rain: 0.7, forest: 0.05 },
+	shape: { type: "wetland", scale: 90, waterShare: 0.85, depth: 5, press: 16 },
+	ground: [ { on: "water", layers: ["newclimates:mud*2"] } ],
+	features: [
+		{ type: "deadtree", on: "coast", perChunk: 5, minDepth: 1, maxDepth: 7, radius: [0.5, 1.4], height: [9, 21], blocks: ["newclimates:deadlog-ud", "newclimates:deadlog-ns", "newclimates:deadlog-we"] }
+	],
+	atmosphere: { fog: 0.008, fogColor: [0.62, 0.67, 0.70], fogColorWeight: 0.5, brightness: 0.92 }
+}

@@ -1,0 +1,21 @@
+{
+	// Open, grassy wetland: shallow water over mud, reeds and sedges, hardly a tree.
+	code: "marsh", group: "Earthly", weight: 0.6,
+	where: { minTemp: -2, maxTemp: 28, minRain: 0.42, minHeight: -8, maxHeight: 22, maxRelief: 16 },
+	maps: { rain: 0.72, forest: 0.02, shrubs: 0.12 },
+	shape: { type: "wetland", scale: 45, waterShare: 0.55, depth: 2, press: 14 },
+	ground: [
+		{ on: "water", layers: ["newclimates:mud*2", "game:peat-none*2"], noiseMin: 0.45 },
+		{ on: "water", layers: ["newclimates:mud*1", "game:muddygravel*2"] },
+		{ on: "land", layers: ["newclimates:mud*2", "game:peat-none*1"], noiseMax: 0.36, clear: false },
+		{ on: "land", layers: ["game:peat-verysparse*3"], noiseMin: 0.62, clear: false }
+	],
+	features: [
+		{ type: "patch", on: "any", perChunk: 0.35, radius: [1.5, 3], height: [2, 2], blocks: ["newclimates:bogiron"] },
+		{ type: "patch", on: "any", perChunk: 0.05, radius: [3, 5], height: [3, 3], blocks: ["game:rawclay-blue-none"] },
+		{ type: "plants", on: "coast", perChunk: 9, count: [14, 40], spread: 9, minDepth: 1, maxDepth: 1, blocks: ["game:tallplant-coopersreed-land-normal-free", "game:tallplant-tule-land-normal-free", "game:tallplant-brownsedge-land-normal-free"] },
+		{ type: "plants", on: "water", perChunk: 2, count: [4, 12], spread: 6, minDepth: 1, maxDepth: 3, blocks: ["game:waterlily"] },
+		{ type: "plants", on: "land", perChunk: 5, count: [10, 25], spread: 8, blocks: ["game:tallgrass-tall-free", "game:tallgrass-medium-free"] }
+	],
+	atmosphere: { fog: 0.012, fogColor: [0.78, 0.82, 0.80], fogColorWeight: 0.4, dawnOnly: true }
+}

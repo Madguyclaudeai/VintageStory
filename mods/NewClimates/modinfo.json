@@ -1,0 +1,12 @@
+{
+  "type": "code",
+  "modid": "newclimates",
+  "name": "New Climates",
+  "description": "New kinds of land as whole regions: marshes, swamps, volcanic provinces, salt flats, badlands, karst, giant forests, fungal forests, blight and more, plus rare lone volcanoes, craters and giant trees.",
+  "authors": ["Ginest"],
+  "version": "0.1.0",
+  "side": "Universal",
+  "requiredOnClient": true,
+  "requiredOnServer": true,
+  "dependencies": { "game": "1.22.7", "survival": "", "overhaulcore": "0.2.1" }
+}

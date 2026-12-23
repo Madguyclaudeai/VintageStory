@@ -1,0 +1,18 @@
+{
+	// Steaming terraces, geysers and pools ringed with coloured microbes.
+	code: "geysers", group: "Earthly", weight: 0.25,
+	where: { minTemp: -12, minHeight: 3, maxHeight: 70, maxRelief: 22, maxSea: 0.12 },
+	maps: { geologicActivity: 0.7, forest: 0.04, shrubs: 0.05 },
+	shape: { type: "steps", keep: 0.15, amplitude: 9, scale: 55, above: 4 },
+	ground: [
+		{ layers: ["newclimates:sinter*3"], noiseMin: 0.5, scale: 40 },
+		{ layers: ["newclimates:microbialmat-orange*1", "newclimates:sinter*2"], noiseMin: 0.47, noiseMax: 0.5, scale: 40 },
+		{ layers: ["newclimates:microbialmat-green*1", "newclimates:sinter*2"], noiseMin: 0.45, noiseMax: 0.47, scale: 40 }
+	],
+	features: [
+		{ type: "pool", perChunk: 0.7, radius: [2.5, 7], blocks: ["newclimates:sinter"], extra: ["newclimates:microbialmat-teal", "newclimates:microbialmat-green", "newclimates:microbialmat-orange"], liquid: "game:boilingwater-still-7" },
+		{ type: "vent", perChunk: 0.35, radius: [2, 4], height: [1, 3], blocks: ["newclimates:sinter"], extra: ["newclimates:vent-geyser"], leaves: ["newclimates:microbialmat-orange", "newclimates:sinter"] },
+		{ type: "vent", perChunk: 0.1, radius: [1.5, 2.5], height: [1, 1.9], blocks: ["newclimates:sinter"], extra: ["newclimates:vent-fumarole"], leaves: ["newclimates:sulfurcrust"] }
+	],
+	atmosphere: { fog: 0.003, fogColor: [0.90, 0.92, 0.92], fogColorWeight: 0.25 }
+}

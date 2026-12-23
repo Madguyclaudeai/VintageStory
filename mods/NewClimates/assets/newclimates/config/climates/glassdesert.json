@@ -1,0 +1,15 @@
+{
+	// Sand melted into sheets and shards of glass.
+	code: "glassdesert", group: "Strange",
+	where: { minTemp: 10, maxRain: 0.4, minHeight: 0, maxHeight: 65, maxRelief: 24, maxSea: 0.12 },
+	maps: { rain: 0.05, forest: 0, shrubs: 0 },
+	shape: { type: "plain", keep: 0.3, amplitude: 7, scale: 60, above: 3 },
+	ground: [
+		{ layers: ["newclimates:fusedsand-dark*2", "game:sand-sandstone*3"], noiseMin: 0.62 },
+		{ layers: ["newclimates:fusedsand-clear*1", "game:sand-sandstone*4"], noiseMin: 0.48, noiseMax: 0.62 },
+		{ layers: ["game:sand-sandstone*5"] }
+	],
+	features: [
+		{ type: "spire", perChunk: 0.55, count: [2, 6], spread: 4, radius: [0.8, 1.9], height: [4, 15], maxSlope: 5, blocks: ["newclimates:fusedsand-clear", "newclimates:fusedsand-dark"] }
+	]
+}

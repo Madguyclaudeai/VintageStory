@@ -1,0 +1,15 @@
+{
+	// Trees turned to stone long ago, some veined with opal.
+	code: "petrifiedforest", group: "Earthly", weight: 0.9,
+	where: { minTemp: 6, maxRain: 0.45, minHeight: 2, maxHeight: 70, maxRelief: 24, maxSea: 0.12 },
+	maps: { rain: 0.18, forest: 0, shrubs: 0.1 },
+	shape: { type: "plain", keep: 0.4, amplitude: 6, scale: 60, above: 3 },
+	ground: [
+		{ layers: ["game:gravel-sandstone*2"], noiseMin: 0.55 },
+		{ layers: ["game:soil-verylow-none*1", "newclimates:bandedclay-purple*2"], noiseMax: 0.35 }
+	],
+	features: [
+		{ type: "deadtree", perChunk: 0.9, radius: [0.9, 1.5], height: [4, 14], maxSlope: 4, blocks: ["newclimates:petrifiedlog-ud", "newclimates:petrifiedlog-ns", "newclimates:petrifiedlog-we"] },
+		{ type: "fallenlog", perChunk: 1.3, radius: [0.5, 1.7], height: [5, 17], chance: 0.025, maxSlope: 4, blocks: ["newclimates:petrifiedlog-ud", "newclimates:petrifiedlog-ns", "newclimates:petrifiedlog-we"], extra: ["newclimates:petrifiedopal"] }
+	]
+}

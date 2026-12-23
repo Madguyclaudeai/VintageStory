@@ -1,0 +1,21 @@
+{
+	code: "giantbone",
+	variantgroups: [ { code: "axis", states: ["ud", "ns", "we"] } ],
+	behaviors: [ { name: "Pillar" } ],
+	creativeinventory: { "general": ["*-ud"], "terrain": ["*-ud"], "newclimates": ["*-ud"] },
+	shape: { base: "game:block/basic/cube" },
+	drawtype: "cube",
+	blockmaterial: "Wood",
+	attributes: { surveyColor: "cabfa4" },
+	texturesByType: {
+		"*-ud": { "all": { base: "block/log/giantbone" }, "up": { base: "block/log/giantbone-end" }, "down": { base: "block/log/giantbone-end" } },
+		"*-ns": { "all": { base: "block/log/giantbone-h" }, "up": { base: "block/log/giantbone" }, "down": { base: "block/log/giantbone" }, "north": { base: "block/log/giantbone-end" }, "south": { base: "block/log/giantbone-end" } },
+		"*-we": { "all": { base: "block/log/giantbone-h" }, "west": { base: "block/log/giantbone-end" }, "east": { base: "block/log/giantbone-end" } }
+	},
+	replaceable: 400,
+	resistance: 3,
+	drops: [ { type: "item", code: "game:bone", quantity: { avg: 1.5, var: 0.5 } } ],
+	sounds: { walk: "game:walk/stone", byTool: { "Pickaxe": { hit: "game:block/rock-hit-pickaxe", break: "game:block/rock-break-pickaxe" } } },
+	heldTpIdleAnimation: "holdbothhandslarge", heldRightReadyAnimation: "heldblockready", heldTpUseAnimation: "twohandplaceblock",
+	tpHandTransform: { translation: { x: -1.23, y: -0.91, z: -0.8 }, rotation: { x: -2, y: 25, z: -78 }, scale: 0.4 }
+}
