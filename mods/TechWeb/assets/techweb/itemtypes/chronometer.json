@@ -1,0 +1,11 @@
+{
+	code: "chronometer",
+	class: "TechWeb.ItemChronometer",
+	maxstacksize: 1,
+	shape: { base: "techweb:item/chronometer" },
+	creativeinventory: { "general": ["*"], "items": ["*"] },
+	guiTransform: { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 145, y: -30, z: 0 }, origin: { x: 0.5, y: 0.1, z: 0.5 }, scale: 2.2 },
+	groundTransform: { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, origin: { x: 0.5, y: 0, z: 0.5 }, scale: 3 },
+	fpHandTransform: { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, origin: { x: 0.5, y: 0.1, z: 0.5 }, scale: 1 },
+	tpHandTransform: { translation: { x: -0.7, y: -0.1, z: -0.55 }, rotation: { x: 0, y: -90, z: 0 }, origin: { x: 0.5, y: 0.1, z: 0.5 }, scale: 0.6 }
+}

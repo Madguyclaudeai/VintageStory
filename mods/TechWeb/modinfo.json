@@ -1,0 +1,15 @@
+{
+  "type": "code",
+  "modid": "techweb",
+  "name": "Tech Web",
+  "description": "One web of mundane, magic and temporal knowledge. Nodes open as you understand the world, and where two branches meet you can build things neither could make alone.",
+  "authors": ["Ginest"],
+  "version": "0.1.0",
+  "side": "Universal",
+  "requiredOnClient": true,
+  "requiredOnServer": true,
+  "dependencies": {
+    "game": "1.22.7",
+    "survival": ""
+  }
+}

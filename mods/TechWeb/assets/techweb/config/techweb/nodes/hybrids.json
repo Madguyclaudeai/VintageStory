@@ -1,0 +1,28 @@
+// Where branches meet. Artifice, Chronomancy and Convergence need Magic; Clockwork works with vanilla alone.
+[
+	{ code: "clockwork-regulation", branch: "clockwork", tier: 1, icon: "techweb:chronometer", parents: ["mundane-mechanics", "temporal-gear"], needs: { "mundane": 8, "temporal": 2 },
+		recipes: ["techweb:mainspring", "techweb:chronometer"] },
+	{ code: "clockwork-winding", branch: "clockwork", tier: 2, icon: "techweb:windingkey", parents: ["clockwork-regulation", "mundane-bronze"], needs: { "mundane": 10 }, points: 2,
+		steps: [{ text: "techweb:step-chronometer", any: ["item:techweb:chronometer|used"] }],
+		recipes: ["techweb:windingkey"] },
+	{ code: "clockwork-steadying", branch: "clockwork", tier: 3, icon: "techweb:stabilityengine-north", parents: ["clockwork-winding", "temporal-rifts", "mundane-iron"], needs: { "mundane": 14, "temporal": 4 }, points: 3,
+		recipes: ["techweb:stabilityengine-*"] },
+
+	{ code: "artifice-mounting", branch: "artifice", tier: 1, icon: "techweb:setting-earth", mods: ["magic"], parents: ["mundane-copper"], needs: { "mundane": 6, "magic": 2 },
+		steps: [{ text: "techweb:step-leyshard", any: ["item:magic:leyshard-*|handled"] }],
+		recipes: ["techweb:setting-earth", "techweb:setting-air"] },
+	{ code: "artifice-kindling", branch: "artifice", tier: 2, icon: "techweb:setting-fire", mods: ["magic"], parents: ["artifice-mounting", "mundane-bronze"], needs: { "mundane": 10, "magic": 4 }, points: 2,
+		steps: [{ text: "techweb:step-setting", any: ["item:techweb:setting-*|used"] }],
+		recipes: ["techweb:setting-fire", "techweb:setting-light", "techweb:setting-life"] },
+
+	{ code: "chronomancy-stillness", branch: "chronomancy", tier: 1, icon: "techweb:stillnesslamp", mods: ["magic"], parents: ["temporal-gear"], needs: { "temporal": 4, "magic": 4 }, points: 2,
+		steps: [{ text: "techweb:step-frostshard", any: ["item:magic:leyshard-frost|handled"] }],
+		recipes: ["techweb:stillnesslamp"] },
+
+	{ code: "convergence-worldheart", branch: "convergence", tier: 1, icon: "techweb:worldheart", mods: ["magic"], parents: ["clockwork-steadying", "artifice-kindling", "chronomancy-stillness", "mundane-steel"], needs: { "mundane": 18, "magic": 6, "temporal": 5 }, points: 5,
+		steps: [
+			{ text: "techweb:step-engine", any: ["block:techweb:stabilityengine-*|placed"] },
+			{ text: "techweb:step-lamp", any: ["block:techweb:stillnesslamp|placed"] }
+		],
+		recipes: ["techweb:worldheart"] }
+]

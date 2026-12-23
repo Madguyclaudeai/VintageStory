@@ -1,0 +1,33 @@
+// Axles join on the two sides across from "side".
+{
+	code: "stabilityengine",
+	class: "TechWeb.BlockStabilityEngine",
+	entityClass: "TechWeb.StabilityEngine",
+	// Vanilla quern: 0.1
+	entityBehaviors: [{ name: "TechWeb.MPStabilityEngine", properties: { resistance: 0.2, mechPartShape: { base: "techweb:block/stabilityengine-rotor" } } }],
+	variantgroups: [{ code: "side", loadFromProperties: "game:abstract/horizontalorientation" }],
+	creativeinventory: { "general": ["*-north"], "mechanics": ["*-north"] },
+	attributes: {
+		// Network speed at which it works fully; slower axles give part of the effect
+		fullSpeed: 0.4,
+		field: { stabilityRadius: 24, stabilityBonus: 0.6 }
+	},
+	shapeByType: {
+		"*-north": { base: "techweb:block/stabilityengine", rotateY: 0 },
+		"*-east": { base: "techweb:block/stabilityengine", rotateY: 270 },
+		"*-south": { base: "techweb:block/stabilityengine", rotateY: 180 },
+		"*-west": { base: "techweb:block/stabilityengine", rotateY: 90 }
+	},
+	blockmaterial: "Metal",
+	drawtype: "json",
+	lightHsv: [32, 5, 4],
+	lightAbsorption: 0,
+	replaceable: 100,
+	resistance: 4,
+	maxStackSize: 1,
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	emitSideAo: { all: false },
+	drops: [{ type: "block", code: "techweb:stabilityengine-north" }],
+	sounds: { place: "game:block/anvil", break: "game:block/anvil", hit: "game:block/anvil", walk: "game:walk/stone" }
+}

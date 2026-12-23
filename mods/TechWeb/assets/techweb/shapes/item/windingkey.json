@@ -1,0 +1,431 @@
+{
+	"textureWidth": 16,
+	"textureHeight": 16,
+	"textures": {
+		"brass": "game:block/metal/sheet-plain/brass3",
+		"steel": "game:block/metal/sheet-plain/steel1",
+		"temporal": "game:item/resource/temporalgear"
+	},
+	"elements": [
+		{
+			"name": "Shaft",
+			"from": [
+				7.25,
+				0.5,
+				1
+			],
+			"to": [
+				8.75,
+				2,
+				10
+			],
+			"faces": {
+				"north": {
+					"texture": "#steel",
+					"uv": [
+						0,
+						0,
+						1.5,
+						1.5
+					]
+				},
+				"south": {
+					"texture": "#steel",
+					"uv": [
+						0,
+						0,
+						1.5,
+						1.5
+					]
+				},
+				"east": {
+					"texture": "#steel",
+					"uv": [
+						0,
+						0,
+						9,
+						1.5
+					]
+				},
+				"west": {
+					"texture": "#steel",
+					"uv": [
+						0,
+						0,
+						9,
+						1.5
+					]
+				},
+				"up": {
+					"texture": "#steel",
+					"uv": [
+						0,
+						0,
+						1.5,
+						9
+					]
+				},
+				"down": {
+					"texture": "#steel",
+					"uv": [
+						0,
+						0,
+						1.5,
+						9
+					]
+				}
+			}
+		},
+		{
+			"name": "Bit",
+			"from": [
+				6.75,
+				0.25,
+				0
+			],
+			"to": [
+				9.25,
+				2.25,
+				2
+			],
+			"faces": {
+				"north": {
+					"texture": "#steel",
+					"uv": [
+						0,
+						0,
+						2.5,
+						2.0
+					]
+				},
+				"south": {
+					"texture": "#steel",
+					"uv": [
+						0,
+						0,
+						2.5,
+						2.0
+					]
+				},
+				"east": {
+					"texture": "#steel",
+					"uv": [
+						0,
+						0,
+						2,
+						2.0
+					]
+				},
+				"west": {
+					"texture": "#steel",
+					"uv": [
+						0,
+						0,
+						2,
+						2.0
+					]
+				},
+				"up": {
+					"texture": "#steel",
+					"uv": [
+						0,
+						0,
+						2.5,
+						2
+					]
+				},
+				"down": {
+					"texture": "#steel",
+					"uv": [
+						0,
+						0,
+						2.5,
+						2
+					]
+				}
+			}
+		},
+		{
+			"name": "BowL",
+			"from": [
+				3,
+				0.5,
+				10
+			],
+			"to": [
+				6,
+				2,
+				14
+			],
+			"faces": {
+				"north": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						3,
+						1.5
+					]
+				},
+				"south": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						3,
+						1.5
+					]
+				},
+				"east": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						4,
+						1.5
+					]
+				},
+				"west": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						4,
+						1.5
+					]
+				},
+				"up": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						3,
+						4
+					]
+				},
+				"down": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						3,
+						4
+					]
+				}
+			}
+		},
+		{
+			"name": "BowR",
+			"from": [
+				10,
+				0.5,
+				10
+			],
+			"to": [
+				13,
+				2,
+				14
+			],
+			"faces": {
+				"north": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						3,
+						1.5
+					]
+				},
+				"south": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						3,
+						1.5
+					]
+				},
+				"east": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						4,
+						1.5
+					]
+				},
+				"west": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						4,
+						1.5
+					]
+				},
+				"up": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						3,
+						4
+					]
+				},
+				"down": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						3,
+						4
+					]
+				}
+			}
+		},
+		{
+			"name": "BowMid",
+			"from": [
+				6,
+				0.75,
+				10
+			],
+			"to": [
+				10,
+				1.75,
+				12
+			],
+			"faces": {
+				"north": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						4,
+						1.0
+					]
+				},
+				"south": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						4,
+						1.0
+					]
+				},
+				"east": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						2,
+						1.0
+					]
+				},
+				"west": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						2,
+						1.0
+					]
+				},
+				"up": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						4,
+						2
+					]
+				},
+				"down": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						4,
+						2
+					]
+				}
+			}
+		},
+		{
+			"name": "Gem",
+			"from": [
+				7,
+				1.75,
+				10
+			],
+			"to": [
+				9,
+				2.4,
+				12
+			],
+			"faces": {
+				"north": {
+					"texture": "#temporal",
+					"uv": [
+						0,
+						0,
+						2,
+						0.65
+					],
+					"glow": 60
+				},
+				"south": {
+					"texture": "#temporal",
+					"uv": [
+						0,
+						0,
+						2,
+						0.65
+					],
+					"glow": 60
+				},
+				"east": {
+					"texture": "#temporal",
+					"uv": [
+						0,
+						0,
+						2,
+						0.65
+					],
+					"glow": 60
+				},
+				"west": {
+					"texture": "#temporal",
+					"uv": [
+						0,
+						0,
+						2,
+						0.65
+					],
+					"glow": 60
+				},
+				"up": {
+					"texture": "#temporal",
+					"uv": [
+						0,
+						0,
+						2,
+						2
+					],
+					"glow": 60
+				},
+				"down": {
+					"texture": "#temporal",
+					"uv": [
+						0,
+						0,
+						2,
+						2
+					],
+					"glow": 60
+				}
+			}
+		}
+	]
+}

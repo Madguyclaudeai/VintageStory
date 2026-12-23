@@ -1,0 +1,47 @@
+// The mundane branch: vanilla's own tiers. Nothing vanilla is ever locked, these nodes only add understanding and a small bonus.
+[
+	{ code: "mundane-knapping", branch: "mundane", tier: 1, icon: "game:knifeblade-flint",
+		steps: [{ text: "techweb:step-knapping", any: ["shape:knapping:*|known"], fallback: ["item:game:axehead-*|handled", "item:game:knifeblade-*|handled", "item:game:shovelhead-*|handled", "item:game:spearhead-*|handled", "item:game:hoehead-*|handled"] }],
+		stats: { "animalHarvestingTime": -0.05 } },
+	{ code: "mundane-fire", branch: "mundane", tier: 1, icon: "game:firewood",
+		steps: [{ text: "techweb:step-fire", any: ["item:*|fuel", "block:*|fuel"], fallback: ["block:game:firepit-*|used", "block:game:firepit-*|placed"] }],
+		stats: { "hungerrate": -0.02 } },
+	{ code: "mundane-farming", branch: "mundane", tier: 1, icon: "game:grain-spelt",
+		steps: [{ text: "techweb:step-farming", any: ["item:game:grain-*|handled", "item:game:vegetable-*|handled"] }],
+		stats: { "wildCropDropRate": 0.05 } },
+
+	{ code: "mundane-pottery", branch: "mundane", tier: 2, icon: "game:crock-red-fired", parents: ["mundane-fire"],
+		steps: [{ text: "techweb:step-pottery", any: ["process:pitkiln|fired"], fallback: ["block:game:bowl-*-fired|handled", "block:game:crock-*-fired|handled", "block:game:crucible-*|handled", "block:game:storagevessel-*|handled"] }] },
+	{ code: "mundane-charcoal", branch: "mundane", tier: 2, icon: "game:charcoal", parents: ["mundane-fire"],
+		steps: [{ text: "techweb:step-charcoal", any: ["process:charcoalpit|done"], fallback: ["item:game:charcoal|handled"] }] },
+	{ code: "mundane-textiles", branch: "mundane", tier: 2, icon: "game:linen-normal-down", parents: ["mundane-farming"],
+		steps: [{ text: "techweb:step-textiles", any: ["block:game:linen-*|handled"] }] },
+	{ code: "mundane-leather", branch: "mundane", tier: 2, icon: "game:leather-normal-plain", parents: ["mundane-knapping"],
+		steps: [{ text: "techweb:step-leather", any: ["item:game:leather-*|handled"] }],
+		stats: { "armorWalkSpeedAffectedness": -0.03 } },
+
+	{ code: "mundane-copper", branch: "mundane", tier: 3, icon: "game:ingot-copper", parents: ["mundane-knapping", "mundane-pottery"], points: 2,
+		steps: [{ text: "techweb:step-copper", any: ["item:game:ingot-copper|handled"] }],
+		stats: { "miningSpeedMul": 0.02 } },
+	{ code: "mundane-carpentry", branch: "mundane", tier: 3, icon: "game:plank-oak", parents: ["mundane-knapping"],
+		steps: [{ text: "techweb:step-carpentry", any: ["item:game:plank-*|handled"] }] },
+
+	{ code: "mundane-bronze", branch: "mundane", tier: 4, icon: "game:ingot-tinbronze", parents: ["mundane-copper", "mundane-charcoal"], points: 2,
+		steps: [{ text: "techweb:step-bronze", any: ["item:game:ingot-tinbronze|handled", "item:game:ingot-bismuthbronze|handled", "item:game:ingot-blackbronze|handled"] }],
+		stats: { "miningSpeedMul": 0.02 } },
+	{ code: "mundane-mechanics", branch: "mundane", tier: 4, icon: "game:angledgears-s", parents: ["mundane-copper", "mundane-carpentry"], points: 2,
+		steps: [
+			{ text: "techweb:step-axle", any: ["block:game:woodenaxle-*|handled"] },
+			{ text: "techweb:step-rotor", any: ["block:game:windmillrotor-*|handled", "block:game:waterwheel-*|handled", "block:game:waterwheel-*|placed"] }
+		] },
+
+	{ code: "mundane-iron", branch: "mundane", tier: 5, icon: "game:ingot-iron", parents: ["mundane-bronze"], points: 3,
+		steps: [{ text: "techweb:step-iron", any: ["item:game:ingot-iron|handled", "item:game:ingot-meteoriciron|handled"] }],
+		stats: { "miningSpeedMul": 0.02 } },
+	{ code: "mundane-automation", branch: "mundane", tier: 5, icon: "game:helvehammer-tinbronze", parents: ["mundane-mechanics", "mundane-bronze"], points: 2,
+		steps: [{ text: "techweb:step-automation", any: ["item:game:helvehammer-*|handled", "block:game:helvehammerbase-*|placed", "block:game:pulverizerframe-*|placed"] }] },
+
+	{ code: "mundane-steel", branch: "mundane", tier: 6, icon: "game:ingot-steel", parents: ["mundane-iron"], points: 3,
+		steps: [{ text: "techweb:step-steel", any: ["item:game:ingot-steel|handled"] }],
+		stats: { "miningSpeedMul": 0.02 } }
+]

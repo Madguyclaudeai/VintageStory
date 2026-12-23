@@ -1,0 +1,19 @@
+// Nodes for the other overhaul mods. Each only exists while its mod is installed.
+[
+	{ code: "mundane-cordage", branch: "mundane", tier: 2, icon: "stoneage:cord-grass", parents: ["mundane-knapping"], mods: ["stoneage"],
+		steps: [{ text: "techweb:step-cordage", any: ["item:stoneage:cord-*|handled"] }] },
+	{ code: "mundane-cooking", branch: "mundane", tier: 3, icon: "foodandcooking:preptable-north", parents: ["mundane-farming"], mods: ["foodandcooking"],
+		steps: [{ text: "techweb:step-cooking", any: ["block:foodandcooking:preptable-*|handled"] }] },
+	{ code: "mundane-hearth", branch: "mundane", tier: 3, icon: "harshseasons:fireplace-granite-unlit-north", parents: ["mundane-pottery"], mods: ["harshseasons"],
+		steps: [{ text: "techweb:step-hearth", any: ["block:harshseasons:fireplace-*|handled"] }] },
+	{ code: "mundane-irrigation", branch: "mundane", tier: 4, icon: "irrigation:noria-north", parents: ["mundane-farming"], mods: ["irrigation"],
+		steps: [{ text: "techweb:step-irrigation", any: ["block:irrigation:*|placed", "block:irrigation:*|handled"] }] },
+	{ code: "mundane-prospecting", branch: "mundane", tier: 4, icon: "geologyprospecting:assaytable-north", parents: ["mundane-copper"], mods: ["geologyprospecting"],
+		steps: [{ text: "techweb:step-prospecting", any: ["item:geologyprospecting:surveyreport*|handled", "block:geologyprospecting:assaytable-*|used"] }] },
+	{ code: "mundane-weaving", branch: "mundane", tier: 4, icon: "industrymachines:loom-north", parents: ["mundane-textiles", "mundane-carpentry"], mods: ["industrymachines"],
+		steps: [{ text: "techweb:step-weaving", any: ["block:industrymachines:loom-*|handled", "block:industrymachines:spinningwheel-*|handled"] }] },
+	{ code: "mundane-sawmill", branch: "mundane", tier: 5, icon: "sawmill:sawmill-north", parents: ["mundane-mechanics"], mods: ["sawmill"], points: 2,
+		steps: [{ text: "techweb:step-sawmill", any: ["block:sawmill:sawmill-*|handled"] }] },
+	{ code: "mundane-blastfurnace", branch: "mundane", tier: 6, icon: "smithingexpansion:castiron", parents: ["mundane-iron"], mods: ["smithingexpansion"], points: 2,
+		steps: [{ text: "techweb:step-blastfurnace", any: ["item:smithingexpansion:castiron*|handled"] }] }
+]
