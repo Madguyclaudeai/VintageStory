@@ -15,8 +15,8 @@
 		shouldSwivelFromMotion: false,
 		// The raft is 1, the sailboat 1.2
 		speedMultiplierByType: { "canoe-dugout": 1.35, "canoe-birchbark": 1.6, "canoe-hide": 1.5 },
-		// The hull lies this far below 0.6 (hitboxSize.y) in the water, so 0.13 deep: just under the floor
-		swimmingOffsetY: 0.47,
+		// The hull lies this far below 0.6 (hitboxSize.y) in the water, so 0.09 deep at rest; waves and rounding stay under the floor at 0.15
+		swimmingOffsetY: 0.51,
 		requiresPaddlingTool: true,
 		rightClickPickup: true,
 		// Only read by the River life travel mod, if installed: % of hull lost per second in rapids, chance per second of tipping out

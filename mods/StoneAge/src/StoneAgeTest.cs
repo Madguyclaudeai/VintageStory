@@ -403,7 +403,7 @@ namespace StoneAge
                 for (int i = 0; i < 300; i++) physics.OnPhysicsTick(1 / 30f);
                 canoe.State = state;
                 double draft = o.Y - 1 + 7 / 8.0 - canoe.Pos.Y;
-                Check(canoe.Code.Path + " floats with a dry floor", canoe.Alive && draft > 0.05 && draft < floor, Math.Round(draft, 2) + " deep, floor at " + floor);
+                Check(canoe.Code.Path + " floats with a dry floor", canoe.Alive && draft > 0.05 && draft < floor - 0.02, Math.Round(draft, 3) + " deep, floor at " + floor);
                 Check(canoe.Code.Path + " seats two", (canoe.GetBehavior<EntityBehaviorSeatable>()?.Seats.Length ?? 0) == 2, canoe.GetBehavior<EntityBehaviorSeatable>()?.Seats.Length);
             }
             Finish();
