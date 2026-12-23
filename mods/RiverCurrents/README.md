@@ -55,6 +55,7 @@ Rivers follow the year, from the climate alone, so a chunk loaded after months a
 - Config: `Seasons`, `SeasonFloods`, `SeasonLowWater`, `WorldgenFloodplains`, `WorldgenWashes`, `FloodMelt`, `RunMelt`, `WetSpringRain`, `LowWaterMaxRain`, `FlashFloodChancePerDay`, `FlashFloodMaxRain`, `FloodFragile`, `FloodSilt`.
 
 ## Changes
+- 0.7.4: the seasonal update queue holds each chunk column once and works through unchanged columns quickly. In 0.7.3 it re-queued every loaded column each minute and grew faster than it drained, so newly loaded chunks (and the wash-to-lake join) waited many minutes.
 - 0.7.3: wash mouths also join lakes across chunk borders: once the chunks load, a dry wash cell next to still lake water at its level takes the lake's water, so no lake water is left standing beside an open bed (0.7.2 only joined within one chunk).
 - 0.7.2: a dry wash that runs into a lake no longer leaves the lake's water standing beside the open bed: the wash mouth fills as an inlet of the lake. Faster hashing for packed position keys.
 - 0.7.1: oxbows also form over ground up to 4 blocks below the water (banked like a levee); `/rivergen pools` reports the deepest water nearby and `/rivergen stats` counts oxbows planned and why columns were left out.

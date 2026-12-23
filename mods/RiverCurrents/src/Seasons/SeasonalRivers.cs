@@ -71,12 +71,12 @@ namespace RiverCurrents
                 foreach (string f in RiverRules.Config.FloodFragile ?? new string[0]) list.Add(new AssetLocation(f));
                 fragile = list.ToArray();
             };
-            api.Event.ChunkColumnLoaded += (coord, cols) => { if (RiverRules.Config.Seasons) queue.Enqueue(new Vec2i(coord.X, coord.Y)); };
+            api.Event.ChunkColumnLoaded += (coord, cols) => { if (RiverRules.Config.Seasons) Queue(coord.X, coord.Y); };
             api.Event.ChunkColumnUnloaded += coord =>
             {
                 lock (chunks) chunks.Remove(Key(coord.X, coord.Z));
             };
-            api.Event.RegisterGameTickListener(_ => ProcessQueue(1), 400);
+            api.Event.RegisterGameTickListener(_ => ProcessQueue(), 500);
             api.Event.RegisterGameTickListener(_ => TickWashes(), 10000);
             api.Event.RegisterGameTickListener(_ => RequeueLoaded(), 60000);
             SeasonCommands.Register(api, this);
@@ -93,11 +93,23 @@ namespace RiverCurrents
         /// <summary>For <see cref="RiverRules.IsFed"/>: wash water placed by a running wash is fed.</summary>
         public static bool IsWetWash(BlockPos pos) => Instance != null && Instance.wetCells.ContainsKey(PosKey(pos));
 
-        void ProcessQueue(int max)
+        /// <summary>Chunk columns waiting in the queue, so each is queued once (0.7.3: re-queuing every loaded column each
+        /// minute grew the queue faster than it drained, and newly loaded chunks waited many minutes).</summary>
+        readonly ConcurrentDictionary<long, byte> queued = new ConcurrentDictionary<long, byte>(KeyComparer.Instance);
+
+        void Queue(int cx, int cz)
+        {
+            if (queued.TryAdd(Key(cx, cz), 0)) queue.Enqueue(new Vec2i(cx, cz));
+        }
+
+        /// <summary>Works through the queue for up to 8 ms a tick: columns whose season hasn't changed cost little.</summary>
+        void ProcessQueue()
         {
             if (Model == null || !RiverRules.Config.Seasons) return;
-            for (int i = 0; i < max && queue.TryDequeue(out Vec2i c); i++)
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            while (watch.ElapsedMilliseconds < 8 && queue.TryDequeue(out Vec2i c))
             {
+                queued.TryRemove(Key(c.X, c.Y), out _);
                 try { Reconcile(c.X, c.Y, false); }
                 catch (Exception e) { sapi.Logger.Error("[rivercurrents] Seasonal update failed in chunk {0},{1}: {2}", c.X, c.Y, e); }
             }
@@ -113,7 +125,7 @@ namespace RiverCurrents
                 ChunkSeason cs;
                 lock (chunks) chunks.TryGetValue(Key(c.X, c.Y), out cs);
                 if (cs != null && now - cs.LastCheck < 0.2) continue;
-                queue.Enqueue(c);
+                Queue(c.X, c.Y);
             }
         }
 
@@ -131,7 +143,7 @@ namespace RiverCurrents
             }
         }
 
-        public void Enqueue(int cx, int cz) => queue.Enqueue(new Vec2i(cx, cz));
+        public void Enqueue(int cx, int cz) => Queue(cx, cz);
 
         /// <summary>Brings one chunk column up to date with the season. Returns blocks changed.</summary>
         public int Reconcile(int cx, int cz, bool force)
