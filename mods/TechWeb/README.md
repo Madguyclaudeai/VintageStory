@@ -60,4 +60,4 @@ To lock anything else behind a node, read the player entity's watched attributes
 
 Set `VINTAGE_STORY` to the game folder, then `dotnet build -c Release` writes `bin/TechWeb.zip`. `tools/gen_shapes.py` writes the models.
 
-`/techweb test` runs the self test from the server console, no player needed. Use a throwaway world: it places blocks. Results are the `[techwebtest]` lines in `server-main.log`. `tests/magicfixture` is a stand-in for Magic that brings the magic hybrids to life; zip its contents into the test server's `Mods` folder. The window, held items and key presses need a look in the client.
+`/techweb test` runs the self test from the server console, no player needed. Use a throwaway world: it places blocks. `/techweb test <dx> <dz>` sets up the devices that far from spawn, for example inside a temporal scar. Results are the `[techwebtest]` lines in `server-main.log`. `tests/magicfixture` is a stand-in for Magic that brings the magic hybrids to life; zip its contents into the test server's `Mods` folder. The window, held items and key presses need a look in the client.

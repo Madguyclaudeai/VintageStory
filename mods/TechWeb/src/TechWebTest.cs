@@ -15,7 +15,7 @@ using Vintagestory.GameContent;
 
 namespace TechWeb
 {
-    /// <summary>/techweb test: checks everything that needs no game window. Places blocks high above spawn.</summary>
+    /// <summary>/techweb test: checks everything that needs no game window. Places blocks above and below the given spot.</summary>
     public class TechWebTest
     {
         const string Uid = "techweb-test";
@@ -24,8 +24,12 @@ namespace TechWeb
         readonly TechWebSystem system;
         int passed, failed;
 
-        public TechWebTest(ICoreServerAPI sapi, TechWebSystem system)
+        readonly BlockPos site;
+
+        /// <param name="site">Where to build the devices.</param>
+        public TechWebTest(ICoreServerAPI sapi, TechWebSystem system, BlockPos site)
         {
+            this.site = site;
             this.sapi = sapi;
             this.system = system;
         }
@@ -41,12 +45,11 @@ namespace TechWeb
             Run(Tools);
             Run(Chronometer);
 
-            BlockPos spawn = sapi.World.DefaultSpawnPosition.AsBlockPos;
-            int cx = spawn.X / GlobalConstants.ChunkSize, cz = spawn.Z / GlobalConstants.ChunkSize;
+            int cx = site.X / GlobalConstants.ChunkSize, cz = site.Z / GlobalConstants.ChunkSize;
             sapi.WorldManager.LoadChunkColumnPriority(cx - 1, cz - 1, cx + 1, cz + 1, new ChunkLoadOptions
             {
                 KeepLoaded = true,
-                OnLoaded = () => Run(() => Devices(spawn))
+                OnLoaded = () => Run(() => Devices(site))
             });
         }
 
@@ -297,15 +300,15 @@ namespace TechWeb
 
         // ---- Devices in the world ----
 
-        void Devices(BlockPos spawn)
+        void Devices(BlockPos site)
         {
             IBlockAccessor blocks = sapi.World.BlockAccessor;
             var time = sapi.ModLoader.GetModSystem<SystemTemporalStability>();
-            BlockPos engine = spawn.Copy();
+            BlockPos engine = site.Copy();
             // Deep down, where time is unsteady enough for a bonus to show
             engine.Y = 20;
-            BlockPos lamp = spawn.Copy();
-            lamp.Y = Math.Min(sapi.WorldManager.MapSizeY - 20, blocks.GetRainMapHeightAt(spawn) + 60);
+            BlockPos lamp = site.Copy();
+            lamp.Y = Math.Min(sapi.WorldManager.MapSizeY - 20, blocks.GetRainMapHeightAt(site) + 60);
 
             float Stability(int dx) => time.GetTemporalStability(engine.X + dx + 0.5, engine.Y + 0.5, engine.Z + 0.5);
             for (int dx = -2; dx <= 2; dx++) blocks.SetBlock(0, engine.AddCopy(dx, 0, 0));

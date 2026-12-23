@@ -1,6 +1,7 @@
 using System.Linq;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.CommandAbbr;
+using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 
 namespace TechWeb
@@ -31,9 +32,10 @@ namespace TechWeb
                     system.Server.Reset(((IPlayer)args[0]).PlayerUID);
                     return TextCommandResult.Success("Reset");
                 }).EndSub()
-                .BeginSub("test").WithDesc("Run the self test (throwaway worlds only)").HandleWith(_ =>
+                .BeginSub("test").WithDesc("Run the self test, with the devices at spawn or that many blocks from it (throwaway worlds only)").WithArgs(parsers.OptionalInt("dx"), parsers.OptionalInt("dz")).HandleWith(args =>
                 {
-                    new TechWebTest(sapi, system).Start();
+                    BlockPos site = sapi.World.DefaultSpawnPosition.AsBlockPos.Add((int)args[0], 0, (int)args[1]);
+                    new TechWebTest(sapi, system, site).Start();
                     return TextCommandResult.Success("Running, see [techwebtest] in server-main.log");
                 }).EndSub();
         }
