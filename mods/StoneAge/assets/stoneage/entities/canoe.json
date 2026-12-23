@@ -20,7 +20,7 @@
 		requiresPaddlingTool: true,
 		rightClickPickup: true,
 		// Only read by the River life travel mod, if installed: % of hull lost per second in rapids, chance per second of tipping out
-		riverTravel: { rapidsWear: 0.4, flipChance: 0.04 },
+		riverTravel: { rapidsWear: 0.4, flipChance: 0.015 },
 		mountAnimations: { idle: "sitflooridle", ready: "crudeOarReady", forwards: "crudeOarForward", backwards: "crudeOarBackward" }
 	},
 	hitboxSize: { x: 1.6, y: 0.6, z: 1.6 },
