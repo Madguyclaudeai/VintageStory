@@ -1,0 +1,774 @@
+{
+	"code": "leyconduit",
+	"class": "MagicConduit",
+	"variantgroups": [
+		{
+			"code": "arms",
+			"states": [
+				"none",
+				"n",
+				"e",
+				"s",
+				"w",
+				"u",
+				"d",
+				"ne",
+				"ns",
+				"nw",
+				"nu",
+				"nd",
+				"es",
+				"ew",
+				"eu",
+				"ed",
+				"sw",
+				"su",
+				"sd",
+				"wu",
+				"wd",
+				"ud",
+				"nes",
+				"new",
+				"neu",
+				"ned",
+				"nsw",
+				"nsu",
+				"nsd",
+				"nwu",
+				"nwd",
+				"nud",
+				"esw",
+				"esu",
+				"esd",
+				"ewu",
+				"ewd",
+				"eud",
+				"swu",
+				"swd",
+				"sud",
+				"wud",
+				"nesw",
+				"nesu",
+				"nesd",
+				"newu",
+				"newd",
+				"neud",
+				"nswu",
+				"nswd",
+				"nsud",
+				"nwud",
+				"eswu",
+				"eswd",
+				"esud",
+				"ewud",
+				"swud",
+				"neswu",
+				"neswd",
+				"nesud",
+				"newud",
+				"nswud",
+				"eswud",
+				"neswud"
+			]
+		}
+	],
+	"creativeinventory": {
+		"general": [
+			"leyconduit-ew"
+		],
+		"magic": [
+			"leyconduit-ew"
+		]
+	},
+	"shapeByType": {
+		"leyconduit-none": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem"
+			]
+		},
+		"leyconduit-n": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn"
+			]
+		},
+		"leyconduit-e": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arme"
+			]
+		},
+		"leyconduit-s": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arms"
+			]
+		},
+		"leyconduit-w": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armw"
+			]
+		},
+		"leyconduit-u": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armu"
+			]
+		},
+		"leyconduit-d": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armd"
+			]
+		},
+		"leyconduit-ne": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arme"
+			]
+		},
+		"leyconduit-ns": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arms"
+			]
+		},
+		"leyconduit-nw": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"armw"
+			]
+		},
+		"leyconduit-nu": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"armu"
+			]
+		},
+		"leyconduit-nd": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"armd"
+			]
+		},
+		"leyconduit-es": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arme",
+				"arms"
+			]
+		},
+		"leyconduit-ew": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arme",
+				"armw"
+			]
+		},
+		"leyconduit-eu": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arme",
+				"armu"
+			]
+		},
+		"leyconduit-ed": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arme",
+				"armd"
+			]
+		},
+		"leyconduit-sw": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arms",
+				"armw"
+			]
+		},
+		"leyconduit-su": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arms",
+				"armu"
+			]
+		},
+		"leyconduit-sd": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arms",
+				"armd"
+			]
+		},
+		"leyconduit-wu": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armw",
+				"armu"
+			]
+		},
+		"leyconduit-wd": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armw",
+				"armd"
+			]
+		},
+		"leyconduit-ud": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armu",
+				"armd"
+			]
+		},
+		"leyconduit-nes": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arme",
+				"arms"
+			]
+		},
+		"leyconduit-new": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arme",
+				"armw"
+			]
+		},
+		"leyconduit-neu": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arme",
+				"armu"
+			]
+		},
+		"leyconduit-ned": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arme",
+				"armd"
+			]
+		},
+		"leyconduit-nsw": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arms",
+				"armw"
+			]
+		},
+		"leyconduit-nsu": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arms",
+				"armu"
+			]
+		},
+		"leyconduit-nsd": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arms",
+				"armd"
+			]
+		},
+		"leyconduit-nwu": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"armw",
+				"armu"
+			]
+		},
+		"leyconduit-nwd": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"armw",
+				"armd"
+			]
+		},
+		"leyconduit-nud": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"armu",
+				"armd"
+			]
+		},
+		"leyconduit-esw": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arme",
+				"arms",
+				"armw"
+			]
+		},
+		"leyconduit-esu": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arme",
+				"arms",
+				"armu"
+			]
+		},
+		"leyconduit-esd": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arme",
+				"arms",
+				"armd"
+			]
+		},
+		"leyconduit-ewu": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arme",
+				"armw",
+				"armu"
+			]
+		},
+		"leyconduit-ewd": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arme",
+				"armw",
+				"armd"
+			]
+		},
+		"leyconduit-eud": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arme",
+				"armu",
+				"armd"
+			]
+		},
+		"leyconduit-swu": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arms",
+				"armw",
+				"armu"
+			]
+		},
+		"leyconduit-swd": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arms",
+				"armw",
+				"armd"
+			]
+		},
+		"leyconduit-sud": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arms",
+				"armu",
+				"armd"
+			]
+		},
+		"leyconduit-wud": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armw",
+				"armu",
+				"armd"
+			]
+		},
+		"leyconduit-nesw": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arme",
+				"arms",
+				"armw"
+			]
+		},
+		"leyconduit-nesu": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arme",
+				"arms",
+				"armu"
+			]
+		},
+		"leyconduit-nesd": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arme",
+				"arms",
+				"armd"
+			]
+		},
+		"leyconduit-newu": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arme",
+				"armw",
+				"armu"
+			]
+		},
+		"leyconduit-newd": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arme",
+				"armw",
+				"armd"
+			]
+		},
+		"leyconduit-neud": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arme",
+				"armu",
+				"armd"
+			]
+		},
+		"leyconduit-nswu": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arms",
+				"armw",
+				"armu"
+			]
+		},
+		"leyconduit-nswd": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arms",
+				"armw",
+				"armd"
+			]
+		},
+		"leyconduit-nsud": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arms",
+				"armu",
+				"armd"
+			]
+		},
+		"leyconduit-nwud": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"armw",
+				"armu",
+				"armd"
+			]
+		},
+		"leyconduit-eswu": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arme",
+				"arms",
+				"armw",
+				"armu"
+			]
+		},
+		"leyconduit-eswd": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arme",
+				"arms",
+				"armw",
+				"armd"
+			]
+		},
+		"leyconduit-esud": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arme",
+				"arms",
+				"armu",
+				"armd"
+			]
+		},
+		"leyconduit-ewud": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arme",
+				"armw",
+				"armu",
+				"armd"
+			]
+		},
+		"leyconduit-swud": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arms",
+				"armw",
+				"armu",
+				"armd"
+			]
+		},
+		"leyconduit-neswu": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arme",
+				"arms",
+				"armw",
+				"armu"
+			]
+		},
+		"leyconduit-neswd": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arme",
+				"arms",
+				"armw",
+				"armd"
+			]
+		},
+		"leyconduit-nesud": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arme",
+				"arms",
+				"armu",
+				"armd"
+			]
+		},
+		"leyconduit-newud": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arme",
+				"armw",
+				"armu",
+				"armd"
+			]
+		},
+		"leyconduit-nswud": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arms",
+				"armw",
+				"armu",
+				"armd"
+			]
+		},
+		"leyconduit-eswud": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"arme",
+				"arms",
+				"armw",
+				"armu",
+				"armd"
+			]
+		},
+		"leyconduit-neswud": {
+			"base": "magic:block/leyconduit",
+			"selectiveElements": [
+				"core",
+				"gem",
+				"armn",
+				"arme",
+				"arms",
+				"armw",
+				"armu",
+				"armd"
+			]
+		}
+	},
+	"drawtype": "json",
+	"lightAbsorption": 0,
+	"sidesolid": {
+		"all": false
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"sideao": {
+		"all": false
+	},
+	"sounds": {
+		"place": "game:block/plate",
+		"break": "game:block/plate",
+		"hit": "game:block/plate",
+		"walk": "game:walk/stone"
+	},
+	"blockmaterial": "Metal",
+	"vertexFlags": {
+		"glowLevel": 30
+	},
+	"replaceable": 120,
+	"resistance": 1.5,
+	"collisionSelectionBox": {
+		"x1": 0.3,
+		"y1": 0.3,
+		"z1": 0.3,
+		"x2": 0.7,
+		"y2": 0.7,
+		"z2": 0.7
+	},
+	"drops": [
+		{
+			"type": "block",
+			"code": "leyconduit-ew"
+		}
+	],
+	"attributesByType": {
+		"leyconduit-ew": {
+			"handbook": {
+				"exclude": false
+			}
+		},
+		"*": {
+			"handbook": {
+				"exclude": true
+			}
+		}
+	}
+}

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Magic;
+using Magic.Energy;
 using Magic.Items;
 using Magic.Ley;
 using Magic.Worldgen;
@@ -27,6 +28,7 @@ namespace MagicTest
             var parsers = api.ChatCommands.Parsers;
             api.ChatCommands.Create("magictest").WithDescription("Magic self test").RequiresPrivilege(Privilege.controlserver)
                 .BeginSubCommand("run").HandleWith(_ => { Run(); return TextCommandResult.Success("done"); }).EndSubCommand()
+                .BeginSubCommand("energy").HandleWith(_ => { Energy(); return TextCommandResult.Success("building"); }).EndSubCommand()
                 .BeginSubCommand("dump").WithArgs(parsers.Word("theme")).HandleWith(a => { Dump((string)a[0]); return TextCommandResult.Success("dumping"); }).EndSubCommand();
         }
 
@@ -127,7 +129,105 @@ namespace MagicTest
             }, 1000);
         }
 
-        void Dump(string theme)
+/// <summary>Builds tap, conduits and devices over a nexus and lets time pass.</summary>
+        void Energy()
+        {
+            failed = passed = 0;
+            var gen = sapi.ModLoader.GetModSystem<MagicWorldgen>();
+            var nets = sapi.ModLoader.GetModSystem<LeyNetworks>();
+            double x0 = sapi.World.DefaultSpawnPosition.X, z0 = sapi.World.DefaultSpawnPosition.Z;
+            var near = gen.Planner.NexusesBetween(x0 - 9000, z0 - 9000, x0 + 9000, z0 + 9000).OrderBy(k => (k.X - x0) * (k.X - x0) + (k.Z - z0) * (k.Z - z0)).ToList();
+            var n = near.First(k => k.Tier == NexusTier.Minor);
+            var wild = near.FirstOrDefault(k => k.Tier == NexusTier.Overloaded) ?? gen.Planner.NexusesBetween(x0 - 60000, z0 - 60000, x0 + 60000, z0 + 60000).First(k => k.Tier == NexusTier.Overloaded);
+            const int cs = GlobalConstants.ChunkSize;
+            sapi.WorldManager.LoadChunkColumnPriority((int)wild.X / cs, (int)wild.Z / cs, new ChunkLoadOptions { KeepLoaded = true });
+            sapi.WorldManager.LoadChunkColumnPriority((int)n.X / cs - 2, (int)n.Z / cs - 1, (int)n.X / cs + 2, (int)n.Z / cs + 1, new ChunkLoadOptions { KeepLoaded = true, OnLoaded = () => sapi.Event.RegisterCallback(_ => EnergyRig(nets, gen, n, wild), 4000) });
+        }
+
+        Block B(string code) => sapi.World.GetBlock(new AssetLocation("magic:" + code));
+
+        void EnergyRig(LeyNetworks nets, MagicWorldgen gen, Nexus n, Nexus wild)
+        {
+            var acc = sapi.World.BlockAccessor;
+            var cal = sapi.World.Calendar;
+            int y = sapi.WorldManager.MapSizeY - 12;
+            var tapPos = new BlockPos((int)n.X, y, (int)n.Z, 0);
+            acc.SetBlock(B("leycrystal-dim-fire").Id, tapPos.DownCopy());
+            acc.SetBlock(B("leytap-copper").Id, tapPos);
+            for (int i = 1; i <= 20; i++) acc.SetBlock(B("leyconduit-none").Id, tapPos.AddCopy(i, 0, 0));
+            var refPos = tapPos.AddCopy(21, 0, 0);
+            acc.SetBlock(B("refiner").Id, refPos);
+            var tap = acc.GetBlockEntity(tapPos) as BlockEntityLeyTap;
+            var refiner = acc.GetBlockEntity(refPos) as BlockEntityRefiner;
+            double expect = gen.Planner.NexusPower(n) * 0.5;
+            Check("a tap draws half of a nexus with copper", tap != null && Math.Abs(tap.Rate - expect) < expect * 0.03, tap?.Rate.ToString("0") + " of " + gen.Planner.NexusPower(n).ToString("0"));
+            var net = nets.At(refPos);
+            Check("the network reaches from tap to refiner", net.Taps.Count == 1 && net.Consumers.Count == 1 && net.Complete);
+            Check("twenty conduits lose about 8%", Math.Abs(net.Supply / tap.Rate - Math.Pow(0.996, 20)) < 0.001, (net.Supply / tap.Rate).ToString("0.000"));
+
+            string own = Aspects.Codes[n.Aspects[0]], other = Aspects.Codes[Enumerable.Range(0, 8).First(a => !n.Aspects.Contains(a))];
+            ItemStack Shards(string a, int q) => new ItemStack(sapi.World.GetItem(new AssetLocation("magic:leyshard-" + a)), q);
+            Check("the refiner takes shards", refiner.Load(Shards(own, 80)) == 64);
+            Check("but only one kind", refiner.Load(Shards(other, 4)) == 0);
+            refiner.Update();
+            double fed = refiner.Fed;
+            Check("it runs at the speed the supply allows", Math.Abs(fed - Math.Min(1, net.Supply / 100)) < 0.02, fed);
+            cal.Add(10); refiner.Update();
+            Check("ten hours refine the right amount", Math.Abs(refiner.Crystals - (int)(10 * 100 * fed / 200)) <= 1 && refiner.Shards == 64 - 4 * refiner.Crystals, refiner.Crystals);
+
+            // The same network with a second device that wants more.
+            var wardPos = tapPos.AddCopy(10, 0, 1);
+            acc.SetBlock(B("leyward").Id, wardPos);
+            var ward = acc.GetBlockEntity(wardPos) as BlockEntityLeyWard;
+            ward.Update(); refiner.Update();
+            Check("two devices share", nets.At(refPos).Consumers.Count == 2 && Math.Abs(refiner.Fed - Math.Min(1, nets.At(refPos).Supply / 140)) < 0.02, refiner.Fed);
+            Check("a ward keeps its surroundings free", ward.Protects(wardPos.ToVec3d().Add(5, 0, 0)) && !ward.Protects(wardPos.ToVec3d().Add(60, 0, 0)), ward.Radius);
+            var drifter = sapi.World.EntityTypes.First(e => e.Code.Path.StartsWith("drifter"));
+            Check("a ward knows drifters from hares", BlockEntityLeyWard.Repels(drifter) && !BlockEntityLeyWard.Repels(sapi.World.EntityTypes.First(e => e.Code.Path.StartsWith("hare"))));
+
+            // A second tap on the same nexus takes its share.
+            var tap2 = tapPos.AddCopy(0, 0, 3);
+            acc.SetBlock(B("leycrystal-dim-fire").Id, tap2.DownCopy());
+            acc.SetBlock(B("leytap-steel").Id, tap2);
+            Check("taps on one nexus share it", Math.Abs(tap.Rate - expect / 2) < expect * 0.03, tap.Rate.ToString("0"));
+            acc.SetBlock(0, tap2);
+            Check("and get it back", Math.Abs(tap.Rate - expect) < expect * 0.03, tap.Rate.ToString("0"));
+
+            // Saving and loading a refiner.
+            var tree = new Vintagestory.API.Datastructures.TreeAttribute();
+            refiner.ToTreeAttributes(tree);
+            var copy = new BlockEntityRefiner { Pos = refPos.Copy() };
+            copy.CreateBehaviors(B("refiner"), sapi.World);
+            copy.FromTreeAttributes(tree, sapi.World);
+            Check("a refiner keeps its contents when saved", copy.Shards == refiner.Shards && copy.Crystals == refiner.Crystals && copy.Crystals > 0);
+
+            // Other kinds of energy cost more.
+            while (refiner.Take() != null) { }
+            acc.SetBlock(0, wardPos);
+            refiner.Load(Shards(other, 64)); refiner.Update(); cal.Add(10); refiner.Update();
+            Check("foreign shards take longer", Math.Abs(refiner.Crystals - (int)(10 * 100 * refiner.Fed / 500)) <= 1, refiner.Crystals);
+
+            acc.SetBlock(0, tapPos.AddCopy(10, 0, 0));
+            refiner.Update();
+            Check("a cut conduit stops the flow", refiner.Fed == 0);
+
+            int wx = (int)wild.X, wz = (int)wild.Z;
+            var wildPos = new BlockPos(wx, y, wz, 0);
+            acc.SetBlock(B("leycrystal-dim-fire").Id, wildPos.DownCopy());
+            acc.SetBlock(B("leytap-steel").Id, wildPos);
+            var wildTap = acc.GetBlockEntity(wildPos) as BlockEntityLeyTap;
+            Check("an overloaded nexus can't be tapped", wildTap != null && wildTap.Wild && wildTap.Rate == 0);
+
+            // What the game does when a player places or breaks a block.
+            for (int i = 1; i <= 20; i++) acc.TriggerNeighbourBlockUpdate(tapPos.AddCopy(i, 0, 0));
+            sapi.Event.RegisterCallback(_ =>
+            {
+                Check("conduits grow arms", acc.GetBlock(tapPos.AddCopy(5, 0, 0)).Code.Path == "leyconduit-ew" && acc.GetBlock(tapPos.AddCopy(9, 0, 0)).Code.Path == "leyconduit-w", acc.GetBlock(tapPos.AddCopy(9, 0, 0)).Code.Path);
+                Mod.Logger.Notification("Energy test: {0} passed, {1} failed", passed, failed);
+            }, 1500);
+        }
+
+                void Dump(string theme)
         {
             var gen = sapi.ModLoader.GetModSystem<MagicWorldgen>();
             double x0 = sapi.World.DefaultSpawnPosition.X, z0 = sapi.World.DefaultSpawnPosition.Z;

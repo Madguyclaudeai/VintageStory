@@ -18,6 +18,8 @@ namespace Magic.Ley
         public double Magic;
         /// <summary>Energy per hour that could be drawn right here.</summary>
         public double PowerPerHour;
+        /// <summary>That energy comes from the nexus rather than from the line.</summary>
+        public bool FromNexus;
     }
 
     /// <summary>
@@ -186,13 +188,14 @@ namespace Magic.Ley
             // A bare line reaches about a third; a nexus fills the rest by its tier.
             double nexusMagic = reading.Nexus == null ? 0 : nexusInfluence * (0.6 + 0.4 * (int)reading.Nexus.Tier / 3.0);
             reading.Magic = Math.Min(1, Math.Max(best * 0.35, nexusMagic));
-            double line100 = best * config.LinePowerPerHour;
+            double linePower = best * config.LinePowerPerHour;
             double nexusPower = reading.Nexus == null ? 0 : nexusInfluence * NexusPower(reading.Nexus);
-            reading.PowerPerHour = Math.Max(line100, nexusPower);
+            reading.PowerPerHour = Math.Max(linePower, nexusPower);
+            reading.FromNexus = nexusPower > linePower;
             return reading;
         }
 
-        /// <summary>Energy per hour in the middle of a nexus: its lines together, and more than their sum when many collide.</summary>
-        public double NexusPower(Nexus n) => n.LineStrength * config.LinePowerPerHour * (1 + 0.25 * (n.Aspects.Length - 1));
+        /// <summary>Energy per hour in the middle of a nexus: its lines together, and more than their sum the more collide. Even faint lines make a nexus better than a bare line.</summary>
+        public double NexusPower(Nexus n) => Math.Max(n.LineStrength, 0.6 * n.Aspects.Length) * config.LinePowerPerHour * (1 + 0.5 * (n.Aspects.Length - 1));
     }
 }

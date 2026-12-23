@@ -1,4 +1,5 @@
 using System;
+using Magic.Energy;
 using Magic.Items;
 using Magic.Ley;
 using Magic.Worldgen;
@@ -41,6 +42,12 @@ namespace Magic
             api.RegisterItemClass("MagicPendulum", typeof(ItemPendulum));
             api.RegisterBlockClass("MagicGrowth", typeof(BlockMagicGrowth));
             api.RegisterBlockClass("MagicNexusHeart", typeof(BlockNexusHeart));
+            api.RegisterBlockClass("MagicConduit", typeof(BlockLeyConduit));
+            api.RegisterBlockClass("MagicTap", typeof(BlockLeyTap));
+            api.RegisterBlockClass("MagicDevice", typeof(BlockLeyDevice));
+            api.RegisterBlockEntityClass("MagicTap", typeof(BlockEntityLeyTap));
+            api.RegisterBlockEntityClass("MagicRefiner", typeof(BlockEntityRefiner));
+            api.RegisterBlockEntityClass("MagicWard", typeof(BlockEntityLeyWard));
         }
 
         /// <summary>Leylines and nexuses. Only the server knows them; null on a client.</summary>

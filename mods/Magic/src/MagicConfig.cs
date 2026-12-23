@@ -13,5 +13,13 @@ namespace Magic
         public bool ShapeTerrain = true;
         /// <summary>Glowing plants per surface block next to a strong line. 0 turns them off.</summary>
         public double PlantsAlongLines = 0.05;
+        /// <summary>Share of the energy lost for each conduit between a tap and the nearest device.</summary>
+        public double LossPerConduit = 0.004;
+        /// <summary>Energy to turn shards into one refined crystal on a line of the same aspect. Other aspects cost OtherAspectCost times as much.</summary>
+        public double RefineEnergy = 200;
+        public double OtherAspectCost = 2.5;
+        /// <summary>Energy per hour a ley ward uses, and how many blocks around it stay free of rust creatures.</summary>
+        public double WardPowerPerHour = 40;
+        public int WardRadius = 24;
     }
 }

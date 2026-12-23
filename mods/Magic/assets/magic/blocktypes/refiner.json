@@ -1,0 +1,52 @@
+{
+	"code": "refiner",
+	"entityClass": "MagicRefiner",
+	"shape": {
+		"base": "magic:block/refiner"
+	},
+	"class": "MagicDevice",
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"magic": [
+			"*"
+		]
+	},
+	"drawtype": "json",
+	"lightAbsorption": 0,
+	"sidesolid": {
+		"all": false
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"sideao": {
+		"all": false
+	},
+	"sounds": {
+		"place": "game:block/plate",
+		"break": "game:block/plate",
+		"hit": "game:block/plate",
+		"walk": "game:walk/stone"
+	},
+	"blockmaterial": "Metal",
+	"replaceable": 120,
+	"resistance": 3,
+	"vertexFlags": {
+		"glowLevel": 30
+	},
+	"lightHsv": [
+		9,
+		2,
+		7
+	],
+	"collisionSelectionBox": {
+		"x1": 0.06,
+		"y1": 0,
+		"z1": 0.06,
+		"x2": 0.94,
+		"y2": 0.94,
+		"z2": 0.94
+	}
+}
