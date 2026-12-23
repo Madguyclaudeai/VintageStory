@@ -19,6 +19,7 @@ namespace OverhaulCore.Routing
         public float DrySpringChance = 0.06f;
         public float HeightAdjust = 0f;
         public IRiverProfile Profile;
+        public IGroundShaper Shaper;
 
         /// <summary>Null until <see cref="EnsureReady"/> has returned true.</summary>
         public RiverPlanner Planner => planner;
@@ -42,6 +43,7 @@ namespace OverhaulCore.Routing
                 var est = new TerrainEstimate(sapi);
                 if (!est.Ready || !est.Exact.Ready) return false;
                 est.Offset = HeightAdjust;
+                est.Shaper = Shaper;
                 terrain = est;
                 planner = new RiverPlanner(est, sapi.World.Seed)
                 {

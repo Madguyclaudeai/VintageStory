@@ -1,8 +1,15 @@
+using System;
+using Vintagestory.API.Server;
+
 namespace TerrainOverhaul
 {
     /// <summary>ModConfig/terrainoverhaul.json. Changes only affect chunks generated afterwards.</summary>
     public class TerrainOverhaulConfig
     {
+        /// <summary>Raise mountain ranges, in place of the game's own mountains and lake landforms. Fixed when a world is made.</summary>
+        public bool Mountains = true;
+        /// <summary>Scales how high mountains are (1 = the highest peaks reach a little under the world's ceiling).</summary>
+        public float MountainHeight = 1f;
         /// <summary>Shape valleys around rivers.</summary>
         public bool Valleys = true;
         /// <summary>Scales how wide valleys are (1 = default).</summary>
@@ -26,5 +33,27 @@ namespace TerrainOverhaul
         public int DryDepth = 25;
         /// <summary>Rainfall (0 to 1) that keeps a lake filled without a river, in hot land. Colder land needs up to 45% less.</summary>
         public float LakeRainfall = 0.5f;
+
+        static TerrainOverhaulConfig loaded;
+        static ICoreServerAPI loadedFor;
+
+        /// <summary>The settings file, read once per server start.</summary>
+        public static TerrainOverhaulConfig Load(ICoreServerAPI api)
+        {
+            if (loadedFor == api) return loaded;
+            const string file = "terrainoverhaul.json";
+            TerrainOverhaulConfig cfg = null;
+            bool broken = false;
+            try { cfg = api.LoadModConfig<TerrainOverhaulConfig>(file); }
+            catch (Exception e)
+            {
+                api.Logger.Error("[terrainoverhaul] ModConfig/{0} could not be read, using defaults: {1}", file, e.Message);
+                broken = true;   // leave the broken file for its owner to fix
+            }
+            cfg ??= new TerrainOverhaulConfig();
+            if (!broken) api.StoreModConfig(cfg, file);
+            loadedFor = api;
+            return loaded = cfg;
+        }
     }
 }

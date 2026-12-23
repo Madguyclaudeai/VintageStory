@@ -39,8 +39,8 @@ namespace TerrainOverhaul.Water
         readonly TerrainOverhaulConfig config;
         readonly SimplexNoise warpX, warpZ;
         readonly NormalizedSimplexNoise rimNoise, spreadNoise;
-        readonly Dictionary<long, Tile> tiles = new Dictionary<long, Tile>();
-        readonly Dictionary<long, bool> rainy = new Dictionary<long, bool>();
+        readonly Dictionary<long, Tile> tiles = new Dictionary<long, Tile>(PlaceKeys.Comparer);
+        readonly Dictionary<long, bool> rainy = new Dictionary<long, bool>(PlaceKeys.Comparer);
         readonly object sync = new object();
 
         public Hydrology(RiverPlanner planner, IRoutingTerrain terrain, TerrainOverhaulConfig config, long seed)

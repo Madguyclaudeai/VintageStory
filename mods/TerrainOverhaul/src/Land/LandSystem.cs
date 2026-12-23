@@ -1,0 +1,135 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using OverhaulCore.Planet;
+using OverhaulCore.Routing;
+using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
+using Vintagestory.ServerMods;
+using Vintagestory.ServerMods.NoObf;
+
+namespace TerrainOverhaul.Land
+{
+    /// <summary>
+    /// Sets up the mountains: hands them to the shared planner, and takes the game's own mountain and water landforms out of
+    /// the landform map. Worlds that already exist keep the land they were made with.
+    /// </summary>
+    public class LandSystem : ModSystem
+    {
+        const string SaveKey = "terrainoverhaul:land";
+
+        ICoreServerAPI sapi;
+        TerrainOverhaulConfig config;
+        GenMaps maps;
+        PlanetSystem planets;
+        List<(double x, double z, double r)> places;
+
+        /// <summary>Null in worlds without our mountains.</summary>
+        public MountainField Mountains { get; private set; }
+
+        public override bool ShouldLoad(EnumAppSide forSide) => forSide == EnumAppSide.Server;
+
+        // After World Layout (0.11) has put its own landform map in place, before the story places (0.2).
+        public override double ExecuteOrder() => 0.12;
+
+        public override void StartServerSide(ICoreServerAPI api)
+        {
+            sapi = api;
+            config = TerrainOverhaulConfig.Load(api);
+            maps = api.ModLoader.GetModSystem<GenMaps>();
+            planets = api.ModLoader.GetModSystem<PlanetSystem>();
+
+            var save = api.WorldManager.SaveGame;
+            if (save.IsNew) save.StoreData(SaveKey, config.Mountains ? 1 : 0);
+            if (save.GetData(SaveKey, 0) != 1) return;
+
+            var ranges = new RangeMap(() => planets.Planet, Quiet, api.WorldManager.Seed);
+            Mountains = new MountainField(ranges, api.WorldManager.Seed, api.World.SeaLevel, api.WorldManager.MapSizeY, GameMath.Clamp(config.MountainHeight, 0.2f, 1.2f));
+            api.ModLoader.GetModSystem<RiverRouting>().Shaper = Mountains;
+            api.Event.InitWorldGenerator(InitWorldGen, "standard");
+        }
+
+        void InitWorldGen()
+        {
+            if (maps.landformsGen is LandformFilter) return;
+            maps.landformsGen = new LandformFilter(maps.landformsGen, sapi.WorldManager.Seed);
+        }
+
+        /// <summary>0 at places the story needs flat, 1 well away from them.</summary>
+        float Quiet(double x, double z)
+        {
+            if (places == null)
+            {
+                var list = new List<(double, double, double)>();
+                // The game keeps the list to itself. Without it the mountains would only be less polite.
+                if (typeof(GenMaps).GetField("forceLandforms", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(maps) is List<ForceLandform> forced)
+                    foreach (var f in forced) list.Add((f.CenterPos.X, f.CenterPos.Z, f.Radius));
+                places = list;
+            }
+            float quiet = 1;
+            foreach (var (px, pz, r) in places)
+            {
+                double d = Math.Sqrt((px - x) * (px - x) + (pz - z) * (pz - z));
+                quiet = Math.Min(quiet, RangeMap.Smooth((float)r + 200, (float)r + 1100, (float)d));
+            }
+            return quiet;
+        }
+    }
+
+    /// <summary>
+    /// The landform map without the game's own mountains, which ours replace, and without its island and lake shapes, which
+    /// put water anywhere. Their patches become hills and flats of the same outline.
+    /// </summary>
+    public class LandformFilter : MapLayerBase
+    {
+        static readonly string[] Mountains =
+        {
+            "realisticmountains-ledged", "realisticmountains-quintupleledged", "Realistic mountains", "shallowmillionstepmountains",
+            "mediummillionstepmountains", "tallmillionstepmountains", "cold mountain range", "humongous mountain, cavernless", "step mountains"
+        };
+        static readonly string[] Waters =
+        {
+            "largeislands", "islandchess", "largelake", "smallshallowislands", "shallowislands", "cliffislands", "smallcliffislands",
+            "hillsflatsandislands", "mediumseapillars", "deep water step mountains", "cold glaciers"
+        };
+        static readonly string[] Hills = { "rollinghills", "lowrollinghills", "supersmoothills", "flathillvalley" };
+        static readonly string[] Flats = { "veryflat", "realisticflatlands", "flathillvalley", "superflatrarebumps" };
+
+        readonly MapLayerBase inner;
+        readonly int[] swap;
+
+        public LandformFilter(MapLayerBase inner, long seed) : base(seed)
+        {
+            this.inner = inner;
+            var forms = NoiseLandforms.landforms.LandFormsByIndex;
+            var byCode = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (var form in NoiseLandforms.landforms.Variants) byCode[form.Code.Path] = form.index;
+            swap = new int[forms.Length];
+            for (int i = 0; i < swap.Length; i++) swap[i] = i;
+            int n = 0;
+            void Replace(string[] codes, string[] with)
+            {
+                foreach (string code in codes)
+                {
+                    n++;
+                    if (!byCode.TryGetValue(code, out int from) || !byCode.TryGetValue(with[n % with.Length], out int to)) continue;
+                    swap[from] = to;
+                    foreach (var form in NoiseLandforms.landforms.Variants)
+                        if (form.index == from && form.Mutations != null)
+                            foreach (var m in form.Mutations) swap[m.index] = to;
+                }
+            }
+            Replace(Mountains, Hills);
+            Replace(Waters, Flats);
+        }
+
+        public override int[] GenLayer(int xCoord, int zCoord, int sizeX, int sizeZ)
+        {
+            var map = inner.GenLayer(xCoord, zCoord, sizeX, sizeZ);
+            var result = new int[map.Length];
+            for (int i = 0; i < map.Length; i++) result[i] = map[i] >= 0 && map[i] < swap.Length ? swap[map[i]] : map[i];
+            return result;
+        }
+    }
+}

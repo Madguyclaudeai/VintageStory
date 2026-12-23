@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
 using OverhaulCore.Routing;
+using TerrainOverhaul.Land;
 using TerrainOverhaul.Water;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
@@ -14,7 +15,8 @@ using Vintagestory.ServerMods.NoObf;
 namespace TerrainOverhaul.Valleys
 {
     /// <summary>
-    /// Reshapes each new chunk column into its valleys right after GenTerra, while the ground is still plain rock. Rock
+    /// Raises each new chunk column into its mountains and cuts its valleys right after GenTerra, while the ground is still
+    /// plain rock. Rock
     /// layers, caves, ores, soil and plants are all made afterwards, so they follow the valley as if it had always been
     /// there. Runs before River Currents (0.05), which then only has to dig the river bed.
     /// </summary>
@@ -26,10 +28,11 @@ namespace TerrainOverhaul.Valleys
         TerrainOverhaulConfig config;
         RiverRouting routing;
         ModSystemWorldGenStructures structures;
+        LandSystem land;
         ValleyField field;
         int rockId;
         readonly object initLock = new object();
-        readonly ConcurrentDictionary<long, float> cornerStrength = new ConcurrentDictionary<long, float>();
+        readonly ConcurrentDictionary<long, float> cornerStrength = new ConcurrentDictionary<long, float>(PlaceKeys.Comparer);
 
         public long StatChunks, StatNotReady, StatWithValleys, StatColumns, StatLowered, StatRaised, StatErrors, StatMs, StatDried, StatLowGround;
         public string LastError;
@@ -48,7 +51,8 @@ namespace TerrainOverhaul.Valleys
         public override void StartServerSide(ICoreServerAPI api)
         {
             sapi = api;
-            config = LoadConfig(api);
+            config = TerrainOverhaulConfig.Load(api);
+            land = api.ModLoader.GetModSystem<LandSystem>();
             routing = api.ModLoader.GetModSystem<RiverRouting>();
             structures = api.ModLoader.GetModSystem<ModSystemWorldGenStructures>();
             Climate = new ValleyClimate(config, () => routing.Terrain, api.WorldManager.Seed, api.WorldManager.MapSizeY);
@@ -56,21 +60,6 @@ namespace TerrainOverhaul.Valleys
 
             api.Event.ChunkColumnGeneration(OnChunkColumnGen, EnumWorldGenPass.Terrain, "standard");
             ValleyCommands.Register(api, this);
-        }
-
-        static TerrainOverhaulConfig LoadConfig(ICoreServerAPI api)
-        {
-            const string file = "terrainoverhaul.json";
-            TerrainOverhaulConfig cfg = null;
-            try { cfg = api.LoadModConfig<TerrainOverhaulConfig>(file); }
-            catch (Exception e)
-            {
-                api.Logger.Error("[terrainoverhaul] ModConfig/{0} could not be read, using defaults: {1}", file, e.Message);
-                return new TerrainOverhaulConfig();   // leave the broken file for its owner to fix
-            }
-            cfg ??= new TerrainOverhaulConfig();
-            api.StoreModConfig(cfg, file);
-            return cfg;
         }
 
         public bool EnsureReady()
@@ -90,7 +79,7 @@ namespace TerrainOverhaul.Valleys
 
         void OnChunkColumnGen(IChunkColumnGenerateRequest request)
         {
-            if (!config.Valleys && !config.FedLakes) return;
+            if (!config.Valleys && !config.FedLakes && land.Mountains == null) return;
             Interlocked.Increment(ref StatChunks);
             if (!EnsureReady()) { Interlocked.Increment(ref StatNotReady); return; }
             var watch = System.Diagnostics.Stopwatch.StartNew();
@@ -108,7 +97,8 @@ namespace TerrainOverhaul.Valleys
         {
             int x0 = request.ChunkX * Cs, z0 = request.ChunkZ * Cs;
             var segments = config.Valleys ? field.Collect(x0, z0, x0 + Cs - 1, z0 + Cs - 1) : new List<ValleyField.Segment>();
-            if (segments.Count == 0 && Hydro == null) return;
+            var mountains = land.Mountains;
+            if (segments.Count == 0 && Hydro == null && mountains == null) return;
             if (segments.Count > 0) Interlocked.Increment(ref StatWithValleys);
             int sea = routing.Terrain.SeaLevel;
 
@@ -124,9 +114,11 @@ namespace TerrainOverhaul.Valleys
                 {
                     int mapIndex = lz * Cs + lx;
                     int ground = terrainH[mapIndex];
-                    float strength = GameMath.BiLerp(s00, s10, s01, s11, lx / (float)Cs, lz / (float)Cs) * BorderStrength(request, lx, lz);
+                    float border = BorderStrength(request, lx, lz);
+                    float strength = GameMath.BiLerp(s00, s10, s01, s11, lx / (float)Cs, lz / (float)Cs) * border;
+                    int risen = mountains == null ? ground : (int)Math.Round(ground + (mountains.Shape(x0 + lx, z0 + lz, ground) - ground) * border);
                     float wetness = field.Wetness(x0 + lx, z0 + lz, strength);
-                    int target = field.NewHeight(segments, x0 + lx, z0 + lz, ground, wetness, strength);
+                    int target = field.NewHeight(segments, x0 + lx, z0 + lz, risen, wetness, strength);
                     if (wetness < Hydrology.RimHalfWidth) SealOrDry(chunks, lx, lz, ground, sea, wetness > -Hydrology.RimHalfWidth);
                     bool dry = wetness < 0;
                     if (dry && ground < sea - 1) { StatDried++; rainH[mapIndex] = (ushort)ground; changed++; }
@@ -207,6 +199,10 @@ namespace TerrainOverhaul.Valleys
 
         void Raise(IServerChunk[] chunks, int lx, int lz, int ground, int target)
         {
+            // Under new mountains the game's overhangs would stay behind as long low hollows, so they are filled.
+            if (target > ground + 6)
+                for (int y = routing.Terrain.SeaLevel; y < ground; y++)
+                    if (!IsSolid(chunks, lx, y, lz)) chunks[y / Cs].Data[Index(lx, y, lz)] = rockId;
             for (int y = ground + 1; y <= target; y++)
             {
                 var data = chunks[y / Cs].Data;

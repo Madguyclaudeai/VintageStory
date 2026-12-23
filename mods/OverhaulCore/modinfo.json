@@ -2,11 +2,11 @@
   "type": "code",
   "modid": "overhaulcore",
   "name": "Overhaul Core",
-  "description": "Shared library for the overhaul mods. It adds nothing by itself; it holds the river planner that River Currents and Terrain Overhaul both use, so rivers and valleys line up.",
+  "description": "Shared library for the overhaul mods. It holds the river planner that River Currents and Terrain Overhaul both use, so rivers and valleys line up, and the planet data (latitude, seas, continents, climate) that World Layout provides, and the room check for cellars, heated halls and other sheltered places. By itself it only adds the /planet command.",
   "authors": ["Ginest"],
-  "version": "0.2.1",
+  "version": "0.6.0",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,
-  "dependencies": { "game": "1.22.7" }
+  "dependencies": { "game": "1.22.7", "survival": "" }
 }

@@ -25,7 +25,9 @@ namespace TerrainOverhaul.Valleys
     /// <summary>Cross-sections. Distances are in blocks, heights in blocks above the valley floor.</summary>
     public static class ValleyShape
     {
-        public const float MaxHalfWidth = 120;
+        public const float MaxHalfWidth = 300;
+        /// <summary>The flat floor climbs one block over this many blocks from the river bank, so high water spreads step by step.</summary>
+        public const float FloorRun = 15;
         const float LedgeStep = 7, TerraceStep = 4;
 
         /// <summary>Half width of the flat floor.</summary>
@@ -63,7 +65,7 @@ namespace TerrainOverhaul.Valleys
         /// New ground height for a column.
         /// </summary>
         /// <param name="ground">Height the game gave it.</param>
-        /// <param name="floor">Height of the valley floor here.</param>
+        /// <param name="floor">Height of the valley floor here, its rise away from the river included.</param>
         /// <param name="bumps">Rolling ground on the floor, in blocks. Never raises land above what it was.</param>
         /// <param name="u">Position on the valley side: 0 floor edge, 1 rim.</param>
         /// <param name="terrace">0 to 1, strength of river terraces.</param>
@@ -76,7 +78,7 @@ namespace TerrainOverhaul.Valleys
             {
                 // Low ground beside the river: raised toward the floor so the river isn't walled in by thin levees.
                 // Deep holes are left alone.
-                float lift = -above * (1 - s) * ValleyClimate.Smooth(14, 6, -above);
+                float lift = -above * (1 - s) * ValleyClimate.Smooth(28, 14, -above);
                 return ground + lift;
             }
 

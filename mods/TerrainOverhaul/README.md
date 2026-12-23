@@ -2,6 +2,16 @@
 
 Reshapes newly generated land. Design: `Mods/Terrain overhaul.md` in the knowledge base vault. Needs **Overhaul Core**. Works with or without River Currents.
 
+## Mountains (0.4.x)
+Mountain ranges replace the game's own mountain landforms.
+
+- **With World Layout** ranges stand where its plates put them: along coasts, where continents met, and old ranges inland. **Without it** winding ranges cover about a third of the land.
+- Young ranges are steep, with sharp crests, spurs and gullies. Old ranges are lower and rounded.
+- Heights scale with the world height. The last few blocks under the ceiling flatten off softly; 384 gives more room than 256.
+- Ranges fade out near story locations.
+- The game's island and lake landforms are replaced by flat land too, as they put water anywhere.
+- A world made before 0.4.0 keeps its old land (stored in the save), so new chunks still fit it.
+
 ## Valleys
 Valleys follow the planned rivers. With River Currents the rivers run in them; without it they are dry, or hold whatever water the game puts there.
 
@@ -9,11 +19,11 @@ Valleys follow the planned rivers. With River Currents the rivers run in them; w
 |---|---|
 | Mountains | Steep V, rounded shoulders. The river climbs faster than on flat land, so it runs up into the mountains |
 | Cold mountains | Wide U with a flat floor |
-| Lowlands | Broad and shallow with a flat floodplain |
+| Lowlands | Broad and shallow; the floodplain climbs one block per 15 from the bank |
 | Some warm, dry areas | Canyon with level rock ledges, cut deeper than the river would be otherwise |
 | Anywhere | Side valleys and dry washes without a river |
 
-Some valley sides have river terraces.
+Some valley sides have river terraces. A valley is at most 300 blocks wide on each side of its river.
 
 How it works: right after the game makes its rock terrain (Terrain pass, order 0.02), each column near a river is squeezed down toward the valley floor. Hills keep their bumps, only lower, and overhangs stay. Rock layers, caves, ores, soil and plants are generated afterwards. Low ground beside a river is raised a little so rivers don't run between thin walls.
 
@@ -32,7 +42,7 @@ How it works: `Hydrology` answers "wet or dry" on a 32-block grid from the plann
 ## Notes
 - Only new chunks change. Best in a new world: at the edge of land explored before installing the mod, a valley can start abruptly.
 - Valleys fade out before story locations.
-- Config `ModConfig/terrainoverhaul.json`: `Valleys`, `ValleyWidth`, `DryValleys`, `CanyonShare`, `CanyonDepth`, `TerraceShare`, `FedLakes` (false keeps the game's own lakes), `SnowmeltLakes`, `DryDepth`, `LakeRainfall`.
+- Config `ModConfig/terrainoverhaul.json`: `Mountains`, `MountainHeight`, `Valleys`, `ValleyWidth`, `DryValleys`, `CanyonShare`, `CanyonDepth`, `TerraceShare`, `FedLakes` (false keeps the game's own lakes), `SnowmeltLakes`, `DryDepth`, `LakeRainfall`.
 - Commands (server control privilege, also from the console): `/valley near`, `/valley probe`, `/valley map [radius] [blocksPerPixel] [east] [south]`, `/valley tour [radius]` (generates, checks and draws the nearest valley of each kind), `/valley stats`.
 
 ## Build
