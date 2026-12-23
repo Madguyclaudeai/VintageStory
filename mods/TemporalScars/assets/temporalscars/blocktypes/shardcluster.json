@@ -1,0 +1,91 @@
+{
+	"code": "shardcluster",
+	"variantgroups": [
+		{
+			"code": "size",
+			"states": [
+				"small",
+				"medium",
+				"large"
+			]
+		}
+	],
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"temporalscars": [
+			"*"
+		]
+	},
+	"drawtype": "json",
+	"sidesolid": {
+		"all": false
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"sideao": {
+		"all": false
+	},
+	"lightAbsorption": 0,
+	"rainPermeable": true,
+	"replaceable": 90,
+	"resistance": 1.5,
+	"blockmaterial": "Stone",
+	"shape": {
+		"base": "temporalscars:block/shardcluster-{size}"
+	},
+	"lightHsv": [
+		21,
+		4,
+		5
+	],
+	"randomizeRotations": true,
+	"dropsByType": {
+		"*-small": [
+			{
+				"type": "item",
+				"code": "temporalscars:temporalshard",
+				"quantity": {
+					"avg": 1,
+					"var": 0
+				}
+			}
+		],
+		"*-medium": [
+			{
+				"type": "item",
+				"code": "temporalscars:temporalshard",
+				"quantity": {
+					"avg": 2,
+					"var": 1
+				}
+			}
+		],
+		"*-large": [
+			{
+				"type": "item",
+				"code": "temporalscars:temporalshard",
+				"quantity": {
+					"avg": 4,
+					"var": 1
+				}
+			}
+		]
+	},
+	"collisionSelectionBox": {
+		"x1": 0.25,
+		"y1": 0,
+		"z1": 0.25,
+		"x2": 0.75,
+		"y2": 0.55,
+		"z2": 0.75
+	},
+	"sounds": {
+		"place": "game:block/ceramicplace",
+		"break": "game:block/ceramicbreak",
+		"hit": "game:block/ceramicplace",
+		"walk": "game:walk/stone"
+	}
+}

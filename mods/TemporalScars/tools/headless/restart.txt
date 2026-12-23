@@ -1,0 +1,2 @@
+# The same world again, after a restart.
+/scartest saved

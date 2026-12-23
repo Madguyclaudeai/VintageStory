@@ -1,0 +1,92 @@
+{
+	"code": "engine",
+	"class": "TemporalScars.BlockEngine",
+	"entityClass": "Generic",
+	"entityBehaviors": [
+		{
+			"name": "TemporalScars.EngineRotor"
+		}
+	],
+	"behaviors": [
+		{
+			"name": "HorizontalOrientable"
+		}
+	],
+	"variantgroups": [
+		{
+			"code": "side",
+			"loadFromProperties": "abstract/horizontalorientation"
+		}
+	],
+	"creativeinventory": {
+		"general": [
+			"*-north"
+		],
+		"mechanics": [
+			"*-north"
+		],
+		"temporalscars": [
+			"*-north"
+		]
+	},
+	"drawtype": "json",
+	"blockmaterial": "Metal",
+	"replaceable": 90,
+	"resistance": 3.5,
+	"lightAbsorption": 0,
+	"sidesolid": {
+		"all": false
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"sideao": {
+		"all": false
+	},
+	"sounds": {
+		"place": "game:block/plate",
+		"break": "game:block/plate",
+		"hit": "game:block/plate",
+		"walk": "game:walk/stone"
+	},
+	"shapebytype": {
+		"*-north": {
+			"base": "temporalscars:block/engine",
+			"rotateY": 0
+		},
+		"*-east": {
+			"base": "temporalscars:block/engine",
+			"rotateY": 270
+		},
+		"*-south": {
+			"base": "temporalscars:block/engine",
+			"rotateY": 180
+		},
+		"*-west": {
+			"base": "temporalscars:block/engine",
+			"rotateY": 90
+		}
+	},
+	"drops": [
+		{
+			"type": "block",
+			"code": "temporalscars:engine-north"
+		}
+	],
+	"heldTpIdleAnimation": "holdbothhandslarge",
+	"heldRightReadyAnimation": "heldblockready",
+	"heldTpUseAnimation": "twohandplaceblock",
+	"tpHandTransform": {
+		"translation": {
+			"x": -1.23,
+			"y": -0.91,
+			"z": -0.8
+		},
+		"rotation": {
+			"x": -2,
+			"y": 25,
+			"z": -78
+		},
+		"scale": 0.4
+	}
+}

@@ -1,0 +1,70 @@
+{
+	"code": "relic",
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"temporalscars": [
+			"*"
+		]
+	},
+	"drawtype": "json",
+	"sidesolid": {
+		"all": false
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"sideao": {
+		"all": false
+	},
+	"lightAbsorption": 0,
+	"rainPermeable": true,
+	"replaceable": 90,
+	"resistance": 1.2,
+	"blockmaterial": "Metal",
+	"randomizeRotations": true,
+	"shape": {
+		"base": "temporalscars:block/relic"
+	},
+	"drops": [
+		{
+			"type": "item",
+			"code": "temporalscars:rustedrelic",
+			"quantity": {
+				"avg": 1,
+				"var": 0
+			}
+		},
+		{
+			"type": "item",
+			"code": "game:gear-rusty",
+			"quantity": {
+				"avg": 0.7,
+				"var": 0.5
+			}
+		},
+		{
+			"type": "item",
+			"code": "game:gear-temporal",
+			"quantity": {
+				"avg": 0.03,
+				"var": 0
+			}
+		}
+	],
+	"collisionSelectionBox": {
+		"x1": 0.15,
+		"y1": 0,
+		"z1": 0.15,
+		"x2": 0.85,
+		"y2": 0.3,
+		"z2": 0.85
+	},
+	"sounds": {
+		"place": "game:block/plate",
+		"break": "game:block/plate",
+		"hit": "game:block/plate",
+		"walk": "game:walk/stone"
+	}
+}

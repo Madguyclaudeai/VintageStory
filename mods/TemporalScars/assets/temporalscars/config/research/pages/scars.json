@@ -1,0 +1,65 @@
+[
+	{
+		"code": "temporalscars",
+		"title": "temporalscars:page-scars-title",
+		"order": 200,
+		"process": "temporalscar",
+		"sections": [
+			{
+				"when": [
+					"process:temporalscar|entered"
+				],
+				"text": "temporalscars:page-scars-1"
+			},
+			{
+				"when": [
+					"process:anomaly-fast|entered"
+				],
+				"hint": "temporalscars:page-scars-fast-hint",
+				"text": "temporalscars:page-scars-fast"
+			},
+			{
+				"when": [
+					"process:anomaly-still|entered"
+				],
+				"hint": "temporalscars:page-scars-still-hint",
+				"text": "temporalscars:page-scars-still"
+			},
+			{
+				"when": [
+					"process:anomaly-echo|entered"
+				],
+				"hint": "temporalscars:page-scars-echo-hint",
+				"text": "temporalscars:page-scars-echo"
+			},
+			{
+				"when": [
+					"process:temporalscar|epicentre"
+				],
+				"hint": "temporalscars:page-scars-heart-hint",
+				"text": "temporalscars:page-scars-heart"
+			},
+			{
+				"when": [
+					"process:temporalscar|contained"
+				],
+				"hint": "temporalscars:page-scars-cage-hint",
+				"text": "temporalscars:page-scars-cage"
+			}
+		]
+	},
+	{
+		"code": "seasonpockets",
+		"title": "temporalscars:page-scars-pocket-title",
+		"order": 201,
+		"process": "seasonpocket",
+		"sections": [
+			{
+				"when": [
+					"process:seasonpocket|entered"
+				],
+				"text": "temporalscars:page-scars-pocket"
+			}
+		]
+	}
+]

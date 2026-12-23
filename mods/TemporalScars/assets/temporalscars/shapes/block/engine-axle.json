@@ -1,0 +1,300 @@
+{
+ "textureWidth": 16,
+ "textureHeight": 16,
+ "textures": {
+  "metal": "temporalscars:block/cagemetal",
+  "brass": "temporalscars:block/brass",
+  "shard": "temporalscars:block/shard",
+  "wood": "game:block/wood/debarked/oak"
+ },
+ "elements": [
+  {
+   "name": "axle",
+   "from": [
+    6.5,
+    6.5,
+    4
+   ],
+   "to": [
+    9.5,
+    9.5,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#wood",
+     "uv": [
+      0,
+      0,
+      3.0,
+      3.0
+     ]
+    },
+    "east": {
+     "texture": "#wood",
+     "uv": [
+      0,
+      0,
+      12,
+      3.0
+     ]
+    },
+    "south": {
+     "texture": "#wood",
+     "uv": [
+      0,
+      0,
+      3.0,
+      3.0
+     ]
+    },
+    "west": {
+     "texture": "#wood",
+     "uv": [
+      0,
+      0,
+      12,
+      3.0
+     ]
+    },
+    "up": {
+     "texture": "#wood",
+     "uv": [
+      0,
+      0,
+      3.0,
+      12
+     ]
+    },
+    "down": {
+     "texture": "#wood",
+     "uv": [
+      0,
+      0,
+      3.0,
+      12
+     ]
+    }
+   }
+  },
+  {
+   "name": "wheel",
+   "from": [
+    5,
+    5,
+    5
+   ],
+   "to": [
+    11,
+    11,
+    7
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      6,
+      6
+     ]
+    },
+    "east": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      2,
+      6
+     ]
+    },
+    "south": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      6,
+      6
+     ]
+    },
+    "west": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      2,
+      6
+     ]
+    },
+    "up": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      6,
+      2
+     ]
+    },
+    "down": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      6,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "name": "wheel2",
+   "from": [
+    5,
+    5,
+    5.2
+   ],
+   "to": [
+    11,
+    11,
+    6.8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      6,
+      6
+     ]
+    },
+    "east": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      1.6,
+      6
+     ]
+    },
+    "south": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      6,
+      6
+     ]
+    },
+    "west": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      1.6,
+      6
+     ]
+    },
+    "up": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      6,
+      1.6
+     ]
+    },
+    "down": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      6,
+      1.6
+     ]
+    }
+   },
+   "rotationOrigin": [
+    8,
+    8,
+    8
+   ],
+   "rotationZ": 45
+  },
+  {
+   "name": "glow",
+   "from": [
+    6,
+    6,
+    9
+   ],
+   "to": [
+    10,
+    10,
+    10
+   ],
+   "faces": {
+    "north": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      4,
+      4
+     ],
+     "glow": 200
+    },
+    "east": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1,
+      4
+     ],
+     "glow": 200
+    },
+    "south": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      4,
+      4
+     ],
+     "glow": 200
+    },
+    "west": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1,
+      4
+     ],
+     "glow": 200
+    },
+    "up": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      4,
+      1
+     ],
+     "glow": 200
+    },
+    "down": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      4,
+      1
+     ],
+     "glow": 200
+    }
+   }
+  }
+ ]
+}

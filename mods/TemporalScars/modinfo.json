@@ -1,0 +1,12 @@
+{
+  "type": "code",
+  "modid": "temporalscars",
+  "name": "Temporal Scars",
+  "description": "Rare, fixed regions where time is broken: rusted land, pockets of fast and still time, echoes, rain that falls upward, and a heart you can cage and harness. Also small hollows locked in one season.",
+  "authors": ["Ginest"],
+  "version": "0.1.0",
+  "side": "Universal",
+  "requiredOnClient": true,
+  "requiredOnServer": true,
+  "dependencies": { "game": "1.22.7", "survival": "" }
+}

@@ -1,0 +1,69 @@
+{
+	"code": "frozencrystalblock",
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"temporalscars": [
+			"*"
+		]
+	},
+	"drawtype": "Cube",
+	"shape": {
+		"base": "game:block/basic/cube"
+	},
+	"textures": {
+		"all": {
+			"base": "temporalscars:block/frozen"
+		}
+	},
+	"renderpass": "Transparent",
+	"faceCullMode": "MergeMaterial",
+	"blockmaterial": "Stone",
+	"lightAbsorption": 1,
+	"sideopaque": {
+		"all": false
+	},
+	"sidesolid": {
+		"all": true
+	},
+	"replaceable": 90,
+	"resistance": 3,
+	"lightHsv": [
+		25,
+		1,
+		5
+	],
+	"drops": [
+		{
+			"type": "item",
+			"code": "temporalscars:frozencrystal",
+			"quantity": {
+				"avg": 2,
+				"var": 1
+			}
+		}
+	],
+	"sounds": {
+		"place": "game:block/ceramicplace",
+		"break": "game:block/ceramicbreak",
+		"hit": "game:block/ceramicplace",
+		"walk": "game:walk/stone"
+	},
+	"heldTpIdleAnimation": "holdbothhandslarge",
+	"heldRightReadyAnimation": "heldblockready",
+	"heldTpUseAnimation": "twohandplaceblock",
+	"tpHandTransform": {
+		"translation": {
+			"x": -1.23,
+			"y": -0.91,
+			"z": -0.8
+		},
+		"rotation": {
+			"x": -2,
+			"y": 25,
+			"z": -78
+		},
+		"scale": 0.4
+	}
+}
