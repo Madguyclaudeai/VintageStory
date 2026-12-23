@@ -1,6 +1,6 @@
 # Modular Gear
 
-Vanilla tools and weapons become things made of parts. The head, the handle and the binding wear separately, better parts make a better tool, and a worn-out tool is mended instead of vanishing.
+Vanilla tools, weapons and armour become things made of parts. The head, the handle and the binding wear separately, better parts make a better tool, and a worn-out tool is mended instead of vanishing.
 
 Works alone. Optional links: Smithing Expansion (wire as a binding, workmanship stays with the head) and any mod that adds sinew.
 
@@ -29,7 +29,21 @@ A plain vanilla tool lasts at least as long as before without any care. Everythi
 
 Solid pieces (chisels, clubs, scrap and ruined weapons) have a head only. Bows and slings can't be sharpened; they take a new stave or pouch.
 
-Not modular: tongs, crowbar, wrench, shears, wooden club and the other odds and ends. Armour comes in a later version.
+Not modular: tongs, crowbar, wrench, shears, wooden club and the other odds and ends.
+
+## Armour
+
+Every attack lands on one of 20 body zones, and only what covers that zone helps. Attacks from behind hit the back, attacks from the side the near arm and leg. The chances for head, body and legs are the vanilla ones.
+
+- **Under-layer:** the three vanilla armour slots. Gambeson, mail and leather work there as before. New are the arming doublet (mail at the joints, for wearing under plate) and the mail-sleeved gambeson.
+- **Pieces:** 19 more slots on the Armour tab of the character window. Plate has twelve kinds of pieces, brigandine, scale and lamellar have a helmet, coat, sleeves and leg guards. Left and right are the same item. Right click puts a piece on.
+- **Joints:** some hits slip past a piece and meet only the garment. Half, three-quarter and full harness close the joints a bit.
+- **Worn out:** a battered piece gives 40% of its protection until it is mended with nails and strips and a hammer.
+- **Old suits:** plate, brigandine, scale and lamellar suits come apart into pieces as worn as the suit was when they are put on, or at the next login if they are worn already. Vanilla plate suits are no longer crafted; make the pieces from metal plates, straps and a hammer.
+
+Armour stands still show whole suits only. Balance numbers are in `ModConfig/modulargear-armor.json`.
+
+How it works: the slots are added to the end of the vanilla character inventory, so saving, multiplayer and drawing are vanilla. Each piece takes its protection, weight and looks from the vanilla suit it stands for. Pieces, garments and suits are data in `config/modulargear/armor.json`; other mods can add `armor-<name>.json`. Armour this mod doesn't know covers what it does in vanilla.
 
 ## Adding parts and tools from another mod
 
