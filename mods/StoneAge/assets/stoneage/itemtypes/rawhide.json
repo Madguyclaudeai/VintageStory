@@ -1,0 +1,22 @@
+{
+	code: "rawhide",
+	behaviors: [ { name: "GroundStorable", properties: { layout: "Quadrants", collisionBox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.125, z2: 1 } } } ],
+	variantgroups: [ { code: "state", states: ["wet", "dry", "smoked"] } ],
+	attributes: { displaycaseable: true, shelvable: true, handbook: { groupBy: ["rawhide-*"] } },
+	shape: { base: "item/rawhidestack" },
+	texturesByType: {
+		"*-wet": { "hide": { base: "game:item/resource/hide/prepared" } },
+		"*-dry": { "hide": { base: "game:item/resource/hide/scraped" } },
+		"*-smoked": { "hide": { base: "game:block/cloth/rawhide" } }
+	},
+	creativeinventory: { "general": ["*"], "items": ["*"], "stoneage": ["*"] },
+	maxstacksize: 32,
+	materialDensity: 620,
+	// Dries by itself in 3 days wherever it is kept, or in 1 on a drying rack. Never spoils.
+	transitionablePropsByType: {
+		"*-wet": [ { type: "Dry", freshHours: { avg: 0 }, transitionHours: { avg: 72 }, transitionedStack: { type: "item", code: "rawhide-dry" }, transitionRatio: 1 } ]
+	},
+	guiTransform: { rotation: { x: -40, y: -35, z: 0 }, origin: { x: 0.5, y: 0, z: 0.5 }, scale: 1.6 },
+	groundTransform: { origin: { x: 0.5, y: 0, z: 0.5 }, scale: 2.5 },
+	tpHandTransform: { translation: { x: -0.9, y: -0.2, z: -0.7 }, rotation: { x: 80, y: 0, z: 0 }, scale: 0.6 }
+}

@@ -1,0 +1,18 @@
+[
+	{ op: "add", path: "/behaviorsByType/hide-raw-small", file: "game:itemtypes/resource/hide.json", side: "Server", value: [
+		{ name: "GroundStoredProcessable", properties: { processTime: 4, processedStacks: [ { type: "item", code: "stoneage:rawhide-wet", quantity: { avg: 1 } } ], tool: "knife", processingSound: "game:sounds/tool/groundcrafting/hidescrape*", processingAnimationCode: "knifescrape", interactionHelpCode: "groundstoredaction-scrape", handbookProcessIntoTitle: "groundstoredscrapesdesc-title", handbookCreatedByTitle: "handbook-createdby-groundstoredscraping" } },
+		{ name: "GroundStorable", properties: { layout: "SingleCenter", collisionBox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.1, z2: 1 } } }
+	] },
+	{ op: "add", path: "/behaviorsByType/hide-raw-medium", file: "game:itemtypes/resource/hide.json", side: "Server", value: [
+		{ name: "GroundStoredProcessable", properties: { processTime: 5, processedStacks: [ { type: "item", code: "stoneage:rawhide-wet", quantity: { avg: 2 } } ], tool: "knife", processingSound: "game:sounds/tool/groundcrafting/hidescrape*", processingAnimationCode: "knifescrape", interactionHelpCode: "groundstoredaction-scrape", handbookProcessIntoTitle: "groundstoredscrapesdesc-title", handbookCreatedByTitle: "handbook-createdby-groundstoredscraping" } },
+		{ name: "GroundStorable", properties: { layout: "SingleCenter", collisionBox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.1, z2: 1 } } }
+	] },
+	{ op: "add", path: "/behaviorsByType/hide-raw-large", file: "game:itemtypes/resource/hide.json", side: "Server", value: [
+		{ name: "GroundStoredProcessable", properties: { processTime: 6, processedStacks: [ { type: "item", code: "stoneage:rawhide-wet", quantity: { avg: 3 } } ], tool: "knife", toolDurabilityCost: 2, processingSound: "game:sounds/tool/groundcrafting/hidescrape*", processingAnimationCode: "knifescrape", interactionHelpCode: "groundstoredaction-scrape", handbookProcessIntoTitle: "groundstoredscrapesdesc-title", handbookCreatedByTitle: "handbook-createdby-groundstoredscraping" } },
+		{ name: "GroundStorable", properties: { layout: "SingleCenter", collisionBox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.1, z2: 1 } } }
+	] },
+	{ op: "add", path: "/behaviorsByType/hide-raw-huge", file: "game:itemtypes/resource/hide.json", side: "Server", value: [
+		{ name: "GroundStoredProcessable", properties: { processTime: 8, processedStacks: [ { type: "item", code: "stoneage:rawhide-wet", quantity: { avg: 5 } } ], tool: "knife", toolDurabilityCost: 3, processingSound: "game:sounds/tool/groundcrafting/hidescrape*", processingAnimationCode: "knifescrape", interactionHelpCode: "groundstoredaction-scrape", handbookProcessIntoTitle: "groundstoredscrapesdesc-title", handbookCreatedByTitle: "handbook-createdby-groundstoredscraping" } },
+		{ name: "GroundStorable", properties: { layout: "SingleCenter", collisionBox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.1, z2: 1 } } }
+	] }
+]

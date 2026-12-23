@@ -1,0 +1,38 @@
+[
+	{
+		ingredientPattern: "G,G,G",
+		ingredients: { "G": { type: "item", code: "game:drygrass", quantity: 2 } },
+		width: 1, height: 3,
+		output: { type: "item", code: "stoneage:cord-grass", quantity: 2 }
+	},
+	{
+		ingredientPattern: "B,B",
+		ingredients: { "B": { type: "item", code: "stoneage:bark-inner" } },
+		width: 1, height: 2,
+		output: { type: "item", code: "stoneage:cord-bark", quantity: 1 }
+	},
+	{
+		ingredientPattern: "KR",
+		ingredients: {
+			"K": { type: "item", tags: ["tool-knife"], isTool: true },
+			"R": { type: "item", code: "stoneage:rawhide-{state}" }
+		},
+		allowedVariants: { state: ["wet", "dry"] },
+		width: 2, height: 1,
+		output: { type: "item", code: "stoneage:cord-rawhide", quantity: 4 }
+	},
+	{
+		// Any cord twists into rope; grass takes twice as much
+		ingredientPattern: "CCC",
+		ingredients: { "C": { type: "item", code: "stoneage:cord-grass", quantity: 2 } },
+		width: 3, height: 1,
+		output: { type: "item", code: "game:rope", quantity: 1 }
+	},
+	{
+		ingredientPattern: "CCC",
+		ingredients: { "C": { type: "item", code: "stoneage:cord-{material}" } },
+		allowedVariants: { material: ["bark", "sinew", "rawhide"] },
+		width: 3, height: 1,
+		output: { type: "item", code: "game:rope", quantity: 1 }
+	}
+]

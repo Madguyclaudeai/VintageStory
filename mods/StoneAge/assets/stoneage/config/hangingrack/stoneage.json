@@ -1,0 +1,17 @@
+[
+	{ mode: "dry", input: "stoneage:rawhide-wet", output: "stoneage:rawhide-dry", hours: 24 },
+	{ mode: "smoke", input: "stoneage:rawhide-wet", output: "stoneage:rawhide-smoked", hours: 12 },
+	{ mode: "smoke", input: "stoneage:rawhide-dry", output: "stoneage:rawhide-smoked", hours: 12 },
+
+	{ mode: "dry", input: "game:redmeat-raw", output: "stoneage:driedfood-redmeat-dried", hours: 36 },
+	{ mode: "dry", input: "game:bushmeat-raw", output: "stoneage:driedfood-bushmeat-dried", hours: 36 },
+	{ mode: "dry", input: "game:poultry-raw", output: "stoneage:driedfood-poultry-dried", hours: 36 },
+	{ mode: "smoke", input: "game:redmeat-raw", output: "stoneage:driedfood-redmeat-smoked", hours: 12 },
+	{ mode: "smoke", input: "game:bushmeat-raw", output: "stoneage:driedfood-bushmeat-smoked", hours: 12 },
+	{ mode: "smoke", input: "game:poultry-raw", output: "stoneage:driedfood-poultry-smoked", hours: 12 },
+	{ mode: "smoke", input: "stoneage:driedfood-*-dried", output: "stoneage:driedfood-{x}-smoked", hours: 12 },
+
+	{ // The game has smoked fish but no way to make it
+		mode: "smoke", input: "game:fish-raw", output: "game:fish-smoked", hours: 12 },
+	{ mode: "smoke", input: "game:fish-cured", output: "game:fish-cured-smoked", hours: 12 }
+]

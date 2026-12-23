@@ -1,0 +1,71 @@
+{
+	// Ordinary vanilla boats, so currents, rapids and anything else that acts on boats acts on these too
+	code: "canoe",
+	class: "EntityBoat",
+	tags: ["inanimate", "vehicle"],
+	weight: 80,
+	variantgroups: [ { code: "type", states: ["dugout", "birchbark", "hide"] } ],
+	attributes: {
+		deconstructible: true,
+		deconstructDropsByType: {
+			"canoe-dugout": [ { type: "item", code: "game:firewood", quantity: 12 } ],
+			"canoe-birchbark": [ { type: "item", code: "stoneage:bark-birch", quantity: 6 }, { type: "item", code: "game:stick", quantity: 12 } ],
+			"canoe-hide": [ { type: "item", code: "stoneage:rawhide-dry", quantity: 3 }, { type: "item", code: "game:stick", quantity: 12 } ]
+		},
+		shouldSwivelFromMotion: false,
+		// The raft is 1, the sailboat 1.2
+		speedMultiplierByType: { "canoe-dugout": 1.35, "canoe-birchbark": 1.6, "canoe-hide": 1.5 },
+		// The hull lies this far below 0.6 (hitboxSize.y) in the water, so 0.09 deep at rest; waves and rounding stay under the floor at 0.15
+		swimmingOffsetY: 0.51,
+		requiresPaddlingTool: true,
+		rightClickPickup: true,
+		// Only read by the River life travel mod, if installed: % of hull lost per second in rapids, chance per second of tipping out
+		riverTravel: { rapidsWear: 0.4, flipChance: 0.015 },
+		mountAnimations: { idle: "sitflooridle", ready: "crudeOarReady", forwards: "crudeOarForward", backwards: "crudeOarBackward" }
+	},
+	hitboxSize: { x: 1.6, y: 0.6, z: 1.6 },
+	behaviorConfigs: {
+		passivephysicsmultibox: {
+			collisionBoxes: [
+				{ x1: -0.55, y1: 0, z1: 0.8, x2: 0.55, y2: 0.55, z2: 2.4 },
+				{ x1: -0.55, y1: 0, z1: -0.8, x2: 0.55, y2: 0.55, z2: 0.8 },
+				{ x1: -0.55, y1: 0, z1: -2.4, x2: 0.55, y2: 0.55, z2: -0.8 }
+			],
+			groundDragFactor: 1,
+			airDragFallingFactor: 0.5,
+			gravityFactor: 1.0
+		},
+		creaturecarrier: {
+			seats: [
+				{ apName: "BackSeatAP", controllable: true, bodyYawLimit: null, eyeHeight: 1, reverse: true },
+				{ apName: "FrontSeatAP", controllable: true, bodyYawLimit: null, eyeHeight: 1 }
+			]
+		},
+		rideableaccessories: {
+			dropContentsOnDeath: true,
+			// Same order as selectionBoxes below
+			wearableSlots: [
+				{ code: "Front Seat", forCategoryCodes: ["basket"], attachmentPointCode: "FrontSeatAP", stepParentTo: { "": { elementName: "FrontSeat" } }, emptyInteractPassThrough: true },
+				{ code: "Back Seat", forCategoryCodes: ["basket"], attachmentPointCode: "BackSeatAP", stepParentTo: { "": { elementName: "BackSeat" } }, emptyInteractPassThrough: true },
+				{ code: "Oar Storage", forCategoryCodes: ["oar"], attachmentPointCode: "OarAP", stepParentTo: { "": { elementName: "OarStorage" } } }
+			]
+		},
+		selectionboxes: { selectionBoxes: ["FrontSeatAP", "BackSeatAP", "OarAP"] }
+	},
+	client: {
+		size: 1,
+		renderer: "Shape",
+		shape: { base: "entity/canoe/{type}" },
+		behaviors: [
+			{ code: "repulseagents" }, { code: "passivephysicsmultibox" }, { code: "interpolateposition" },
+			{ code: "selectionboxes" }, { code: "rideableaccessories" }, { code: "creaturecarrier" }
+		]
+	},
+	server: {
+		behaviors: [
+			{ code: "repulseagents" }, { code: "passivephysicsmultibox" }, { code: "selectionboxes" },
+			{ code: "rideableaccessories" }, { code: "creaturecarrier" }
+		]
+	},
+	sounds: {}
+}

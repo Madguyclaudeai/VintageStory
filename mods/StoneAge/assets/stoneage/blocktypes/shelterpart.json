@@ -1,0 +1,23 @@
+{
+	// The space around a shelter's main block. Everything is passed on to that block, like the game's own multiblock parts;
+	// separate from those because tent walls have to keep light out.
+	code: "shelterpart",
+	class: "StoneAge.BlockShelterPart",
+	variantgroups: [
+		{ code: "dx", states: ["n2", "n1", "0", "p1", "p2"] },
+		{ code: "dy", states: ["n3", "n2", "n1", "0"] },
+		{ code: "dz", states: ["n2", "n1", "0", "p1", "p2"] }
+	],
+	attributes: { handbook: { exclude: true } },
+	shape: { base: "game:block/basic/cube" },
+	drawtype: "empty",
+	blockmaterial: "Cloth",
+	replaceable: 500,
+	resistance: 2,
+	lightAbsorption: 3,
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	sideao: { all: false },
+	drops: [],
+	sounds: { place: "game:block/cloth", break: "game:block/cloth", hit: "game:block/cloth", walk: "game:walk/cloth" }
+}

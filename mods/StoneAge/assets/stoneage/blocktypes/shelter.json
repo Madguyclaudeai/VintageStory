@@ -1,0 +1,45 @@
+{
+	code: "shelter",
+	class: "StoneAge.BlockShelter",
+	variantgroups: [
+		{ code: "type", states: ["leanto", "hidetent", "tipi"] },
+		{ code: "side", states: ["north", "east", "south", "west"] }
+	],
+	attributes: {
+		// config/shelters/<layout>.json holds the cells and collision boxes, written by tools/gen_shapes.py
+		layout: "{type}",
+		// Sneak + right-click with an empty hand packs it up
+		canPackUpByType: { "shelter-leanto-*": false, "*": true },
+		handbook: { groupBy: ["shelter-{type}-*"] }
+	},
+	shapeInventory: { base: "block/shelter/{type}-bundle" },
+	shapeByType: {
+		"*-north": { base: "block/shelter/{type}", rotateY: 0 },
+		"*-west": { base: "block/shelter/{type}", rotateY: 90 },
+		"*-south": { base: "block/shelter/{type}", rotateY: 180 },
+		"*-east": { base: "block/shelter/{type}", rotateY: 270 }
+	},
+	creativeinventory: { "general": ["*-north"], "decorative": ["*-north"], "stoneage": ["*-north"] },
+	drawtype: "json",
+	blockmaterial: "Cloth",
+	replaceable: 500,
+	resistance: 2,
+	lightAbsorption: 3,
+	maxStackSize: 1,
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	sideao: { all: false },
+	dropsByType: {
+		"shelter-leanto-*": [
+			{ type: "item", code: "game:stick", quantity: { avg: 4 } },
+			{ type: "item", code: "game:drygrass", quantity: { avg: 10 } }
+		],
+		"*": [ { type: "block", code: "shelter-{type}-north" } ]
+	},
+	sounds: { place: "game:block/cloth", break: "game:block/cloth", hit: "game:block/cloth", walk: "game:walk/cloth" },
+	materialDensity: 400,
+	heldTpIdleAnimation: "holdunderarm",
+	guiTransform: { rotation: { x: -22, y: -45, z: 0 }, origin: { x: 0.5, y: 0.25, z: 0.5 }, scale: 1.5 },
+	groundTransform: { origin: { x: 0.5, y: 0, z: 0.5 }, scale: 2.5 },
+	tpHandTransform: { translation: { x: -0.9, y: -0.3, z: -0.6 }, rotation: { x: 0, y: 90, z: 0 }, scale: 0.6 }
+}

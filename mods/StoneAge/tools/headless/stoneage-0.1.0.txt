@@ -1,0 +1,5 @@
+# Stone Age headless checks (Debug Export command inbox). Results: [stoneagetest] lines in server-main.log.
+as console
+/stoneagetest
+wait 90
+/dbx logs

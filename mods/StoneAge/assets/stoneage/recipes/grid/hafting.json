@@ -1,0 +1,185 @@
+[
+	{
+		// Binding a stone tool: half as much durability again, see BehaviorHafted. The same recipe later repairs it.
+		ingredientPattern: "TGC",
+		ingredients: {
+			"T": { type: "item", code: "game:axe-*", name: "stone", allowedVariants: ["chert", "granite", "andesite", "basalt", "obsidian", "peridotite", "flint"] },
+			"G": { type: "item", code: "stoneage:birchtar" },
+			"C": { type: "item", code: "stoneage:cord-*", allowedVariants: ["bark", "sinew", "rawhide"] }
+		},
+		shapeless: true,
+		copyAttributesFrom: "T",
+		averageDurability: false,
+		width: 3, height: 1,
+		output: { type: "item", code: "game:axe-{stone}", quantity: 1 }
+	},
+	{
+		ingredientPattern: "TGC",
+		ingredients: {
+			"T": { type: "item", code: "game:axe-*", name: "stone", allowedVariants: ["chert", "granite", "andesite", "basalt", "obsidian", "peridotite", "flint"] },
+			"G": { type: "item", code: "game:resin" },
+			"C": { type: "item", code: "stoneage:cord-*", allowedVariants: ["bark", "sinew", "rawhide"] }
+		},
+		shapeless: true,
+		copyAttributesFrom: "T",
+		averageDurability: false,
+		width: 3, height: 1,
+		output: { type: "item", code: "game:axe-{stone}", quantity: 1 }
+	},
+	{
+		ingredientPattern: "TGC",
+		ingredients: {
+			"T": { type: "item", code: "game:axe-bone-*", name: "stone", allowedVariants: ["chert", "granite", "andesite", "basalt", "obsidian", "peridotite", "flint"] },
+			"G": { type: "item", code: "stoneage:birchtar" },
+			"C": { type: "item", code: "stoneage:cord-*", allowedVariants: ["bark", "sinew", "rawhide"] }
+		},
+		shapeless: true,
+		copyAttributesFrom: "T",
+		averageDurability: false,
+		width: 3, height: 1,
+		output: { type: "item", code: "game:axe-bone-{stone}", quantity: 1 }
+	},
+	{
+		ingredientPattern: "TGC",
+		ingredients: {
+			"T": { type: "item", code: "game:axe-bone-*", name: "stone", allowedVariants: ["chert", "granite", "andesite", "basalt", "obsidian", "peridotite", "flint"] },
+			"G": { type: "item", code: "game:resin" },
+			"C": { type: "item", code: "stoneage:cord-*", allowedVariants: ["bark", "sinew", "rawhide"] }
+		},
+		shapeless: true,
+		copyAttributesFrom: "T",
+		averageDurability: false,
+		width: 3, height: 1,
+		output: { type: "item", code: "game:axe-bone-{stone}", quantity: 1 }
+	},
+	{
+		ingredientPattern: "TGC",
+		ingredients: {
+			"T": { type: "item", code: "game:knife-generic-*", name: "stone", allowedVariants: ["chert", "granite", "andesite", "basalt", "obsidian", "peridotite", "flint"] },
+			"G": { type: "item", code: "stoneage:birchtar" },
+			"C": { type: "item", code: "stoneage:cord-*", allowedVariants: ["bark", "sinew", "rawhide"] }
+		},
+		shapeless: true,
+		copyAttributesFrom: "T",
+		averageDurability: false,
+		width: 3, height: 1,
+		output: { type: "item", code: "game:knife-generic-{stone}", quantity: 1 }
+	},
+	{
+		ingredientPattern: "TGC",
+		ingredients: {
+			"T": { type: "item", code: "game:knife-generic-*", name: "stone", allowedVariants: ["chert", "granite", "andesite", "basalt", "obsidian", "peridotite", "flint"] },
+			"G": { type: "item", code: "game:resin" },
+			"C": { type: "item", code: "stoneage:cord-*", allowedVariants: ["bark", "sinew", "rawhide"] }
+		},
+		shapeless: true,
+		copyAttributesFrom: "T",
+		averageDurability: false,
+		width: 3, height: 1,
+		output: { type: "item", code: "game:knife-generic-{stone}", quantity: 1 }
+	},
+	{
+		ingredientPattern: "TGC",
+		ingredients: {
+			"T": { type: "item", code: "game:knife-generic-bone*", name: "stone", allowedVariants: ["chert", "granite", "andesite", "basalt", "obsidian", "peridotite", "flint"] },
+			"G": { type: "item", code: "stoneage:birchtar" },
+			"C": { type: "item", code: "stoneage:cord-*", allowedVariants: ["bark", "sinew", "rawhide"] }
+		},
+		shapeless: true,
+		copyAttributesFrom: "T",
+		averageDurability: false,
+		width: 3, height: 1,
+		output: { type: "item", code: "game:knife-generic-bone{stone}", quantity: 1 }
+	},
+	{
+		ingredientPattern: "TGC",
+		ingredients: {
+			"T": { type: "item", code: "game:knife-generic-bone*", name: "stone", allowedVariants: ["chert", "granite", "andesite", "basalt", "obsidian", "peridotite", "flint"] },
+			"G": { type: "item", code: "game:resin" },
+			"C": { type: "item", code: "stoneage:cord-*", allowedVariants: ["bark", "sinew", "rawhide"] }
+		},
+		shapeless: true,
+		copyAttributesFrom: "T",
+		averageDurability: false,
+		width: 3, height: 1,
+		output: { type: "item", code: "game:knife-generic-bone{stone}", quantity: 1 }
+	},
+	{
+		ingredientPattern: "TGC",
+		ingredients: {
+			"T": { type: "item", code: "game:shovel-*", name: "stone", allowedVariants: ["chert", "granite", "andesite", "basalt", "obsidian", "peridotite", "flint"] },
+			"G": { type: "item", code: "stoneage:birchtar" },
+			"C": { type: "item", code: "stoneage:cord-*", allowedVariants: ["bark", "sinew", "rawhide"] }
+		},
+		shapeless: true,
+		copyAttributesFrom: "T",
+		averageDurability: false,
+		width: 3, height: 1,
+		output: { type: "item", code: "game:shovel-{stone}", quantity: 1 }
+	},
+	{
+		ingredientPattern: "TGC",
+		ingredients: {
+			"T": { type: "item", code: "game:shovel-*", name: "stone", allowedVariants: ["chert", "granite", "andesite", "basalt", "obsidian", "peridotite", "flint"] },
+			"G": { type: "item", code: "game:resin" },
+			"C": { type: "item", code: "stoneage:cord-*", allowedVariants: ["bark", "sinew", "rawhide"] }
+		},
+		shapeless: true,
+		copyAttributesFrom: "T",
+		averageDurability: false,
+		width: 3, height: 1,
+		output: { type: "item", code: "game:shovel-{stone}", quantity: 1 }
+	},
+	{
+		ingredientPattern: "TGC",
+		ingredients: {
+			"T": { type: "item", code: "game:hoe-*", name: "stone", allowedVariants: ["chert", "granite", "andesite", "basalt", "obsidian", "peridotite", "flint"] },
+			"G": { type: "item", code: "stoneage:birchtar" },
+			"C": { type: "item", code: "stoneage:cord-*", allowedVariants: ["bark", "sinew", "rawhide"] }
+		},
+		shapeless: true,
+		copyAttributesFrom: "T",
+		averageDurability: false,
+		width: 3, height: 1,
+		output: { type: "item", code: "game:hoe-{stone}", quantity: 1 }
+	},
+	{
+		ingredientPattern: "TGC",
+		ingredients: {
+			"T": { type: "item", code: "game:hoe-*", name: "stone", allowedVariants: ["chert", "granite", "andesite", "basalt", "obsidian", "peridotite", "flint"] },
+			"G": { type: "item", code: "game:resin" },
+			"C": { type: "item", code: "stoneage:cord-*", allowedVariants: ["bark", "sinew", "rawhide"] }
+		},
+		shapeless: true,
+		copyAttributesFrom: "T",
+		averageDurability: false,
+		width: 3, height: 1,
+		output: { type: "item", code: "game:hoe-{stone}", quantity: 1 }
+	},
+	{
+		ingredientPattern: "TGC",
+		ingredients: {
+			"T": { type: "item", code: "game:spear-generic-*", name: "stone", allowedVariants: ["chert", "granite", "andesite", "basalt", "obsidian", "peridotite", "flint"] },
+			"G": { type: "item", code: "stoneage:birchtar" },
+			"C": { type: "item", code: "stoneage:cord-*", allowedVariants: ["bark", "sinew", "rawhide"] }
+		},
+		shapeless: true,
+		copyAttributesFrom: "T",
+		averageDurability: false,
+		width: 3, height: 1,
+		output: { type: "item", code: "game:spear-generic-{stone}", quantity: 1 }
+	},
+	{
+		ingredientPattern: "TGC",
+		ingredients: {
+			"T": { type: "item", code: "game:spear-generic-*", name: "stone", allowedVariants: ["chert", "granite", "andesite", "basalt", "obsidian", "peridotite", "flint"] },
+			"G": { type: "item", code: "game:resin" },
+			"C": { type: "item", code: "stoneage:cord-*", allowedVariants: ["bark", "sinew", "rawhide"] }
+		},
+		shapeless: true,
+		copyAttributesFrom: "T",
+		averageDurability: false,
+		width: 3, height: 1,
+		output: { type: "item", code: "game:spear-generic-{stone}", quantity: 1 }
+	}
+]
