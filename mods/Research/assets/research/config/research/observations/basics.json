@@ -1,0 +1,12 @@
+[
+  { "code": "flakes", "text": "research:obs-flakes", "match": ["item:game:stone-*", "item:game:flint"], "attribute": "knappable" },
+  { "code": "crumbles", "text": "research:obs-crumbles", "match": ["item:game:stone-*"], "attribute": "knappable", "attributeValue": false },
+  { "code": "loosestones", "text": "research:obs-loosestones", "match": ["block:game:loosestones-*"] },
+  { "code": "burns", "text": "research:obs-burns", "burns": true },
+  { "code": "edible", "text": "research:obs-edible", "edible": true },
+  { "code": "clay", "text": "research:obs-clay", "match": ["item:game:clay-*"] },
+  { "code": "metallic", "text": "research:obs-metallic", "match": ["item:game:nugget-*", "item:game:ore-*"] },
+  { "code": "firewood", "text": "research:obs-firewood", "match": ["item:game:firewood", "item:game:agedfirewood"] },
+  { "code": "drygrass", "text": "research:obs-drygrass", "match": ["item:game:drygrass"] },
+  { "code": "stick", "text": "research:obs-stick", "match": ["item:game:stick"] }
+]

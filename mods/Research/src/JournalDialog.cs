@@ -1,0 +1,274 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using HarmonyLib;
+using Vintagestory.API.Client;
+using Vintagestory.API.Common;
+using Vintagestory.API.Config;
+using Vintagestory.API.Util;
+using Vintagestory.GameContent;
+
+namespace Research
+{
+    /// <summary>The handbook window, filled only with what the player has found out.</summary>
+    public class JournalDialog : GuiDialogHandbook
+    {
+        public const string GuideCategory = "research-guide", ThingCategory = "stack";
+
+        static readonly AccessTools.FieldRef<GuiDialogHandbook, List<GuiHandbookPage>> AllPages =
+            AccessTools.FieldRefAccess<GuiDialogHandbook, List<GuiHandbookPage>>("allHandbookPages");
+
+        bool outdated;
+
+        public override string DialogTitle => Lang.Get("research:journal-title");
+
+        public JournalDialog(ICoreClientAPI capi, ResearchContent content, Func<KnowledgeBook> book)
+            : base(capi, () => CreatePages(capi, content, book()), ComposePage)
+        {
+        }
+
+        static List<GuiHandbookPage> CreatePages(ICoreClientAPI capi, ResearchContent content, KnowledgeBook book)
+        {
+            var pages = new List<GuiHandbookPage>();
+            pages.AddRange(content.Pages.Where(page => page.IsUnlocked(book)).Select(page => new GuidePage(capi, page, book)));
+
+            // Everything the player has a fact about gets a page
+            var things = book.Facts.Values
+                .GroupBy(fact => fact.Subject)
+                .Select(facts => (facts, collectible: Subjects.Resolve(capi.World, facts.Key)))
+                .Where(entry => entry.collectible != null)
+                .Select(entry => new ThingPage(capi, new ItemStack(entry.collectible), entry.facts.ToList(), book))
+                .OrderBy(page => page.TextCacheTitle, StringComparer.CurrentCulture);
+            pages.AddRange(things);
+            return pages;
+        }
+
+        static void ComposePage(GuiHandbookPage page, GuiComposer composer, ElementBounds textBounds, ActionConsumable<string> openPage) =>
+            page.ComposePage(composer, textBounds, null, openPage);
+
+        /// <summary>Unlike the handbook's thousands of pages, these are few enough to build at once.</summary>
+        protected override void loadEntries()
+        {
+            foreach (GuiHandbookPage page in AllPages(this)) page.Dispose();
+            AllPages(this).Clear();
+            pageNumberByPageCode.Clear();
+            shownHandbookPages.Clear();
+            LoadPages_Async();
+            initOverviewGui();
+        }
+
+        protected override GuiTab[] genTabs(out int curTab)
+        {
+            var tabs = new GuiTab[]
+            {
+                new HandbookTab { DataInt = 0, Name = Lang.Get("research:tab-guides"), CategoryCode = GuideCategory },
+                new HandbookTab { DataInt = 1, Name = Lang.Get("research:tab-things"), CategoryCode = ThingCategory },
+                new HandbookTab { DataInt = 2, Name = Lang.Get("research:tab-all"), CategoryCode = null }
+            };
+            curTab = currentCatgoryCode == ThingCategory ? 1 : currentCatgoryCode == GuideCategory ? 0 : 2;
+            return tabs;
+        }
+
+        public void MarkOutdated() => outdated = true;
+
+        public override void OnGuiOpened()
+        {
+            if (outdated)
+            {
+                outdated = false;
+                loadEntries();
+            }
+            base.OnGuiOpened();
+        }
+
+        public void OpenPage(string pageCode)
+        {
+            if (!IsOpened()) TryOpen();
+            if (!OpenDetailPageFor(pageCode)) capi.TriggerIngameError(this, "research-unknown", Lang.Get("research:page-unknown"));
+        }
+
+        public void OpenSearch(string text)
+        {
+            if (!IsOpened()) TryOpen();
+            Search(text);
+        }
+    }
+
+    /// <summary>A written page about a topic. Sections still to be found out show as a question.</summary>
+    public class GuidePage : GuiHandbookPage
+    {
+        readonly ICoreClientAPI capi;
+        readonly JournalPageDef def;
+        readonly KnowledgeBook book;
+        readonly string title, text;
+        LoadedTexture texture;
+
+        public override string PageCode => "research-" + def.Code;
+        public override string CategoryCode => JournalDialog.GuideCategory;
+        public override bool IsDuplicate => false;
+        public override float SearchWeightOffset => 1;
+
+        public GuidePage(ICoreClientAPI capi, JournalPageDef def, KnowledgeBook book)
+        {
+            this.capi = capi;
+            this.def = def;
+            this.book = book;
+            title = Lang.Get(def.Title);
+            text = ComposeText();
+        }
+
+        string ComposeText()
+        {
+            var parts = new List<string> { "<font size=\"24\"><strong>" + title + "</strong></font>" };
+            foreach (JournalSection section in def.Sections)
+            {
+                if (section.IsUnlocked(book)) parts.Add(Lang.Get(section.Text));
+                else if (section.Hint != null) parts.Add("<font color=\"#99c9f9\"><i>? " + Lang.Get(section.Hint) + "</i></font>");
+            }
+
+            if (def.Process != null)
+            {
+                var attempts = book.Experiments.Where(entry => entry.Process == def.Process).Reverse().Take(20).ToList();
+                if (attempts.Count > 0) parts.Add("<strong>" + Lang.Get("research:log-title") + "</strong>");
+                parts.AddRange(attempts.Select(entry => Lang.Get("research:log-line", (int)entry.Day + 1, Lang.Get(entry.Outcome, (object[])entry.Args ?? Array.Empty<object>()))));
+            }
+            return string.Join("\n\n", parts);
+        }
+
+        public override PageText GetPageText() => new() { Title = title.ToSearchFriendly(), Text = text.ToSearchFriendly() };
+
+        public override void ComposePage(GuiComposer composer, ElementBounds textBounds, ItemStack[] allstacks, ActionConsumable<string> openPage) =>
+            composer.AddRichtext(VtmlUtil.Richtextify(capi, text, CairoFont.WhiteSmallText().WithLineHeightMultiplier(1.2)), textBounds, "richtext");
+
+        public override void RenderListEntryTo(ICoreClientAPI capi, float dt, double x, double y, double cellWidth, double cellHeight)
+        {
+            texture ??= new TextTextureUtil(capi).GenTextTexture(title, CairoFont.WhiteSmallText());
+            capi.Render.Render2DTexturePremultipliedAlpha(texture.TextureId, x + GuiElement.scaled(10), y + GuiElement.scaled(25) / 4 - GuiElement.scaled(3), texture.Width, texture.Height, 50);
+        }
+
+        public override void Dispose()
+        {
+            texture?.Dispose();
+            texture = null;
+        }
+    }
+
+    /// <summary>What the player knows about one item or block.</summary>
+    public class ThingPage : GuiHandbookItemStackPage
+    {
+        const double IconSize = 40;
+        const int MaxUses = 24;
+
+        readonly List<Fact> facts;
+        readonly KnowledgeBook book;
+
+        public ThingPage(ICoreClientAPI capi, ItemStack stack, List<Fact> facts, KnowledgeBook book) : base(capi, stack)
+        {
+            this.facts = facts;
+            this.book = book;
+            // The vanilla page is searchable by its full description, which would give away what isn't known yet
+            TextCacheAll = string.Join(" ", FactLines(capi)).ToSearchFriendly();
+        }
+
+        protected override RichTextComponentBase[] GetPageText(ICoreClientAPI capi, ItemStack[] allStacks, ActionConsumable<string> openPage)
+        {
+            var parts = new List<RichTextComponentBase>
+            {
+                new ItemstackTextComponent(capi, Stack, 100, 10, EnumFloat.Left),
+                new RichTextComponent(capi, Stack.GetName() + "\n", CairoFont.WhiteSmallishText())
+            };
+
+            var lines = FactLines(capi).ToList();
+            AddText(capi, parts, lines.Count > 0 ? string.Join("\n", lines) : Lang.Get("research:thing-nothing"));
+            parts.Add(new ClearFloatTextComponent(capi, 14));
+
+            string subject = Subjects.Of(Stack);
+            foreach (Fact fact in facts.OrderBy(fact => fact.Property, StringComparer.Ordinal))
+            {
+                string group = fact.Property.Split('/')[0], variant = fact.Property.Substring(group.Length).TrimStart('/');
+                switch (group)
+                {
+                    case "crafted": AddThings(capi, parts, Lang.Get("research:thing-crafted"), Split(fact.Value), openPage); break;
+                    case "madefrom": AddThings(capi, parts, Lang.Get("research:thing-madefrom-" + variant), Split(fact.Value), openPage); break;
+                    case "becomes": AddThings(capi, parts, Lang.Get("research:thing-becomes-" + variant), Split(fact.Value), openPage); break;
+                    case "drops": AddThings(capi, parts, Lang.Get(variant.Length == 0 ? "research:thing-drops" : "research:thing-drops-tool", Lang.Get("research:tool-" + variant)), Split(fact.Value), openPage); break;
+                    case "alloyed": AddThings(capi, parts, Lang.Get("research:thing-alloyed"), Split(fact.Value).Select(part => part.Split('=')[0]), openPage); break;
+                }
+            }
+
+            var uses = book.Facts.Values.Where(fact => fact.Property.StartsWith("crafted/", StringComparison.Ordinal) && Split(fact.Value).Contains(subject)).Select(fact => fact.Subject);
+            AddThings(capi, parts, Lang.Get("research:thing-usedfor"), uses, openPage);
+            var sources = book.Facts.Values.Where(fact => (fact.Property == "drops" || fact.Property.StartsWith("drops/", StringComparison.Ordinal)) && Split(fact.Value).Contains(subject)).Select(fact => fact.Subject);
+            AddThings(capi, parts, Lang.Get("research:thing-foundin"), sources, openPage);
+            return parts.ToArray();
+        }
+
+        static string[] Split(string value) => (value ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+        static void AddText(ICoreClientAPI capi, List<RichTextComponentBase> parts, string text) =>
+            parts.AddRange(VtmlUtil.Richtextify(capi, text + "\n", CairoFont.WhiteSmallText().WithLineHeightMultiplier(1.2)));
+
+        static void AddThings(ICoreClientAPI capi, List<RichTextComponentBase> parts, string heading, IEnumerable<string> subjects, ActionConsumable<string> openPage)
+        {
+            var things = subjects.Distinct().Select(subject => Subjects.Resolve(capi.World, subject)).Where(thing => thing != null).Take(MaxUses).ToList();
+            if (things.Count == 0) return;
+
+            AddText(capi, parts, "<strong>" + heading + "</strong>");
+            foreach (CollectibleObject thing in things)
+            {
+                parts.Add(new ItemstackTextComponent(capi, new ItemStack(thing), IconSize, 0, EnumFloat.Inline, stack => openPage(PageCodeForStack(stack))));
+            }
+            parts.Add(new ClearFloatTextComponent(capi, 14));
+        }
+
+        /// <summary>The facts that read as a sentence.</summary>
+        IEnumerable<string> FactLines(ICoreClientAPI capi)
+        {
+            foreach (Fact fact in facts)
+            {
+                if (fact.Property.StartsWith("observed/", StringComparison.Ordinal)) yield return Lang.Get(fact.Value);
+            }
+
+            Fact heat = facts.Find(fact => fact.Property == "heat");
+            if (heat != null) yield return DescribeHeat(heat);
+
+            Fact fuel = facts.Find(fact => fact.Property == "fuel");
+            if (fuel != null)
+            {
+                string[] parts = fuel.Value.Split('/');
+                yield return Lang.Get("research:thing-fuel", Lang.Get("research:fuel-heat-" + parts[0]), Lang.Get("research:fuel-time-" + parts[1]));
+            }
+
+            Fact eaten = facts.Find(fact => fact.Property == "eaten");
+            if (eaten != null)
+            {
+                string[] parts = eaten.Value.Split('/');
+                yield return Lang.Get("research:thing-eaten-" + parts[1], Lang.Get("foodcategory-" + parts[0].ToLowerInvariant()));
+            }
+            if (facts.Exists(fact => fact.Property == "harmful")) yield return Lang.Get("research:thing-harmful");
+            if (facts.Exists(fact => fact.Property == "knapped")) yield return Lang.Get("research:thing-knapped");
+
+            Fact alloy = facts.Find(fact => fact.Property == "alloyed");
+            if (alloy != null)
+            {
+                yield return Lang.Get("research:thing-mix", string.Join(", ", Split(alloy.Value).Select(part =>
+                {
+                    string[] share = part.Split('=');
+                    CollectibleObject metal = Subjects.Resolve(capi.World, share[0]);
+                    return share[1] + "% " + (metal == null ? "?" : new ItemStack(metal).GetName());
+                })));
+            }
+        }
+
+        public static string DescribeHeat(Fact heat)
+        {
+            if (heat.Low != null && heat.High != null) return Lang.Get("research:heat-between", heat.Low, heat.High);
+            if (heat.High != null) return Lang.Get("research:heat-below", heat.High);
+            return Lang.Get("research:heat-above", heat.Low, Lang.Get("research:glow-" + GlowAt(heat.Low.Value)));
+        }
+
+        /// <summary>The colour the game draws hot things in (see ColorUtil.GetIncandescenceColorAsColor4f).</summary>
+        public static string GlowAt(double temperature) =>
+            temperature < 550 ? "none" : temperature < 700 ? "darkred" : temperature < 900 ? "red" : temperature < 1100 ? "orange" : temperature < 1300 ? "yellow" : "white";
+    }
+}

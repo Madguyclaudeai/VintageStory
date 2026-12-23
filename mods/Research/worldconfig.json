@@ -1,0 +1,12 @@
+{
+  "worldConfigAttributes": [
+    {
+      "category": "spawnndeath",
+      "code": "researchDeathLoss",
+      "dataType": "dropdown",
+      "values": ["off", "some", "all"],
+      "names": ["Keep all knowledge", "Forget some of it", "Forget everything"],
+      "default": "off"
+    }
+  ]
+}

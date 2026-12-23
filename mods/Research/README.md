@@ -1,0 +1,55 @@
+# Research and Discovery
+
+Vintage Story 1.22.7, needed on both server and client. Players learn how the world works by trying things. A journal replaces the survival handbook, starts nearly empty and fills in with what each player has found out.
+
+## In game
+
+- **H** opens the journal. In creative and spectator mode it still opens the vanilla handbook.
+- **Shift+H** takes a close look at the item under the mouse, the block in view or the item in hand.
+- **Knapping** starts without a recipe. Chip the stone freely; the block info says which tool it is closest to and where to take more off. Once it is close enough it becomes that tool head, and the shape can be picked from then on, on every kind of stone. If the stone splits, the smaller part falls away.
+- **Heat** is noted as a range. Something that didn't change at 930 °C is written down as "about 900 °C, it didn't change", with its glow. Melting it closes the range. Readings are rounded outward, so a note is never wrong.
+- Also noted: what blocks drop, what was crafted from what, food, fuel, smelting, alloy mixes, pit kilns and charcoal pits. Everyone within 12 blocks of a fire learns from it.
+
+## Settings
+
+World setting **Knowledge lost on death** (`researchDeathLoss`): `off` (default), `some` or `all`.
+
+`ModConfig/research.json` on the server:
+
+| Setting | Default | |
+|---|---|---|
+| `ReplaceHandbook` | `true` | Journal instead of handbook in survival |
+| `FreeKnapping` | `true` | Hide knapping recipes until worked out |
+| `KnappingHints` | `Strong` | `Off`, `Mild` or `Strong` |
+| `ObserveRange` | `12` | Blocks from a fire, forge or kiln within which players learn |
+| `HeatStep` | `50` | Heat readings are rounded outward to this many degrees |
+| `SomeLossChance` | `0.25` | Chance to forget each fact when the death setting is `some` |
+
+Commands (needs `controlserver`): `/research count|learn|forget <player>`.
+
+## Adding to it from another mod
+
+No dependency is needed. Without this mod the files and the event below do nothing.
+
+A **fact** is a subject (`item:game:flint`, `block:game:...`, `process:charcoalpit`), a property and a value or a low and high bound.
+
+- **Pages** go in `assets/<modid>/config/research/pages/*.json`. A section unlocks when any `when` pattern (`subject|property`, `*` allowed) and every `all` pattern matches a known fact. Its `hint` shows until then. `text`, `hint` and `title` are lang keys.
+- **Observations** (what Shift+H notices) go in `assets/<modid>/config/research/observations/*.json`.
+- **Facts from code**, on the server:
+
+```csharp
+var fact = new TreeAttribute();
+fact.SetString("playerUid", player.PlayerUID);
+fact.SetString("subject", "process:sawmill");
+fact.SetString("property", "ran");
+fact.SetString("value", "...");              // or SetDouble("low", ...) / SetDouble("high", ...)
+api.Event.PushEvent("research:learn", fact);
+```
+
+See `assets/research/config/research/` for working examples.
+
+## Building and testing
+
+Put the game's DLLs in `lib/` (see the references in `Research.csproj`), then `dotnet build -c Release` writes `bin/Research.zip`.
+
+`/research test` runs the self test from the server console, no player needed. Use a throwaway world: it places blocks above spawn. Results are the `[researchtest]` lines in `server-main.log`. The journal window, key presses and on-screen hints need a look in the client.

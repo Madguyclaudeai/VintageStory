@@ -1,0 +1,61 @@
+[
+  {
+    "code": "studying", "title": "research:page-studying-title", "order": 0,
+    "sections": [
+      { "text": "research:page-studying-1" },
+      { "text": "research:page-studying-2" },
+      { "text": "research:page-studying-3" }
+    ]
+  },
+  {
+    "code": "flaking", "title": "research:page-flaking-title", "order": 10,
+    "sections": [
+      { "when": ["*|observed/flakes"], "text": "research:page-flaking-1" },
+      { "when": ["*|observed/loosestones", "shape:knapping:*|known"], "hint": "research:page-flaking-2-hint", "text": "research:page-flaking-2" },
+      { "when": ["shape:knapping:*|known"], "hint": "research:page-flaking-3-hint", "text": "research:page-flaking-3" }
+    ]
+  },
+  {
+    "code": "hafting", "title": "research:page-hafting-title", "order": 20,
+    "sections": [
+      { "when": ["shape:knapping:*|known"], "text": "research:page-hafting-1" },
+      { "when": ["item:game:knife-*|crafted/*", "item:game:axe-*|crafted/*", "item:game:shovel-*|crafted/*", "item:game:spear-*|crafted/*", "item:game:hoe-*|crafted/*"], "hint": "research:page-hafting-2-hint", "text": "research:page-hafting-2" }
+    ]
+  },
+  {
+    "code": "fire", "title": "research:page-fire-title", "order": 30,
+    "sections": [
+      { "when": ["*|observed/burns", "*|fuel"], "text": "research:page-fire-1" },
+      { "when": ["*|fuel"], "hint": "research:page-fire-2-hint", "text": "research:page-fire-2" },
+      { "when": ["*|heat", "*|becomes/fire"], "hint": "research:page-fire-3-hint", "text": "research:page-fire-3" }
+    ]
+  },
+  {
+    "code": "pitkiln", "title": "research:page-pitkiln-title", "order": 40, "process": "pitkiln",
+    "sections": [
+      { "when": ["*|observed/clay", "process:pitkiln|*"], "text": "research:page-pitkiln-1" },
+      { "when": ["process:pitkiln|*"], "hint": "research:page-pitkiln-2-hint", "text": "research:page-pitkiln-2" },
+      { "when": ["process:pitkiln|wentout"], "text": "research:page-pitkiln-wentout" },
+      { "when": ["process:pitkiln|exposed"], "text": "research:page-pitkiln-exposed" },
+      { "when": ["process:pitkiln|fired"], "hint": "research:page-pitkiln-3-hint", "text": "research:page-pitkiln-3" }
+    ]
+  },
+  {
+    "code": "metals", "title": "research:page-metals-title", "order": 50,
+    "sections": [
+      { "when": ["*|observed/metallic", "*|becomes/crucible"], "text": "research:page-metals-1" },
+      { "when": ["*|becomes/crucible"], "hint": "research:page-metals-2-hint", "text": "research:page-metals-2" },
+      { "when": ["*|alloyed"], "hint": "research:page-metals-3-hint", "text": "research:page-metals-3" }
+    ]
+  },
+  {
+    "code": "charcoal", "title": "research:page-charcoal-title", "order": 60, "process": "charcoalpit",
+    "sections": [
+      { "when": ["*|observed/firewood", "process:charcoalpit|*"], "text": "research:page-charcoal-1" },
+      { "when": ["process:charcoalpit|*"], "hint": "research:page-charcoal-2-hint", "text": "research:page-charcoal-2" },
+      { "when": ["process:charcoalpit|leaking"], "text": "research:page-charcoal-leaking" },
+      { "when": ["process:charcoalpit|sealed", "process:charcoalpit|done"], "text": "research:page-charcoal-sealed" },
+      { "when": ["process:charcoalpit|done"], "hint": "research:page-charcoal-3-hint", "text": "research:page-charcoal-3" }
+    ]
+  }
+]
