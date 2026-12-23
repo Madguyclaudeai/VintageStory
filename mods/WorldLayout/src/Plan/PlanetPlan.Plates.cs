@@ -181,12 +181,12 @@ namespace WorldLayout.Plan
                 if (big) large++; else near++;
             }
             // Icy islands around the polar land.
-            for (int tries = 0, polar = 0; tries < 8000 && polar < 26; tries++)
+            for (int tries = 0, polar = 0; tries < 8000 && polar < 14; tries++)
             {
                 float x = rnd.Range(0, Aspect), z = rnd.Range(0.05f, 0.2f), r = rnd.Range(0.0013f, 0.0060f);
                 if (rnd.Float() < 0.5f) z = 1 - z;
                 float off = OffShore(x, z);
-                if (off < r * 1.6f + 0.003f || off > 0.05f || !Room(x, z, r, 0.006f)) continue;
+                if (off < r * 1.6f + 0.003f || off > 0.03f || !Room(x, z, r, 0.01f)) continue;
                 Put(x, z, r, ocean);
                 polar++;
             }

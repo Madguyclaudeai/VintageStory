@@ -339,6 +339,28 @@ namespace WorldLayout.Plan
             return gaps;
         }
 
+        /// <summary>
+        /// Open water in blocks between each polar cap and the nearest continent, the share of the planet under polar ice, and
+        /// the share of land in each of ten equal belts from the north to the south.
+        /// </summary>
+        internal (List<float> Gaps, float Ice, float[] Belts) Polar()
+        {
+            var gaps = new List<float>();
+            int ice = 0;
+            var belts = new float[10];
+            foreach (int id in new[] { NorthCapId, SouthCapId })
+            {
+                var mask = new bool[land.Length];
+                for (int c = 0; c < mask.Length; c++) if (land[c] && owner[c] == id) { mask[c] = true; ice++; }
+                var to = Distance(mask, true);
+                float near = float.MaxValue;
+                for (int c = 0; c < mask.Length; c++) if (land[c] && owner[c] <= territories.Count) near = Math.Min(near, to[c]);
+                gaps.Add((near - 1) * Cell);
+            }
+            for (int c = 0; c < land.Length; c++) if (land[c]) belts[c / Cols * 10 / Rows] += 10f / land.Length;
+            return (gaps, ice / (float)land.Length, belts);
+        }
+
         /// <summary>Numbers of the continents that touch (there should be none).</summary>
         public List<(int, int)> TouchingContinents()
         {

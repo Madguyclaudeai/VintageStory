@@ -42,6 +42,8 @@ namespace WorldLayout.Plan
             public float X, Z, R, Stretch, Cos, Sin;
             public float Share;
             public int Id;
+            /// <summary>How strongly its land keeps away from the poles.</summary>
+            public float Warmth;
         }
 
         class PlateSeed { public float X, Z, Vx, Vz; }
@@ -62,7 +64,7 @@ namespace WorldLayout.Plan
         {
             LandTarget = Math.Clamp(landShare, 0.2f, 0.5f);
             // Less land means smaller polar caps too, or they would be most of it.
-            CapHeight = 0.105f * (float)Math.Sqrt(LandTarget / 0.5f);
+            CapHeight = 0.070f * (float)Math.Sqrt(LandTarget / 0.5f);
             Seed = seed;
             SizeX = sizeX;
             SizeZ = sizeZ;
@@ -106,6 +108,8 @@ namespace WorldLayout.Plan
         }
 
         readonly float CapHeight;
+        /// <summary>Open ocean between the polar ice and any continent, as a share of pole to pole.</summary>
+        const float PolarSea = 0.05f;
         /// <summary>Share of the width at each side that is always open sea, where east meets west.</summary>
         float SeamWidth => Math.Min(0.045f, Aspect * 0.04f);
 
@@ -135,7 +139,7 @@ namespace WorldLayout.Plan
                 });
             }
 
-            float left = SeamWidth, right = Aspect - SeamWidth, top = CapHeight + 0.03f, bottom = 1 - top;
+            float left = SeamWidth, right = Aspect - SeamWidth, top = CapHeight + PolarSea + 0.02f, bottom = 1 - top;
             // Radii so that the circles together fill most of the free area.
             double sum = 0;
             foreach (var t in territories) sum += Math.PI * t.R * t.R;
@@ -164,9 +168,14 @@ namespace WorldLayout.Plan
                         dx += ex * push; dz += ez * push;
                     }
                     a.X = Math.Clamp(a.X + dx * move, Math.Min(left + a.R * 0.8f, Aspect / 2), Math.Max(right - a.R * 0.8f, Aspect / 2));
+                    // A light pull to the equator, so that room left over ends up as polar ocean.
+                    dz += (0.5f - a.Z) * 0.05f;
                     a.Z = Math.Clamp(a.Z + dz * move, Math.Min(top + a.R * 0.75f, 0.5f), Math.Max(bottom - a.R * 0.75f, 0.5f));
                 }
             }
+            // One landmass or two may reach into the cold; the rest thin out toward the poles.
+            foreach (var t in territories) t.Warmth = 1;
+            for (int k = 0; k < 2; k++) territories[rnd.Int(territories.Count)].Warmth = 0.3f;
             for (int i = 0; i < territories.Count; i++) territories[i].Id = i + 1;
         }
 
@@ -178,10 +187,10 @@ namespace WorldLayout.Plan
         float CapReach(float x, bool north)
         {
             float across = 2 * x / Aspect - 1;
-            float curve = 1 - across * across / 0.80f;
+            float curve = 1 - across * across / 0.45f;
             if (curve <= 0) return -0.05f;
             var noise = north ? shapeB : shapeC;
-            float s = (float)Math.Sqrt(curve);
+            float s = (float)Math.Pow(curve, 0.75);
             return CapHeight * s * (1 + 0.28f * noise.Fbm(x * 3.1, north ? 71.5 : 93.5, 3)) + 0.012f * s * noise.Fbm(x * 21, north ? 11.5 : 23.5, 4);
         }
 
@@ -224,7 +233,7 @@ namespace WorldLayout.Plan
 
                     // Free water between neighbours, the ice caps and the two sides of the map.
                     float border = (d2 - d1) * (own.R + territories[second].R) * 0.25f;
-                    border = Math.Min(border, capGap * 0.75f);
+                    border = Math.Min(border, Math.Min(capGap, Math.Min(z, 1 - z)) - PolarSea);
                     border = Math.Min(border, Math.Min(x, Aspect - x) - SeamWidth * 0.8f);
                     if (border < 0.009f) { value[c] = none; continue; }
                     float gap = 0.026f + 0.018f * shapeC.Fbm(x * 3.2 + 40, z * 3.2, 3);
@@ -254,7 +263,12 @@ namespace WorldLayout.Plan
                             f = 0.7f * body + 0.85f * shapeA.Fbm(qx * 6.5, qz * 6.5, 7, 0.56f);
                             break;
                     }
-                    value[c] = f - 1.6f * keep * keep;
+                    // Less and less land toward the poles, which leaves a wide polar ocean.
+                    float cold = 1 - Smooth(CapHeight + PolarSea * 0.5f, 0.27f, Math.Min(z, 1 - z) + 0.09f * warpX.Fbm(x * 2.3 + 30, z * 2.3, 4));
+                    value[c] = f - 1.6f * keep * keep - 0.75f * own.Warmth * cold;
+                    // The same in small at the sides, or coasts there would run straight along the seam.
+                    float side = Math.Min(x, Aspect - x) - SeamWidth + 0.09f * warpZ.Fbm(x * 2.3, z * 2.3 + 30, 4);
+                    value[c] -= 0.6f * (1 - Smooth(0, 0.13f, side));
                 }
             });
 
