@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Magic;
+using Magic.Creatures;
 using Magic.Energy;
 using Magic.Items;
 using Magic.Ley;
@@ -13,6 +14,7 @@ using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
+using Vintagestory.API.Util;
 using Vintagestory.GameContent;
 
 namespace MagicTest
@@ -33,6 +35,7 @@ namespace MagicTest
                 .BeginSubCommand("run").HandleWith(_ => { Run(); return TextCommandResult.Success("done"); }).EndSubCommand()
                 .BeginSubCommand("energy").HandleWith(_ => { Energy(); return TextCommandResult.Success("building"); }).EndSubCommand()
                 .BeginSubCommand("spells").HandleWith(_ => { Spells(); return TextCommandResult.Success("casting"); }).EndSubCommand()
+                .BeginSubCommand("guardians").HandleWith(_ => { Guardians(); return TextCommandResult.Success("waking"); }).EndSubCommand()
                 .BeginSubCommand("dump").WithArgs(parsers.Word("theme")).HandleWith(a => { Dump((string)a[0]); return TextCommandResult.Success("dumping"); }).EndSubCommand();
         }
 
@@ -464,7 +467,7 @@ namespace MagicTest
         void Later(int ms, Action step) => sapi.Event.RegisterCallback(_ =>
         {
             try { step(); }
-            catch (Exception e) { Mod.Logger.Error(e); Mod.Logger.Notification("Spell test: stopped by an error after {0} passed, {1} failed", passed, failed); }
+            catch (Exception e) { Mod.Logger.Error(e); Mod.Logger.Notification("Spell test / Guardian test: stopped by an error after {0} passed, {1} failed", passed, failed); }
         }, ms);
 
         void TableTest(BlockPos pos)
@@ -475,6 +478,177 @@ namespace MagicTest
             var table = sapi.World.BlockAccessor.GetBlockEntity(pos) as BlockEntitySpellTable;
             Check("a spell table rests until a focus comes near", table != null && table.Demand == 0);
             Check("without energy it adds nothing", Math.Abs(charger.RateAt(pos) - plain) < 0.01 && table.Demand > 0, plain);
+        }
+
+        /// <summary>Visits a calm nexus and a hostile one with a made-up player.</summary>
+        void Guardians()
+        {
+            failed = passed = 0;
+            var gen = sapi.ModLoader.GetModSystem<MagicWorldgen>();
+            var keeper = sapi.ModLoader.GetModSystem<GuardianKeeper>();
+            double x0 = sapi.World.DefaultSpawnPosition.X, z0 = sapi.World.DefaultSpawnPosition.Z;
+            var all = gen.Planner.NexusesBetween(x0 - 30000, z0 - 30000, x0 + 30000, z0 + 30000).Where(GuardianKeeper.HasGuardian).OrderBy(k => (k.X - x0) * (k.X - x0) + (k.Z - z0) * (k.Z - z0)).ToList();
+            var tempers = all.Select(n => (n, t: new NexusState { Id = n.Id }.TemperOf(n))).ToList();
+            int hostile = tempers.Count(t => t.t == Temperament.Hostile);
+            Check("guardians are of both kinds", hostile > all.Count * 0.35 && hostile < all.Count * 0.75 && tempers.Where(t => t.n.Tier == NexusTier.Overloaded).All(t => t.t == Temperament.Hostile), hostile + " of " + all.Count + " hostile");
+            var calm = tempers.First(t => t.t == Temperament.Neutral && t.n.Tier == NexusTier.Major).n;
+            var wild = tempers.First(t => t.t == Temperament.Hostile && t.n.Tier == NexusTier.Major).n;
+            const int cs = GlobalConstants.ChunkSize;
+            int waiting = 2;
+            foreach (var n in new[] { calm, wild })
+                sapi.WorldManager.LoadChunkColumnPriority((int)n.X / cs - 2, (int)n.Z / cs - 2, (int)n.X / cs + 2, (int)n.Z / cs + 2, new ChunkLoadOptions { KeepLoaded = true, OnLoaded = () => { if (--waiting == 0) Later(500, () => Visit(keeper, calm, wild)); } });
+        }
+
+        void Visit(GuardianKeeper keeper, Nexus calm, Nexus wild)
+        {
+            var world = sapi.World;
+            var acc = world.BlockAccessor;
+            var config = sapi.ModLoader.GetModSystem<MagicModSystem>().Config;
+            var fake = new FakePlayer("keeper");
+            var stranger = new FakePlayer("stranger");
+            var here = new List<IPlayer> { fake.Player };
+            keeper.Visitors = () => here;
+            void Stand(Nexus n) => fake.Entity.Pos.SetPos(n.X + 45, 120, n.Z);
+            ItemStack Crystal(string aspect, int q = 1) => new ItemStack(world.GetItem(new AssetLocation("magic:refinedcrystal-" + aspect)), q);
+            EntityBehaviorHealth Hp(Entity e) => e.GetBehavior<EntityBehaviorHealth>();
+
+            Stand(calm);
+            Later(4500, () =>
+            {
+                var (g, others) = keeper.PartyAt(calm);
+                Check("a guardian and creatures come out", g != null && others.Count == 5, (g?.Code.Path ?? "none") + ", " + string.Join(", ", others.Select(o => o.Code.Path)));
+                if (g == null) throw new Exception("no guardian to test");
+                Check("they belong to the nexus", others.All(o => calm.Aspects.Contains(o.Aspect)) && g.Aspect == calm.Aspects[0]);
+                Check("a guardian is bigger and tougher", Hp(g).MaxHealth == 140 && g.SelectionBox.Y2 > 1.5 * others[0].SelectionBox.Y2 * 0.9, Hp(g).MaxHealth + " health, " + g.SelectionBox.Y2 + " high");
+                Check("everything has a name and a shape", others.Append(g).All(e => !e.GetName().Contains("item-creature") && world.AssetManager.TryGet(e.Properties.Client.Shape.Base.Clone().WithPathPrefixOnce("shapes/").WithPathAppendixOnce(".json")) != null), g.GetName());
+
+                var state = keeper.StateOf(calm);
+                Check("a calm guardian leaves players alone", !g.Fights(fake.Entity) && keeper.Opinion(calm, fake.Entity) == null);
+                g.OnHurt(new DamageSource { SourceEntity = stranger.Entity, Type = EnumDamageType.SlashingAttack }, 3);
+                stranger.Entity.Pos.SetPos(calm.X, 120, calm.Z);
+                Check("but not those who strike it", g.HasGrudge(stranger.Entity));
+                g.Forgive();
+
+                // Drawing too much.
+                var tapPos = new BlockPos((int)calm.X, sapi.WorldManager.MapSizeY - 12, (int)calm.Z, 0);
+                acc.SetBlock(B("leycrystal-dim-fire").Id, tapPos.DownCopy());
+                acc.SetBlock(B("leytap-copper").Id, tapPos);
+                var players = new List<IServerPlayer> { fake.Player };
+                keeper.Feel(calm, state, g, players);
+                Check("a copper tap is within what it puts up with", state.Anger == 0, keeper.Describe("en", calm));
+                acc.SetBlock(B("leytap-steel").Id, tapPos);
+                fake.Heard();
+                keeper.Feel(calm, state, g, players);
+                string first = fake.Heard();
+                for (int i = 0; i < 30; i++) keeper.Feel(calm, state, g, players);
+                string second = fake.Heard();
+                Check("a steel tap brings warnings first", first.Contains("trembles") && second.Contains("turned to watch") && !state.Angry, first);
+                for (int i = 0; i < 20; i++) keeper.Feel(calm, state, g, players);
+                Check("and then an attack", state.Angry && fake.Heard().Contains("attacks") && g.Fights(fake.Entity));
+                acc.SetBlock(0, tapPos);
+                for (int i = 0; i < 50; i++) keeper.Feel(calm, state, g, players);
+                Check("without the tap it calms down", !state.Angry && fake.Heard().Contains("calms") && state.Taps.Count == 0);
+
+                // Offerings.
+                string wrong = Aspects.Codes.First(a => !calm.Aspects.Contains(Aspects.IndexOf(a)));
+                fake.Hand.Itemstack = Crystal(wrong);
+                keeper.Offer(g, fake.Player, fake.Hand);
+                Check("it refuses the wrong crystal", fake.Hand.StackSize == 1 && state.Offerings == 0);
+                fake.Hand.Itemstack = Crystal(Aspects.Codes[calm.Aspects[1]], 8);
+                double limit = keeper.Limit(calm);
+                for (int i = 0; i < 5; i++) keeper.Offer(g, fake.Player, fake.Hand);
+                Check("offerings raise its tolerance for good", fake.Hand.StackSize == 3 && Math.Abs(keeper.Limit(calm) / limit - 0.8 / 0.55) < 0.01, limit.ToString("0") + " to " + keeper.Limit(calm).ToString("0"));
+                Check("and bless the giver", fake.Entity.Stats.GetBlended("magicRecharge") > 1.4, fake.Entity.Stats.GetBlended("magicRecharge"));
+                Check("it doesn't bond by accident", state.Bond == Bond.None);
+                fake.InGroup(7);
+                fake.Entity.Controls.Sneak = true;
+                keeper.Offer(g, fake.Player, fake.Hand);
+                fake.Entity.Controls.Sneak = false;
+                Check("sneaking bonds it", state.Bond == Bond.Bonded && double.IsInfinity(keeper.Limit(calm)), keeper.Describe("en", calm));
+                stranger.InGroup(8);
+                bool before = GuardianKeeper.IsFriend(state, stranger.Player);
+                stranger.InGroup(7);
+                Check("the bond holds for the owner's group", !before && GuardianKeeper.IsFriend(state, stranger.Player));
+
+                // It defends its nexus. Without players near, the game puts creatures to sleep unless told otherwise.
+                var lore = world.ClassRegistry.CreateEntity(world.EntityTypes.First(e => e.Code.Path == "drifter-normal"));
+                lore.Pos.SetPos(g.Pos.XYZ.Add(-4, 0.5, 0));
+                world.SpawnEntity(lore);
+                Check("a bonded guardian attacks drifters on sight", g.Fights(lore));
+                // A drifter would vanish without a player near, so the fight is with a bear that struck first.
+                var bear = world.ClassRegistry.CreateEntity(world.EntityTypes.First(e => e.Code.Path.StartsWith("bear-") && e.Code.Path.Contains("adult")));
+                bear.Pos.SetPos(g.Pos.XYZ.Add(5, 0.5, 0));
+                world.SpawnEntity(bear);
+                g.AlwaysActive = bear.AlwaysActive = true;
+                g.State = bear.State = EnumEntityState.Active;
+                g.OnHurt(new DamageSource { SourceEntity = bear, Type = EnumDamageType.SlashingAttack }, 1);
+                float hurt = 0;
+                Hp(bear).onDamaged += (damage, source) => { if (source.SourceEntity == g) hurt += damage; return damage; };
+                var tasks = new HashSet<string>();
+                long watch = sapi.Event.RegisterGameTickListener(_ => { foreach (var t in g.GetBehavior<EntityBehaviorTaskAI>().TaskManager.ActiveTasksBySlot) if (t != null) tasks.Add(t.GetType().Name); }, 100);
+                Later(6000, () =>
+                {
+                    sapi.Event.UnregisterGameTickListener(watch);
+                    // The game moves creatures only near a real player, so the chase shows in what it wants to do.
+                    Check("a guardian goes after who struck it", tasks.Contains("AiTaskLeySeek"), string.Join(", ", tasks));
+                    bear.Pos.SetPos(g.Pos.XYZ.Add(1.8, 0.1, 0));
+                });
+                Later(16000, () =>
+                {
+                    Check("and strikes back when it is close", hurt > 0, hurt + " damage");
+                    if (bear.Alive) bear.Die(EnumDespawnReason.Removed);
+                    Hp(g).Health = 70;
+                    here.Clear();
+                    Later(4500, () => Away(g, state));
+                });
+            });
+
+            void Away(EntityLeyCreature old, NexusState state)
+            {
+                Check("they go when nobody is near", !old.Alive && keeper.PartyAt(calm).others.Count == 0 && !state.Slain);
+                here.Add(fake.Player);
+                Later(4500, () =>
+                {
+                    var g = keeper.PartyAt(calm).guardian;
+                    Check("the same guardian comes back", g != null && Math.Abs(Hp(g).Health - 70) < 6 && state.Bond == Bond.Bonded, g == null ? "none" : Hp(g).Health.ToString());
+                    var saved = SerializerUtil.Deserialize<List<NexusState>>(SerializerUtil.Serialize(new List<NexusState> { state }))[0];
+                    Check("a nexus's story is saved", saved.Offerings == 6 && saved.Bond == Bond.Bonded && saved.Owner == state.Owner && saved.OwnerGroups.SequenceEqual(new[] { 7 }));
+
+                    var drops = g.GetDrops(world, g.Pos.AsBlockPos, null);
+                    Check("it drops its core", drops.Any(d => d.Collectible.Code.Path == "guardiancore-" + Aspects.Codes[calm.Aspects[0]]), string.Join(", ", drops.Select(d => d.StackSize + " " + d.Collectible.Code.Path)));
+                    g.Die(EnumDespawnReason.Death, new DamageSource { SourceEntity = keeper.PartyAt(calm).others[0] });
+                    Check("slain, the nexus has no limit", state.Slain && state.Bond == Bond.None && double.IsInfinity(keeper.Limit(calm)));
+                    double today = world.Calendar.TotalDays;
+                    state.Taps.Add("test");
+                    bool held = state.TryRespawn(today + 100, config.GuardianRespawnDays);
+                    state.Taps.Clear();
+                    bool early = state.TryRespawn(today + 59, config.GuardianRespawnDays);
+                    Check("a new one comes only to an unused nexus, after a while", !held && !early && state.TryRespawn(today + 61, config.GuardianRespawnDays) && state.Generation == 1 && state.Offerings == 6);
+
+                    Stand(wild);
+                    Later(4500, Wild);
+                });
+            }
+
+            void Wild()
+            {
+                var g = keeper.PartyAt(wild).guardian;
+                var state = keeper.StateOf(wild);
+                if (g == null) throw new Exception("no hostile guardian to test");
+                fake.Entity.Pos.SetPos(g.Pos.XYZ);
+                Check("a hostile guardian attacks on sight", g.Fights(fake.Entity));
+                fake.Entity.Pos.SetPos(wild.X + 90, 120, wild.Z);
+                Check("but not beyond its nexus", !g.Fights(fake.Entity));
+                fake.Hand.Itemstack = Crystal("shadow", 10);
+                keeper.Offer(g, fake.Player, fake.Hand);
+                Check("it can't be dominated while strong", state.Bond == Bond.None && fake.Hand.StackSize == 10);
+                Hp(g).Health = Hp(g).MaxHealth * 0.2f;
+                keeper.Offer(g, fake.Player, fake.Hand);
+                fake.Entity.Pos.SetPos(g.Pos.XYZ);
+                Check("weakened, shadow bends it", state.Bond == Bond.Dominated && fake.Hand.StackSize == 6 && !g.Fights(fake.Entity), keeper.Describe("en", wild));
+                keeper.Visitors = null;
+                Mod.Logger.Notification("Guardian test: {0} passed, {1} failed", passed, failed);
+            }
         }
 
         void Dump(string theme)

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using Magic.Creatures;
 using Magic.Ley;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
@@ -24,6 +25,8 @@ namespace Magic.Energy
         public int[] Aspects { get; private set; } = Array.Empty<int>();
         /// <summary>The nexus it stands on is overloaded: too wild to draw from.</summary>
         public bool Wild { get; private set; }
+        /// <summary>The nexus it draws from, if any. Server only.</summary>
+        public long? NexusId { get; private set; }
 
         /// <summary>Energy per hour, right now.</summary>
         public double Rate => Api?.Side == EnumAppSide.Server ? full / Math.Max(1, networks.TapsOn(source)) : shownRate;
@@ -47,7 +50,14 @@ namespace Magic.Energy
             Aspects = reading.FromNexus ? reading.Nexus.Aspects : reading.Line != null ? new[] { reading.Line.Aspect } : Array.Empty<int>();
             // A nexus is one source; a line is one source for every 64 blocks of its length.
             source = reading.FromNexus ? (reading.Nexus.Id, -1) : (reading.Line?.Id ?? 0, (int)(reading.At * LeyLine.Step / 64));
-            if (full > 0) { networks.AddTap(source); counted = true; }
+            if (reading.FromNexus) NexusId = reading.Nexus.Id;
+            if (full > 0)
+            {
+                networks.AddTap(source);
+                networks.Taps.Add(this);
+                counted = true;
+                if (reading.FromNexus) Api.ModLoader.GetModSystem<GuardianKeeper>().TapPlaced(reading.Nexus, Pos);
+            }
             shownRate = Rate;
         }
 
@@ -63,12 +73,18 @@ namespace Magic.Energy
 
         void Gone()
         {
-            if (counted) networks.RemoveTap(source);
+            if (counted) { networks.RemoveTap(source); networks.Taps.Remove(this); }
             counted = false;
             networks?.Changed();
         }
 
-        public override void OnBlockRemoved() { base.OnBlockRemoved(); Gone(); }
+        public override void OnBlockRemoved()
+        {
+            base.OnBlockRemoved();
+            Gone();
+            if (NexusId.HasValue && Api.Side == EnumAppSide.Server) Api.ModLoader.GetModSystem<GuardianKeeper>().TapRemoved(NexusId.Value, Pos);
+        }
+
         public override void OnBlockUnloaded() { base.OnBlockUnloaded(); Gone(); }
 
         public override void ToTreeAttributes(ITreeAttribute tree)

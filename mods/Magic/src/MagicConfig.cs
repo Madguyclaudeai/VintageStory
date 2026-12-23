@@ -25,5 +25,16 @@ namespace Magic
         public double FocusChargePerHour = 60;
         /// <summary>Energy per hour a spell table draws, and gives to foci near it, while somebody there carries one.</summary>
         public double SpellTablePowerPerHour = 200;
+        /// <summary>How many creatures live at a nexus, compared to normal. 0 turns them off.</summary>
+        public double CreatureAmount = 1;
+        /// <summary>Whether major, great and overloaded nexuses have a guardian, and how tough it is compared to normal.</summary>
+        public bool Guardians = true;
+        public double GuardianHealth = 1;
+        /// <summary>Share of a nexus's energy that can be drawn before a neutral guardian minds, and what each offering adds for good.</summary>
+        public double ToleranceMajor = 0.55, ToleranceGreat = 0.45, TolerancePerOffering = 0.05;
+        /// <summary>Offerings before a neutral guardian can be bonded.</summary>
+        public int OfferingsToBond = 5;
+        /// <summary>Days without a tap until a new guardian comes to a nexus whose guardian was slain.</summary>
+        public double GuardianRespawnDays = 60;
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using Magic.Creatures;
 using Magic.Ley;
 using Magic.Worldgen;
 using Vintagestory.API.Client;
@@ -49,7 +50,8 @@ namespace Magic.Items
             if (here.Nexus != null && Math.Sqrt((here.Nexus.X - x) * (here.Nexus.X - x) + (here.Nexus.Z - z) * (here.Nexus.Z - z)) < here.Nexus.Radius)
             {
                 magic.Learn(player, "nexus:" + here.Nexus.TierCode, "sensed", 10 + 5 * (int)here.Nexus.Tier);
-                return LeyText.Describe(lang, here.Nexus, api.ModLoader.GetModSystem<MagicWorldgen>().Themes.For(here.Nexus), planner);
+                string text = LeyText.Describe(lang, here.Nexus, api.ModLoader.GetModSystem<MagicWorldgen>().Themes.For(here.Nexus), planner);
+                return magic.Config.Guardians && GuardianKeeper.HasGuardian(here.Nexus) ? text + " " + api.ModLoader.GetModSystem<GuardianKeeper>().Describe(lang, here.Nexus) : text;
             }
 
             double range = Reach(player?.Entity);

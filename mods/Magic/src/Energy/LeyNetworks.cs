@@ -55,6 +55,7 @@ namespace Magic.Energy
         double loss;
         readonly Dictionary<BlockPos, LeyNetwork> byPos = new Dictionary<BlockPos, LeyNetwork>();
         readonly Dictionary<(long, int), int> tapsOnSource = new Dictionary<(long, int), int>();
+        internal readonly HashSet<BlockEntityLeyTap> Taps = new HashSet<BlockEntityLeyTap>();
         internal readonly HashSet<BlockEntityLeyWard> Wards = new HashSet<BlockEntityLeyWard>();
 
         public override bool ShouldLoad(EnumAppSide side) => side == EnumAppSide.Server;
@@ -75,6 +76,9 @@ namespace Magic.Energy
 
         /// <summary>Call when a part is placed, removed, loaded or unloaded.</summary>
         public void Changed() => byPos.Clear();
+
+        /// <summary>Energy per hour that taps draw from a nexus.</summary>
+        public double DrawnFrom(Nexus n) => Taps.Where(t => t.NexusId == n.Id).Sum(t => t.Rate);
 
         internal void AddTap((long, int) source) { tapsOnSource[source] = TapsOn(source) + 1; }
         internal void RemoveTap((long, int) source) { if (TapsOn(source) <= 1) tapsOnSource.Remove(source); else tapsOnSource[source]--; }

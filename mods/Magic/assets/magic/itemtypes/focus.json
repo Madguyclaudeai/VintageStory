@@ -12,7 +12,8 @@
 				"blackbronze",
 				"iron",
 				"meteoriciron",
-				"steel"
+				"steel",
+				"guardian"
 			]
 		},
 		{
@@ -72,21 +73,15 @@
 			"capacity": 130,
 			"displaycaseable": true,
 			"shelvable": true
+		},
+		"focus-guardian-*": {
+			"capacity": 240,
+			"displaycaseable": true,
+			"shelvable": true
 		}
 	},
 	"shape": {
 		"base": "magic:item/focus"
-	},
-	"textures": {
-		"metal": {
-			"base": "game:block/metal/sheet/{metal}1"
-		},
-		"crystal": {
-			"base": "magic:block/leycrystal/bright-{aspect}1"
-		},
-		"wood": {
-			"base": "magic:block/pearlwood/side"
-		}
 	},
 	"vertexFlags": {
 		"glowLevel": 60
@@ -131,5 +126,29 @@
 			"z": -0.55
 		},
 		"scale": 0.8
+	},
+	"texturesByType": {
+		"focus-guardian-*": {
+			"metal": {
+				"base": "magic:block/nexusheart/great"
+			},
+			"crystal": {
+				"base": "magic:block/leycrystal/bright-{aspect}1"
+			},
+			"wood": {
+				"base": "magic:block/pearlwood/side"
+			}
+		},
+		"*": {
+			"metal": {
+				"base": "game:block/metal/sheet/{metal}1"
+			},
+			"crystal": {
+				"base": "magic:block/leycrystal/bright-{aspect}1"
+			},
+			"wood": {
+				"base": "magic:block/pearlwood/side"
+			}
+		}
 	}
 }

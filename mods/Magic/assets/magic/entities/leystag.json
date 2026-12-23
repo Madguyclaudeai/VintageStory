@@ -1,0 +1,225 @@
+{
+	"code": "leystag",
+	"class": "MagicCreature",
+	"tags": [
+		"habitat-land"
+	],
+	"variantgroups": [
+		{
+			"code": "aspect",
+			"states": [
+				"water",
+				"life",
+				"frost"
+			]
+		}
+	],
+	"weight": 90,
+	"hitboxSize": {
+		"x": 0.9,
+		"y": 1.2
+	},
+	"deadHitboxSize": {
+		"x": 0.9,
+		"y": 0.48
+	},
+	"eyeHeight": 1.15,
+	"knockbackResistance": 0,
+	"drops": [],
+	"attributes": {
+		"guardian": false,
+		"body": "stag"
+	},
+	"client": {
+		"renderer": "Shape",
+		"shape": {
+			"base": "magic:entity/stag"
+		},
+		"size": 1,
+		"glowLevel": 40,
+		"lightHsv": [
+			9,
+			2,
+			5
+		],
+		"texturesByType": {
+			"*-water": {
+				"crystal": {
+					"base": "magic:block/leycrystal/bright-water1"
+				},
+				"hide": {
+					"base": "magic:block/pearlwood/side"
+				}
+			},
+			"*-life": {
+				"crystal": {
+					"base": "magic:block/leycrystal/bright-life1"
+				},
+				"hide": {
+					"base": "magic:block/pearlwood/side"
+				}
+			},
+			"*-frost": {
+				"crystal": {
+					"base": "magic:block/leycrystal/bright-frost1"
+				},
+				"hide": {
+					"base": "magic:block/pearlwood/side"
+				}
+			}
+		},
+		"behaviors": [
+			{
+				"code": "repulseagents"
+			},
+			{
+				"code": "controlledphysics",
+				"stepHeight": 1.1251
+			},
+			{
+				"code": "interpolateposition"
+			},
+			{
+				"code": "floatupwhenstuck",
+				"onlyWhenDead": true
+			}
+		],
+		"animations": [
+			{
+				"code": "hurt",
+				"animation": "attack",
+				"animationSpeed": 2.2,
+				"weight": 0.2,
+				"blendMode": "Add"
+			},
+			{
+				"code": "die",
+				"animation": "die",
+				"weight": 10,
+				"blendMode": "Average",
+				"triggeredBy": {
+					"onControls": [
+						"dead"
+					]
+				}
+			},
+			{
+				"code": "idle",
+				"animation": "idle",
+				"blendMode": "Average",
+				"triggeredBy": {
+					"defaultAnim": true
+				}
+			},
+			{
+				"code": "walk",
+				"animation": "walk",
+				"blendMode": "Average"
+			},
+			{
+				"code": "run",
+				"animation": "run",
+				"blendMode": "Average"
+			},
+			{
+				"code": "attack",
+				"animation": "attack",
+				"weight": 10,
+				"blendMode": "Average"
+			},
+			{
+				"code": "graze",
+				"animation": "graze",
+				"weight": 5,
+				"blendMode": "Average"
+			}
+		]
+	},
+	"server": {
+		"behaviors": [
+			{
+				"code": "repulseagents"
+			},
+			{
+				"code": "controlledphysics",
+				"stepHeight": 1.1251
+			},
+			{
+				"code": "health",
+				"currenthealth": 18,
+				"maxhealth": 18
+			},
+			{
+				"code": "deaddecay",
+				"hoursToDecay": 0.25
+			},
+			{
+				"code": "floatupwhenstuck",
+				"onlyWhenDead": true
+			},
+			{
+				"code": "emotionstates",
+				"states": [
+					{
+						"code": "fleeondamage",
+						"duration": 12,
+						"chance": 1,
+						"slot": 0,
+						"priority": 1,
+						"accumType": "max"
+					}
+				]
+			},
+			{
+				"code": "taskai",
+				"aiCreatureType": "LandCreature",
+				"aitasks": [
+					{
+						"code": "fleeentity",
+						"entityCodes": [
+							"player"
+						],
+						"priority": 3,
+						"movespeed": 0.045,
+						"seekingRange": 16,
+						"fleeingDistance": 24,
+						"executionChance": 0.5,
+						"animation": "run",
+						"animationSpeed": 1.4,
+						"whenInEmotionState": "fleeondamage"
+					},
+					{
+						"code": "idle",
+						"priority": 1.2,
+						"minduration": 4000,
+						"maxduration": 4000,
+						"mincooldown": 15000,
+						"maxcooldown": 60000,
+						"animation": "graze"
+					},
+					{
+						"code": "getoutofwater",
+						"movespeed": 0.012,
+						"animation": "walk"
+					},
+					{
+						"code": "wander",
+						"priority": 1,
+						"movespeed": 0.012,
+						"animation": "walk",
+						"wanderChance": 0.008,
+						"maxDistanceToSpawn": 30
+					},
+					{
+						"code": "lookaround",
+						"priority": 0.5
+					}
+				]
+			}
+		]
+	},
+	"sounds": {
+		"hurt": "game:effect/toolbreak",
+		"death": "game:block/ceramicbreak"
+	}
+}

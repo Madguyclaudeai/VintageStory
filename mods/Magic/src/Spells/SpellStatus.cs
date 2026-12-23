@@ -12,7 +12,7 @@ using Vintagestory.GameContent;
 namespace Magic.Spells
 {
     /// <summary>What a spell leaves on a creature or player for a while.</summary>
-    public enum StatusKind { Slowed, StoneSkin, Swift, FireMantle, FrostMantle, Veiled }
+    public enum StatusKind { Slowed, StoneSkin, Swift, FireMantle, FrostMantle, Veiled, Blessed }
 
     /// <summary>Keeps track of lasting effects and ends them. Nothing is saved: after a restart everybody is back to normal.</summary>
     public class SpellStatus : ModSystem
@@ -79,6 +79,9 @@ namespace Magic.Spells
                 case StatusKind.Veiled:
                     entity.Stats.Set("animalSeekingRange", StatCode, -strength, false);
                     break;
+                case StatusKind.Blessed:
+                    entity.Stats.Set("magicRecharge", StatCode, strength, false);
+                    break;
                 default:
                     Guard(entity);
                     break;
@@ -99,6 +102,9 @@ namespace Magic.Spells
                     break;
                 case StatusKind.Veiled:
                     stats.Remove("animalSeekingRange", StatCode);
+                    break;
+                case StatusKind.Blessed:
+                    stats.Remove("magicRecharge", StatCode);
                     break;
             }
         }

@@ -1,4 +1,5 @@
 using System;
+using Magic.Creatures;
 using Magic.Energy;
 using Magic.Items;
 using Magic.Ley;
@@ -8,6 +9,7 @@ using Vintagestory.API.Common;
 using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
+using Vintagestory.GameContent;
 
 namespace Magic
 {
@@ -41,6 +43,9 @@ namespace Magic
         public override void Start(ICoreAPI api)
         {
             api.RegisterItemClass("MagicPendulum", typeof(ItemPendulum));
+            api.RegisterEntity("MagicCreature", typeof(EntityLeyCreature));
+            AiTaskRegistry.Register<AiTaskLeyMelee>("magic-melee");
+            AiTaskRegistry.Register<AiTaskLeySeek>("magic-seek");
             api.RegisterItemClass("MagicFocus", typeof(ItemFocus));
             api.RegisterBlockClass("MagicGrowth", typeof(BlockMagicGrowth));
             api.RegisterBlockClass("MagicNexusHeart", typeof(BlockNexusHeart));

@@ -62,5 +62,26 @@
 			"type": "block",
 			"code": "spelltable"
 		}
+	},
+	{
+		"ingredientPattern": "C,F",
+		"width": 1,
+		"height": 2,
+		"ingredients": {
+			"C": {
+				"type": "item",
+				"code": "guardiancore-*",
+				"name": "aspect"
+			},
+			"F": {
+				"type": "item",
+				"code": "focus-steel-*"
+			}
+		},
+		"copyAttributesFrom": "F",
+		"output": {
+			"type": "item",
+			"code": "focus-guardian-{aspect}"
+		}
 	}
 ]
