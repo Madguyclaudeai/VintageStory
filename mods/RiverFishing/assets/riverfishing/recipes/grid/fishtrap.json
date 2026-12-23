@@ -1,0 +1,50 @@
+[
+	{
+		"ingredientPattern": "TST,TRT,TST",
+		"ingredients": {
+			"T": {
+				"type": "item",
+				"code": "game:cattailtops",
+				"quantity": 2
+			},
+			"S": {
+				"type": "item",
+				"code": "game:stick"
+			},
+			"R": {
+				"type": "item",
+				"code": "game:rope"
+			}
+		},
+		"width": 3,
+		"height": 3,
+		"output": {
+			"type": "block",
+			"code": "riverfishing:fishtrap-north"
+		}
+	},
+	{
+		"ingredientPattern": "TST,TRT,TST",
+		"ingredients": {
+			"T": {
+				"type": "item",
+				"code": "game:papyrustops",
+				"quantity": 2
+			},
+			"S": {
+				"type": "item",
+				"code": "game:stick"
+			},
+			"R": {
+				"type": "item",
+				"code": "game:rope"
+			}
+		},
+		"width": 3,
+		"height": 3,
+		"output": {
+			"type": "block",
+			"code": "riverfishing:fishtrap-north"
+		}
+	}
+]

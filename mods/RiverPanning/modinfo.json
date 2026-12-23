@@ -1,0 +1,15 @@
+{
+  "type": "code",
+  "modid": "riverpanning",
+  "name": "River Life: Panning",
+  "description": "Panning in a river can turn up nuggets of the ores that lie upstream, gravel bars on the inside of river bends are richer, and a sluice box lets the current do the panning. Works on its own; best with River Currents.",
+  "authors": ["Ginest"],
+  "version": "0.1.0",
+  "side": "Universal",
+  "requiredOnClient": true,
+  "requiredOnServer": true,
+  "dependencies": {
+    "game": "1.22.7",
+    "survival": ""
+  }
+}

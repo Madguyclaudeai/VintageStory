@@ -1,0 +1,62 @@
+[
+	{
+		"op": "add",
+		"path": "/server/spawnconditions/worldgen",
+		"value": {
+			"TriesPerChunk": {
+				"avg": 0.1,
+				"var": 0
+			},
+			"tryOnlySurface": true,
+			"minLightLevel": 3,
+			"groupSize": {
+				"dist": "verynarrowgaussian",
+				"avg": 2,
+				"var": 3
+			},
+			"insideBlockCodes": [
+				"rivercurrents:riverwater-*-7",
+				"rivercurrents:riverslow-*-7",
+				"rivercurrents:riverpool-*-7"
+			]
+		},
+		"file": "riverfishing:entities/riverfish.json",
+		"side": "server",
+		"dependsOn": [
+			{
+				"modid": "rivercurrents"
+			}
+		]
+	},
+	{
+		"op": "add",
+		"path": "/server/spawnconditions/runtime",
+		"value": {
+			"group": "passive",
+			"maxQuantityByGroup": {
+				"code": "riverfish-*",
+				"maxQuantity": 6
+			},
+			"chance": 0.0002,
+			"tryOnlySurface": true,
+			"minLightLevel": 3,
+			"groupSize": {
+				"dist": "verynarrowgaussian",
+				"avg": 2,
+				"var": 3
+			},
+			"insideBlockCodes": [
+				"rivercurrents:riverwater-*-7",
+				"rivercurrents:riverslow-*-7",
+				"rivercurrents:riverpool-*-7"
+			]
+		},
+		"file": "riverfishing:entities/riverfish.json",
+		"side": "server",
+		"dependsOn": [
+			{
+				"modid": "rivercurrents"
+			}
+		]
+	}
+]

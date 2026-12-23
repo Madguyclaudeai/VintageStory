@@ -1,0 +1,90 @@
+{
+	"blockmaterial": "Wood",
+	"drawtype": "json",
+	"faceCullMode": "NeverCull",
+	"lightAbsorption": 0,
+	"replaceable": 100,
+	"resistance": 1.5,
+	"sidesolid": {
+		"all": false
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"emitSideAo": {
+		"all": false
+	},
+	"sounds": {
+		"place": "game:block/planks",
+		"break": "game:block/planks",
+		"hit": "game:block/planks",
+		"walk": "game:walk/wood"
+	},
+	"combustibleProps": {
+		"burnTemperature": 600,
+		"burnDuration": 12
+	},
+	"code": "fishtrap",
+	"class": "RiverFishing.BlockFishTrap",
+	"entityClass": "RiverFishing.FishTrap",
+	"maxStackSize": 8,
+	"variantgroups": [
+		{
+			"code": "side",
+			"loadFromProperties": "game:abstract/horizontalorientation"
+		}
+	],
+	"creativeinventory": {
+		"general": [
+			"*-north"
+		],
+		"riverlife": [
+			"*-north"
+		]
+	},
+	"attributes": {
+		"handbook": {
+			"groupBy": [
+				"fishtrap-*"
+			],
+			"extraSections": [
+				{
+					"title": "riverfishing:handbook-trap-title",
+					"text": "riverfishing:handbook-trap-text"
+				}
+			]
+		}
+	},
+	"shapeByType": {
+		"*-north": {
+			"base": "riverfishing:block/fishtrap",
+			"rotateY": 0
+		},
+		"*-east": {
+			"base": "riverfishing:block/fishtrap",
+			"rotateY": 270
+		},
+		"*-south": {
+			"base": "riverfishing:block/fishtrap",
+			"rotateY": 180
+		},
+		"*-west": {
+			"base": "riverfishing:block/fishtrap",
+			"rotateY": 90
+		}
+	},
+	"drops": [
+		{
+			"type": "block",
+			"code": "riverfishing:fishtrap-north"
+		}
+	],
+	"collisionselectionbox": {
+		"x1": 0.1,
+		"y1": 0,
+		"z1": 0.1,
+		"x2": 0.9,
+		"y2": 0.75,
+		"z2": 0.9
+	}
+}

@@ -1,0 +1,294 @@
+{
+	"code": "riverfish",
+	"class": "EntityFish",
+	"variantgroups": [
+		{
+			"code": "type",
+			"states": [
+				"grayling",
+				"barbel",
+				"tigerfish"
+			]
+		},
+		{
+			"code": "age",
+			"states": [
+				"adult"
+			]
+		}
+	],
+	"hitboxSizeByType": {
+		"riverfish-grayling-*": {
+			"x": 0.5,
+			"y": 0.25
+		},
+		"riverfish-barbel-*": {
+			"x": 0.6,
+			"y": 0.25
+		},
+		"riverfish-tigerfish-*": {
+			"x": 0.6,
+			"y": 0.25
+		}
+	},
+	"deadHitboxSizeByType": {
+		"riverfish-grayling-*": {
+			"x": 0.5,
+			"y": 0.25
+		},
+		"riverfish-barbel-*": {
+			"x": 0.6,
+			"y": 0.25
+		},
+		"riverfish-tigerfish-*": {
+			"x": 0.6,
+			"y": 0.25
+		}
+	},
+	"eyeHeight": 0.2,
+	"habitat": "Underwater",
+	"drops": [
+		{
+			"type": "item",
+			"code": "riverfishing:riverfishraw-{type}-{age}"
+		}
+	],
+	"attributes": {
+		"riverOnly": true,
+		"handbook": {
+			"groupcode": "creaturegroup-fish-freshwater"
+		},
+		"baitTags": [
+			"nobait",
+			"bait-worm",
+			"bait-meat",
+			"bait-stinkmeat",
+			"bait-stinkdough",
+			"bait-fishtiny",
+			"bait-fishsmall"
+		]
+	},
+	"client": {
+		"renderer": "Shape",
+		"size": 1,
+		"shapeByType": {
+			"riverfish-grayling-*": {
+				"base": "game:entity/animal/fish/freshwater/trout-adult"
+			},
+			"riverfish-barbel-*": {
+				"base": "game:entity/animal/fish/freshwater/carp-adult"
+			},
+			"riverfish-tigerfish-*": {
+				"base": "game:entity/animal/fish/freshwater/pickerel-adult"
+			}
+		},
+		"textures": {
+			"skin": {
+				"base": "riverfishing:entity/{type}"
+			}
+		},
+		"behaviors": [
+			{
+				"code": "repulseagents"
+			},
+			{
+				"code": "controlledphysics",
+				"stepHeight": 0
+			},
+			{
+				"code": "interpolateposition"
+			},
+			{
+				"code": "floatupwhenstuck",
+				"onlyWhenDead": true
+			}
+		],
+		"animations": [
+			{
+				"code": "hurt",
+				"animation": "hurt",
+				"weight": 10,
+				"blendMode": "AddAverage"
+			},
+			{
+				"code": "swim",
+				"animation": "swim"
+			},
+			{
+				"code": "swimfast",
+				"animation": "run"
+			},
+			{
+				"code": "die",
+				"animation": "dead"
+			},
+			{
+				"code": "idle-land",
+				"animation": "idle-land"
+			},
+			{
+				"code": "flop",
+				"animation": "flopping"
+			},
+			{
+				"code": "idle",
+				"animation": "idle",
+				"blendMode": "AddAverage",
+				"easeOutSpeed": 4,
+				"triggeredBy": {
+					"defaultAnim": true
+				}
+			}
+		]
+	},
+	"server": {
+		"behaviors": [
+			{
+				"code": "repulseagents"
+			},
+			{
+				"code": "controlledphysics",
+				"stepHeight": 1.1251
+			},
+			{
+				"code": "despawn",
+				"minPlayerDistance": 12,
+				"belowLightLevel": 8,
+				"minSeconds": 200
+			},
+			{
+				"code": "health",
+				"currenthealthByType": {
+					"riverfish-grayling-*": 2,
+					"riverfish-barbel-*": 4,
+					"riverfish-tigerfish-*": 6
+				},
+				"maxhealthByType": {
+					"riverfish-grayling-*": 2,
+					"riverfish-barbel-*": 4,
+					"riverfish-tigerfish-*": 6
+				}
+			},
+			{
+				"code": "floatupwhenstuck",
+				"onlyWhenDead": true
+			},
+			{
+				"code": "emotionstates",
+				"states": [
+					{
+						"code": "fleeondamage",
+						"duration": 10,
+						"chance": 1,
+						"slot": 0,
+						"priority": 1,
+						"accumType": "max"
+					}
+				]
+			},
+			{
+				"code": "taskai",
+				"aitasks": [
+					{
+						"code": "fishoutofwater",
+						"priority": 2.5,
+						"priorityForCancel": 2.6,
+						"movespeed": 0.005,
+						"animation": "flopping",
+						"animationSpeed": 1.5
+					},
+					{
+						"code": "fleeentity",
+						"priority": 2,
+						"priorityForCancel": 2,
+						"movespeed": 0.06,
+						"animation": "swimfast",
+						"id": "fleecreature",
+						"entityCodes": [
+							"player",
+							"wolf-*",
+							"fox-*",
+							"hyena-*"
+						],
+						"whenSwimming": true,
+						"fleeDurationMs": 10000,
+						"fleeingDistance": 23,
+						"seekingRange": 14,
+						"animationSpeed": 2.3
+					},
+					{
+						"code": "seekbobber",
+						"priority": 1.8,
+						"priorityForCancel": 1.8,
+						"movespeed": 0.01,
+						"animation": "swim",
+						"id": "seekbobber",
+						"entityCodes": [
+							"bobber-*"
+						],
+						"searchType": "Inanimate",
+						"targetOnlyInteractableEntities": false,
+						"whenSwimming": true,
+						"seekingRange": 20,
+						"animationSpeed": 2
+					},
+					{
+						"code": "fleeentity",
+						"priority": -1,
+						"priorityForCancel": 2,
+						"movespeed": 0.06,
+						"animation": "swimfast",
+						"id": "fleebobber",
+						"entityCodes": [
+							"bobber-*"
+						],
+						"whenSwimming": true,
+						"fleeDurationMs": 10000,
+						"fleeingDistance": 30,
+						"seekingRange": 14,
+						"animationSpeed": 2.3
+					},
+					{
+						"code": "wander",
+						"priority": 1.2,
+						"priorityForCancel": 1.35,
+						"movespeed": 0.005,
+						"animation": "swim"
+					},
+					{
+						"code": "fishmovefast",
+						"priority": 0.8,
+						"priorityForCancel": 1.5,
+						"movespeed": 0.045,
+						"animation": "swimfast"
+					},
+					{
+						"code": "idle",
+						"priority": 0.9,
+						"priorityForCancel": 1.5,
+						"minduration": 1000,
+						"maxduration": 6000,
+						"mincooldown": 2000,
+						"maxcooldown": 20000,
+						"animation": "idle"
+					}
+				]
+			}
+		],
+		"spawnconditions": {
+			"climate": {
+				"minTempByType": {
+					"riverfish-grayling-*": -22,
+					"riverfish-barbel-*": 4,
+					"riverfish-tigerfish-*": 20
+				},
+				"maxTempByType": {
+					"riverfish-grayling-*": 6,
+					"riverfish-barbel-*": 21,
+					"riverfish-tigerfish-*": 50
+				}
+			}
+		}
+	},
+	"sounds": {}
+}

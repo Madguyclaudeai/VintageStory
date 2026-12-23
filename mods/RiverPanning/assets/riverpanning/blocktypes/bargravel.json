@@ -1,0 +1,67 @@
+// Coarse gravel from the inside of a river bend. "pans" is how many pans are left in it, one eighth of a block each.
+{
+	code: "bargravel",
+	variantgroups: [
+		{ code: "rock", loadFromProperties: "game:block/rock" },
+		{ code: "pans", states: ["1", "2", "3", "4", "5", "6", "7", "8"] }
+	],
+	behaviors: [{ name: "UnstableFalling", properties: { fallSound: "game:effect/rockslide", dustIntensity: 1, fallSidewaysChance: 0.75 } }],
+	creativeinventory: { "general": ["*-8"], "terrain": ["*-8"], "riverlife": ["*-8"] },
+	attributes: {
+		mapColorCode: "desert",
+		pannable: true,
+		pannedBlockByType: {
+			"*-8": "riverpanning:bargravel-{rock}-7",
+			"*-7": "riverpanning:bargravel-{rock}-6",
+			"*-6": "riverpanning:bargravel-{rock}-5",
+			"*-5": "riverpanning:bargravel-{rock}-4",
+			"*-4": "riverpanning:bargravel-{rock}-3",
+			"*-3": "riverpanning:bargravel-{rock}-2",
+			"*-2": "riverpanning:bargravel-{rock}-1",
+			"*-1": "game:air"
+		},
+		preventsDecay: true,
+		allowUnstablePlacement: true,
+		handbook: { groupBy: ["bargravel-*"], excludeByType: { "*-8": false, "*": true } },
+		inContainerTexture: { base: "game:block/stone/gravel/{rock}" }
+	},
+	shapeByType: {
+		"*-8": { base: "game:block/basic/cube" },
+		"*-7": { base: "game:block/basic/submersiblelayers/14voxel" },
+		"*-6": { base: "game:block/basic/submersiblelayers/12voxel" },
+		"*-5": { base: "game:block/basic/submersiblelayers/10voxel" },
+		"*-4": { base: "game:block/basic/submersiblelayers/8voxel" },
+		"*-3": { base: "game:block/basic/submersiblelayers/6voxel" },
+		"*-2": { base: "game:block/basic/submersiblelayers/4voxel" },
+		"*-1": { base: "game:block/basic/submersiblelayers/2voxel" }
+	},
+	texturesByType: {
+		"*-8": { all: { base: "game:block/stone/gravel/{rock}", overlays: ["riverpanning:block/barpebbles"] } },
+		"*": { material: { base: "game:block/stone/gravel/{rock}", overlays: ["riverpanning:block/barpebbles"] } }
+	},
+	drawtype: "json",
+	blockmaterial: "Gravel",
+	replaceable: 400,
+	fertility: 5,
+	resistance: 2.4,
+	sidesolidByType: { "*-8": { all: true }, "*": { all: false, down: true } },
+	sideopaqueByType: { "*-8": { all: true }, "*": { all: false, down: true } },
+	dropsByType: { "*-8": [{ type: "block", code: "riverpanning:bargravel-{rock}-8" }], "*": [] },
+	collisionselectionboxByType: {
+		"*-8": { x1: 0, y1: 0, z1: 0, x2: 1, y2: 1, z2: 1 },
+		"*-7": { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.875, z2: 1 },
+		"*-6": { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.75, z2: 1 },
+		"*-5": { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.625, z2: 1 },
+		"*-4": { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.5, z2: 1 },
+		"*-3": { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.375, z2: 1 },
+		"*-2": { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.25, z2: 1 },
+		"*-1": { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.125, z2: 1 }
+	},
+	sounds: { place: "game:block/gravel", break: "game:block/gravel", hit: "game:block/gravel", walk: "game:walk/gravel" },
+	heldTpIdleAnimation: "holdbothhandslarge", heldRightReadyAnimation: "heldblockready", heldTpUseAnimation: "twohandplaceblock",
+	tpHandTransform: {
+		translation: { x: -1.23, y: -0.91, z: -0.8 },
+		rotation: { x: -2, y: 25, z: -78 },
+		scale: 0.4
+	}
+}

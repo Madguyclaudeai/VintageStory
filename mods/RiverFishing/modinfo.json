@@ -1,0 +1,15 @@
+{
+  "type": "code",
+  "modid": "riverfishing",
+  "name": "River Life: Fishing",
+  "description": "Rivers have their own fish and seasonal runs, and the current decides where they gather: pools below rapids, behind rocks, river mouths. Fish traps and stake weirs catch while you are away. Works on its own; best with River Currents.",
+  "authors": ["Ginest"],
+  "version": "0.1.0",
+  "side": "Universal",
+  "requiredOnClient": true,
+  "requiredOnServer": true,
+  "dependencies": {
+    "game": "1.22.7",
+    "survival": ""
+  }
+}
