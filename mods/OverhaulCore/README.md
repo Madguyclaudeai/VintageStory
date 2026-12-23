@@ -1,6 +1,6 @@
 # Overhaul Core
 
-Shared library for the overhaul mods. By itself it adds nothing and changes nothing in a world.
+Shared library for the overhaul mods. By itself it changes nothing in a world; it only adds the `/planet` command.
 
 ## River routing
 `RiverRouting` (server mod system) holds the one river plan of a world: `EnsureReady()`, then `Planner` and `Terrain`. The code comes from River Currents 0.4.19 and gives the same rivers when no other mod changes the options.
@@ -23,6 +23,13 @@ Difference from 0.4.19: clearing the full water level cache no longer throws for
 - `FindLeak(pos)` finds the nearest way out of a place that isn't sealed.
 
 Answers are remembered until a block changes in any chunk the room touches, and looked at again 1, 10 and 60 seconds after a change, because the game relights slowly after a big one.
+
+## Planet
+`PlanetSystem` (server mod system) answers questions about the world as a whole, before any of it is generated: `Planet.Latitude(z)` and `Planet.At(x, z)` (distance to the coast, sea depth, climate, mountains, rifts, continent). World Layout provides the plan with `Provide(...)`. Without it `Planet` reads the game's own maps: sea, climate and latitude are right, `IsPlanned` is false and there are no continents. All code is in `src/Planet/`.
+
+- `/planet map [land|climate|temperature|rain|plates] [radius]`: a PNG of the whole world, or of the area around you, in `VintagestoryData/PlanetMaps`.
+- `/planet here`: what the plan says about this spot.
+- `/planet continents`: the continents and where they are.
 
 `PngWriter` writes simple pictures for map commands.
 

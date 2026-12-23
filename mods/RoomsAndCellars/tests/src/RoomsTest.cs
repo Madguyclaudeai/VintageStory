@@ -112,7 +112,27 @@ namespace RoomsTest
             slabDown = Id("game:plankslab-oak-down-free");
 
             int cx = baseX / 32, cz = baseZ / 32;
-            api.WorldManager.LoadChunkColumnPriority(cx - 1, cz - 1, cx + Wide - 2, cz + Deep - 2, new ChunkLoadOptions { KeepLoaded = true, OnLoaded = () => After(1500, Build) });
+            api.WorldManager.LoadChunkColumnPriority(cx - 1, cz - 1, cx + Wide - 2, cz + Deep - 2, new ChunkLoadOptions { KeepLoaded = true, OnLoaded = () => After(1500, () => BuildWhenLoaded(cx - 1, cz - 1, cx + Wide - 2, cz + Deep - 2)) });
+        }
+
+        /// <summary>A column can still be missing when the game says the whole range is loaded, so ask for it again.</summary>
+        private void BuildWhenLoaded(int cx1, int cz1, int cx2, int cz2)
+        {
+            int missing = 0;
+            for (int cx = cx1; cx <= cx2; cx++)
+            for (int cz = cz1; cz <= cz2; cz++)
+            {
+                if (api.World.BlockAccessor.GetChunk(cx, baseY / 32, cz) != null) continue;
+                missing++;
+                api.WorldManager.LoadChunkColumnPriority(cx, cz, new ChunkLoadOptions { KeepLoaded = true });
+            }
+            if (missing == 0)
+            {
+                Build();
+                return;
+            }
+            Log($"{missing} chunk columns are still missing");
+            After(3000, () => BuildWhenLoaded(cx1, cz1, cx2, cz2));
         }
 
         private void Build()

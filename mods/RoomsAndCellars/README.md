@@ -1,7 +1,7 @@
 # Rooms and Cellars
 Bigger cellars and greenhouses, doors and shapes that seal the way they look, a "sheltered" state between room and outdoors, and upgrades you build into a room. There are no room types: a room is a room, and each mechanic decides what it does with it.
 
-Needs Overhaul Core 0.4.0 (test build: 0.4.0-dev.1), which holds the room check itself (`mods/OverhaulCore/src/Rooms`).
+Needs Overhaul Core 0.4.0, which holds the room check itself (`mods/OverhaulCore/src/Rooms`).
 
 ## What changes
 - **Size:** a cellar cools fully up to 343 blocks of air (7 by 7 by 7, in any shape) and then fades evenly to nothing at 1,372. The game stops dead beyond 7 blocks. Any room can hold up to 20,000 blocks of air and be 96 long.
