@@ -15,6 +15,10 @@ namespace TerrainOverhaul.Land
         readonly LandNoise warp, massif, ridge, spur, peaks, gully, rough;
         readonly int sea;
         readonly float height, scale;
+        /// <summary>Height of the lowlands around a range above the sea.</summary>
+        const float Foot = 4;
+        /// <summary>What is left of the game's highest hills beside and under a range.</summary>
+        const float LowHills = 8;
 
         /// <param name="mapSizeY">World height; mountains use what it allows.</param>
         /// <param name="strength">Setting: 1 is the full height.</param>
@@ -23,8 +27,8 @@ namespace TerrainOverhaul.Land
             this.ranges = ranges;
             this.sea = sea;
             // The highest peaks end a little under the world's ceiling.
-            height = (mapSizeY * 0.93f - sea - 6) * strength;
-            scale = Math.Max(1, height / 125f);
+            height = (mapSizeY * 0.955f - sea - Foot) * strength;
+            scale = Math.Max(1, height / 108f);
             warp = new LandNoise(seed, 311); massif = new LandNoise(seed, 312); ridge = new LandNoise(seed, 313);
             spur = new LandNoise(seed, 314); peaks = new LandNoise(seed, 315); gully = new LandNoise(seed, 316); rough = new LandNoise(seed, 317);
         }
@@ -36,49 +40,53 @@ namespace TerrainOverhaul.Land
         public float Shape(int x, int z, float ground)
         {
             var range = ranges.At(x, z);
-            if (range.Strength < 0.12f) return ground;
-            float rise = Rise(range);
+            float near = Smooth(0.02f, 0.30f, range.Strength);
+            if (near <= 0) return ground;
 
-            const float d = 3;
-            var c = Place(x, z, rise, range.Age);
-            float h = Crests(c, 0, 0);
-            float gx = (Crests(c, d, 0) - h) / d, gz = (Crests(c, 0, d) - h) / d;
-            h += Gullies(x, z, gx, gz, range.Age);
+            // The land around a range lies low, so that the mountains stand over it: the game's own hills shrink toward the
+            // foot, and in places the foot sags into a basin. Ground that is already low stays as it is.
+            float own = ground - (sea + Foot);
+            if (own > 0) own += (LowHills * (1 - (float)Math.Exp(-own / 45)) - own) * near;
+            float sag = Smooth(0.08f, 0.24f, range.Strength) * (1 - Smooth(0.34f, 0.48f, range.Strength));
+            if (sag > 0) own -= 16 * sag * Smooth(0.18f, 0.5f, peaks.Fbm(x / 900.0 + 300, z / 900.0, 2));
 
-            // The game's own hills fade under the mountains, so the two don't fight.
-            float own = ground - (sea + 6);
-            float calm = 1 - 0.7f * Smooth(0.05f, 0.45f, rise);
-            h = own * calm + Math.Max(0, h);
+            float rise = Rise(range), h = 0;
+            if (rise > 0)
+            {
+                const float d = 10;   // wide enough that crests don't turn the gullies about from one block to the next
+                var c = Place(x, z, rise, range.Age);
+                h = Crests(c, 0, 0);
+                float gx = (Crests(c, d, 0) - h) / d, gz = (Crests(c, 0, d) - h) / d;
+                h = Math.Max(0, h + Gullies(x, z, gx, gz, range.Age) * Math.Min(1, rise * 6));
+            }
+            h += own;
             // The highest peaks round off under the world's ceiling instead of being cut flat by it.
-            float soft = height * 0.8f, room = height - soft;
+            float soft = height * 0.78f, room = height - soft;
             if (h > soft) h = soft + room * (1 - (float)Math.Exp((soft - h) / room));
-            return sea + 6 + h;
+            return sea + Foot + h;
         }
 
-        /// <summary>0 outside ranges, 0.25 around their edge, 1 in their heart.</summary>
-        static float Rise(in RangeMap.Spot r)
-        {
-            float t = Math.Clamp((r.Strength - 0.12f) / 0.78f, 0, 1);
-            return t * t * (1.6f - 0.6f * t);
-        }
+        /// <summary>0 outside ranges, about a third at their edge, 1 soon after: a short foot, then mountains.</summary>
+        static float Rise(in RangeMap.Spot r) => (float)Math.Pow(Smooth(0.30f, 0.76f, r.Strength), 1.3);
 
         /// <summary>What changes slowly around a spot, so that the slope can be measured without working it out three times.</summary>
         struct Setting
         {
             public double X, Z;
-            public float Round, High;
+            public float Round, High, Break;
         }
 
         Setting Place(double x, double z, float rise, float age)
         {
             double px = x / scale, pz = z / scale;
             // Some stretches of a range stand higher than others, with passes between.
-            float swell = 0.90f + 0.30f * peaks.Fbm(px / 2300, pz / 2300, 2);
+            float swell = 0.92f + 0.22f * peaks.Fbm(px / 2300, pz / 2300, 2);
             return new Setting
             {
                 X = px + 90 * warp.Fbm(px / 520, pz / 520, 3), Z = pz + 90 * warp.Fbm(px / 520 + 60, pz / 520 + 60, 3),
                 Round = 0.05f + 0.18f * age,
-                High = height * rise * swell * (1 - 0.42f * age)
+                High = height * rise * swell * (1 - 0.42f * age),
+                Break = 0.46f - 0.24f * age
             };
         }
 
@@ -90,7 +98,30 @@ namespace TerrainOverhaul.Land
             float c = spur.Ridge(x / 155, z / 155, s.Round * 1.4f);
             // High ground gets the ridges and spurs; basins between massifs stay open.
             float m = 0.55f * a * (0.25f + 0.75f * a) + 0.33f * b * (0.25f + 0.75f * a) + 0.14f * c * (0.2f + 0.8f * a * b);
-            return s.High * (0.02f + 1.05f * m);
+            // Valleys between the crests go down close to the foot.
+            m *= m * (1.35f - 0.35f * m);
+            // Left alone a crest line is level along its whole length. This breaks it into peaks with passes between them.
+            return s.High * (0.01f + 1.45f * m) * (1 - s.Break * (1 - Summit(x / 230, z / 230)));
+        }
+
+        /// <summary>1 at the summit of a peak, falling evenly to 0 between peaks. Peaks sit about one unit apart.</summary>
+        float Summit(double x, double z)
+        {
+            int ix = (int)Math.Floor(x), iz = (int)Math.Floor(z);
+            // The nearest summits are blended, so the passes are saddles and not creases.
+            float sum = 0;
+            for (int j = -1; j <= 1; j++)
+                for (int i = -1; i <= 1; i++)
+                {
+                    uint h = peaks.Hash(ix + i, iz + j);
+                    float dx = (float)(x - (ix + i + 0.15 + 0.7 * (h & 255) / 255)), dz = (float)(z - (iz + j + 0.15 + 0.7 * ((h >> 8) & 255) / 255));
+                    float near = 1 - (float)Math.Sqrt(dx * dx + dz * dz + 0.004f) / 0.95f;
+                    if (near <= 0) continue;
+                    // Some summits are lower than others.
+                    near *= 0.7f + 0.3f * ((h >> 16) & 255) / 255f;
+                    near *= near; sum += near * near * near;
+                }
+            return Math.Min(1, (float)Math.Pow(sum, 1 / 6.0));
         }
 
         /// <summary>
@@ -99,17 +130,17 @@ namespace TerrainOverhaul.Land
         /// </summary>
         float Gullies(double x, double z, float gx, float gz, float age)
         {
-            float sum = 0, cell = 120 * scale, amp = 12f * scale * (1 - 0.45f * age);
+            float sum = 0, cell = 120 * scale, amp = 17f * scale * (1 - 0.45f * age);
             for (int o = 0; o < 3; o++)
             {
                 float slope = (float)Math.Sqrt(gx * gx + gz * gz);
                 if (slope < 1e-4f) break;
-                float steep = Smooth(0.04f, 0.45f, slope);
+                float steep = Smooth(0.05f, 0.65f, slope);
                 Stripes(x / cell, z / cell, -gz / slope, gx / slope, o, out float cos, out float sin);
                 // Rounded ribs with narrower gullies between them.
                 float a = amp * steep;
                 sum += a * (cos - 0.15f);
-                float push = -sin * a * StripeTurn / cell;
+                float push = -0.4f * sin * a * StripeTurn / cell;
                 gx += push * (-gz / slope);
                 gz += push * (gx / slope);
                 cell *= 0.5f; amp *= 0.42f;
