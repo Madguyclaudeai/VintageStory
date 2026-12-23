@@ -30,7 +30,7 @@ namespace TerrainOverhaul.Valleys
         ModSystemWorldGenStructures structures;
         LandSystem land;
         ValleyField field;
-        int rockId;
+        int rockId, waterId, saltWaterId;
         readonly object initLock = new object();
         readonly ConcurrentDictionary<long, float> cornerStrength = new ConcurrentDictionary<long, float>(PlaceKeys.Comparer);
 
@@ -69,7 +69,10 @@ namespace TerrainOverhaul.Valleys
             {
                 if (field != null) return true;
                 if (!routing.EnsureReady()) return false;
-                rockId = GlobalConfig.GetInstance(sapi).defaultRockId;
+                var blocks = GlobalConfig.GetInstance(sapi);
+                rockId = blocks.defaultRockId;
+                waterId = blocks.waterBlockId;
+                saltWaterId = blocks.saltWaterBlockId;
                 bool rivers = sapi.ModLoader.IsModEnabled("rivercurrents");
                 if (config.FedLakes) Hydro = new Hydrology(routing.Planner, routing.Terrain, config, sapi.WorldManager.Seed);
                 field = new ValleyField(routing.Planner, routing.Terrain, Climate, Hydro, config, sapi.WorldManager.Seed, rivers);
@@ -127,6 +130,8 @@ namespace TerrainOverhaul.Valleys
 
                     if (target > ground) { Raise(chunks, lx, lz, ground, target); StatRaised++; }
                     else { Lower(chunks, lx, lz, ground, target); StatLowered++; }
+                    // Low ground between mountains that belongs to a lake: it was land before, so it has no water yet.
+                    if (!dry && target < Math.Min(ground, sea - 1)) Flood(chunks, lx, lz, target, sea, routing.Terrain.Exact.Oceanicity(x0 + lx, z0 + lz) > 1 ? saltWaterId : waterId);
                     terrainH[mapIndex] = (ushort)target;
                     // Lake beds stay under water.
                     rainH[mapIndex] = (ushort)(dry ? target : Math.Max(target, sea - 1));
@@ -201,6 +206,18 @@ namespace TerrainOverhaul.Valleys
                 if (data.GetFluid(idx) == 0) continue;
                 data.SetFluid(idx, 0);
                 if (rim && y < ground) data[idx] = rockId;
+            }
+        }
+
+        /// <summary>Fills a lowered column with still water up to sea level.</summary>
+        void Flood(IServerChunk[] chunks, int lx, int lz, int target, int sea, int water)
+        {
+            for (int y = target + 1; y < sea; y++)
+            {
+                var data = chunks[y / Cs].Data;
+                int idx = Index(lx, y, lz);
+                data[idx] = 0;
+                data.SetFluid(idx, water);
             }
         }
 
