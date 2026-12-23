@@ -33,7 +33,7 @@ namespace WorldLayout.Plan
         internal readonly bool[] land;
         internal readonly byte[] owner;       // landmass id (territory at sea too), see Landmasses
         internal readonly float[] shore;      // cells to the coast, positive on land
-        internal readonly float[] mountain, rift, ridge, rain, temp, inland;
+        internal readonly float[] mountain, rangeAge, rift, ridge, rain, temp, inland;
         internal readonly byte[] plate;
 
         class Territory
@@ -46,12 +46,16 @@ namespace WorldLayout.Plan
             public float Warmth;
         }
 
+        /// <summary>A great stretch of water that continents keep out of.</summary>
+        struct OpenOcean { public float X, Z, R, Wide; }
+
         class PlateSeed { public float X, Z, Vx, Vz; }
 
         /// <summary>Islands too small for the grid; they are added when a spot is looked up.</summary>
         internal struct SmallIsland { public float X, Z, R; public byte Owner; }
 
         readonly List<Territory> territories = new List<Territory>();
+        readonly List<OpenOcean> oceans = new List<OpenOcean>();
         readonly List<PlateSeed> plates = new List<PlateSeed>();
         readonly Dictionary<int, List<SmallIsland>> smallIslands = new Dictionary<int, List<SmallIsland>>();
         readonly PlanNoise warpX, warpZ, shapeA, shapeB, shapeC, coastA, coastB, plateNoise, rangeA, rangeB, rangeMask, climateNoise, shelfNoise, floorNoise;
@@ -60,7 +64,7 @@ namespace WorldLayout.Plan
         /// <summary>Share of the planet that is land, polar land included.</summary>
         public readonly float LandTarget;
 
-        public PlanetPlan(long seed, int sizeX, int sizeZ, float landShare = 0.4f)
+        public PlanetPlan(long seed, int sizeX, int sizeZ, float landShare = 0.3f)
         {
             LandTarget = Math.Clamp(landShare, 0.2f, 0.5f);
             // Less land means smaller polar caps too, or they would be most of it.
@@ -75,7 +79,7 @@ namespace WorldLayout.Plan
 
             int n = Rows * Cols;
             land = new bool[n]; owner = new byte[n]; plate = new byte[n];
-            mountain = new float[n]; rift = new float[n]; ridge = new float[n];
+            mountain = new float[n]; rangeAge = new float[n]; rift = new float[n]; ridge = new float[n];
             rain = new float[n]; temp = new float[n]; inland = new float[n];
 
             warpX = new PlanNoise(seed, 1); warpZ = new PlanNoise(seed, 2);
@@ -109,7 +113,7 @@ namespace WorldLayout.Plan
 
         readonly float CapHeight;
         /// <summary>Open ocean between the polar ice and any continent, as a share of pole to pole.</summary>
-        const float PolarSea = 0.05f;
+        const float PolarSea = 0.04f;
         /// <summary>Share of the width at each side that is always open sea, where east meets west.</summary>
         float SeamWidth => Math.Min(0.045f, Aspect * 0.04f);
 
@@ -117,8 +121,8 @@ namespace WorldLayout.Plan
         {
             var rnd = new PlanRandom(Seed, 100);
             var types = new List<LandType> { LandType.Compact, LandType.Compact, LandType.Broken, LandType.Broken, LandType.Island, LandType.Island, LandType.Archipelago, LandType.Archipelago };
-            if (rnd.Float() < 0.4f) types.Add(rnd.Float() < 0.5f ? LandType.Compact : LandType.Broken);
-            int subs = 2 + rnd.Int(3);
+            if (rnd.Float() < 0.2f) types.Add(rnd.Float() < 0.5f ? LandType.Compact : LandType.Broken);
+            int subs = 1 + rnd.Int(3);
             for (int i = 0; i < subs; i++) types.Add(LandType.Subcontinent);
 
             foreach (var type in types)
@@ -131,6 +135,8 @@ namespace WorldLayout.Plan
                     LandType.Archipelago => rnd.Range(0.75f, 1.0f),
                     _ => rnd.Range(0.4f, 0.6f)
                 };
+                // One giant now and then, and some continents hardly bigger than a subcontinent.
+                r *= (float)Math.Pow(rnd.Range(0.66f, 1.35f), type is LandType.Compact or LandType.Broken ? 1 : 0.6);
                 float angle = rnd.Range(0, (float)Math.PI);
                 territories.Add(new Territory
                 {
@@ -140,10 +146,17 @@ namespace WorldLayout.Plan
             }
 
             float left = SeamWidth, right = Aspect - SeamWidth, top = CapHeight + PolarSea + 0.02f, bottom = 1 - top;
+            // One ocean as large as the largest continents together, and a lesser one well away from it.
+            float x = rnd.Range(0.3f, Aspect - 0.3f);
+            oceans.Add(new OpenOcean { X = x, Z = rnd.Range(0.38f, 0.62f), R = rnd.Range(0.23f, 0.29f), Wide = rnd.Range(1.0f, 1.25f) });
+            float other = x + (x < Aspect / 2 ? 1 : -1) * rnd.Range(0.65f, 0.95f) * Aspect / 2;
+            oceans.Add(new OpenOcean { X = other, Z = rnd.Range(0.25f, 0.75f), R = rnd.Range(0.13f, 0.18f), Wide = rnd.Range(0.7f, 1.4f) });
+            double water = 0;
+            foreach (var o in oceans) water += Math.PI * o.R * o.R * o.Wide;
             // Radii so that the circles together fill most of the free area.
             double sum = 0;
             foreach (var t in territories) sum += Math.PI * t.R * t.R;
-            float scale = (float)Math.Sqrt((right - left) * (bottom - top) * 0.92 / sum);
+            float scale = (float)Math.Sqrt(((right - left) * (bottom - top) - water) * 0.92 / sum);
             foreach (var t in territories)
             {
                 t.R *= scale;
@@ -162,12 +175,17 @@ namespace WorldLayout.Plan
                     {
                         if (i == j) continue;
                         var b = territories[j];
-                        float ex = a.X - b.X, ez = a.Z - b.Z, d = (float)Math.Sqrt(ex * ex + ez * ez) + 1e-5f, want = a.R + b.R;
+                        float ex = a.X - b.X, ez = a.Z - b.Z, d = (float)Math.Sqrt(ex * ex + ez * ez) + 1e-5f, want = (a.R + b.R) * 1.04f;
                         if (d >= want) continue;
                         float push = (want - d) / d * (b.R / want);
                         dx += ex * push; dz += ez * push;
                     }
                     a.X = Math.Clamp(a.X + dx * move, Math.Min(left + a.R * 0.8f, Aspect / 2), Math.Max(right - a.R * 0.8f, Aspect / 2));
+                    foreach (var o in oceans)
+                    {
+                        float ex = (a.X - o.X) / o.Wide, ez = a.Z - o.Z, d = (float)Math.Sqrt(ex * ex + ez * ez) + 1e-5f, want = o.R + a.R * 0.85f;
+                        if (d < want) { dx += ex * (want - d) / d * 0.8f; dz += ez * (want - d) / d * 0.8f; }
+                    }
                     // A light pull to the equator, so that room left over ends up as polar ocean.
                     dz += (0.5f - a.Z) * 0.05f;
                     a.Z = Math.Clamp(a.Z + dz * move, Math.Min(top + a.R * 0.75f, 0.5f), Math.Max(bottom - a.R * 0.75f, 0.5f));
@@ -175,7 +193,7 @@ namespace WorldLayout.Plan
             }
             // One landmass or two may reach into the cold; the rest thin out toward the poles.
             foreach (var t in territories) t.Warmth = 1;
-            for (int k = 0; k < 2; k++) territories[rnd.Int(territories.Count)].Warmth = 0.3f;
+            for (int k = 0; k < 2; k++) territories[rnd.Int(territories.Count)].Warmth = 0.55f;
             for (int i = 0; i < territories.Count; i++) territories[i].Id = i + 1;
         }
 
@@ -199,6 +217,7 @@ namespace WorldLayout.Plan
             int count = territories.Count;
             var value = new float[Rows * Cols];
             const float none = float.MinValue;
+            var usable = new bool[Rows * Cols];
             Parallel.For(0, Rows, j =>
             {
                 float z = (j + 0.5f) / Rows;
@@ -233,19 +252,19 @@ namespace WorldLayout.Plan
 
                     // Free water between neighbours, the ice caps and the two sides of the map.
                     float border = (d2 - d1) * (own.R + territories[second].R) * 0.25f;
-                    border = Math.Min(border, Math.Min(capGap, Math.Min(z, 1 - z)) - PolarSea);
+                    border = Math.Min(border, Math.Min(capGap, Math.Min(z, 1 - z)) - PolarSea * (1.25f + 1.3f * warpZ.Fbm(x * 4, z * 4 + 60, 4)));
                     border = Math.Min(border, Math.Min(x, Aspect - x) - SeamWidth * 0.8f);
                     if (border < 0.009f) { value[c] = none; continue; }
-                    float gap = 0.026f + 0.018f * shapeC.Fbm(x * 3.2 + 40, z * 3.2, 3);
+                    float gap = Math.Max(0.015f, 0.045f + 0.045f * shapeC.Fbm(x * 3.2 + 40, z * 3.2, 3));
                     // Noise lookups bent by the same warp, so coasts curl instead of following contour lines.
                     float qx = x + 0.6f * (wx - x), qz = z + 0.6f * (wz - z);
                     float keep = 1 - Clamp01(border / gap);
 
-                    float body = 1 - d1, f;
+                    float body = 1 - d1 * (0.75f + 0.45f * d1), f;
                     switch (own.Type)
                     {
                         case LandType.Compact:
-                            f = 0.75f * body + 0.95f * shapeA.Fbm(qx * 3.4, qz * 3.4, 7, 0.55f);
+                            f = 1.0f * body + 0.95f * shapeA.Fbm(qx * 3.4, qz * 3.4, 7, 0.55f);
                             break;
                         case LandType.Broken:
                             // Deep bays and arms of the sea between peninsulas.
@@ -260,15 +279,22 @@ namespace WorldLayout.Plan
                             f = 0.28f * body + 1.3f * shapeB.Fbm(qx * 13, qz * 13, 6, 0.56f);
                             break;
                         default:
-                            f = 0.7f * body + 0.85f * shapeA.Fbm(qx * 6.5, qz * 6.5, 7, 0.56f);
+                            f = 0.95f * body + 0.85f * shapeA.Fbm(qx * 6.5, qz * 6.5, 7, 0.56f);
                             break;
                     }
                     // Less and less land toward the poles, which leaves a wide polar ocean.
-                    float cold = 1 - Smooth(CapHeight + PolarSea * 0.5f, 0.27f, Math.Min(z, 1 - z) + 0.09f * warpX.Fbm(x * 2.3 + 30, z * 2.3, 4));
-                    value[c] = f - 1.6f * keep * keep - 0.75f * own.Warmth * cold;
+                    float cold = 1 - Smooth(CapHeight + PolarSea * 0.5f, 0.24f, Math.Min(z, 1 - z) + 0.13f * warpX.Fbm(x * 2.3 + 30, z * 2.3, 4));
+                    float off = 0.6f * own.Warmth * cold;
                     // The same in small at the sides, or coasts there would run straight along the seam.
-                    float side = Math.Min(x, Aspect - x) - SeamWidth + 0.09f * warpZ.Fbm(x * 2.3, z * 2.3 + 30, 4);
-                    value[c] -= 0.6f * (1 - Smooth(0, 0.13f, side));
+                    float side = Math.Min(x, Aspect - x) - SeamWidth + 0.13f * warpZ.Fbm(x * 2.3, z * 2.3 + 30, 4);
+                    off += 0.6f * (1 - Smooth(0, 0.13f, side));
+                    foreach (var o in oceans)
+                    {
+                        float ex = (wx - o.X) / o.Wide, ez = wz - o.Z, d = (float)Math.Sqrt(ex * ex + ez * ez) / o.R;
+                        off += 1.6f * (1 - Smooth(0.75f, 1.12f, d));
+                    }
+                    value[c] = f - 1.6f * keep * keep - off;
+                    usable[c] = off < 0.35f;
                 }
             });
 
@@ -278,10 +304,15 @@ namespace WorldLayout.Plan
             int cells = Rows * Cols, capCells = 0;
             var free = new List<float>[count];
             for (int k = 0; k < count; k++) free[k] = new List<float>();
+            var room = new int[count];
             for (int c = 0; c < cells; c++)
             {
                 if (land[c]) capCells++;
-                else if (value[c] > none) free[owner[c] - 1].Add(value[c]);
+                else if (value[c] > none)
+                {
+                    free[owner[c] - 1].Add(value[c]);
+                    if (usable[c]) room[owner[c] - 1]++;
+                }
             }
             double target = (LandTarget - 0.005) * cells - capCells;
             var want = new double[count];
@@ -289,7 +320,16 @@ namespace WorldLayout.Plan
             for (int k = 0; k < count; k++) { want[k] = territories[k].Share * Math.PI * territories[k].R * territories[k].R * Rows * Rows; wanted += want[k]; }
             var most = new double[count];
             for (int k = 0; k < count; k++)
-                most[k] = free[k].Count * (territories[k].Type switch { LandType.Archipelago => 0.36, LandType.Island => 0.50, LandType.Broken => 0.74, _ => 0.84 });
+                // Never so much that a continent takes the shape of the room it has.
+                most[k] = Math.Max(room[k], free[k].Count * 0.3) * (territories[k].Type switch { LandType.Archipelago => 0.36, LandType.Island => 0.50, LandType.Broken => 0.54, _ => 0.60 });
+            // With a lot of land, or little room beside the oceans, that has to give way.
+            for (int step = 0; step < 30; step++)
+            {
+                double sum = 0;
+                foreach (double m in most) sum += m;
+                if (sum >= target * 1.03) break;
+                for (int k = 0; k < count; k++) most[k] = Math.Min(most[k] * 1.06, free[k].Count * 0.86);
+            }
             // Scale up to the target; what a full territory can't take goes to the others.
             double f1 = target / wanted;
             for (int pass = 0; pass < 8; pass++)

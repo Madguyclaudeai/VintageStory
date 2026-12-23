@@ -41,7 +41,7 @@ namespace WorldLayout
 
             var config = save.WorldConfiguration;
             if (save.WorldType != "standard" || !config.GetAsBool("planetLayout", true)) return;
-            Record = new WorldRecord { PlanVersion = PlanetPlan.Version, LandPercent = config.GetAsString("planetLand", "40").ToInt(40) };
+            Record = new WorldRecord { PlanVersion = PlanetPlan.Version, LandPercent = config.GetAsString("planetLand", "30").ToInt(30) };
             SetSize(config.GetAsString("planetSize", "800000x400000"));
             if (sapi.ModLoader.IsModEnabled("continentalworld") || sapi.ModLoader.IsModEnabled("iwantrealisticworlds"))
                 Mod.Logger.Warning("Another mod that replaces the world's sea or climate maps is loaded. They will fight over the same maps; use only one of them.");

@@ -20,12 +20,16 @@ if (Environment.GetEnvironmentVariable("GAPS") is string gapSeeds)
     var caps = new System.Collections.Generic.List<float>();
     var belts = new float[10];
     float ice = 0;
+    var wide = new System.Collections.Generic.List<float>();
+    var deep = new System.Collections.Generic.List<float>();
     double coastSeen = 0, coastAll = 0, narrowest = 1e9;
     int from = int.Parse(Environment.GetEnvironmentVariable("FROM") ?? "0");
     for (int n = 0; n < int.Parse(gapSeeds); n++)
     {
         var plan = Make(n + from < 3 ? n + from + 1 : 1 + (n + from) * 7919L);
         var pairs = plan.Gaps(out var coast);
+        var widest = plan.Widest();
+        wide.Add(widest.Ocean); deep.Add(widest.Interior);
         var polar = plan.Polar();
         caps.AddRange(polar.Gaps); ice += polar.Ice;
         for (int b = 0; b < 10; b++) belts[b] += polar.Belts[b];
@@ -36,6 +40,8 @@ if (Environment.GetEnvironmentVariable("GAPS") is string gapSeeds)
         if (n < 3) Console.WriteLine($"seed {plan.Seed}: {pairs.Count} neighbouring pairs, {seen} in sight, narrowest {pairs.Min():0}, median {pairs.OrderBy(p => p).ElementAt(pairs.Count / 2):0}");
     }
     Console.WriteLine($"polar ocean from ice to the nearest continent: {string.Join(" ", caps.OrderBy(c => c).Select(c => $"{c / 1000:0}k"))}; ice {ice / int.Parse(gapSeeds):P1} of the planet; land in ten belts north to south {string.Join(" ", belts.Select(b => $"{b / int.Parse(gapSeeds):P0}"))}");
+    wide.Sort(); deep.Sort();
+    Console.WriteLine($"widest open ocean: {wide[0] / 1000:0}k to {wide[^1] / 1000:0}k, median {wide[wide.Count / 2] / 1000:0}k; deepest interior: {deep[0] / 1000:0}k to {deep[^1] / 1000:0}k, median {deep[deep.Count / 2] / 1000:0}k");
     allPairs.Sort(); allCoast.Sort();
     Console.WriteLine($"{gapSeeds} worlds {sizeX}x{sizeZ}: pairs in sight per world average {allSeen.Average():0.0} (0 to {allSeen.Max()}; {string.Join(" ", Enumerable.Range(0, 6).Select(k => allSeen.Count(s => s == k)))}), neighbouring pairs {allPairs.Count / double.Parse(gapSeeds):0.0}, narrowest {narrowest:0}, pair median {allPairs[allPairs.Count / 2]:0}, quarter {allPairs[allPairs.Count / 4]:0}; from a coast to the next continent median {allCoast[allCoast.Count / 2]:0}; coast with another in sight {coastSeen / coastAll:P1}");
     return;
@@ -78,4 +84,4 @@ foreach (long seed in seeds)
     }
 }
 
-PlanetPlan Make(long seed) => new PlanetPlan(seed, sizeX, sizeZ, float.Parse(Environment.GetEnvironmentVariable("LAND") ?? "0.4", System.Globalization.CultureInfo.InvariantCulture));
+PlanetPlan Make(long seed) => new PlanetPlan(seed, sizeX, sizeZ, float.Parse(Environment.GetEnvironmentVariable("LAND") ?? "0.3", System.Globalization.CultureInfo.InvariantCulture));

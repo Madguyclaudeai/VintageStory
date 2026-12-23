@@ -171,6 +171,7 @@ namespace WorldLayout.Plan
             {
                 p.Landmass = small != 0 ? small : OwnerNear(c, cx, cz);
                 p.Mountain = small != 0 ? 0.6f * Clamp01(s / 1.2f) : Lerp(mountain, cx, cz);
+                p.RangeAge = small != 0 ? 0 : Lerp(rangeAge, cx, cz);
                 p.Rift = Lerp(rift, cx, cz);
             }
             else
@@ -359,6 +360,25 @@ namespace WorldLayout.Plan
             }
             for (int c = 0; c < land.Length; c++) if (land[c]) belts[c / Cols * 10 / Rows] += 10f / land.Length;
             return (gaps, ice / (float)land.Length, belts);
+        }
+
+        /// <summary>
+        /// Blocks across the largest circle of sea without a continent or polar ice in it (ocean islands may be), and the
+        /// deepest interior: blocks from the sea to the middle of the largest continent.
+        /// </summary>
+        internal (float Ocean, float Interior) Widest()
+        {
+            var mask = new bool[land.Length];
+            for (int c = 0; c < mask.Length; c++) mask[c] = land[c] && owner[c] != OceanIslandsId;
+            var to = Distance(mask, true);
+            float sea = 0, inside = 0;
+            for (int c = 0; c < mask.Length; c++)
+            {
+                // The sides of the map are sea on both sides, so they don't end an ocean, but only what is on the map counts.
+                sea = Math.Max(sea, Math.Min(to[c], Math.Min(c % Cols, Cols - 1 - c % Cols) + 1));
+                if (land[c] && owner[c] <= territories.Count) inside = Math.Max(inside, shore[c]);
+            }
+            return (2 * sea * Cell, inside * Cell);
         }
 
         /// <summary>Numbers of the continents that touch (there should be none).</summary>
