@@ -1,0 +1,839 @@
+{
+ "textureWidth": 16,
+ "textureHeight": 16,
+ "textures": {
+  "shard": "temporalscars:block/shard"
+ },
+ "elements": [
+  {
+   "name": "spike0",
+   "from": [
+    6.71,
+    -0.5,
+    6.71
+   ],
+   "to": [
+    9.29,
+    6.0,
+    9.29
+   ],
+   "faces": {
+    "north": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      2.59,
+      6.5
+     ],
+     "glow": 90
+    },
+    "east": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      2.59,
+      6.5
+     ],
+     "glow": 90
+    },
+    "south": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      2.59,
+      6.5
+     ],
+     "glow": 90
+    },
+    "west": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      2.59,
+      6.5
+     ],
+     "glow": 90
+    },
+    "up": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      2.59,
+      2.59
+     ],
+     "glow": 90
+    },
+    "down": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      2.59,
+      2.59
+     ],
+     "glow": 90
+    }
+   },
+   "rotationOrigin": [
+    8.0,
+    0,
+    8.0
+   ],
+   "rotationX": -0.0,
+   "rotationY": 22.5,
+   "rotationZ": -0.0
+  },
+  {
+   "name": "tip0",
+   "from": [
+    7.29,
+    6.0,
+    7.29
+   ],
+   "to": [
+    8.71,
+    8,
+    8.71
+   ],
+   "faces": {
+    "north": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.42,
+      2.0
+     ],
+     "glow": 90
+    },
+    "east": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.42,
+      2.0
+     ],
+     "glow": 90
+    },
+    "south": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.42,
+      2.0
+     ],
+     "glow": 90
+    },
+    "west": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.42,
+      2.0
+     ],
+     "glow": 90
+    },
+    "up": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.42,
+      1.42
+     ],
+     "glow": 90
+    },
+    "down": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.42,
+      1.42
+     ],
+     "glow": 90
+    }
+   },
+   "rotationOrigin": [
+    8.0,
+    0,
+    8.0
+   ],
+   "rotationX": -0.0,
+   "rotationY": 22.5,
+   "rotationZ": -0.0
+  },
+  {
+   "name": "spike1",
+   "from": [
+    8.59,
+    -0.5,
+    10.08
+   ],
+   "to": [
+    10.03,
+    3.26,
+    11.51
+   ],
+   "faces": {
+    "north": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.43,
+      3.76
+     ],
+     "glow": 90
+    },
+    "east": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.43,
+      3.76
+     ],
+     "glow": 90
+    },
+    "south": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.43,
+      3.76
+     ],
+     "glow": 90
+    },
+    "west": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.43,
+      3.76
+     ],
+     "glow": 90
+    },
+    "up": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.43,
+      1.43
+     ],
+     "glow": 90
+    },
+    "down": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.43,
+      1.43
+     ],
+     "glow": 90
+    }
+   },
+   "rotationOrigin": [
+    9.31,
+    0,
+    10.8
+   ],
+   "rotationX": 14.0,
+   "rotationY": 0,
+   "rotationZ": -6.6
+  },
+  {
+   "name": "tip1",
+   "from": [
+    8.92,
+    3.26,
+    10.4
+   ],
+   "to": [
+    9.7,
+    4.34,
+    11.19
+   ],
+   "faces": {
+    "north": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      0.79,
+      1.09
+     ],
+     "glow": 90
+    },
+    "east": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      0.79,
+      1.09
+     ],
+     "glow": 90
+    },
+    "south": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      0.79,
+      1.09
+     ],
+     "glow": 90
+    },
+    "west": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      0.79,
+      1.09
+     ],
+     "glow": 90
+    },
+    "up": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      0.79,
+      0.79
+     ],
+     "glow": 90
+    },
+    "down": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      0.79,
+      0.79
+     ],
+     "glow": 90
+    }
+   },
+   "rotationOrigin": [
+    9.31,
+    0,
+    10.8
+   ],
+   "rotationX": 14.0,
+   "rotationY": 0,
+   "rotationZ": -6.6
+  },
+  {
+   "name": "spike2",
+   "from": [
+    5.58,
+    -0.5,
+    8.52
+   ],
+   "to": [
+    7.18,
+    3.92,
+    10.12
+   ],
+   "faces": {
+    "north": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.6,
+      4.42
+     ],
+     "glow": 90
+    },
+    "east": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.6,
+      4.42
+     ],
+     "glow": 90
+    },
+    "south": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.6,
+      4.42
+     ],
+     "glow": 90
+    },
+    "west": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.6,
+      4.42
+     ],
+     "glow": 90
+    },
+    "up": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.6,
+      1.6
+     ],
+     "glow": 90
+    },
+    "down": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.6,
+      1.6
+     ],
+     "glow": 90
+    }
+   },
+   "rotationOrigin": [
+    6.38,
+    0,
+    9.32
+   ],
+   "rotationX": 6.6,
+   "rotationY": 45,
+   "rotationZ": 8.1
+  },
+  {
+   "name": "tip2",
+   "from": [
+    5.94,
+    3.92,
+    8.88
+   ],
+   "to": [
+    6.82,
+    5.22,
+    9.76
+   ],
+   "faces": {
+    "north": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      0.88,
+      1.31
+     ],
+     "glow": 90
+    },
+    "east": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      0.88,
+      1.31
+     ],
+     "glow": 90
+    },
+    "south": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      0.88,
+      1.31
+     ],
+     "glow": 90
+    },
+    "west": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      0.88,
+      1.31
+     ],
+     "glow": 90
+    },
+    "up": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      0.88,
+      0.88
+     ],
+     "glow": 90
+    },
+    "down": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      0.88,
+      0.88
+     ],
+     "glow": 90
+    }
+   },
+   "rotationOrigin": [
+    6.38,
+    0,
+    9.32
+   ],
+   "rotationX": 6.6,
+   "rotationY": 45,
+   "rotationZ": 8.1
+  },
+  {
+   "name": "spike3",
+   "from": [
+    5.08,
+    -0.5,
+    5.25
+   ],
+   "to": [
+    6.89,
+    3.44,
+    7.06
+   ],
+   "faces": {
+    "north": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.81,
+      3.94
+     ],
+     "glow": 90
+    },
+    "east": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.81,
+      3.94
+     ],
+     "glow": 90
+    },
+    "south": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.81,
+      3.94
+     ],
+     "glow": 90
+    },
+    "west": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.81,
+      3.94
+     ],
+     "glow": 90
+    },
+    "up": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.81,
+      1.81
+     ],
+     "glow": 90
+    },
+    "down": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.81,
+      1.81
+     ],
+     "glow": 90
+    }
+   },
+   "rotationOrigin": [
+    5.98,
+    0,
+    6.15
+   ],
+   "rotationX": -9.2,
+   "rotationY": 0,
+   "rotationZ": 10.1
+  },
+  {
+   "name": "tip3",
+   "from": [
+    5.49,
+    3.44,
+    5.66
+   ],
+   "to": [
+    6.48,
+    4.59,
+    6.65
+   ],
+   "faces": {
+    "north": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      0.99,
+      1.15
+     ],
+     "glow": 90
+    },
+    "east": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      0.99,
+      1.15
+     ],
+     "glow": 90
+    },
+    "south": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      0.99,
+      1.15
+     ],
+     "glow": 90
+    },
+    "west": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      0.99,
+      1.15
+     ],
+     "glow": 90
+    },
+    "up": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      0.99,
+      0.99
+     ],
+     "glow": 90
+    },
+    "down": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      0.99,
+      0.99
+     ],
+     "glow": 90
+    }
+   },
+   "rotationOrigin": [
+    5.98,
+    0,
+    6.15
+   ],
+   "rotationX": -9.2,
+   "rotationY": 0,
+   "rotationZ": 10.1
+  },
+  {
+   "name": "spike4",
+   "from": [
+    6.96,
+    -0.5,
+    4.52
+   ],
+   "to": [
+    9.45,
+    4.17,
+    7.01
+   ],
+   "faces": {
+    "north": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      2.49,
+      4.67
+     ],
+     "glow": 90
+    },
+    "east": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      2.49,
+      4.67
+     ],
+     "glow": 90
+    },
+    "south": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      2.49,
+      4.67
+     ],
+     "glow": 90
+    },
+    "west": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      2.49,
+      4.67
+     ],
+     "glow": 90
+    },
+    "up": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      2.49,
+      2.49
+     ],
+     "glow": 90
+    },
+    "down": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      2.49,
+      2.49
+     ],
+     "glow": 90
+    }
+   },
+   "rotationOrigin": [
+    8.2,
+    0,
+    5.76
+   ],
+   "rotationX": -11.2,
+   "rotationY": 22.5,
+   "rotationZ": -1.0
+  },
+  {
+   "name": "tip4",
+   "from": [
+    7.52,
+    4.17,
+    5.08
+   ],
+   "to": [
+    8.89,
+    5.56,
+    6.45
+   ],
+   "faces": {
+    "north": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.37,
+      1.39
+     ],
+     "glow": 90
+    },
+    "east": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.37,
+      1.39
+     ],
+     "glow": 90
+    },
+    "south": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.37,
+      1.39
+     ],
+     "glow": 90
+    },
+    "west": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.37,
+      1.39
+     ],
+     "glow": 90
+    },
+    "up": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.37,
+      1.37
+     ],
+     "glow": 90
+    },
+    "down": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      1.37,
+      1.37
+     ],
+     "glow": 90
+    }
+   },
+   "rotationOrigin": [
+    8.2,
+    0,
+    5.76
+   ],
+   "rotationX": -11.2,
+   "rotationY": 22.5,
+   "rotationZ": -1.0
+  }
+ ]
+}
