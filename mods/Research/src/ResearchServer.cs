@@ -74,8 +74,20 @@ namespace Research
         {
             fact = fact.Clone();
             fact.Day = sapi.World.Calendar?.TotalDays ?? 0;
-            Fact learned = BookOf(uid).Learn(fact);
-            if (learned != null) Outgoing(uid).Facts.Add(learned.Clone());
+            KnowledgeBook book = BookOf(uid);
+            Fact before = book.Get(fact.Subject, fact.Property)?.Clone();
+            Fact learned = book.Learn(fact);
+            if (learned == null) return;
+            Outgoing(uid).Facts.Add(learned.Clone());
+
+            // For other mods; the counterpart of research:learn below
+            var data = new TreeAttribute();
+            data.SetString("playerUid", uid);
+            data.SetString("subject", fact.Subject);
+            data.SetString("property", fact.Property);
+            data.SetBool("isNew", before == null);
+            data.SetBool("narrowed", before != null && (learned.Low != before.Low || learned.High != before.High));
+            sapi.Event.PushEvent("research:learned", data);
         }
 
         public void Record(string uid, ExperimentEntry entry)

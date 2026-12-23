@@ -29,6 +29,7 @@ namespace Research
         {
             this.sapi = sapi;
             this.server = server;
+            PrecisionOf = PrecisionFromStats;
             sapi.Event.PlayerNowPlaying += WatchInventory;
             sapi.Event.DidBreakBlock += OnBlockBroken;
             sapi.Event.RegisterEventBusListener(OnKnapped, 0.5, "onitemknapped");
@@ -145,8 +146,33 @@ namespace Research
         public void ReadHeat(BlockPos pos, ItemStack stack, float temperature, float changesAt, bool changed)
         {
             if (stack?.Collectible == null || changesAt <= 0) return;
-            int step = Math.Max(1, server.Config.HeatStep);
-            var fact = new Fact(Subjects.Of(stack), "heat");
+            string subject = Subjects.Of(stack);
+            foreach (string uid in Near(pos))
+            {
+                Fact fact = HeatReading(subject, temperature, changesAt, changed, HeatStepFor(PrecisionOf(uid)));
+                if (fact != null) server.Learn(uid, fact);
+            }
+        }
+
+        /// <summary>Player stat other mods can raise for sharper readings; 1 is normal, 2 halves the steps.</summary>
+        public const string PrecisionStat = "researchPrecision";
+
+        /// <summary>Replaced by the self test, which has no players.</summary>
+        internal System.Func<string, double> PrecisionOf;
+
+        double PrecisionFromStats(string uid) => sapi.World.PlayerByUid(uid)?.Entity?.Stats.GetBlended(PrecisionStat) ?? 1;
+
+        double HeatStepFor(double precision)
+        {
+            double step = Math.Max(1, server.Config.HeatStep);
+            if (precision <= 1) return step;
+            // Whole fives keep the notes readable
+            return Math.Min(step, Math.Max(5, Math.Round(step / precision / 5) * 5));
+        }
+
+        static Fact HeatReading(string subject, float temperature, float changesAt, bool changed, double step)
+        {
+            var fact = new Fact(subject, "heat");
             if (changed)
             {
                 fact.High = Math.Ceiling(Math.Max(temperature, changesAt) / step) * step;
@@ -154,10 +180,10 @@ namespace Research
             else
             {
                 double low = Math.Floor(Math.Min(temperature, changesAt - 1) / step) * step;
-                if (low < 100) return;
+                if (low < 100) return null;
                 fact.Low = low;
             }
-            foreach (string uid in Near(pos)) server.Learn(uid, fact);
+            return fact;
         }
 
         public void OnTransformed(BlockPos pos, ItemStack from, ItemStack to, string method)

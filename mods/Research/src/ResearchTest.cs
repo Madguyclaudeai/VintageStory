@@ -121,6 +121,23 @@ namespace Research
             tree.SetString("property", "special");
             tree.SetDouble("low", 5);
             sapi.Event.PushEvent("research:learn", tree);
+            // Told once for a new fact, again when it narrows, and not when nothing was learned
+            var told = new List<string>();
+            EventBusListenerDelegate listener = (string name, ref EnumHandling handling, IAttribute data) =>
+            {
+                var t = (ITreeAttribute)data;
+                told.Add(t.GetString("playerUid") == FarUid ? t.GetString("subject") + "|" + t.GetString("property") + "|" + t.GetBool("isNew") + "|" + t.GetBool("narrowed") : "wrong player");
+            };
+            sapi.Event.RegisterEventBusListener(listener, 0.5, "research:learned");
+            Server.Learn(FarUid, new Fact("test:told", "heat", null, 100));
+            Server.Learn(FarUid, new Fact("test:told", "heat", null, 200));
+            Server.Learn(FarUid, new Fact("test:told", "heat", null, 150));
+            Server.Learn(FarUid, new Fact("test:told", "drops", "a"));
+            Server.Learn(FarUid, new Fact("test:told", "drops", "b"));
+            sapi.Event.UnregisterEventBusListener(listener);
+            Server.Forget(FarUid);
+            Check("other mods hear what was learned", string.Join(",", told) == "test:told|heat|True|False,test:told|heat|False|True,test:told|drops|True|False,test:told|drops|False|False", string.Join(",", told));
+
             Check("other mods can teach through an event", Book.Get("item:othermod:thing", "special")?.Low == 5);
 
             for (int i = 0; i < 400; i++) Server.Learn(FarUid, new Fact("test:" + i, "handled"));
@@ -306,6 +323,21 @@ namespace Research
             heat = Book.Get("item:game:nugget-nativecopper", "heat");
             Check("melting it closes the range around 1084", heat.Low == 900 && heat.High == 1150, JournalText(heat));
             Check("what it melts into is noted", Book.Get("item:game:nugget-nativecopper", "becomes/crucible")?.Value == "item:game:ingot-copper", Book.Get("item:game:nugget-nativecopper", "becomes/crucible")?.Value);
+
+            // The same reading by someone with a sharper eye: twice the precision, half the steps
+            var usual = Server.Observers.PrecisionOf;
+            Server.Observers.PrecisionOf = _ => 2;
+            firepit = Firepit(6);
+            firepit.inputSlot.Itemstack = new ItemStack(BlockOf(Crucible(sapi.World)));
+            firepit.otherCookingSlots[0].Itemstack = Item("nugget-nativecopper", 20);
+            firepit.InputStackTemp = 1080;
+            firepit.heatInput(0.01f);
+            firepit.InputStackTemp = 1090;
+            firepit.smeltItems();
+            Server.Observers.PrecisionOf = usual;
+            heat = Book.Get("item:game:nugget-nativecopper", "heat");
+            Check("precision sharpens heat readings", heat.Low == 1075 && heat.High == 1100, JournalText(heat));
+            Check("precision is normal unless something raises it", new EntityStats(new EntityPlayer { World = sapi.World, Api = sapi }).GetBlended(Observers.PrecisionStat) == 1);
 
             // Too hot, but not finished melting: the note must stay below the real point of 232
             firepit = Firepit(2);

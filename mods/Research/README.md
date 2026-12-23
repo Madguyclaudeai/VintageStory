@@ -46,6 +46,9 @@ fact.SetString("value", "...");              // or SetDouble("low", ...) / SetDo
 api.Event.PushEvent("research:learn", fact);
 ```
 
+- **Hearing what was learned:** whenever a player learns something, the server pushes the event `research:learned` with `playerUid`, `subject`, `property`, `isNew` and `narrowed` (a known range got tighter). Both are `false` when only the value changed, which can happen without end for random drops, so don't reward that. A fact forgotten on death counts as new when it is learned again.
+- **Sharper heat readings:** set the player stat `researchPrecision`. 1 is normal, 2 halves `HeatStep`.
+
 See `assets/research/config/research/` for working examples.
 
 ## Building and testing
