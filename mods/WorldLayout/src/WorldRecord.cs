@@ -19,6 +19,6 @@ namespace WorldLayout
         /// <summary>The start's height has been checked against real ground.</summary>
         [ProtoMember(6)] public bool SpawnChecked;
         /// <summary>Land, in percent of the planet.</summary>
-        [ProtoMember(7)] public int LandPercent = 40;
+        [ProtoMember(7)] public int LandPercent = 30;
     }
 }

@@ -36,6 +36,8 @@ namespace OverhaulCore.Planet
         public float Rain;
         /// <summary>0 to 1: how mountainous. Half or more is a mountain range.</summary>
         public float Mountain;
+        /// <summary>0 for young, sharp ranges (coastal and collision ranges at plate edges) to 1 for old, worn ones. Only means something in mountains.</summary>
+        public float RangeAge;
         /// <summary>0 to 1: a rift, where a plate is pulling apart (a rift valley on land, a ridge at sea).</summary>
         public float Rift;
         /// <summary>0 near the sea to 1 deep inland.</summary>

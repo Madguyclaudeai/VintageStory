@@ -4,7 +4,7 @@
   "name": "Overhaul Core",
   "description": "Shared library for the overhaul mods. It holds the river planner that River Currents and Terrain Overhaul both use, so rivers and valleys line up, and the planet data (latitude, seas, continents, climate) that World Layout provides. By itself it only adds the /planet command.",
   "authors": ["Ginest"],
-  "version": "0.3.0",
+  "version": "0.5.0",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,
