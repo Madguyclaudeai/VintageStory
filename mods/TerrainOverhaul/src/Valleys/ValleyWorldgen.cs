@@ -140,6 +140,13 @@ namespace TerrainOverhaul.Valleys
             mapChunk.YMax = ymax;
         }
 
+        /// <summary>Planned ground with the mountains on it, before valleys are cut.</summary>
+        internal int GroundBeforeValleys(int x, int z)
+        {
+            int ground = routing.Terrain.Exact.Height(x, z);
+            return land.Mountains == null ? ground : (int)Math.Round(land.Mountains.Shape(x, z, ground));
+        }
+
         /// <summary>
         /// 0 at chunk corners close to a story location, 1 elsewhere, so valleys fade out before they reach one. Corners are
         /// shared by neighbouring chunks, which keeps the fade seamless.

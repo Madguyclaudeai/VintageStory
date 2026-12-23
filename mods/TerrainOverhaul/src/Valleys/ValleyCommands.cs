@@ -187,7 +187,7 @@ namespace TerrainOverhaul.Valleys
                     {
                         int lx = (k % 2) * 16 + 8, lz = (k / 2) * 16 + 8;
                         int real = mc.WorldGenTerrainHeightMap[lz * cs + lx];
-                        int raw = gen.Routing.Terrain.Exact.Height(cx * cs + lx, cz * cs + lz);
+                        int raw = gen.GroundBeforeValleys(cx * cs + lx, cz * cs + lz);
                         int planned = gen.Field.NewHeight(segments, cx * cs + lx, cz * cs + lz, raw, gen.Field.Wetness(cx * cs + lx, cz * cs + lz));
                         int diff = Math.Abs(real - planned);
                         n++; abs += diff;
@@ -259,7 +259,7 @@ namespace TerrainOverhaul.Valleys
             {
                 try
                 {
-                    ValleyMap.Render(gen.Field, gen.Routing.Terrain.SeaLevel, gen.Routing.Terrain.Exact.Height, x0, z0, size, bpp, out byte[] rgb);
+                    ValleyMap.Render(gen.Field, gen.Routing.Terrain.SeaLevel, gen.GroundBeforeValleys, x0, z0, size, bpp, out byte[] rgb);
                     File.WriteAllBytes(file, PngWriter.Encode(size * 2 + ValleyMap.Gap, size, rgb));
                     sapi.Logger.Notification("[terrainoverhaul] Wrote " + file);
                 }
