@@ -1,0 +1,250 @@
+{
+  "code": "haftreinforced",
+  "variantgroups": [
+    {
+      "code": "wood",
+      "states": [
+        "birch",
+        "oak",
+        "maple",
+        "pine",
+        "acacia",
+        "kapok",
+        "baldcypress",
+        "larch",
+        "redwood",
+        "ebony",
+        "walnut",
+        "purpleheart",
+        "aged"
+      ]
+    }
+  ],
+  "behaviors": [
+    {
+      "name": "GroundStorable",
+      "properties": {
+        "layout": "Quadrants",
+        "collisionBox": {
+          "x1": 0,
+          "y1": 0,
+          "z1": 0,
+          "x2": 1,
+          "y2": 0.1,
+          "z2": 1
+        }
+      }
+    }
+  ],
+  "shape": {
+    "base": "modulargear:item/haftreinforced"
+  },
+  "textures": {
+    "wood": {
+      "base": "game:block/wood/debarked/{wood}"
+    },
+    "metal": {
+      "base": "game:block/metal/sheet/iron1"
+    }
+  },
+  "attributes": {
+    "handbook": {
+      "groupBy": [
+        "haftreinforced-*"
+      ]
+    }
+  },
+  "attributesByType": {
+    "*-birch": {
+      "modulargear": {
+        "kinds": ["handle"],
+        "life": 3.3,
+        "speed": 1.04,
+        "attack": 1.02,
+        "texture": "game:block/wood/debarked/{wood}",
+        "recoverable": true
+      }
+    },
+    "*-oak": {
+      "modulargear": {
+        "kinds": ["handle"],
+        "life": 4.2,
+        "speed": 1.02,
+        "attack": 1.01,
+        "texture": "game:block/wood/debarked/{wood}",
+        "recoverable": true
+      }
+    },
+    "*-maple": {
+      "modulargear": {
+        "kinds": ["handle"],
+        "life": 3.9,
+        "speed": 1.04,
+        "attack": 1.02,
+        "texture": "game:block/wood/debarked/{wood}",
+        "recoverable": true
+      }
+    },
+    "*-pine": {
+      "modulargear": {
+        "kinds": ["handle"],
+        "life": 3.0,
+        "speed": 1.06,
+        "attack": 1.03,
+        "texture": "game:block/wood/debarked/{wood}",
+        "recoverable": true
+      }
+    },
+    "*-acacia": {
+      "modulargear": {
+        "kinds": ["handle"],
+        "life": 4.2,
+        "speed": 1.02,
+        "attack": 1.01,
+        "texture": "game:block/wood/debarked/{wood}",
+        "recoverable": true
+      }
+    },
+    "*-kapok": {
+      "modulargear": {
+        "kinds": ["handle"],
+        "life": 3.0,
+        "speed": 1.06,
+        "attack": 1.03,
+        "texture": "game:block/wood/debarked/{wood}",
+        "recoverable": true
+      }
+    },
+    "*-baldcypress": {
+      "modulargear": {
+        "kinds": ["handle"],
+        "life": 3.3,
+        "speed": 1.05,
+        "attack": 1.025,
+        "texture": "game:block/wood/debarked/{wood}",
+        "recoverable": true
+      }
+    },
+    "*-larch": {
+      "modulargear": {
+        "kinds": ["handle"],
+        "life": 3.6,
+        "speed": 1.04,
+        "attack": 1.02,
+        "texture": "game:block/wood/debarked/{wood}",
+        "recoverable": true
+      }
+    },
+    "*-redwood": {
+      "modulargear": {
+        "kinds": ["handle"],
+        "life": 3.15,
+        "speed": 1.05,
+        "attack": 1.025,
+        "texture": "game:block/wood/debarked/{wood}",
+        "recoverable": true
+      }
+    },
+    "*-ebony": {
+      "modulargear": {
+        "kinds": ["handle"],
+        "life": 5.25,
+        "speed": 1.04,
+        "attack": 1.02,
+        "texture": "game:block/wood/debarked/{wood}",
+        "recoverable": true
+      }
+    },
+    "*-walnut": {
+      "modulargear": {
+        "kinds": ["handle"],
+        "life": 3.9,
+        "speed": 1.04,
+        "attack": 1.02,
+        "texture": "game:block/wood/debarked/{wood}",
+        "recoverable": true
+      }
+    },
+    "*-purpleheart": {
+      "modulargear": {
+        "kinds": ["handle"],
+        "life": 5.25,
+        "speed": 1.04,
+        "attack": 1.02,
+        "texture": "game:block/wood/debarked/{wood}",
+        "recoverable": true
+      }
+    },
+    "*-aged": {
+      "modulargear": {
+        "kinds": ["handle"],
+        "life": 3.0,
+        "speed": 1.02,
+        "attack": 1.01,
+        "texture": "game:block/wood/debarked/{wood}",
+        "recoverable": true
+      }
+    }
+  },
+  "materialDensity": 600,
+  "combustibleProps": {
+    "burnTemperature": 700,
+    "burnDuration": 12
+  },
+  "creativeinventory": {
+    "general": [
+      "*"
+    ],
+    "items": [
+      "*"
+    ],
+    "modulargear": [
+      "*"
+    ]
+  },
+  "maxstacksize": 16,
+  "guiTransform": {
+    "translation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "rotation": {
+      "x": -53,
+      "y": 91,
+      "z": -9
+    },
+    "origin": {
+      "x": 0.58,
+      "y": 0.19,
+      "z": 0.44
+    },
+    "scale": 2.0
+  },
+  "tpHandTransform": {
+    "translation": {
+      "x": -1.22,
+      "y": 0.06,
+      "z": -0.89
+    },
+    "rotation": {
+      "x": -6,
+      "y": 30,
+      "z": 18
+    },
+    "origin": {
+      "x": 0.5,
+      "y": 0,
+      "z": 0.5
+    },
+    "scale": 0.59
+  },
+  "groundTransform": {
+    "origin": {
+      "x": 0.5,
+      "y": 0,
+      "z": 0.5
+    },
+    "scale": 4.5
+  }
+}

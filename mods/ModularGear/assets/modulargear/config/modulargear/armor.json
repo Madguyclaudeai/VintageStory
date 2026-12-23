@@ -1,0 +1,419 @@
+{
+  "pieces": {
+    "helmet": {
+      "slot": "Helmet",
+      "zones": [
+        "Head",
+        "Face"
+      ],
+      "source": "game:armor-head-{construction}-{material}",
+      "life": 0.9,
+      "weight": 0.75,
+      "gap": 0.08,
+      "elements": [
+        "*"
+      ],
+      "skipElements": [
+        "ArmorNeck*"
+      ],
+      "hidesLikeSource": true
+    },
+    "gorget": {
+      "slot": "Gorget",
+      "zones": [
+        "Neck"
+      ],
+      "source": "game:armor-head-{construction}-{material}",
+      "life": 0.4,
+      "weight": 0.15,
+      "gap": 0.08,
+      "elements": [
+        "ArmorNeck*"
+      ]
+    },
+    "breastplate": {
+      "slot": "Breastplate",
+      "zones": [
+        "TorsoFront"
+      ],
+      "source": "game:armor-body-{construction}-{material}",
+      "life": 0.45,
+      "weight": 0.25,
+      "gap": 0.08,
+      "elements": [
+        "ArmorUpperTorso",
+        "ArmorLowerTorso"
+      ],
+      "clipAxis": "x",
+      "clipFrom": 0,
+      "clipTo": 0.5,
+      "hides": [
+        "Waist",
+        "ShirtFrontTile",
+        "ShirtBackTile",
+        "coatFrontTile",
+        "coatBackTile",
+        "shouldertextureFrontTile",
+        "shouldertextureBackTile"
+      ]
+    },
+    "backplate": {
+      "slot": "Backplate",
+      "zones": [
+        "TorsoBack"
+      ],
+      "source": "game:armor-body-{construction}-{material}",
+      "life": 0.4,
+      "weight": 0.15,
+      "gap": 0.08,
+      "elements": [
+        "ArmorUpperTorso",
+        "ArmorLowerTorso"
+      ],
+      "clipAxis": "x",
+      "clipFrom": 0.5,
+      "clipTo": 1,
+      "hides": [
+        "Waist",
+        "ShirtFrontTile",
+        "ShirtBackTile",
+        "coatFrontTile",
+        "coatBackTile",
+        "shouldertextureFrontTile",
+        "shouldertextureBackTile"
+      ]
+    },
+    "pauldron": {
+      "slot": "Pauldron",
+      "zones": [
+        "Shoulder"
+      ],
+      "source": "game:armor-body-{construction}-{material}",
+      "life": 0.25,
+      "weight": 0.06,
+      "gap": 0.15,
+      "elements": [
+        "ArmorPauldron{side}"
+      ]
+    },
+    "rerebrace": {
+      "slot": "Rerebrace",
+      "zones": [
+        "UpperArm"
+      ],
+      "source": "game:armor-body-{construction}-{material}",
+      "life": 0.25,
+      "weight": 0.04,
+      "gap": 0.12,
+      "elements": [
+        "ArmorUpperArm{side}"
+      ]
+    },
+    "vambrace": {
+      "slot": "Vambrace",
+      "zones": [
+        "Forearm"
+      ],
+      "source": "game:armor-body-{construction}-{material}",
+      "life": 0.25,
+      "weight": 0.05,
+      "gap": 0.15,
+      "elements": [
+        "ArmorLowerArm{side}",
+        "ArmorElbow*{side}"
+      ]
+    },
+    "gauntlet": {
+      "slot": "Gauntlet",
+      "zones": [
+        "Hand"
+      ],
+      "source": "game:armor-body-{construction}-{material}",
+      "life": 0.2,
+      "weight": 0.03,
+      "gap": 0.12,
+      "elements": [
+        "ArmorHand{side}"
+      ]
+    },
+    "tassets": {
+      "slot": "Tassets",
+      "zones": [
+        "Hips"
+      ],
+      "source": "game:armor-body-{construction}-{material}",
+      "life": 0.3,
+      "weight": 0.1,
+      "gap": 0.18,
+      "elements": [
+        "ArmorCoat*",
+        "ArmorLegCove*"
+      ]
+    },
+    "cuisse": {
+      "slot": "Cuisse",
+      "zones": [
+        "Thigh"
+      ],
+      "source": "game:armor-legs-{construction}-{material}",
+      "life": 0.45,
+      "weight": 0.2,
+      "gap": 0.15,
+      "elements": [
+        "ArmorUpperLeg{side}",
+        "ArmorKnee*{side}"
+      ]
+    },
+    "greave": {
+      "slot": "Greave",
+      "zones": [
+        "Shin"
+      ],
+      "source": "game:armor-legs-{construction}-{material}",
+      "life": 0.4,
+      "weight": 0.15,
+      "gap": 0.08,
+      "elements": [
+        "ArmorLowerLeg{side}"
+      ],
+      "clipAxis": "y",
+      "clipFrom": 0.32,
+      "clipTo": 1
+    },
+    "sabaton": {
+      "slot": "Sabaton",
+      "zones": [
+        "Foot"
+      ],
+      "source": "game:armor-legs-{construction}-{material}",
+      "life": 0.25,
+      "weight": 0.08,
+      "gap": 0.1,
+      "elements": [
+        "ArmorLowerLeg{side}"
+      ],
+      "clipAxis": "y",
+      "clipFrom": 0,
+      "clipTo": 0.32,
+      "hidesLikeSource": true
+    },
+    "warhelm": {
+      "slot": "Helmet",
+      "zones": [
+        "Head",
+        "Face",
+        "Neck"
+      ],
+      "source": "game:armor-head-{construction}-{material}",
+      "life": 1,
+      "weight": 1,
+      "gap": 0.05,
+      "elements": [
+        "*"
+      ],
+      "hidesLikeSource": true
+    },
+    "coat": {
+      "slot": "Breastplate",
+      "zones": [
+        "TorsoFront",
+        "TorsoBack",
+        "Hips"
+      ],
+      "source": "game:armor-body-{construction}-{material}",
+      "life": 0.9,
+      "weight": 0.6,
+      "gap": 0.05,
+      "elements": [
+        "ArmorUpperTorso",
+        "ArmorCollar*",
+        "ArmorLowerTorso",
+        "ArmorCoat*",
+        "ArmorLegCove*"
+      ],
+      "hides": [
+        "Waist",
+        "ShirtFrontTile",
+        "ShirtBackTile",
+        "coatFrontTile",
+        "coatBackTile",
+        "shouldertextureFrontTile",
+        "shouldertextureBackTile"
+      ]
+    },
+    "sleeve": {
+      "slot": "Pauldron",
+      "zones": [
+        "Shoulder",
+        "UpperArm",
+        "Forearm",
+        "Hand"
+      ],
+      "source": "game:armor-body-{construction}-{material}",
+      "life": 0.4,
+      "weight": 0.15,
+      "gap": 0.06,
+      "elements": [
+        "ArmorUpperArm{side}",
+        "ArmorShoulder{side}",
+        "ArmorLowerArm{side}"
+      ]
+    },
+    "legguard": {
+      "slot": "Cuisse",
+      "zones": [
+        "Thigh",
+        "Shin",
+        "Foot"
+      ],
+      "source": "game:armor-legs-{construction}-{material}",
+      "life": 0.6,
+      "weight": 0.45,
+      "gap": 0.06,
+      "elements": [
+        "ArmorUpperLeg{side}",
+        "ArmorLowerLeg{side}",
+        "ArmorLegKnee{side}",
+        "LegStrap{side}*"
+      ],
+      "hidesLikeSource": true
+    }
+  },
+  "garments": [
+    {
+      "match": "modulargear:armingdoublet-*",
+      "zones": [
+        "TorsoFront",
+        "TorsoBack",
+        "Shoulder",
+        "UpperArm",
+        "Forearm",
+        "Hand",
+        "Hips"
+      ],
+      "mail": "game:armor-body-chain-{material}"
+    },
+    {
+      "match": "modulargear:mailsleeves-*",
+      "zones": [
+        "TorsoFront",
+        "TorsoBack",
+        "Shoulder",
+        "UpperArm",
+        "Forearm",
+        "Hand",
+        "Hips"
+      ],
+      "mail": "game:armor-body-chain-{material}",
+      "mailZones": [
+        "Shoulder",
+        "UpperArm",
+        "Forearm"
+      ]
+    }
+  ],
+  "suits": [
+    {
+      "match": "game:armor-head-plate-*",
+      "pieces": [
+        "modulargear:piece-helmet-{construction}-{material}",
+        "modulargear:piece-gorget-{construction}-{material}"
+      ]
+    },
+    {
+      "match": "game:armor-body-plate-*",
+      "pieces": [
+        "modulargear:piece-breastplate-{construction}-{material}",
+        "modulargear:piece-backplate-{construction}-{material}",
+        "modulargear:piece-tassets-{construction}-{material}",
+        "modulargear:piece-pauldron-{construction}-{material}",
+        "modulargear:piece-pauldron-{construction}-{material}",
+        "modulargear:piece-rerebrace-{construction}-{material}",
+        "modulargear:piece-rerebrace-{construction}-{material}",
+        "modulargear:piece-vambrace-{construction}-{material}",
+        "modulargear:piece-vambrace-{construction}-{material}",
+        "modulargear:piece-gauntlet-{construction}-{material}",
+        "modulargear:piece-gauntlet-{construction}-{material}"
+      ],
+      "garment": "modulargear:armingdoublet-{material}"
+    },
+    {
+      "match": "game:armor-legs-plate-*",
+      "pieces": [
+        "modulargear:piece-cuisse-{construction}-{material}",
+        "modulargear:piece-cuisse-{construction}-{material}",
+        "modulargear:piece-greave-{construction}-{material}",
+        "modulargear:piece-greave-{construction}-{material}",
+        "modulargear:piece-sabaton-{construction}-{material}",
+        "modulargear:piece-sabaton-{construction}-{material}"
+      ]
+    },
+    {
+      "match": "game:armor-head-brigandine-*",
+      "pieces": [
+        "modulargear:piece-warhelm-{construction}-{material}"
+      ]
+    },
+    {
+      "match": "game:armor-body-brigandine-*",
+      "pieces": [
+        "modulargear:piece-coat-{construction}-{material}",
+        "modulargear:piece-sleeve-{construction}-{material}",
+        "modulargear:piece-sleeve-{construction}-{material}"
+      ]
+    },
+    {
+      "match": "game:armor-legs-brigandine-*",
+      "pieces": [
+        "modulargear:piece-legguard-{construction}-{material}",
+        "modulargear:piece-legguard-{construction}-{material}"
+      ]
+    },
+    {
+      "match": "game:armor-head-scale-*",
+      "pieces": [
+        "modulargear:piece-warhelm-{construction}-{material}"
+      ]
+    },
+    {
+      "match": "game:armor-body-scale-*",
+      "pieces": [
+        "modulargear:piece-coat-{construction}-{material}",
+        "modulargear:piece-sleeve-{construction}-{material}",
+        "modulargear:piece-sleeve-{construction}-{material}"
+      ]
+    },
+    {
+      "match": "game:armor-legs-scale-*",
+      "pieces": [
+        "modulargear:piece-legguard-{construction}-{material}",
+        "modulargear:piece-legguard-{construction}-{material}"
+      ]
+    },
+    {
+      "match": "game:armor-head-lamellar-*",
+      "pieces": [
+        "modulargear:piece-warhelm-{construction}-{material}"
+      ]
+    },
+    {
+      "match": "game:armor-body-lamellar-*",
+      "pieces": [
+        "modulargear:piece-coat-{construction}-{material}",
+        "modulargear:piece-sleeve-{construction}-{material}",
+        "modulargear:piece-sleeve-{construction}-{material}"
+      ]
+    },
+    {
+      "match": "game:armor-legs-lamellar-*",
+      "pieces": [
+        "modulargear:piece-legguard-{construction}-{material}",
+        "modulargear:piece-legguard-{construction}-{material}"
+      ]
+    }
+  ],
+  "mending": {
+    "lamellar-wood": "game:stick",
+    "*": "game:metalnailsandstrips-{material}"
+  }
+}

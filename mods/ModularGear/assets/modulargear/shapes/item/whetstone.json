@@ -1,0 +1,125 @@
+{
+  "editor": {
+    "allAngles": false,
+    "entityTextureMode": false
+  },
+  "textureWidth": 16,
+  "textureHeight": 16,
+  "textures": {
+    "stone": "game:block/stone/rock/slate1"
+  },
+  "elements": [
+    {
+      "name": "base",
+      "from": [
+        9,
+        0,
+        8
+      ],
+      "to": [
+        9,
+        0,
+        8
+      ],
+      "rotationOrigin": [
+        8,
+        0,
+        8
+      ],
+      "faces": {},
+      "children": [
+        {
+          "name": "turn",
+          "from": [
+            -0.8,
+            0,
+            0
+          ],
+          "to": [
+            -0.8,
+            0,
+            0
+          ],
+          "rotationOrigin": [
+            0.8,
+            0,
+            0
+          ],
+          "rotationY": -45,
+          "faces": {},
+          "children": [
+            {
+              "name": "stone",
+              "from": [
+                -5,
+                0,
+                -1.5
+              ],
+              "to": [
+                5,
+                1.5,
+                1.5
+              ],
+              "faces": {
+                "north": {
+                  "texture": "#stone",
+                  "uv": [
+                    0,
+                    0,
+                    10,
+                    1.5
+                  ]
+                },
+                "east": {
+                  "texture": "#stone",
+                  "uv": [
+                    0,
+                    0,
+                    3.0,
+                    1.5
+                  ]
+                },
+                "south": {
+                  "texture": "#stone",
+                  "uv": [
+                    0,
+                    0,
+                    10,
+                    1.5
+                  ]
+                },
+                "west": {
+                  "texture": "#stone",
+                  "uv": [
+                    0,
+                    0,
+                    3.0,
+                    1.5
+                  ]
+                },
+                "up": {
+                  "texture": "#stone",
+                  "uv": [
+                    0,
+                    0,
+                    10,
+                    3.0
+                  ]
+                },
+                "down": {
+                  "texture": "#stone",
+                  "uv": [
+                    0,
+                    0,
+                    10,
+                    3.0
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

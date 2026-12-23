@@ -1,0 +1,17 @@
+{
+  "type": "code",
+  "modid": "modulargear",
+  "name": "Modular Gear",
+  "description": "Tools, weapons and armour are made of parts. Each part wears on its own, better parts make a better tool, and worn-out gear is mended instead of vanishing. Armour is worn piece by piece, and every hit lands on one part of the body.",
+  "authors": [
+    "Ginest"
+  ],
+  "version": "0.3.0",
+  "side": "Universal",
+  "requiredOnClient": true,
+  "requiredOnServer": true,
+  "dependencies": {
+    "game": "1.22.7",
+    "survival": ""
+  }
+}

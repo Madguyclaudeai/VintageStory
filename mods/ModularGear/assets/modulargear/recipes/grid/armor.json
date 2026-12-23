@@ -1,0 +1,546 @@
+[
+  {
+    "ingredientPattern": "PPP,LH_",
+    "width": 3,
+    "height": 2,
+    "ingredients": {
+      "P": {
+        "type": "item",
+        "code": "game:metalplate-*",
+        "name": "metal",
+        "allowedVariants": [
+          "copper",
+          "tinbronze",
+          "bismuthbronze",
+          "blackbronze",
+          "iron",
+          "meteoriciron",
+          "steel",
+          "gold",
+          "silver"
+        ]
+      },
+      "L": {
+        "type": "item",
+        "code": "modulargear:strap-leather"
+      },
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-hammer"
+        ],
+        "isTool": true
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:piece-helmet-plate-{metal}",
+      "quantity": 1
+    }
+  },
+  {
+    "ingredientPattern": "LPL,_H_",
+    "width": 3,
+    "height": 2,
+    "ingredients": {
+      "P": {
+        "type": "item",
+        "code": "game:metalplate-*",
+        "name": "metal",
+        "allowedVariants": [
+          "copper",
+          "tinbronze",
+          "bismuthbronze",
+          "blackbronze",
+          "iron",
+          "meteoriciron",
+          "steel",
+          "gold",
+          "silver"
+        ]
+      },
+      "L": {
+        "type": "item",
+        "code": "modulargear:strap-leather"
+      },
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-hammer"
+        ],
+        "isTool": true
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:piece-gorget-plate-{metal}",
+      "quantity": 1
+    }
+  },
+  {
+    "ingredientPattern": "PH,P_,L_",
+    "width": 2,
+    "height": 3,
+    "ingredients": {
+      "P": {
+        "type": "item",
+        "code": "game:metalplate-*",
+        "name": "metal",
+        "allowedVariants": [
+          "copper",
+          "tinbronze",
+          "bismuthbronze",
+          "blackbronze",
+          "iron",
+          "meteoriciron",
+          "steel",
+          "gold",
+          "silver"
+        ]
+      },
+      "L": {
+        "type": "item",
+        "code": "modulargear:strap-leather"
+      },
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-hammer"
+        ],
+        "isTool": true
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:piece-breastplate-plate-{metal}",
+      "quantity": 1
+    }
+  },
+  {
+    "ingredientPattern": "PH,L_,P_",
+    "width": 2,
+    "height": 3,
+    "ingredients": {
+      "P": {
+        "type": "item",
+        "code": "game:metalplate-*",
+        "name": "metal",
+        "allowedVariants": [
+          "copper",
+          "tinbronze",
+          "bismuthbronze",
+          "blackbronze",
+          "iron",
+          "meteoriciron",
+          "steel",
+          "gold",
+          "silver"
+        ]
+      },
+      "L": {
+        "type": "item",
+        "code": "modulargear:strap-leather"
+      },
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-hammer"
+        ],
+        "isTool": true
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:piece-backplate-plate-{metal}",
+      "quantity": 1
+    }
+  },
+  {
+    "ingredientPattern": "PLL,H__",
+    "width": 3,
+    "height": 2,
+    "ingredients": {
+      "P": {
+        "type": "item",
+        "code": "game:metalplate-*",
+        "name": "metal",
+        "allowedVariants": [
+          "copper",
+          "tinbronze",
+          "bismuthbronze",
+          "blackbronze",
+          "iron",
+          "meteoriciron",
+          "steel",
+          "gold",
+          "silver"
+        ]
+      },
+      "L": {
+        "type": "item",
+        "code": "modulargear:strap-leather"
+      },
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-hammer"
+        ],
+        "isTool": true
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:piece-pauldron-plate-{metal}",
+      "quantity": 2
+    }
+  },
+  {
+    "ingredientPattern": "LP,H_",
+    "width": 2,
+    "height": 2,
+    "ingredients": {
+      "P": {
+        "type": "item",
+        "code": "game:metalplate-*",
+        "name": "metal",
+        "allowedVariants": [
+          "copper",
+          "tinbronze",
+          "bismuthbronze",
+          "blackbronze",
+          "iron",
+          "meteoriciron",
+          "steel",
+          "gold",
+          "silver"
+        ]
+      },
+      "L": {
+        "type": "item",
+        "code": "modulargear:strap-leather"
+      },
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-hammer"
+        ],
+        "isTool": true
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:piece-rerebrace-plate-{metal}",
+      "quantity": 2
+    }
+  },
+  {
+    "ingredientPattern": "LPH",
+    "width": 3,
+    "height": 1,
+    "ingredients": {
+      "P": {
+        "type": "item",
+        "code": "game:metalplate-*",
+        "name": "metal",
+        "allowedVariants": [
+          "copper",
+          "tinbronze",
+          "bismuthbronze",
+          "blackbronze",
+          "iron",
+          "meteoriciron",
+          "steel",
+          "gold",
+          "silver"
+        ]
+      },
+      "L": {
+        "type": "item",
+        "code": "modulargear:strap-leather"
+      },
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-hammer"
+        ],
+        "isTool": true
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:piece-vambrace-plate-{metal}",
+      "quantity": 2
+    }
+  },
+  {
+    "ingredientPattern": "L,P,H",
+    "width": 1,
+    "height": 3,
+    "ingredients": {
+      "P": {
+        "type": "item",
+        "code": "game:metalplate-*",
+        "name": "metal",
+        "allowedVariants": [
+          "copper",
+          "tinbronze",
+          "bismuthbronze",
+          "blackbronze",
+          "iron",
+          "meteoriciron",
+          "steel",
+          "gold",
+          "silver"
+        ]
+      },
+      "L": {
+        "type": "item",
+        "code": "modulargear:strap-leather"
+      },
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-hammer"
+        ],
+        "isTool": true
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:piece-gauntlet-plate-{metal}",
+      "quantity": 2
+    }
+  },
+  {
+    "ingredientPattern": "LLL,HP_",
+    "width": 3,
+    "height": 2,
+    "ingredients": {
+      "P": {
+        "type": "item",
+        "code": "game:metalplate-*",
+        "name": "metal",
+        "allowedVariants": [
+          "copper",
+          "tinbronze",
+          "bismuthbronze",
+          "blackbronze",
+          "iron",
+          "meteoriciron",
+          "steel",
+          "gold",
+          "silver"
+        ]
+      },
+      "L": {
+        "type": "item",
+        "code": "modulargear:strap-leather"
+      },
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-hammer"
+        ],
+        "isTool": true
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:piece-tassets-plate-{metal}",
+      "quantity": 1
+    }
+  },
+  {
+    "ingredientPattern": "P_P,LHL",
+    "width": 3,
+    "height": 2,
+    "ingredients": {
+      "P": {
+        "type": "item",
+        "code": "game:metalplate-*",
+        "name": "metal",
+        "allowedVariants": [
+          "copper",
+          "tinbronze",
+          "bismuthbronze",
+          "blackbronze",
+          "iron",
+          "meteoriciron",
+          "steel",
+          "gold",
+          "silver"
+        ]
+      },
+      "L": {
+        "type": "item",
+        "code": "modulargear:strap-leather"
+      },
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-hammer"
+        ],
+        "isTool": true
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:piece-cuisse-plate-{metal}",
+      "quantity": 2
+    }
+  },
+  {
+    "ingredientPattern": "P_,LH",
+    "width": 2,
+    "height": 2,
+    "ingredients": {
+      "P": {
+        "type": "item",
+        "code": "game:metalplate-*",
+        "name": "metal",
+        "allowedVariants": [
+          "copper",
+          "tinbronze",
+          "bismuthbronze",
+          "blackbronze",
+          "iron",
+          "meteoriciron",
+          "steel",
+          "gold",
+          "silver"
+        ]
+      },
+      "L": {
+        "type": "item",
+        "code": "modulargear:strap-leather"
+      },
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-hammer"
+        ],
+        "isTool": true
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:piece-greave-plate-{metal}",
+      "quantity": 2
+    }
+  },
+  {
+    "ingredientPattern": "LH,_P",
+    "width": 2,
+    "height": 2,
+    "ingredients": {
+      "P": {
+        "type": "item",
+        "code": "game:metalplate-*",
+        "name": "metal",
+        "allowedVariants": [
+          "copper",
+          "tinbronze",
+          "bismuthbronze",
+          "blackbronze",
+          "iron",
+          "meteoriciron",
+          "steel",
+          "gold",
+          "silver"
+        ]
+      },
+      "L": {
+        "type": "item",
+        "code": "modulargear:strap-leather"
+      },
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-hammer"
+        ],
+        "isTool": true
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:piece-sabaton-plate-{metal}",
+      "quantity": 2
+    }
+  },
+  {
+    "ingredientPattern": "CG,_T",
+    "width": 2,
+    "height": 2,
+    "ingredients": {
+      "C": {
+        "type": "item",
+        "code": "game:metalchain-*",
+        "name": "metal",
+        "allowedVariants": [
+          "copper",
+          "tinbronze",
+          "bismuthbronze",
+          "blackbronze",
+          "iron",
+          "meteoriciron",
+          "steel",
+          "gold",
+          "silver"
+        ],
+        "quantity": 3
+      },
+      "G": {
+        "type": "item",
+        "code": "game:armor-body-sewn-linen"
+      },
+      "T": {
+        "type": "item",
+        "code": "game:flaxtwine",
+        "quantity": 2
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:armingdoublet-{metal}",
+      "quantity": 1
+    }
+  },
+  {
+    "ingredientPattern": "CGC,_T_",
+    "width": 3,
+    "height": 2,
+    "ingredients": {
+      "C": {
+        "type": "item",
+        "code": "game:metalchain-*",
+        "name": "metal",
+        "allowedVariants": [
+          "copper",
+          "tinbronze",
+          "bismuthbronze",
+          "blackbronze",
+          "iron",
+          "meteoriciron",
+          "steel",
+          "gold",
+          "silver"
+        ],
+        "quantity": 3
+      },
+      "G": {
+        "type": "item",
+        "code": "game:armor-body-sewn-linen"
+      },
+      "T": {
+        "type": "item",
+        "code": "game:flaxtwine",
+        "quantity": 2
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:mailsleeves-{metal}",
+      "quantity": 1
+    }
+  }
+]

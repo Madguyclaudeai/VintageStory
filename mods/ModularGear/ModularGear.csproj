@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Game DLLs are never committed. Set the VINTAGE_STORY environment variable to your game install
+    (the folder holding VintagestoryAPI.dll), or copy the DLLs listed below into a gitignored lib/ folder.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>ModularGear</AssemblyName>
+    <RootNamespace>ModularGear</RootNamespace>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <VSPath Condition="'$(VINTAGE_STORY)' != ''">$(VINTAGE_STORY)</VSPath>
+    <VSPath Condition="'$(VINTAGE_STORY)' == ''">$(MSBuildProjectDirectory)/lib</VSPath>
+    <VSLib Condition="Exists('$(VSPath)/Lib/0Harmony.dll')">$(VSPath)/Lib</VSLib>
+    <VSLib Condition="'$(VSLib)' == ''">$(VSPath)</VSLib>
+    <VSMods Condition="Exists('$(VSPath)/Mods/VSSurvivalMod.dll')">$(VSPath)/Mods</VSMods>
+    <VSMods Condition="'$(VSMods)' == ''">$(VSPath)</VSMods>
+  </PropertyGroup>
+
+  <ItemGroup><Compile Include="src/**/*.cs" /></ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="VintagestoryAPI"><HintPath>$(VSPath)/VintagestoryAPI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VintagestoryLib"><HintPath>$(VSPath)/VintagestoryLib.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VSSurvivalMod"><HintPath>$(VSMods)/VSSurvivalMod.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VSEssentials"><HintPath>$(VSMods)/VSEssentials.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(VSLib)/0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Newtonsoft.Json"><HintPath>$(VSLib)/Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <!-- Package bin/ModularGear.zip: modinfo.json + ModularGear.dll + assets/ (drop it into VintagestoryData/Mods) -->
+  <Target Name="PackageMod" AfterTargets="Build">
+    <PropertyGroup><PkgDir>$(MSBuildProjectDirectory)/bin/package</PkgDir></PropertyGroup>
+    <RemoveDir Directories="$(PkgDir)" />
+
+  <ItemGroup><ModAssets Include="assets/**/*" /></ItemGroup>
+    <Copy SourceFiles="modinfo.json;$(TargetPath)" DestinationFolder="$(PkgDir)" />
+    <Copy SourceFiles="@(ModAssets)" DestinationFiles="@(ModAssets->'$(PkgDir)/assets/%(RecursiveDir)%(Filename)%(Extension)')" />
+    <ZipDirectory SourceDirectory="$(PkgDir)" DestinationFile="$(MSBuildProjectDirectory)/bin/ModularGear.zip" Overwrite="true" />
+  </Target>
+</Project>

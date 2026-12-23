@@ -1,0 +1,341 @@
+[
+  {
+    "ingredientPattern": "KP",
+    "width": 2,
+    "height": 1,
+    "shapeless": true,
+    "ingredients": {
+      "K": {
+        "type": "item",
+        "tags": [
+          "tool-knife"
+        ],
+        "isTool": true
+      },
+      "P": {
+        "type": "item",
+        "code": "game:plank-*",
+        "name": "wood",
+        "allowedVariants": [
+          "birch",
+          "oak",
+          "maple",
+          "pine",
+          "acacia",
+          "kapok",
+          "baldcypress",
+          "larch",
+          "redwood",
+          "ebony",
+          "walnut",
+          "purpleheart",
+          "aged"
+        ]
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:haft-{wood}",
+      "quantity": 1
+    },
+    "averageDurability": false
+  },
+  {
+    "ingredientPattern": "AKL",
+    "width": 3,
+    "height": 1,
+    "shapeless": true,
+    "ingredients": {
+      "A": {
+        "type": "item",
+        "tags": [
+          "tool-axe"
+        ],
+        "isTool": true
+      },
+      "K": {
+        "type": "item",
+        "tags": [
+          "tool-knife"
+        ],
+        "isTool": true
+      },
+      "L": {
+        "type": "block",
+        "code": "game:log-placed-*-ud",
+        "name": "wood",
+        "allowedVariants": [
+          "birch",
+          "oak",
+          "maple",
+          "pine",
+          "acacia",
+          "kapok",
+          "baldcypress",
+          "larch",
+          "redwood",
+          "ebony",
+          "walnut",
+          "purpleheart",
+          "aged"
+        ]
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:haft-{wood}",
+      "quantity": 4
+    },
+    "averageDurability": false
+  },
+  {
+    "ingredientPattern": "HNF",
+    "width": 3,
+    "height": 1,
+    "shapeless": true,
+    "ingredients": {
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-hammer"
+        ],
+        "isTool": true
+      },
+      "N": {
+        "type": "item",
+        "code": "game:metalnailsandstrips-*"
+      },
+      "F": {
+        "type": "item",
+        "code": "modulargear:haft-*",
+        "name": "wood"
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:haftreinforced-{wood}",
+      "quantity": 1
+    },
+    "averageDurability": false
+  },
+  {
+    "ingredientPattern": "KL",
+    "width": 2,
+    "height": 1,
+    "shapeless": true,
+    "ingredients": {
+      "K": {
+        "type": "item",
+        "tags": [
+          "tool-knife"
+        ],
+        "isTool": true
+      },
+      "L": {
+        "type": "item",
+        "code": "game:leather-normal-*"
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:strap-leather",
+      "quantity": 4
+    },
+    "averageDurability": false
+  },
+  {
+    "ingredientPattern": "KH",
+    "width": 2,
+    "height": 1,
+    "shapeless": true,
+    "ingredients": {
+      "K": {
+        "type": "item",
+        "tags": [
+          "tool-knife"
+        ],
+        "isTool": true
+      },
+      "H": {
+        "type": "item",
+        "code": "game:hide-scraped-small"
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:strap-rawhide",
+      "quantity": 3
+    },
+    "averageDurability": false
+  },
+  {
+    "ingredientPattern": "KH",
+    "width": 2,
+    "height": 1,
+    "shapeless": true,
+    "ingredients": {
+      "K": {
+        "type": "item",
+        "tags": [
+          "tool-knife"
+        ],
+        "isTool": true
+      },
+      "H": {
+        "type": "item",
+        "code": "game:hide-scraped-medium"
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:strap-rawhide",
+      "quantity": 6
+    },
+    "averageDurability": false
+  },
+  {
+    "ingredientPattern": "KH",
+    "width": 2,
+    "height": 1,
+    "shapeless": true,
+    "ingredients": {
+      "K": {
+        "type": "item",
+        "tags": [
+          "tool-knife"
+        ],
+        "isTool": true
+      },
+      "H": {
+        "type": "item",
+        "code": "game:hide-scraped-large"
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:strap-rawhide",
+      "quantity": 9
+    },
+    "averageDurability": false
+  },
+  {
+    "ingredientPattern": "KH",
+    "width": 2,
+    "height": 1,
+    "shapeless": true,
+    "ingredients": {
+      "K": {
+        "type": "item",
+        "tags": [
+          "tool-knife"
+        ],
+        "isTool": true
+      },
+      "H": {
+        "type": "item",
+        "code": "game:hide-scraped-huge"
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:strap-rawhide",
+      "quantity": 15
+    },
+    "averageDurability": false
+  },
+  {
+    "ingredientPattern": "SS",
+    "width": 2,
+    "height": 1,
+    "ingredients": {
+      "S": {
+        "type": "item",
+        "code": "game:stone-*",
+        "allowedVariants": [
+          "granite",
+          "andesite",
+          "basalt",
+          "peridotite",
+          "sandstone",
+          "chert"
+        ]
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:whetstone-coarse",
+      "quantity": 1
+    },
+    "averageDurability": false
+  },
+  {
+    "ingredientPattern": "CS",
+    "width": 2,
+    "height": 1,
+    "shapeless": true,
+    "ingredients": {
+      "C": {
+        "type": "item",
+        "code": "modulargear:whetstone-coarse"
+      },
+      "S": {
+        "type": "item",
+        "code": "game:stone-*",
+        "allowedVariants": [
+          "slate",
+          "phyllite"
+        ]
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:whetstone-fine",
+      "quantity": 1
+    },
+    "averageDurability": false
+  },
+  {
+    "ingredientPattern": "HCN",
+    "width": 3,
+    "height": 1,
+    "shapeless": true,
+    "ingredients": {
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-hammer"
+        ],
+        "isTool": true
+      },
+      "C": {
+        "type": "item",
+        "tags": [
+          "tool-chisel"
+        ],
+        "isTool": true
+      },
+      "N": {
+        "type": "item",
+        "code": "game:metalnailsandstrips-*",
+        "name": "metal",
+        "allowedVariants": [
+          "copper",
+          "tinbronze",
+          "bismuthbronze",
+          "blackbronze",
+          "gold",
+          "silver",
+          "iron",
+          "meteoriciron",
+          "steel"
+        ]
+      }
+    },
+    "output": {
+      "type": "item",
+      "code": "modulargear:guard-{metal}",
+      "quantity": 1
+    },
+    "averageDurability": false
+  }
+]

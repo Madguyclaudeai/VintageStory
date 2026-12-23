@@ -1,0 +1,468 @@
+{
+  "hafting": {
+    "copper": "Lashed",
+    "gold": "Lashed",
+    "silver": "Lashed",
+    "tinbronze": "Socketed",
+    "bismuthbronze": "Socketed",
+    "blackbronze": "Socketed",
+    "iron": "Eyed",
+    "meteoriciron": "Eyed",
+    "steel": "Eyed"
+  },
+  "profiles": [
+    {
+      "match": [
+        "game:axe-bone-*"
+      ],
+      "head": "game:axehead-{material}",
+      "parts": [
+        "handle",
+        "binding"
+      ],
+      "assemble": false,
+      "defaultParts": {
+        "*:*": {
+          "handle": "game:bone"
+        }
+      },
+      "textures": {
+        "handle": [
+          "handle"
+        ],
+        "binding": [
+          "string"
+        ]
+      }
+    },
+    {
+      "match": [
+        "game:axe-felling-*",
+        "game:axe-*"
+      ],
+      "skip": [
+        "game:*-ruined",
+        "game:*-scrap",
+        "game:*-admin",
+        "game:*-erel",
+        "game:club-generic-*"
+      ],
+      "head": "game:axehead-{material}",
+      "parts": [
+        "handle",
+        "binding"
+      ],
+      "textures": {
+        "handle": [
+          "handle"
+        ],
+        "binding": [
+          "string"
+        ]
+      },
+      "defaultParts": {
+        "*:*": {
+          "handle": "game:stick"
+        }
+      }
+    },
+    {
+      "match": [
+        "game:knife-generic-bone*"
+      ],
+      "head": "game:knifeblade-{material}",
+      "parts": [
+        "handle",
+        "binding"
+      ],
+      "materialPrefix": "bone",
+      "assemble": false,
+      "defaultParts": {
+        "*:*": {
+          "handle": "game:bone"
+        }
+      },
+      "textures": {
+        "handle": [
+          "handle"
+        ],
+        "binding": [
+          "string"
+        ]
+      }
+    },
+    {
+      "match": [
+        "game:knife-generic-*"
+      ],
+      "skip": [
+        "game:*-ruined",
+        "game:*-scrap",
+        "game:*-admin",
+        "game:*-erel",
+        "game:club-generic-*"
+      ],
+      "head": "game:knifeblade-{material}",
+      "parts": [
+        "handle",
+        "binding"
+      ],
+      "textures": {
+        "handle": [
+          "handle"
+        ],
+        "binding": [
+          "string"
+        ]
+      },
+      "defaultParts": {
+        "*:*": {
+          "handle": "game:stick"
+        }
+      }
+    },
+    {
+      "match": [
+        "game:pickaxe-*"
+      ],
+      "head": "game:pickaxehead-{material}",
+      "parts": [
+        "handle",
+        "binding"
+      ],
+      "textures": {
+        "handle": [
+          "handle"
+        ],
+        "binding": [
+          "string"
+        ]
+      },
+      "defaultParts": {
+        "*:*": {
+          "handle": "game:stick"
+        }
+      }
+    },
+    {
+      "match": [
+        "game:prospectingpick-*"
+      ],
+      "head": "game:prospectingpickhead-{material}",
+      "parts": [
+        "handle",
+        "binding"
+      ],
+      "textures": {
+        "handle": [
+          "handle"
+        ],
+        "binding": [
+          "string"
+        ]
+      },
+      "defaultParts": {
+        "*:*": {
+          "handle": "game:stick"
+        }
+      }
+    },
+    {
+      "match": [
+        "game:shovel-*"
+      ],
+      "head": "game:shovelhead-{material}",
+      "parts": [
+        "handle",
+        "binding"
+      ],
+      "textures": {
+        "handle": [
+          "handle"
+        ],
+        "binding": [
+          "string"
+        ]
+      },
+      "defaultParts": {
+        "*:*": {
+          "handle": "game:stick"
+        }
+      }
+    },
+    {
+      "match": [
+        "game:hoe-*"
+      ],
+      "head": "game:hoehead-{material}",
+      "parts": [
+        "handle",
+        "binding"
+      ],
+      "textures": {
+        "handle": [
+          "handle"
+        ],
+        "binding": [
+          "string"
+        ]
+      },
+      "defaultParts": {
+        "*:*": {
+          "handle": "game:stick"
+        }
+      }
+    },
+    {
+      "match": [
+        "game:scythe-*"
+      ],
+      "head": "game:scythehead-{material}",
+      "parts": [
+        "handle",
+        "binding"
+      ],
+      "textures": {
+        "handle": [
+          "handle"
+        ],
+        "binding": [
+          "string"
+        ]
+      },
+      "defaultParts": {
+        "*:*": {
+          "handle": "game:stick"
+        }
+      }
+    },
+    {
+      "match": [
+        "game:hammer-*"
+      ],
+      "head": "game:hammerhead-{material}",
+      "parts": [
+        "handle",
+        "binding"
+      ],
+      "dullAttack": 0.9,
+      "textures": {
+        "handle": [
+          "wood"
+        ]
+      },
+      "defaultParts": {
+        "*:*": {
+          "handle": "game:stick"
+        }
+      }
+    },
+    {
+      "match": [
+        "game:saw-*"
+      ],
+      "head": "game:sawblade-{material}",
+      "parts": [
+        "handle",
+        "binding"
+      ],
+      "textures": {
+        "handle": [
+          "wood"
+        ]
+      },
+      "defaultParts": {
+        "*:*": {
+          "handle": "game:stick"
+        }
+      }
+    },
+    {
+      "match": [
+        "game:cleaver-*"
+      ],
+      "head": "game:cleaverhead-{material}",
+      "parts": [
+        "handle",
+        "binding"
+      ],
+      "textures": {
+        "handle": [
+          "oak"
+        ]
+      },
+      "defaultParts": {
+        "*:*": {
+          "handle": "game:stick"
+        }
+      }
+    },
+    {
+      "match": [
+        "game:chisel-*"
+      ],
+      "parts": []
+    },
+    {
+      "match": [
+        "game:spear-generic-*"
+      ],
+      "skip": [
+        "game:*-ruined",
+        "game:*-scrap",
+        "game:*-admin",
+        "game:*-erel",
+        "game:club-generic-*"
+      ],
+      "head": "game:spearhead-{material}",
+      "parts": [
+        "handle",
+        "binding"
+      ],
+      "textures": {
+        "handle": [
+          "handle"
+        ],
+        "binding": [
+          "string"
+        ]
+      },
+      "defaultParts": {
+        "*:*": {
+          "handle": "game:stick"
+        }
+      }
+    },
+    {
+      "match": [
+        "game:blade-falx-*"
+      ],
+      "head": "game:bladehead-falx-{material}",
+      "parts": [
+        "handle",
+        "guard"
+      ],
+      "defaultParts": {
+        "*:*": {
+          "handle": "game:stick"
+        }
+      },
+      "textures": {
+        "handle": [
+          "handle"
+        ],
+        "guard": [
+          "handguard",
+          "pips"
+        ]
+      }
+    },
+    {
+      "match": [
+        "game:blade-blackguard-*",
+        "game:blade-forlorn-*"
+      ],
+      "parts": [
+        "guard"
+      ]
+    },
+    {
+      "match": [
+        "game:blade-*",
+        "game:spear-*",
+        "game:axe-*",
+        "game:club-*",
+        "game:knife-*"
+      ],
+      "skip": [
+        "game:*-admin",
+        "game:*-erel",
+        "game:club-generic-*"
+      ],
+      "parts": []
+    },
+    {
+      "match": [
+        "game:bow-*"
+      ],
+      "parts": [
+        "string"
+      ],
+      "sharpenable": false,
+      "newHead": {
+        "game:bow-crude": {
+          "code": "game:stick",
+          "quantity": 3
+        },
+        "game:bow-simple": {
+          "code": "game:stick",
+          "quantity": 3
+        },
+        "game:bow-long": {
+          "code": "game:bowstave-long-dry"
+        },
+        "game:bow-recurve": {
+          "code": "game:bowstave-recurve-dry"
+        }
+      },
+      "defaultParts": {
+        "game:bow-crude": {
+          "string": "game:rope"
+        },
+        "*:*": {
+          "string": "game:flaxtwine"
+        }
+      },
+      "textures": {
+        "string": [
+          "string"
+        ]
+      }
+    },
+    {
+      "match": [
+        "game:sling"
+      ],
+      "parts": [
+        "string"
+      ],
+      "sharpenable": false,
+      "newHead": {
+        "game:sling": {
+          "code": "game:leather-normal-plain"
+        }
+      },
+      "defaultParts": {
+        "*:*": {
+          "string": "game:rope"
+        }
+      }
+    },
+    {
+      "match": [
+        "game:shield-*"
+      ],
+      "parts": [],
+      "sharpenable": false,
+      "worksWhenWorn": true,
+      "newHead": {
+        "game:shield-crude": {
+          "code": "game:stick",
+          "quantity": 4
+        },
+        "game:shield-metal": {
+          "code": "game:metalnailsandstrips-*",
+          "quantity": 2
+        },
+        "game:shield-*": {
+          "code": "game:plank-*",
+          "quantity": 2
+        }
+      }
+    }
+  ],
+  "arrows": {
+    "game:arrow-crude": "game:arrowhead-flint",
+    "game:arrow-*": "game:arrowhead-{material}"
+  }
+}
