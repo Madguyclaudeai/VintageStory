@@ -109,9 +109,9 @@ namespace RiverCurrents
 
         static string Stats(SeasonalRivers sr, RiverWorldgen gen)
         {
-            return string.Format("flood blocks placed {0}, floodplain sheets {1}, low water {2}, restored {3}, tier changes {4}, wash fills {5}, wash drains {6}, washed away {7}, silted farmland {8}; worldgen floodplain cells {9}, wash cells {10}.",
+            return string.Format("flood blocks placed {0}, floodplain sheets {1}, low water {2}, restored {3}, tier changes {4}, wash fills {5}, wash drains {6}, washed away {7}, silted farmland {8}, wash cells joined to lakes after load {11}; worldgen floodplain cells {9}, wash cells {10}.",
                 sr.StatFlood, sr.StatSheet, sr.StatLow, sr.StatRestored, sr.StatTier, sr.StatWashFill, sr.StatWashDrain, sr.StatWashedAway, sr.StatSilt,
-                gen?.StatFloodplainCells ?? 0, gen?.StatWashCells ?? 0);
+                gen?.StatFloodplainCells ?? 0, gen?.StatWashCells ?? 0, sr.StatWashJoined);
         }
 
         static TextCommandResult Info(ICoreServerAPI sapi, SeasonalRivers sr, BlockPos p)

@@ -477,9 +477,19 @@ namespace RiverCurrents
             for (int i = 0; i < states.Length; i++) states[i] = StateOf(d.Systems[i]);
             int changed = 0;
             var pos = new BlockPos(0);
+            var npos = new BlockPos(0);
+            List<WashCell> joined = null;
             foreach (var c in d.Washes)
             {
                 if (c.System >= states.Length) continue;
+                // A wash that runs into a lake: where the lake's water stands beside the bed (across a chunk border,
+                // which worldgen can't see), the bed takes the lake's water, cell by cell as each neighbour fills.
+                if (!states[c.System].Wet && JoinLake(ba, cs, c, pos, npos))
+                {
+                    (joined ??= new List<WashCell>()).Add(c);
+                    changed += c.Depth;
+                    continue;
+                }
                 var st = states[c.System];
                 string flow = SeasonData.Flows[c.Flow % 8];
                 Block water = RiverTiers.SourceBlock(sapi.World, st.Tier, flow, false);
@@ -511,8 +521,49 @@ namespace RiverCurrents
                     }
                 }
             }
+            if (joined != null)
+            {
+                foreach (var c in joined) d.Washes.Remove(c);
+                IMapChunk mc = sapi.WorldManager.GetMapChunk(cs.X, cs.Z);
+                if (mc != null) { mc.SetModdata(SeasonData.WashKey, d.WashBytes()); mc.MarkDirty(); }
+                StatWashJoined += joined.Count;
+            }
             return changed;
         }
+
+        public long StatWashJoined;
+
+        bool JoinLake(IBlockAccessor ba, ChunkSeason cs, WashCell c, BlockPos pos, BlockPos npos)
+        {
+            if (lakeWater == null) lakeWater = sapi.World.GetBlock(new AssetLocation("game", "water-still-7"));
+            if (lakeWater == null) return false;
+            int size = GlobalConstants.ChunkSize;
+            int x = cs.X * size + c.Index % size, z = cs.Z * size + c.Index / size;
+            int bottom = c.WaterY - c.Depth + 1, top = -1;
+            for (int y = c.WaterY; y >= bottom && top < 0; y--)
+            {
+                foreach (BlockFacing f in BlockFacing.HORIZONTALS)
+                {
+                    npos.Set(x + f.Normali.X, y, z + f.Normali.Z);
+                    Block n = ba.GetBlock(npos, BlockLayersAccess.Fluid);
+                    if (n.Id == 0 || RiverFlow.IsRiver(n) || n.LiquidLevel != RiverFlow.SourceLevel) continue;
+                    if (n.LiquidCode != "water" && n.LiquidCode != "saltwater") continue;
+                    if (RiverFlow.FlowOf(n) != "still") continue;
+                    top = y;
+                    break;
+                }
+            }
+            if (top < 0) return false;
+            for (int y = bottom; y <= top; y++)
+            {
+                pos.Set(x, y, z);
+                if (ba.GetBlock(pos, BlockLayersAccess.Solid).Id != 0 || ba.GetBlock(pos, BlockLayersAccess.Fluid).Id != 0) continue;
+                ba.SetBlock(lakeWater.Id, pos, BlockLayersAccess.Fluid);
+            }
+            return true;
+        }
+
+        Block lakeWater;
 
         /// <summary>Every few seconds: washes in loaded chunks follow their flash floods by the hour, with a rumble first.</summary>
         void TickWashes()
