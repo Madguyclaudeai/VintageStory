@@ -55,8 +55,14 @@ namespace WorldLayout.Plan
         readonly PlanNoise warpX, warpZ, shapeA, shapeB, shapeC, coastA, coastB, plateNoise, rangeA, rangeB, rangeMask, climateNoise, shelfNoise, floorNoise;
         internal int SmallIslandCount;
 
-        public PlanetPlan(long seed, int sizeX, int sizeZ)
+        /// <summary>Share of the planet that is land, polar land included.</summary>
+        public readonly float LandTarget;
+
+        public PlanetPlan(long seed, int sizeX, int sizeZ, float landShare = 0.4f)
         {
+            LandTarget = Math.Clamp(landShare, 0.2f, 0.5f);
+            // Less land means smaller polar caps too, or they would be most of it.
+            CapHeight = 0.105f * (float)Math.Sqrt(LandTarget / 0.5f);
             Seed = seed;
             SizeX = sizeX;
             SizeZ = sizeZ;
@@ -99,7 +105,7 @@ namespace WorldLayout.Plan
             return t * t * (3 - 2 * t);
         }
 
-        const float CapHeight = 0.105f;
+        readonly float CapHeight;
         /// <summary>Share of the width at each side that is always open sea, where east meets west.</summary>
         float SeamWidth => Math.Min(0.045f, Aspect * 0.04f);
 
@@ -252,6 +258,8 @@ namespace WorldLayout.Plan
                 }
             });
 
+            OpenSeas(value);
+
             // Give each landmass its area: the highest cells of its own territory become land.
             int cells = Rows * Cols, capCells = 0;
             var free = new List<float>[count];
@@ -261,7 +269,7 @@ namespace WorldLayout.Plan
                 if (land[c]) capCells++;
                 else if (value[c] > none) free[owner[c] - 1].Add(value[c]);
             }
-            double target = 0.495 * cells - capCells;
+            double target = (LandTarget - 0.005) * cells - capCells;
             var want = new double[count];
             double wanted = 0;
             for (int k = 0; k < count; k++) { want[k] = territories[k].Share * Math.PI * territories[k].R * territories[k].R * Rows * Rows; wanted += want[k]; }
@@ -288,33 +296,74 @@ namespace WorldLayout.Plan
             }
             for (int c = 0; c < cells; c++) if (!land[c] && value[c] > none) land[c] = value[c] >= cut[owner[c] - 1];
 
-            FillPonds();
-            Separate();
+            FillPonds(value);
         }
 
-        /// <summary>Opens a strait along every border between two landmasses, so that no two continents ever touch.</summary>
-        void Separate()
+        /// <summary>Open water between continents in blocks: far out of sight of each other, also on small planets.</summary>
+        float WideGap => Math.Clamp(SizeZ * 0.02f, 2500, 8000);
+
+        /// <summary>
+        /// Keeps the sea open along every border between two landmasses. Most borders get a wide stretch of ocean; one or two
+        /// spots on the planet are straits with land on both sides in sight.
+        /// </summary>
+        void OpenSeas(float[] value)
         {
-            const int half = 3;
+            var rnd = new PlanRandom(Seed, 120);
+            var border = new List<int>();
+            var isBorder = new bool[Rows * Cols];
             for (int j = 0; j < Rows - 1; j++)
                 for (int i = 0; i < Cols - 1; i++)
                 {
                     int c = j * Cols + i;
-                    if (owner[c] == owner[c + 1] && owner[c] == owner[c + Cols]) continue;
-                    for (int z = Math.Max(0, j - half); z <= Math.Min(Rows - 1, j + half + 1); z++)
-                        for (int x = Math.Max(0, i - half); x <= Math.Min(Cols - 1, i + half + 1); x++)
-                            if (owner[z * Cols + x] <= territories.Count) land[z * Cols + x] = false;
+                    if (land[c] || (owner[c] == owner[c + 1] && owner[c] == owner[c + Cols])) continue;
+                    if (land[c + 1] || land[c + Cols]) continue;
+                    isBorder[c] = true;
+                    border.Add(c);
                 }
+            // Coasts are moved by up to a cell or so when they are drawn in detail.
+            float wide = WideGap / Cell + 3, narrow = 1000f / Cell + 1;
+            var all = Distance(isBorder, true);
+
+            int straits = 1 + (rnd.Float() < 0.4f ? 1 : 0);
+            float reach = 0.022f * Rows;
+            for (int n = 0, tries = 0; n < straits && tries < 200 && border.Count > 0; tries++)
+            {
+                int c = border[rnd.Int(border.Count)], si = c % Cols, sj = c / Cols;
+                if (value[c] == float.MinValue && !NearLand(si, sj)) continue;
+                if (owner[c] == owner[Math.Min(c + 3, border.Count > 0 ? land.Length - 1 : c)] && owner[c] == owner[Math.Min(c + 3 * Cols, land.Length - 1)]) continue;
+                n++;
+                // Land reaches out from both sides here.
+                int r = (int)(reach * 2.2f);
+                for (int j = Math.Max(0, sj - r); j <= Math.Min(Rows - 1, sj + r); j++)
+                    for (int i = Math.Max(0, si - r); i <= Math.Min(Cols - 1, si + r); i++)
+                    {
+                        int k = j * Cols + i;
+                        float d = (float)Math.Sqrt((i - si) * (i - si) + (j - sj) * (j - sj));
+                        if (d > r || land[k]) continue;
+                        if (d < reach) isBorder[k] = false;
+                        if (all[k] < narrow / 2) continue;
+                        if (value[k] == float.MinValue) value[k] = 0;
+                        value[k] += 1.3f * (1 - Smooth(reach * 0.5f, r, d + 0.35f * reach * shapeC.Fbm(i / 9.0, j / 9.0, 3)));
+                    }
+            }
+
+            var toWide = Distance(isBorder, true);
+            var toCap = Distance(land, true);
+            for (int c = 0; c < value.Length; c++)
+                if (!land[c] && (all[c] < narrow / 2 || toWide[c] < wide / 2 || toCap[c] < wide)) value[c] = float.MinValue;
+
+            // Only where the two landmasses would have been near each other anyway, and away from the poles and the sides.
+            bool NearLand(int i, int j) => i > Cols * 0.08f && i < Cols * 0.92f && j > Rows * 0.17f && j < Rows * 0.83f;
         }
 
         /// <summary>Closed-off water smaller than an inland sea becomes land (the game makes its own lakes).</summary>
-        void FillPonds()
+        void FillPonds(float[] value)
         {
             var comp = Components(false, out var sizes, out var first);
             int limit = Math.Max(4, Rows * Rows / 5000);
             for (int c = 0; c < land.Length; c++)
             {
-                if (land[c]) continue;
+                if (land[c] || value[c] == float.MinValue) continue;
                 int size = sizes[comp[c]];
                 bool compact = territories.Count >= owner[c] && owner[c] > 0 && territories[owner[c] - 1].Type is LandType.Compact or LandType.Subcontinent;
                 if (size < (compact ? limit * 3 : limit)) land[c] = true;
@@ -387,7 +436,7 @@ namespace WorldLayout.Plan
             return blurred;
         }
 
-        float[] Distance(bool[] mask, bool to)
+        internal float[] Distance(bool[] mask, bool to)
         {
             const float inf = 1e12f;
             var g = new float[mask.Length];

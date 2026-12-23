@@ -92,6 +92,22 @@ namespace OverhaulCore.Planet
             return rgb;
         }
 
+        /// <summary>Draws a ringed dot on a picture from <see cref="Draw(IPlanet, int, int, PlanetMapMode, bool)"/>.</summary>
+        public static void Mark(byte[] rgb, int width, int height, double x, double y, int color)
+        {
+            var dot = Rgb.Hex(color);
+            for (int j = (int)y - 7; j <= y + 7; j++)
+                for (int i = (int)x - 7; i <= x + 7; i++)
+                {
+                    if (i < 0 || j < 0 || i >= width || j >= height) continue;
+                    double d = Math.Sqrt((i - x) * (i - x) + (j - y) * (j - y));
+                    if (d > 6.5) continue;
+                    var c = d < 3.6 ? dot : d < 5 ? Rgb.Hex(0xFFFFFF) : Rgb.Hex(0x202020);
+                    int o = (j * width + i) * 3;
+                    rgb[o] = Byte(c.R); rgb[o + 1] = Byte(c.G); rgb[o + 2] = Byte(c.B);
+                }
+        }
+
         /// <summary>The equator, the edges of the tropics and the edges of the polar regions.</summary>
         static bool OnGrid(IPlanet planet, double z, double step)
         {

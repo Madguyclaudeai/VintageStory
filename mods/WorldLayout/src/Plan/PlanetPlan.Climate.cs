@@ -273,6 +273,54 @@ namespace WorldLayout.Plan
             return n / (float)land.Length;
         }
 
+        /// <summary>
+        /// Open water in blocks between every two neighbouring continents and subcontinents at the place where they are
+        /// closest, their own islands included, and from each stretch of coast to the nearest other one.
+        /// </summary>
+        internal List<float> Gaps(out List<float> coast)
+        {
+            int count = OceanIslandsId - 1;
+            var to = new float[count + 1][];
+            Parallel.For(1, count + 1, k =>
+            {
+                var mask = new bool[land.Length];
+                for (int c = 0; c < mask.Length; c++) mask[c] = land[c] && owner[c] == k;
+                to[k] = Distance(mask, true);
+            });
+            var neighbours = new HashSet<(int, int)>();
+            var closest = new float[count + 1, count + 1];
+            for (int a = 1; a <= count; a++) for (int b = 1; b <= count; b++) closest[a, b] = float.MaxValue;
+            coast = new List<float>();
+            for (int j = 1; j < Rows - 1; j++)
+                for (int i = 1; i < Cols - 1; i++)
+                {
+                    int c = j * Cols + i;
+                    if (!land[c])
+                    {
+                        // Neighbours are the two nearest continents of some spot of sea.
+                        int near = 0, second = 0;
+                        for (int k = 1; k <= count; k++)
+                            if (near == 0 || to[k][c] < to[near][c]) { second = near; near = k; }
+                            else if (second == 0 || to[k][c] < to[second][c]) second = k;
+                        if (Math.Abs(to[near][c] - to[second][c]) < 1) neighbours.Add((Math.Min(near, second), Math.Max(near, second)));
+                        continue;
+                    }
+                    int own = owner[c];
+                    if (own > count || (land[c - 1] && land[c + 1] && land[c - Cols] && land[c + Cols])) continue;
+                    float best = float.MaxValue;
+                    for (int k = 1; k <= count; k++)
+                    {
+                        if (k == own) continue;
+                        closest[own, k] = Math.Min(closest[own, k], to[k][c]);
+                        best = Math.Min(best, to[k][c]);
+                    }
+                    if (own <= territories.Count) coast.Add((best - 1) * Cell);
+                }
+            var gaps = new List<float>();
+            foreach (var (a, b) in neighbours) gaps.Add((Math.Min(closest[a, b], closest[b, a]) - 1) * Cell);
+            return gaps;
+        }
+
         /// <summary>Numbers of the continents that touch (there should be none).</summary>
         public List<(int, int)> TouchingContinents()
         {

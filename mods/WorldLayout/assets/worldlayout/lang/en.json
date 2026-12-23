@@ -1,0 +1,12 @@
+{
+	"start-title": "Choose where to start",
+	"start-help": "Click a place on the land. North is up. The lines mark the equator, the tropics and the polar regions. Your world has not been made yet, so any place costs nothing.",
+	"start-here": "{0} by {1}: {2}, yearly average {3} °C, rain {4}%",
+	"start-lat-north": "{0}° north",
+	"start-lat-south": "{0}° south",
+	"start-pos": "{0}, about {1} blocks from the marked start",
+	"start-default": "The mark shows the suggested start.",
+	"start-keep": "Start at the mark",
+	"start-go": "Start here",
+	"start-nowhere": "There is no land to start on there. Pick another place."
+}
