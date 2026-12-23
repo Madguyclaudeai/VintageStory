@@ -35,7 +35,7 @@ namespace CavesOverhaul.Worldgen
         readonly ConcurrentDictionary<long, ChunkCaves> built = new ConcurrentDictionary<long, ChunkCaves>();
         /// <summary>River Currents' flowing water by stream kind, and its spring; empty without that mod.</summary>
         readonly int[] streamIds = new int[32];
-        int springId, iceId, packedIceId;
+        int springId, iceId, packedIceId, haliteId;
         bool[] isRock;
 
         public CavePlanner Planner { get; private set; }
@@ -63,6 +63,7 @@ namespace CavesOverhaul.Worldgen
             api.Event.InitWorldGenerator(LoadBlocks, "standard");
             api.Event.ChunkColumnGeneration(r => Timed(r, Carve), EnumWorldGenPass.Terrain, "standard");
             api.Event.ChunkColumnGeneration(r => Timed(r, Finish), EnumWorldGenPass.TerrainFeatures, "standard");
+            api.Event.ChunkColumnGeneration(r => Timed(r, Flow), EnumWorldGenPass.Vegetation, "standard");
         }
 
         void LoadBlocks()
@@ -73,6 +74,7 @@ namespace CavesOverhaul.Worldgen
                 if (b?.Code != null) isRock[b.Id] = b.Code.Path.StartsWith("rock-", StringComparison.Ordinal);
             iceId = sapi.World.GetBlock(new AssetLocation("glacierice"))?.Id ?? 0;
             packedIceId = sapi.World.GetBlock(new AssetLocation("packedglacierice"))?.Id ?? 0;
+            haliteId = sapi.World.GetBlock(new AssetLocation("rock-halite"))?.Id ?? 0;
             Array.Clear(streamIds);
             FlowingRivers = false;
             if (config.FlowingRivers && sapi.ModLoader.IsModEnabled("rivercurrents"))
@@ -83,6 +85,9 @@ namespace CavesOverhaul.Worldgen
                 {
                     string speed = (i & 8) != 0 ? "riverrapids" : (i & 16) != 0 ? "riverwater" : "riverrapids";
                     streamIds[i] = sapi.World.GetBlock(new AssetLocation("rivercurrents", speed + "-" + flows[i & 7] + "-7"))?.Id ?? 0;
+                    // The foot of a fall is a ford: over full water the upper reach would run on at its own level, because
+                    // River Currents takes full water between two banks for the floor of a channel.
+                    if ((i & 8) != 0) streamIds[i] = sapi.World.GetBlock(new AssetLocation("rivercurrents", "riverford-" + flows[i & 7] + "-4"))?.Id ?? streamIds[i];
                     all &= streamIds[i] != 0;
                 }
                 springId = sapi.World.GetBlock(new AssetLocation("rivercurrents", "riverspring"))?.Id ?? 0;
@@ -238,7 +243,7 @@ namespace CavesOverhaul.Worldgen
         static readonly (int x, int y, int z)[] Around = { (1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, -1, 0), (0, 1, 0) };
 
         /// <summary>
-        /// With the neighbours there: true heights, real river water, ice on the walls of ice caves, and rock wherever water
+        /// With the neighbours there: true heights, ice on the walls of ice caves, and rock wherever water
         /// would stand next to open air that isn't part of the same stream.
         /// </summary>
         void Finish(IChunkColumnGenerateRequest request)
@@ -256,7 +261,13 @@ namespace CavesOverhaul.Worldgen
                 var what = ChunkCaves.CellOf(cell);
                 var kind = ChunkCaves.KindOf(cell);
                 if (what == CaveCell.Bank || what == CaveCell.Spring || y >= height - 2) continue;
-                if (Solid(chunks, index) != 0) continue;
+                int solid = Solid(chunks, index);
+                if (solid != 0)
+                {
+                    // The game's salt domes fill whatever hollow they meet, and could cut a cave in two.
+                    if (solid != haliteId || y > chunks[0].MapChunk.WorldGenTerrainHeightMap[index % (Cs * Cs)] - 12) continue;
+                    Set(chunks, index, 0, what == CaveCell.Air ? 0 : what == CaveCell.SaltWater ? gcfg.saltWaterBlockId : gcfg.waterBlockId);
+                }
                 int fluid = Fluid(chunks, index);
 
                 if (what == CaveCell.Air)
@@ -278,7 +289,6 @@ namespace CavesOverhaul.Worldgen
                 }
 
                 if (fluid != gcfg.waterBlockId && fluid != gcfg.saltWaterBlockId) continue;
-                if (what == CaveCell.SaltWater) continue;
                 foreach (var (dx, dy, dz) in Around)
                 {
                     if (dy > 0) continue;
@@ -290,8 +300,6 @@ namespace CavesOverhaul.Worldgen
                     blockAccessor.SetBlock(HostRock(chunks, index), pos);
                     plugged++;
                 }
-                if (what == CaveCell.Stream && FlowingRivers && caves.StreamKind.TryGetValue(index, out byte flow))
-                    chunks[index >> 15].Data.SetFluid(index & 32767, streamIds[flow]);
             }
 
             var mapChunk = chunks[0].MapChunk;
@@ -305,6 +313,42 @@ namespace CavesOverhaul.Worldgen
                 ground[c] = (ushort)g;
             }
             Interlocked.Add(ref StatSealed, plugged);
+        }
+
+        /// <summary>
+        /// Real river water. Comes after the game's ponds, which fill whole hollows with still water, streams included, and
+        /// may stand a layer higher than the lake a river ends in; the river would then run on across that layer.
+        /// </summary>
+        void Flow(IChunkColumnGenerateRequest request)
+        {
+            if (!FlowingRivers) return;
+            var chunks = request.Chunks;
+            var caves = CavesOf(request.ChunkX, request.ChunkZ);
+            int x0 = request.ChunkX * Cs, z0 = request.ChunkZ * Cs;
+            var pos = new BlockPos(Dimensions.NormalWorld);
+            if (blockAccessor is IWorldGenBlockAccessor w) w.BeginColumn();
+            foreach (int cell in caves.Cells)
+            {
+                var what = ChunkCaves.CellOf(cell);
+                int index = ChunkCaves.IndexOf(cell), y = index / (Cs * Cs), x = x0 + index % Cs, z = z0 + index / Cs % Cs;
+                if (ChunkCaves.KindOf(cell) != CaveKind.River || y >= chunks.Length * Cs - 2 || Solid(chunks, index) != 0) continue;
+                int fluid = Fluid(chunks, index);
+                if (fluid != gcfg.waterBlockId && fluid != gcfg.lakeIceBlockId) continue;
+
+                if (what == CaveCell.Stream && caves.StreamKind.TryGetValue(index, out byte flow)) chunks[index >> 15].Data.SetFluid(index & 32767, streamIds[flow]);
+                if (what != CaveCell.Air) continue;
+
+                // Pond water: out with it, and shut the cave off from the rest of the pond.
+                Set(chunks, index, 0, 0);
+                foreach (var (dx, dy, dz) in Around)
+                {
+                    if (dy < 0) continue;
+                    pos.Set(x + dx, y + dy, z + dz);
+                    if (blockAccessor.GetBlock(pos, BlockLayersAccess.Fluid).Id == 0 || PlannedAt(x + dx, y + dy, z + dz) != 0) continue;
+                    Set(chunks, index, HostRock(chunks, index), 0);
+                    break;
+                }
+            }
         }
 
         int PlannedAt(int x, int y, int z) => CavesOf(x / Cs, z / Cs).At(ChunkCaves.Index(x % Cs, y, z % Cs));

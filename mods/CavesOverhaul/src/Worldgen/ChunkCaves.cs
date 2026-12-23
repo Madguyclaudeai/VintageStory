@@ -176,21 +176,22 @@ namespace CavesOverhaul.Worldgen
                         var p = near[i];
                         float dx = x - p.X, dz = z - p.Z, d = (float)Math.Sqrt(dx * dx + dz * dz) - p.Width / 2;
                         if (d < best) { best = d; bestI = i; }
-                        if (d <= bank) high = Math.Max(high, p.Y);
+                        // Beside a ford the banks are a block higher, or a one-block fall would run over them.
+                        if (d <= bank) high = Math.Max(high, p.Rapids ? p.Y + 1 : p.Y);
                         if (p.Spring && d < 2.4f && dx * p.Tx + dz * p.Tz < 0) spring = true;
                     }
                     if (best > bank) continue;
                     var c = near[bestI];
                     if (best <= 0 && !spring)
                     {
-                        int depth = c.Width >= 4 && best < -1.2f ? 2 : 1;
-                        // At the very foot of a fall the bed is a block deeper.
+                        // Shallow at the foot of a fall, where River Currents' water needs a ford (see CaveWorldgen).
+                        int depth = c.Width >= 4 && best < -1.2f && !c.Rapids ? 2 : 1;
                         int dir = ((int)Math.Round(Math.Atan2(c.Tz, c.Tx) / (Math.PI / 4)) % 8 + 8) % 8;
                         byte kind = (byte)(dir | (c.Rapids ? 8 : 0) | (c.Width >= 4 ? 16 : 0));
                         for (int k = 0; k < 4; k++)
                         {
                             int i = Index(lx, c.Y - depth - k, lz);
-                            if (c.Y > s.WaterY || k > 0) g[i] = (byte)(((int)s.Kind << 4) | (int)CaveCell.Bank);
+                            if (c.Y > s.WaterY || k > 0 || c.Rapids) g[i] = (byte)(((int)s.Kind << 4) | (int)CaveCell.Bank);
                         }
                         for (int k = 0; k < depth; k++)
                         {
@@ -209,7 +210,7 @@ namespace CavesOverhaul.Worldgen
                     else
                     {
                         // The banks of the lake stay open, or the stream would never reach it.
-                        if (high <= s.WaterY && !spring) continue;
+                        if (high <= s.WaterY && !spring && !c.Rapids) continue;
                         int top = spring ? c.Y + 1 : high;
                         for (int y = top; y >= Math.Min(high, c.Y) - 3; y--)
                             g[Index(lx, y, lz)] = (byte)(((int)s.Kind << 4) | (int)(spring && y <= c.Y ? CaveCell.Spring : CaveCell.Bank));

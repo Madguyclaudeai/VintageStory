@@ -11,7 +11,7 @@ using Vintagestory.API.Server;
 namespace CavesOverhaulTest
 {
     /// <summary>
-    /// <c>/cavestest run [caves per kind]</c> on a server console: generates the nearest planned caves of every kind and checks
+    /// <c>/cavestest run [caves per kind] [kind or any] [radius]</c> on a server console: generates the nearest planned caves of every kind and checks
     /// the real blocks: the rock forecast, that each way in leads into the cave, that no water stands beside an open hole, and
     /// that everything meant to grow there does. Pictures go to the data folder, CavesTest/. Ends with TESTS DONE.
     /// </summary>
@@ -32,7 +32,7 @@ namespace CavesOverhaulTest
             gen = api.ModLoader.GetModSystem<CaveWorldgen>();
             var p = api.ChatCommands.Parsers;
             api.ChatCommands.Create("cavestest").WithDescription("Self-test").RequiresPrivilege(Privilege.controlserver)
-                .BeginSubCommand("run").WithArgs(p.OptionalInt("count", 3), p.OptionalWord("kind")).HandleWith(a => { Run((int)a[0], a[1] as string); return TextCommandResult.Success("Testing"); }).EndSubCommand();
+                .BeginSubCommand("run").WithArgs(p.OptionalInt("count", 3), p.OptionalWord("kind"), p.OptionalInt("radius", 2500)).HandleWith(a => { Run((int)a[0], a[1] as string, (int)a[2]); return TextCommandResult.Success("Testing"); }).EndSubCommand();
         }
 
         void Log(string text) => Mod.Logger.Notification("TEST " + text);
@@ -43,18 +43,18 @@ namespace CavesOverhaulTest
             Log((ok ? "pass  " : "FAIL  ") + what + ": " + detail);
         }
 
-        void Run(int count, string only)
+        void Run(int count, string only, int r)
         {
             ba = sapi.World.BlockAccessor;
+            if (sapi.Server.CurrentRunPhase != EnumServerRunPhase.RunGame) { Log("the server is still starting, try again in a moment"); return; }
             if (!gen.EnsureReady()) { Log("world generator not ready"); return; }
             var spawn = sapi.World.DefaultSpawnPosition.AsBlockPos;
-            const int r = 9000;
             var near = gen.Planner.Near(spawn.X - r, spawn.Z - r, spawn.X + r, spawn.Z + r).ToList();
             Log("planned within " + r + ": " + string.Join(", ", near.GroupBy(s => s.Kind).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()} ({g.Count(s => s.Entrances.Count > 0)} open)")));
             var queue = new Queue<CaveSystem>();
             foreach (var g in near.GroupBy(s => s.Kind).OrderBy(g => g.Key))
             {
-                if (only != null && !g.Key.ToString().Equals(only, StringComparison.OrdinalIgnoreCase)) continue;
+                if (only != null && only != "any" && !g.Key.ToString().Equals(only, StringComparison.OrdinalIgnoreCase)) continue;
                 foreach (var s in g.OrderBy(s => Math.Pow(s.X - spawn.X, 2) + Math.Pow(s.Z - spawn.Z, 2)).Take(count)) queue.Enqueue(s);
             }
             Next(queue);
@@ -76,11 +76,77 @@ namespace CavesOverhaulTest
                 {
                     try { Look(s); }
                     catch (Exception e) { Check(false, s.Kind + " test itself", e.ToString()); }
+                    if (s.WaterY > 0) { Disturb(s, () => Next(queue)); return; }
                     for (int cx = (int)s.MinX / Cs; cx <= (int)s.MaxX / Cs; cx++)
                         for (int cz = (int)s.MinZ / Cs; cz <= (int)s.MaxZ / Cs; cz++) sapi.WorldManager.UnloadChunkColumn(cx, cz);
                     sapi.Event.RegisterCallback(_ => Next(queue), 50);
                 }, "cavestest")
             });
+        }
+
+        /// <summary>Wakes every water block of the cave, as digging beside it would, and looks again ten seconds later.</summary>
+        void Disturb(CaveSystem s, Action then)
+        {
+            var water = new List<(BlockPos pos, int id)>();
+            for (int cx = (int)s.MinX / Cs; cx <= (int)s.MaxX / Cs; cx++)
+                for (int cz = (int)s.MinZ / Cs; cz <= (int)s.MaxZ / Cs; cz++)
+                    foreach (int cell in gen.CavesOf(cx, cz).Cells)
+                    {
+                        var what = ChunkCaves.CellOf(cell);
+                        if (ChunkCaves.KindOf(cell) != s.Kind || what != CaveCell.Water && what != CaveCell.Stream && what != CaveCell.SaltWater) continue;
+                        int index = ChunkCaves.IndexOf(cell);
+                        var pos = new BlockPos(cx * Cs + index % Cs, index / (Cs * Cs), cz * Cs + index / Cs % Cs, 0);
+                        int id = ba.GetBlock(pos, BlockLayersAccess.Fluid).Id;
+                        if (id != 0) water.Add((pos, id));
+                    }
+            int WetAir() => Around(s).Count(p => ba.GetBlock(p, BlockLayersAccess.Fluid).Id != 0);
+            int before = WetAir();
+            foreach (var w in water) sapi.World.BlockAccessor.TriggerNeighbourBlockUpdate(w.pos);
+            sapi.Event.RegisterCallback(_ =>
+            {
+                int gone = water.Count(w => ba.GetBlock(w.pos, BlockLayersAccess.Fluid).Id == 0);
+                int changed = water.Count(w => ba.GetBlock(w.pos, BlockLayersAccess.Fluid).Id != w.id);
+                int after = WetAir();
+                if (after - before > 40) Spread(s);
+                Check(gone <= water.Count / 200 && after - before <= 40 + water.Count / 20, $"{s.Kind} at Y {s.Y} keeps its water",
+                    $"{water.Count} water blocks, {gone} gone, {changed} changed, {after - before} newly wet");
+                then();
+            }, 10000);
+        }
+
+        /// <summary>Says which blocks spread, and where along the stream.</summary>
+        void Spread(CaveSystem s)
+        {
+            var wet = Around(s).Select(p => (p, b: ba.GetBlock(p, BlockLayersAccess.Fluid))).Where(w => w.b.Id != 0).ToList();
+            Log("     wet: " + string.Join(", ", wet.GroupBy(w => w.b.Code.Path).OrderByDescending(g => g.Count()).Take(8).Select(g => $"{g.Key} {g.Count()}")));
+            var spawn = sapi.World.DefaultSpawnPosition.AsBlockPos;
+            foreach (var other in gen.Planner.Near((int)s.MinX, (int)s.MinZ, (int)s.MaxX, (int)s.MaxZ))
+                if (other != s && other.WaterY > 0) Log($"     crosses {other.Kind} at {other.X - spawn.X:0} {other.Y} {other.Z - spawn.Z:0}, lake {other.WaterY}, levels {string.Join(" ", other.Stream.Where((p, i) => i % 20 == 5).Select(p => p.Y))}");
+            foreach (var level in wet.GroupBy(w => w.p.Y).Where(g => g.Count() > 60))
+            {
+                Log($"     level {level.Key}: {level.Count()} blocks, x {level.Min(w => w.p.X) - spawn.X}..{level.Max(w => w.p.X) - spawn.X}, z {level.Min(w => w.p.Z) - spawn.Z}..{level.Max(w => w.p.Z) - spawn.Z}, below them: "
+                    + string.Join(", ", level.GroupBy(w => ba.GetBlock(w.p.DownCopy(), BlockLayersAccess.MostSolid).Code.Path).OrderByDescending(g => g.Count()).Take(4).Select(g => $"{g.Key} {g.Count()}")));
+            }
+            foreach (var fall in wet.Where(w => w.b.Variant["flow"] == "d").GroupBy(w => (w.p.X, w.p.Z)).OrderByDescending(g => g.Count()).Take(8))
+                Log($"     falls at {fall.Key.X - spawn.X} {fall.Key.Z - spawn.Z} from {fall.Max(w => w.p.Y)} to {fall.Min(w => w.p.Y)}, {fall.First().b.Code.Path}");
+            if (s.Stream.Count == 0) return;
+            Log("     by stretch (of 20 blocks) and height over the stream there: " + string.Join("; ", wet
+                .Select(w => { int k = Enumerable.Range(0, s.Stream.Count).OrderBy(i => Math.Pow(s.Stream[i].X - w.p.X, 2) + Math.Pow(s.Stream[i].Z - w.p.Z, 2)).First(); return (k: k / 20, dy: w.p.Y - s.Stream[k].Y); })
+                .GroupBy(w => w.k).OrderBy(g => g.Key).Select(g => $"{g.Key}: " + string.Join(" ", g.GroupBy(w => w.dy).OrderBy(h => h.Key).Select(h => $"{h.Key:+0;-0;0}={h.Count()}")))));
+            Log("     levels: " + string.Join(" ", s.Stream.Where((p, i) => i % 20 == 5).Select(p => p.Y)) + $", lake {s.WaterY}");
+        }
+
+        /// <summary>The cave's planned air.</summary>
+        IEnumerable<BlockPos> Around(CaveSystem s)
+        {
+            for (int cx = (int)s.MinX / Cs; cx <= (int)s.MaxX / Cs; cx++)
+                for (int cz = (int)s.MinZ / Cs; cz <= (int)s.MaxZ / Cs; cz++)
+                    foreach (int cell in gen.CavesOf(cx, cz).Cells)
+                    {
+                        if (ChunkCaves.KindOf(cell) != s.Kind || ChunkCaves.CellOf(cell) != CaveCell.Air) continue;
+                        int index = ChunkCaves.IndexOf(cell);
+                        yield return new BlockPos(cx * Cs + index % Cs, index / (Cs * Cs), cz * Cs + index / Cs % Cs, 0);
+                    }
         }
 
         void Look(CaveSystem s)

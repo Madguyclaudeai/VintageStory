@@ -574,7 +574,7 @@ namespace CavesOverhaul.Worldgen
                     {
                         X = (float)sx, Z = (float)sz, Tx = (float)(tx / tl), Tz = (float)(tz / tl), Y = level,
                         Width = GameMath.Lerp(w0, w1, (i + (float)t) / last),
-                        Rapids = drop > 0 && half && k < step / 2 + 3, Spring = i == 0 && k == 0
+                        Rapids = drop > 0 && half && k < step / 2 + 6, Spring = i == 0 && k == 0
                     });
                 }
             }
