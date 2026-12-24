@@ -14,6 +14,14 @@ Mountain ranges replace the game's own mountain landforms.
 - The game's island and lake landforms are replaced by flat land too, as they put water anywhere.
 - A world made before 0.4.0 keeps its old land (stored in the save), so new chunks still fit it.
 
+## Plateaus, mesas and buttes (since 0.6.0)
+Raised flat land on about a tenth of all land, and a sixth of dry land, away from coasts and ranges.
+
+- **Dry country:** sheer cliffs with level rock ledges over a slope of rubble, often in two storeys. Side canyons cut into the edge, and mesas and buttes stand in front of it.
+- **Wet country:** steep green slopes instead of cliffs. Rivers from the top come down in rapids and falls.
+- Heights scale with the world height: about 40 to 75 blocks at 256, 60 to 120 at 384.
+- Only in worlds made with 0.6.0 or later (stored in the save).
+
 ## Valleys
 Valleys follow the planned rivers. With River Currents the rivers run in them; without it they are dry, or hold whatever water the game puts there.
 
@@ -44,7 +52,7 @@ How it works: `Hydrology` answers "wet or dry" on a 32-block grid from the plann
 ## Notes
 - Only new chunks change. Best in a new world: at the edge of land explored before installing the mod, a valley can start abruptly.
 - Valleys fade out before story locations.
-- Config `ModConfig/terrainoverhaul.json`: `Mountains`, `MountainHeight`, `LowerSea`, `Valleys`, `ValleyWidth`, `DryValleys`, `CanyonShare`, `CanyonDepth`, `TerraceShare`, `FedLakes` (false keeps the game's own lakes), `SnowmeltLakes`, `DryDepth`, `LakeRainfall`.
+- Config `ModConfig/terrainoverhaul.json`: `Mountains`, `MountainHeight`, `Plateaus`, `LowerSea`, `Valleys`, `ValleyWidth`, `DryValleys`, `CanyonShare`, `CanyonDepth`, `TerraceShare`, `FedLakes` (false keeps the game's own lakes), `SnowmeltLakes`, `DryDepth`, `LakeRainfall`.
 - Commands (server control privilege, also from the console): `/valley near`, `/valley probe`, `/valley map [radius] [blocksPerPixel] [east] [south]`, `/valley tour [radius]` (generates, checks and draws the nearest valley of each kind), `/valley stats`.
 
 ## Build

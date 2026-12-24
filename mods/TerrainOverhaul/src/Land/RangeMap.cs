@@ -110,7 +110,7 @@ namespace TerrainOverhaul.Land
                 inland = Smooth(0.5f, 0.98f, inland);
             }
             s.Dry = Smooth(0.42f, 0.28f, rain);
-            // Plateaus take about a sixth of the land outside ranges, and twice that in dry country.
+            // Plateaus take about a tenth of all land, and a sixth of dry country.
             float level = tables.Fbm(x / 6500, z / 6500, 2) + 0.16f * s.Dry;
             s.Table = Smooth(0.02f, 0.62f, level) * inland * (1 - Smooth(0.06f, 0.30f, s.Strength));
             if (quiet != null)
