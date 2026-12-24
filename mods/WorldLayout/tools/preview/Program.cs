@@ -64,6 +64,13 @@ if (Environment.GetEnvironmentVariable("CHECK") is string check)
     Console.WriteLine($"{bad} of {check} broke a rule");
     return;
 }
+// SWIRL=n: how clearly spirals swirl, on n seeds.
+if (Environment.GetEnvironmentVariable("SWIRL") is string swirls)
+{
+    int from = int.Parse(Environment.GetEnvironmentVariable("FROM") ?? "1");
+    for (int n = from; n < from + int.Parse(swirls); n++) Console.WriteLine($"{n} {Make(n).Swirl():0.000}");
+    return;
+}
 bool all = Environment.GetEnvironmentVariable("ALL") == "1";
 if (Environment.GetEnvironmentVariable("SIZE") is string s) { sizeX = int.Parse(s.Split('x')[0]); sizeZ = int.Parse(s.Split('x')[1]); }
 
