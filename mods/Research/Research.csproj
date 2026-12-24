@@ -30,6 +30,8 @@
     <Reference Include="Newtonsoft.Json"><HintPath>$(VSLib)/Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 
+  <ItemGroup><Compile Remove="tests/**" /></ItemGroup>
+
   <!-- Package bin/Research.zip: modinfo.json + worldconfig.json + Research.dll + assets/ (drop it into VintagestoryData/Mods) -->
   <Target Name="PackageMod" AfterTargets="Build">
     <PropertyGroup><PkgDir>$(MSBuildProjectDirectory)/bin/package</PkgDir></PropertyGroup>

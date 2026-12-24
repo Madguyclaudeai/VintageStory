@@ -8,6 +8,8 @@ namespace Research
     {
         /// <summary>Open the journal instead of the survival handbook in survival mode.</summary>
         [ProtoMember(1, IsRequired = true)] public bool ReplaceHandbook = true;
+        /// <summary>With the journal in its place, still offer the handbook from there, and for things the player has no notes on.</summary>
+        [ProtoMember(10, IsRequired = true)] public bool HandbookInJournal = true;
         // 2 and 3 were the knapping settings of versions up to 0.3.2
         /// <summary>How close (blocks) a player must be to a fire, forge or kiln to learn from it.</summary>
         [ProtoMember(4, IsRequired = true)] public int ObserveRange = 12;

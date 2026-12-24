@@ -107,10 +107,11 @@ namespace Research
             journal = new JournalDialog(capi, system.Content, () => Book);
             library = new LibraryDialog(capi, system.Content, channel.SendPacket);
             capi.Gui.RegisterDialog(journal, library);
+            journal.OpenHandbook = () => OpenHandbook(null);
 
             Override("handbook", "research:key-journal", OnJournalKey);
             Override("selectionhandbook", "research:key-examine", OnExamineKey);
-            OverrideLink("handbook", target => journal.OpenPage(target), target => library.OpenPage(target));
+            OverrideLink("handbook", OpenPage, target => library.OpenPage(target));
             OverrideLink("handbooksearch", target => journal.OpenSearch(target), target => library.OpenSearch(target));
         }
 
@@ -130,8 +131,8 @@ namespace Research
             if (!capi.LinkProtocols.TryGetValue(protocol, out Action<LinkTextComponent> vanilla)) return;
             capi.LinkProtocols[protocol] = link =>
             {
-                if (library.IsOpened() && openInLibrary != null) openInLibrary(TargetOf(link, protocol));
-                else if (JournalActive) open(TargetOf(link, protocol));
+                if (library.IsOpened()) openInLibrary(TargetOf(link, protocol));
+                else if (JournalActive && Wiki.Handbook(capi)?.IsOpened() != true) open(TargetOf(link, protocol));
                 else vanilla(link);
             };
         }
@@ -143,11 +144,39 @@ namespace Research
                 journal.TryClose();
                 return true;
             }
+            ItemStack hovered = capi.World.Player.InventoryManager.CurrentHoveredSlot?.Itemstack;
+            string page = hovered == null ? null : GuiHandbookItemStackPage.PageCodeForStack(new ItemStack(hovered.Collectible));
+            journal.Refresh();
+            if (hovered != null && !journal.HasPage(page) && system.Config.HandbookInJournal)
+            {
+                OpenHandbook(hovered);
+                Wiki.Handbook(capi).ignoreNextKeyPress = true;
+                return true;
+            }
             journal.TryOpen();
             journal.ignoreNextKeyPress = true;
-            ItemStack hovered = capi.World.Player.InventoryManager.CurrentHoveredSlot?.Itemstack;
-            if (hovered != null) journal.OpenDetailPageFor(GuiHandbookItemStackPage.PageCodeForStack(new ItemStack(hovered.Collectible)));
+            if (hovered != null) journal.OpenDetailPageFor(page);
             return true;
+        }
+
+        void OpenPage(string pageCode)
+        {
+            if (!journal.IsOpened()) journal.Refresh();
+            if (!journal.HasPage(pageCode) && system.Config.HandbookInJournal)
+            {
+                OpenHandbook(null);
+                Wiki.Handbook(capi).OpenDetailPageFor(pageCode);
+            }
+            else journal.OpenPage(pageCode);
+        }
+
+        /// <param name="about">The item to open the page of, or null for the overview.</param>
+        void OpenHandbook(ItemStack about)
+        {
+            GuiDialogHandbook handbook = Wiki.Handbook(capi);
+            if (journal.IsOpened()) journal.TryClose();
+            if (!handbook.IsOpened()) handbook.TryOpen();
+            if (about != null && !handbook.OpenDetailPageFor(Wiki.PageOf(capi, about))) handbook.OpenDetailPageFor(GuiHandbookItemStackPage.PageCodeForStack(new ItemStack(about.Collectible)));
         }
 
         /// <summary>Take a close look at the item under the mouse, else the block in view, else the item in hand.</summary>

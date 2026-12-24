@@ -18,7 +18,13 @@ namespace Research
         static readonly AccessTools.FieldRef<GuiDialogHandbook, List<GuiHandbookPage>> AllPages =
             AccessTools.FieldRefAccess<GuiDialogHandbook, List<GuiHandbookPage>>("allHandbookPages");
 
+        /// <summary>The tab that leads out of the journal. It has no pages of its own.</summary>
+        const string HandbookCategory = "research-handbook";
+
         bool outdated;
+
+        /// <summary>Leaves the journal for the handbook.</summary>
+        public Action OpenHandbook;
 
         public override string DialogTitle => Lang.Get("research:journal-title");
 
@@ -42,8 +48,12 @@ namespace Research
             return pages;
         }
 
-        static void ComposePage(GuiHandbookPage page, GuiComposer composer, ElementBounds textBounds, ActionConsumable<string> openPage) =>
+        static void ComposePage(GuiHandbookPage page, GuiComposer composer, ElementBounds textBounds, ActionConsumable<string> openPage)
+        {
             page.ComposePage(composer, textBounds, null, openPage);
+            GuiElementRichtext text = composer.GetRichtext("richtext");
+            text.Components = Wiki.StandStill(composer.Api, text.Components, openPage);
+        }
 
         /// <summary>Unlike the handbook's thousands of pages, these are few enough to build at once.</summary>
         protected override void loadEntries()
@@ -58,25 +68,46 @@ namespace Research
 
         protected override GuiTab[] genTabs(out int curTab)
         {
-            var tabs = new GuiTab[]
+            var tabs = new List<GuiTab>
             {
                 new HandbookTab { DataInt = 0, Name = Lang.Get("research:tab-guides"), CategoryCode = GuideCategory },
                 new HandbookTab { DataInt = 1, Name = Lang.Get("research:tab-things"), CategoryCode = ThingCategory },
                 new HandbookTab { DataInt = 2, Name = Lang.Get("research:tab-all"), CategoryCode = null }
             };
+            if (ResearchSystem.Of(capi).Config.HandbookInJournal) tabs.Add(new HandbookTab { DataInt = 3, Name = Lang.Get("research:tab-handbook"), CategoryCode = HandbookCategory, PaddingTop = 20 });
             curTab = currentCatgoryCode == ThingCategory ? 1 : currentCatgoryCode == GuideCategory ? 0 : 2;
-            return tabs;
+            return tabs.ToArray();
         }
+
+        protected override void OnTabClicked(int index, GuiTab tab)
+        {
+            // The vanilla version remembers the tab for the vanilla handbook, which has other ones
+            string category = ((HandbookTab)tab).CategoryCode;
+            if (category == HandbookCategory)
+            {
+                // Not from within the click, which this window is still working through
+                capi.Event.EnqueueMainThreadTask(OpenHandbook, "openhandbook");
+                return;
+            }
+            currentCatgoryCode = category;
+            FilterItems();
+        }
+
+        public bool HasPage(string pageCode) => pageNumberByPageCode.ContainsKey(pageCode);
 
         public void MarkOutdated() => outdated = true;
 
+        /// <summary>Takes in what was learned since the pages were made.</summary>
+        public void Refresh()
+        {
+            if (!outdated) return;
+            outdated = false;
+            loadEntries();
+        }
+
         public override void OnGuiOpened()
         {
-            if (outdated)
-            {
-                outdated = false;
-                loadEntries();
-            }
+            Refresh();
             base.OnGuiOpened();
         }
 
@@ -236,7 +267,7 @@ namespace Research
         }
 
         /// <summary>The facts that read as a sentence.</summary>
-        IEnumerable<string> FactLines(ICoreClientAPI capi)
+        internal IEnumerable<string> FactLines(ICoreClientAPI capi)
         {
             foreach (Fact fact in facts)
             {

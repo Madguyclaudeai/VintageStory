@@ -50,13 +50,6 @@ namespace Research
             return tabs.ToArray();
         }
 
-        protected override void OnTabClicked(int index, GuiTab tab)
-        {
-            // The vanilla version remembers the tab for the vanilla handbook, which has other ones
-            currentCatgoryCode = ((HandbookTab)tab).CategoryCode;
-            FilterItems();
-        }
-
         public void Show(LibraryPacket library)
         {
             if (IsOpened()) TryClose();

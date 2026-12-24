@@ -1,0 +1,182 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using Cairo;
+using Research;
+using Vintagestory.API.Client;
+using Vintagestory.API.Common;
+using Vintagestory.API.Config;
+using Vintagestory.API.Server;
+using Vintagestory.API.Util;
+using Vintagestory.GameContent;
+
+namespace ResearchTests
+{
+    /// <summary>
+    /// /wikitest [folder]: builds, lays out and "renders" handbook pages on a server, with everything only a client has replaced by stand-ins.
+    /// Item pictures become their names, so that the drawings show what stands where. It can't show how it looks in the game.
+    /// </summary>
+    public class WikiTestSystem : ModSystem
+    {
+        ICoreServerAPI sapi;
+        ICoreClientAPI capi;
+        ItemStack[] allStacks;
+        readonly List<(double x, double y, double size, string name)> drawn = new();
+        int passed, failed;
+
+        static WikiTestSystem()
+        {
+            try { NativeLibrary.SetDllImportResolver(typeof(Context).Assembly, (name, assembly, path) => name.Contains("cairo") && NativeLibrary.TryLoad("libcairo.so.2", out nint handle) ? handle : IntPtr.Zero); }
+            catch (InvalidOperationException) { }
+        }
+
+        public override bool ShouldLoad(EnumAppSide side) => side == EnumAppSide.Server;
+
+        public override void StartServerSide(ICoreServerAPI api)
+        {
+            sapi = api;
+            api.ChatCommands.Create("wikitest").RequiresPrivilege(Privilege.controlserver).WithArgs(api.ChatCommands.Parsers.OptionalWord("folder")).HandleWith(args =>
+            {
+                try { Run(args[0] as string ?? "/tmp"); }
+                catch (Exception e) { Check("ran", false, e.ToString()); }
+                api.Logger.Notification("[wikitest] {0}: {1} passed, {2} failed", failed == 0 ? "ALL PASS" : "FAILED", passed, failed);
+                return TextCommandResult.Success();
+            });
+        }
+
+        void Check(string what, bool ok, object detail = null)
+        {
+            if (ok) passed++; else failed++;
+            sapi.Logger.Notification("[wikitest] {0} {1} ({2})", ok ? "PASS" : "FAIL", what, detail);
+        }
+
+        void Run(string folder)
+        {
+            object render = StandIn.Make(typeof(IRenderAPI), null, new()
+            {
+                ["get_ScissorStack"] = new Stack<ElementBounds>(), ["get_FrameWidth"] = 1920, ["get_FrameHeight"] = 1080,
+                ["RenderItemstackToGui"] = new System.Func<object[], object>(args => { drawn.Add(((double)args[1], (double)args[2], (float)args[4] / 0.58, ((ItemSlot)args[0]).Itemstack.GetName() + ((bool)args[^1] && ((ItemSlot)args[0]).StackSize > 1 ? " x" + ((ItemSlot)args[0]).StackSize : ""))); return null; })
+            });
+            object player = Player();
+            object gui = StandIn.Make(typeof(IGuiAPI), null, new() { ["get_WindowBounds"] = ElementBounds.Fixed(0, 0, 1920, 1080).WithEmptyParent(), ["get_TextTexture"] = new System.Func<object[], object>(_ => new TextTextureUtil(capi)), ["get_Text"] = new TextDrawUtil() });
+            capi = (ICoreClientAPI)StandIn.Make(typeof(ICoreClientAPI), sapi, new() { ["get_World"] = StandIn.Make(typeof(IClientWorldAccessor), sapi.World, new() { ["get_Player"] = player }), ["get_Render"] = render, ["get_Gui"] = gui });
+
+            allStacks = sapi.World.Collectibles.SelectMany(thing => thing.GetHandBookStacks(capi) ?? new()).ToArray();
+            // The handbook fills these when it loads
+            sapi.ObjectCache["handbookallstacks"] = allStacks;
+            sapi.ObjectCache["handbookpierecipes"] = Array.Empty<CookingRecipe>();
+            sapi.ObjectCache["handbookmealrecipes"] = sapi.GetCookingRecipes().ToArray();
+            sapi.Logger.Notification("[wikitest] {0} things have a page", allStacks.Length);
+
+            Check("the handbook has what the mod hooks into", HarmonyLib.AccessTools.Method(typeof(ModSystemSurvivalHandbook), "onComposePage") != null && HarmonyLib.AccessTools.Field(typeof(ModSystemSurvivalHandbook), "dialog") != null);
+
+            // One page of each kind of thing, and some that matter most
+            var pages = allStacks.GroupBy(stack => stack.Class + stack.Collectible.FirstCodePart()).Select(group => group.First()).ToList();
+            var clock = Stopwatch.StartNew();
+            var problems = new List<string>();
+            var tooLong = new List<string>();
+            int recipes = 0, slides = 0, notEvery = 0, trouble = 0;
+            foreach (ItemStack stack in pages)
+            {
+                RichTextComponentBase[] before = null;
+                try { before = Original(stack); }
+                catch (Exception e) { trouble++; if (trouble < 6) sapi.Logger.Notification("[wikitest] the game's own page of {0}: {1}", stack.Collectible.Code, e.ToString().Split('\n').Take(4).Aggregate((a, b) => a + b)); continue; }
+                try
+                {
+                    var after = Wiki.StandStill(capi, before, _ => true);
+                    recipes += after.OfType<WikiRecipeTile>().Count();
+                    if (after.OfType<WikiRecipeTile>().Count() > 12) tooLong.Add(stack.Collectible.Code + " " + after.OfType<WikiRecipeTile>().Count());
+                    slides += after.Count(part => part is SlideshowGridRecipeTextComponent || part is SlideshowItemstackTextComponent show && show.Itemstacks.Length > 1);
+                    LayOut(after);
+                    drawn.Clear();
+                    foreach (var part in after) if (part is WikiTile) part.RenderInteractiveElements(0.1f, 0, 0, 50);
+                }
+                catch (Exception e) { problems.Add(stack.Collectible.Code + ": " + e.ToString().Split('\n').Take(4).Aggregate((a, b) => a + b)); }
+            }
+            Check("the game's pages can be made here", trouble < pages.Count / 20, trouble + " of " + pages.Count + " can't");
+            Check("every kind of page can be reworked", problems.Count == 0, problems.Count + " problems: " + string.Join(" || ", problems.Take(5)));
+            Check("nothing flips through pictures any more", slides == 0, slides + " left, " + recipes + " recipes, " + clock.ElapsedMilliseconds + " ms");
+            sapi.Logger.Notification("[wikitest] pages with many recipes: {0}", string.Join(", ", tooLong));
+
+            foreach (string code in new[] { "axe-felling-copper", "axe-flint", "chest-east", "torch-basic-lit-up", "plank-oak", "bucket", "bed-wood-head-north", "ladder-wood-north", "ingot-tinbronze" })
+            {
+                ItemStack stack = allStacks.FirstOrDefault(one => one.Collectible.Code.Path == code) ?? allStacks.FirstOrDefault(one => one.Collectible.Code.Path.StartsWith(code.Split('-')[0] + "-"));
+                if (stack == null) { sapi.Logger.Notification("[wikitest] no {0}", code); continue; }
+                Draw(stack, System.IO.Path.Combine(folder, "wiki-" + stack.Collectible.Code.Path + ".png"));
+            }
+            var axe = Wiki.StandStill(capi, Original(new ItemStack(sapi.World.GetItem(new AssetLocation("axe-flint")))), _ => true).OfType<WikiRecipeTile>().ToList();
+            Check("the axe shows both handles in one tile", axe.Count == 1 && axe[0].Recipe.Slots[3].Stacks.Count == 2 && axe[0].Recipe.Result.Stacks.Count == 2, string.Join(", ", axe.Select(tile => string.Join("/", tile.Recipe.Slots[3].Stacks.Select(one => one.GetName())))));
+            sapi.Logger.Notification("[wikitest] stood in for: {0}", string.Join(", ", StandIn.Asked.Take(60)));
+        }
+
+        /// <summary> Part of the player interface is internal to the game, so an empty one of the game's own stands in. </summary>
+        object Player()
+        {
+            const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+            var assembly = sapi.World.GetType().Assembly;
+            object Empty(string name) => System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(assembly.GetType("Vintagestory.Client.NoObf." + name, true));
+            void Set(object on, string field, object value) => on.GetType().GetField(field, any).SetValue(on, value);
+
+            object player = Empty("ClientPlayer"), data = Empty("ClientWorldPlayerData");
+            var entity = new EntityPlayer { World = sapi.World, Api = sapi };
+            Set(data, "entityplayer", entity);
+            Set(data, "PlayerUID", "tester");
+            Set(data, "PlayerName", "Tester");
+            Set(player, "worlddata", data);
+            return player;
+        }
+
+        RichTextComponentBase[] Original(ItemStack stack)
+        {
+            var behavior = new CollectibleBehaviorHandbookTextAndExtraInfo(stack.Collectible);
+            behavior.OnLoaded(capi);
+            return behavior.GetHandbookInfo(new DummySlot(stack), capi, allStacks, _ => true);
+        }
+
+        GuiElementRichtext LayOut(RichTextComponentBase[] parts)
+        {
+            ElementBounds bounds = ElementBounds.Fixed(0, 0, 500, 10).WithEmptyParent();
+            var text = new GuiElementRichtext(capi, parts, bounds);
+            text.BeforeCalcBounds();
+            bounds.CalcWorldBounds();
+            return text;
+        }
+
+        void Draw(ItemStack stack, string file)
+        {
+            var parts = Wiki.StandStill(capi, Original(stack), _ => true);
+            GuiElementRichtext text = LayOut(parts);
+            int height = Math.Min(6000, (int)text.TotalHeight + 20);
+            using var surface = new ImageSurface(Format.Argb32, 540, height);
+            using var ctx = new Context(surface);
+            ctx.SetSourceRGB(0.25, 0.2, 0.15);
+            ctx.Paint();
+            text.ComposeFor(text.Bounds, ctx, surface);
+
+            drawn.Clear();
+            foreach (var part in parts) part.RenderInteractiveElements(0.1f, 0, 0, 50);
+            foreach (var (x, y, size, name) in drawn)
+            {
+                double s = size * 0.9;
+                ctx.SetSourceRGBA(0.45, 0.36, 0.28, 1);
+                ctx.Rectangle(x - s / 2, y - s / 2, s, s);
+                ctx.Fill();
+                CairoFont font = CairoFont.WhiteDetailText().WithFontSize(7);
+                font.SetupContext(ctx);
+                double line = y - s / 2 + 8;
+                foreach (string word in name.Split(' '))
+                {
+                    ctx.MoveTo(x - s / 2 + 1, line);
+                    ctx.ShowText(word.Length > 9 ? word.Substring(0, 9) : word);
+                    line += 8;
+                    if (line > y + s / 2) break;
+                }
+            }
+            surface.WriteToPng(file);
+            sapi.Logger.Notification("[wikitest] drew {0}, {1} high", file, height);
+        }
+    }
+}

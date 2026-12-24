@@ -1,10 +1,11 @@
 # Research and Discovery
 
-Vintage Story 1.22.7, needed on both server and client. Players learn how the world works by trying things. A journal replaces the survival handbook, starts nearly empty and fills in with what each player has found out.
+Vintage Story 1.22.7, needed on both server and client. Players learn how the world works by trying things. A journal fills in with what each player has found out, and the game's handbook sits inside it as a wiki: a page for every item and block, readable from the start.
 
 ## In game
 
 - **H** opens the journal. In creative and spectator mode it still opens the vanilla handbook. This is not the vanilla lore journal, which stays on J. When something new is written in, a short message says so and names the key.
+- **Handbook tab** (in the journal): the game's handbook, reworked to stand still. A recipe shows each category of ingredient once, with a letter; everything that fits is listed lower on the same page. Up to four options share a split slot instead, like the stick or bone handle of an axe. Pages are made from the loaded game data, so items from other mods have them too. What your journal knows about a thing stands at the end of its page. H over an item without a journal page opens its handbook page.
 - **Shift+H** takes a close look at the item under the mouse, the block in view or the item in hand.
 - **Knapping** works as in the base game, with its recipe menu and highlighted pieces. A finished shape is noted in the journal.
 - **Heat** is noted as a range. Something that didn't change at 930 °C is written down as "about 900 °C, it didn't change", with its glow. Melting it closes the range. Readings are rounded outward, so a note is never wrong.
@@ -28,6 +29,7 @@ World setting **Knowledge lost on death** (`researchDeathLoss`): `off` (default)
 | Setting | Default | |
 |---|---|---|
 | `ReplaceHandbook` | `true` | Journal instead of handbook in survival |
+| `HandbookInJournal` | `true` | The handbook can be opened from the journal. `false` hides it, leaving only what players found out |
 | `ObserveRange` | `12` | Blocks from a fire, forge or kiln within which players learn |
 | `HeatStep` | `50` | Heat readings are rounded outward to this many degrees |
 | `LibraryNeedsRoom` | `true` | The library desk needs an enclosed room with bookshelves |
@@ -66,4 +68,6 @@ See `assets/research/config/research/` for working examples.
 
 Put the game's DLLs in `lib/` (see the references in `Research.csproj`), then `dotnet build -c Release` writes `bin/Research.zip`.
 
-`/research test` runs the self test from the server console, no player needed. Use a throwaway world: it places blocks above spawn. Results are the `[researchtest]` lines in `server-main.log`. The journal window, key presses and on-screen hints need a look in the client.
+`/research test` runs the self test from the server console, no player needed. Use a throwaway world: it places blocks above spawn. Results are the `[researchtest]` lines in `server-main.log`. `tests/` is a separate mod (`dotnet build tests/ResearchTests.csproj` after building this one) with `/wikitest [folder]`: it builds and lays out a handbook page for each kind of item with stand-ins for the client, and draws some to PNG.
+
+The journal window, key presses and on-screen hints need a look in the client.
