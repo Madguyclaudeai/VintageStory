@@ -11,7 +11,8 @@ with the mod are changed; older worlds keep the game's own maps.
   one each of great, broken, island and archipelago; subcontinents and many islands besides. They don't touch unless they
   collided and became one.
 - Five ways to drift: straight apart, a spiral, a north and south split, apart and then colliding again, and a fan. A world
-  picks one of the first four by its seed unless the world settings name one. Worlds made with 0.1 keep their old layout.
+  picks one of the first four by its seed unless the world settings name one. In a spiral one continent stays in
+  the middle. Worlds made with 0.1 or 0.2 keep their old layout.
 - Shelves, deep sea, ridges and trenches, and island chains: volcanic, offshore and icy.
 - Mountain ranges on the coasts that lead the way and where pieces collided, and old ranges that may go on across an ocean. The game's mountain landforms appear there, hills around them, marshes
   only in wet lowlands. The game's island and lake landforms are not used.

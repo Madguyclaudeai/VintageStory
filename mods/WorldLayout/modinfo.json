@@ -4,7 +4,7 @@
   "name": "World Layout",
   "description": "New worlds become a planet: a north pole, an equator and a south pole, continents that drifted apart from one supercontinent, islands from single rocks to archipelagos, climate that follows latitude, wind, mountains and distance from the sea, and ice walls at both poles. Only affects worlds created with it. Not compatible with Continental World or I Want Realistic Worlds, which replace the same maps.",
   "authors": ["Ginest"],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,
