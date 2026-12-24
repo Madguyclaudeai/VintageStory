@@ -10,11 +10,14 @@ using Vintagestory.GameContent;
 namespace Research
 {
     /// <summary>Tables made from what is loaded, so that they are right with other mods as well.</summary>
-    public static class WikiTables
+    public static partial class WikiTables
     {
-        public static readonly List<(string Code, System.Func<ICoreClientAPI, string> Make)> All = new()
+        public static readonly List<(string Code, System.Func<ICoreClientAPI, WikiTopics, string> Make)> All = new()
         {
-            ("alloys", Alloys), ("barrel", Barrel), ("crops", Crops), ("fuels", Fuels), ("metals", Metals), ("tools", Tools)
+            ("alloys", (capi, _) => Alloys(capi)), ("barrel", (capi, _) => Barrel(capi)), ("crops", (capi, _) => Crops(capi)), ("fuels", (capi, _) => Fuels(capi)),
+            ("metals", (capi, _) => Metals(capi)), ("tools", (capi, _) => Tools(capi)),
+            ("classes", (capi, _) => Classes(capi)), ("controls", (capi, _) => Controls(capi)), ("creatures", Creatures), ("fish", Fish), ("food", (capi, _) => Food(capi)), ("light", (capi, _) => Light(capi)),
+            ("ores", Ores), ("plants", Plants), ("settings", (capi, _) => Settings(capi)), ("trees", Trees), ("weapons", (capi, _) => Weapons(capi))
         };
 
         static string Text(string key, params object[] args) => Lang.Get("research:table-" + key, args);
@@ -26,13 +29,15 @@ namespace Research
             (ObjectCacheUtil.TryGet<ItemStack[]>(capi, "handbookallstacks") ?? Array.Empty<ItemStack>()).DistinctBy(stack => stack.Collectible);
 
         /// <summary>Names of things with the same numbers: a few in full with a link, the rest counted.</summary>
-        static string Names(ICoreClientAPI capi, IEnumerable<ItemStack> stacks, int most = 6)
+        /// <param name="spelled">Up to how many things of one kind are named one by one.</param>
+        static string Names(ICoreClientAPI capi, IEnumerable<ItemStack> stacks, int most = 6, int spelled = 1)
         {
             // One of each kind: all the wooden stairs need only one mention
             var kinds = stacks.GroupBy(stack => stack.Class + stack.Collectible.Code.Domain + stack.Collectible.FirstCodePart()).ToList();
             var names = kinds.Take(most).Select(kind =>
             {
                 var different = kind.Select(stack => stack.GetName()).Distinct().ToList();
+                if (different.Count > 1 && different.Count <= spelled) return string.Join(", ", kind.DistinctBy(stack => stack.GetName()).Select(stack => WikiTopics.Link(capi, stack)));
                 return WikiTopics.Link(capi, kind.First(), different.Count > 1 ? WikiNames.Describe(different) : different[0]);
             });
             string list = string.Join(", ", names);

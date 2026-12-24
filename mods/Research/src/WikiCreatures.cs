@@ -13,11 +13,12 @@ using Vintagestory.GameContent;
 
 namespace Research
 {
-    /// <summary>Server to client on join: what only the server knows about creatures.</summary>
+    /// <summary>Server to client on join: what only the server knows about creatures and the making of the land.</summary>
     [ProtoContract]
     public class CreaturePacket
     {
         [ProtoMember(1)] public List<WikiCreature> Creatures = new();
+        [ProtoMember(2)] public List<WikiPlace> Places = new();
     }
 
     [ProtoContract]
@@ -48,6 +49,12 @@ namespace Research
         [ProtoMember(11)] public float MinY;
         [ProtoMember(12)] public float MaxY;
         [ProtoMember(13)] public bool Hostile;
+        [ProtoMember(14)] public int MinLight;
+        [ProtoMember(15)] public int MaxLight;
+        /// <summary>Whether sunlight doesn't count for the light it needs.</summary>
+        [ProtoMember(16)] public bool LampsOnly;
+        [ProtoMember(17)] public float SmallestGroup;
+        [ProtoMember(18)] public float LargestGroup;
 
         // ---- Server ----
 
@@ -103,6 +110,11 @@ namespace Research
                 creature.MinRain = place.MinRain;
                 creature.MinY = place.MinY;
                 creature.MaxY = place.MaxY;
+                creature.MinLight = place.MinLightLevel;
+                creature.MaxLight = place.MaxLightLevel;
+                creature.LampsOnly = place.LightLevelType == EnumLightLevelType.OnlyBlockLight;
+                creature.SmallestGroup = Math.Max(1, place.HerdSize.avg - place.HerdSize.var);
+                creature.LargestGroup = Math.Max(1, place.HerdSize.avg + place.HerdSize.var);
                 creature.Hostile = (type.Server.SpawnConditions.Runtime?.Group ?? place.Group) == "hostile";
             }
             return creature;
@@ -150,20 +162,34 @@ namespace Research
                 var homes = same.Where(creature => creature.Appears).ToList();
                 if (homes.Count > 0)
                 {
-                    float coldest = homes.Min(home => home.MinTemp), warmest = homes.Max(home => home.MaxTemp);
-                    // The defaults mean anywhere
-                    var where = new List<string>();
-                    if (coldest > -30 && warmest < 40) where.Add(Text("between", Number(coldest), Number(warmest)));
-                    else if (coldest > -30) where.Add(Text("above", Number(coldest)));
-                    else if (warmest < 40) where.Add(Text("below", Number(warmest)));
-                    if (homes.Min(home => home.MinForest) >= 0.3f) where.Add(Text("forest"));
-                    if (homes.Max(home => home.MaxY) < 0.95f) where.Add(Text("deep", Number(homes.Min(home => home.MinY) * 100), Number(homes.Max(home => home.MaxY) * 100)));
+                    var where = Where(homes);
                     if (where.Count > 0) lines.Add("- " + Text("lives", string.Join(", ", where)));
                 }
                 var drops = one.Drops.Select(drop => (drop, stack: Stack(capi, drop))).Where(drop => drop.stack != null).ToList();
                 if (drops.Count > 0) lines.Add("- " + Text("gives", string.Join(", ", drops.Select(drop => (drop.drop.Amount < 1 ? Math.Round(drop.drop.Amount * 100, 1).ToString(GlobalConstants.DefaultCultureInfo) + "% " : Number(drop.drop.Amount) + " × ") + WikiTopics.Link(capi, drop.stack)))));
                 return string.Join("\n", lines);
             }));
+        }
+
+        /// <summary>Where and in what company creatures that go by one name appear, in a few words each.</summary>
+        public static List<string> Where(List<WikiCreature> homes)
+        {
+            var where = new List<string>();
+            if (homes.Count == 0) return where;
+            float coldest = homes.Min(home => home.MinTemp), warmest = homes.Max(home => home.MaxTemp);
+            // The defaults mean anywhere
+            if (coldest > -30 && warmest < 40) where.Add(Text("between", Number(coldest), Number(warmest)));
+            else if (coldest > -30) where.Add(Text("above", Number(coldest)));
+            else if (warmest < 40) where.Add(Text("below", Number(warmest)));
+            if (homes.Min(home => home.MinForest) >= 0.3f) where.Add(Text("forest"));
+            if (homes.Max(home => home.MaxY) < 0.95f) where.Add(Text("deep", Number(homes.Min(home => home.MinY) * 100), Number(homes.Max(home => home.MaxY) * 100)));
+            int light = homes.Max(home => home.MaxLight);
+            if (light is > 0 and < 32) where.Add(Text(homes.All(home => home.LampsOnly) ? "lamplight" : "light", light));
+            int least = homes.Min(home => home.MinLight);
+            if (least > 0) where.Add(Text("bright", least));
+            double few = Math.Round(homes.Min(home => home.SmallestGroup)), many = Math.Round(homes.Max(home => home.LargestGroup));
+            if (many > 1) where.Add(Text("group", few == many ? Number(many) : Text("range", Number(few), Number(many))));
+            return where;
         }
 
         static ItemStack Stack(ICoreClientAPI capi, WikiCreatureDrop drop)

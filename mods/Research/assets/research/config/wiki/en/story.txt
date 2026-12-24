@@ -1,0 +1,158 @@
+== storyline | The story, step by step
+tab: wikistory
+things: 
+Each world has one line of old places that belong together. They are far apart, and the distances here are for a standard world. The land around them is protected, so you can't dig your way in.
+
+# 1. The treasure hunter
+Ask any trader about interesting places. For 4 rusty gears they mark the outpost of a treasure hunter on your map, within about 1,400 blocks of where you started. Bring the treasure hunter a tin bronze pickaxe, and you get a map to the [Resonance Archives](resonancearchives).
+
+# 2. The Resonance Archives
+They lie deep underground, 4,000 to 6,000 blocks south. Listen to the resonator there until an old alchemist speaks. He asks you to find him and names places to look.
+
+# 3. The Lazaret
+Tell the treasure hunter what you heard, and ask about the Lazaret. You get a letter that shows the way: 7,000 to 8,000 blocks east of the start and a bit south. From now on you can also buy an [elk](elk), which makes the rest of the way much shorter. In [the Lazaret](lazaret) you find a faded letter.
+
+# 4. Nadiya
+Read the faded letter to mark [the village of Nadiya](nadiya), 6,000 to 8,000 blocks further east. Show it to Agnieszka the smith. She has a map to the man who wrote it. Gerhardt the hunter can give you one to the Devastation.
+
+# 5. The Devastation
+Tobias wants something from the top of the tower in [the Devastation](devastation), 7,000 to 8,000 blocks south of the village: the Lens.
+
+# 6. Tobias' cave
+Bring the Lens to [Tobias](tobias), 2,000 to 3,000 blocks east of the village. He answers your questions and gives you a way back to him.
+
+That is as far as the story goes in this version of the game. What it is all about is in [What happened to the world](worldhistory).
+
+== resonancearchives | The Resonance Archives
+tab: wikistory
+things: 
+A library and a great machine in a huge cavern, below a plateau of hills 4,000 to 6,000 blocks south of where you started.
+
+# Before you go
+Take a full set of [armour](armour), a good weapon, bandages, food, plenty of light and a ladder. The way is long.
+
+# Inside
+- Mechanical creatures and monsters live in the halls.
+- Notes and books on the shelves add to your [lore journal](lore).
+- The notes say that the door to the library is out of order. The way in is through the maintenance room.
+
+# The Eidolon
+A giant of metal, 500 health, that can't leave its place. Its swing does 12 damage to everything around it and throws you back. It also throws boulders at whoever is within 15 blocks. Below half its health, its blows call bronze locusts.
+- Shoot it from more than 15 blocks away, or from behind something that stops the boulders.
+- Up close, strike and step back at once. A [shield](combat) takes a part off each blow.
+- Deal with the locusts first when they come.
+- It wakes again 7 to 8 days after you beat it.
+
+What it leaves behind is worth something: the treasure hunter takes 50 gears off the price of an elk for an elucidatory vessel.
+
+# The resonator
+Search it for recordings until you hear the old alchemist, and keep listening to the end. You need the names of the places for the next step.
+
+== lazaret | The Lazaret
+tab: wikistory
+things: game:letter-lazaret, game:letter-faded
+A ruin on flat land, 7,000 to 8,000 blocks east of where you started and 1,000 to 2,000 south. The letter from the treasure hunter marks it within 50 blocks.
+
+It was a hiding place for rich people who hoped to escape the Rot. They were let down through a hole in the floor, and nobody let them up again. Diaries and carvings in the walls tell how it ended for them.
+
+# What you need from here
+A skeleton at the entrance lacks an arm. Something big tore it off. Find the arm further in: its hand still holds a faded letter. Take it and read it, and the next place is marked on your map.
+
+It is full of monsters. Bring armour, light and something to climb with.
+
+== nadiya | The village of Nadiya
+tab: wikistory
+things: 
+The one village where people still live, 6,000 to 8,000 blocks east of the Lazaret. You can walk everywhere, but not build or dig.
+
+# Who lives here
+- **Agnieszka** the smith mends what you hold in your hand: a tool by 400 uses for 5 gears, armour by 200 for 10. Each time it helps a bit less.
+- **Tad** the barber surgeon heals you, the first time for nothing and then for 1 gear. He cuts hair too.
+- **Līga** keeps the inn, **Beata** bakes and gives you a loaf of rye bread, **Alba** sews, **Wall** brews with herbs, **Gerhardt** hunts, **Sedna** makes music and knows the old tales, and **Kat** leads the guard.
+
+What they sell and buy is on their own pages in this tab.
+
+# Small jobs
+- **Agnieszka** wants 8 iron ingots. She pays 32 gears, and repairs cost 4 and 8 gears from then on.
+- **Gerhardt** wants 10 small raw hides, straight from the animal. He pays 12 gears and 6 iron arrows.
+- **Beata** sends you to Kat with a loaf of bread. Don't eat it.
+- **Wall** sends you to Gerhardt with a wild daisy. He pays 2 gears, and Gerhardt offers you an armlet of wolf teeth.
+
+# For the story
+Show the faded letter to Agnieszka for the map to Tobias' cave. Ask Gerhardt about the Devastation for the map there, and insist. If you lose a map, they give you another.
+
+== devastation | The Devastation
+tab: wikistory
+things: 
+A dead land of rust, about 1,400 blocks across, 7,000 to 8,000 blocks south of Nadiya. A broken tower stands in the middle. Nothing grows here.
+
+# What waits there
+- **Monsters of the rust world** roam the land and the tower.
+- **The Erel**, a huge metal bird, circles the tower. It has 200 health. Its dive does 20 damage, its wings 15, and it throws feathers. It hunts you from more than a hundred blocks away, so move from cover to cover, and shoot when it comes close.
+
+# Two times in one place
+Near the tower you get a new skill in your hotbar. Choose it and right-click, or press Y, and you stand in the same place long ago, when the tower was whole. The same brings you back. It needs three seconds between two uses, and you can't do it while riding or where something would be in your way.
+
+So when a stair is broken in one time, look at it in the other. Only so do you get to the top.
+
+# The Lens
+It rests at the very top. Take it and bring it to [Tobias](tobias).
+
+== tobias | Tobias
+tab: wikistory
+things: game:tobtlocator-*, game:schematic-customtranslocator, game:tobtlocatorpart
+The old alchemist of the recordings lives in a flooded cave, 2,000 to 3,000 blocks east of Nadiya and 1,000 to 2,000 south. The machines around him leave you alone. Leave them alone too.
+
+# What he wants
+The Lens from [the Devastation](devastation). If you come without it, he gives you a map.
+
+# What you get for it
+- What is in the chest in his vault, behind the iron door.
+- Plans for a rickety translocator, and the part that ties it to his cave.
+- Bread, if you ask for food.
+- Answers: about the Lens, the tower, the Lazaret, the village, and about who you were. That last answer is different for each [class](classes).
+
+# The rickety translocator
+Build it at home and it takes you to his cave and back. It belongs to whoever sets it down, and works once every two months. Its page shows the recipe.
+
+# Who he is
+Tobias Holtz was a farmhand who broke into the house of the Falx family to steal, and became the best friend of the lord's son Jonas instead. He fell ill with the Rot and was brought to the Lazaret. When the great machine woke, the Rot was gone from him, but so were a leg and much of his flesh. That was more than five hundred years ago. He helped to found Nadiya, where they call him a saint.
+
+== worldhistory | What happened to the world
+tab: wikistory
+things: 
+Pieced together from the notes, tapestries and talks in the game. You find them all in [the lore journal](lore).
+
+# The Rot
+In the time of kings, a plague came over the land. It began with numb, dark skin, took one limb after another, and left nothing but black filth. It took fields, animals and forests too. Nothing stopped it.
+
+# Jonas Falx
+Jonas was a lord's son and an inventor. He owned a lens that showed another world, a place of metal and moving wheels, and learned from it. From that came the small machines that dug and carried, the bells that watched and called for help, the eidolons that lifted, and the use of temporal gears.
+
+In 1318 he stood before the kings and offered them a way out. They laid down their wars and gave all they had to build his Grand Machine.
+
+# Under the ground
+While the machine was built, what was left of mankind went into tunnels and halls below the earth. There was too little of everything. At the gates, knights fought those who had to stay outside, and in the end the Rot was on both sides. The blackguards kept order in the depths. People starved and worked, and some of them prayed to Jonas. He himself began to fear what he had made.
+
+# The awakening
+The machine was started, and it worked: the Rot was scoured from the earth, and everything turned green again. But the world had shifted, and those near the machine were lost. Jonas had already seen the other world leaking into this one. [Rifts](monsters), [storms](temporalstorms) and drifters seem to be what still comes through. A tale that they still tell in the villages, "The Morning", remembers the first woman who walked out into the light.
+
+# You
+You were one of those who were lost: a human who fell out of time. Centuries later Tobias used the Lens to tear a hole in the world, so that you could leak back in. The tearing made the Devastation. People call those who came back seraphs. Your skin has an odd colour, you are taller than before, and you remember nothing.
+
+# What comes next
+Tobias says that the Rot is coming back, and that he needs you and the Lens to look further than even Jonas did.
+
+== lore | Books, notes and the lore journal
+things: game:lore-*, game:tuningcylinder-*
+The old world left its writings behind. What you have read is kept in the lore journal, which opens with **J**.
+
+- **Books, scrolls and papers** lie in ruins, some on shelves. Hold one and right-click. It gives you the next chapter that you don't have yet, whichever ruin you found it in.
+- **Tapestries** and **wall carvings** add a note when you right-click them.
+- **Tuning cylinders** come from ruins and cracked vessels. Play them on a resonator.
+
+Some of the writings only exist in one of the places of the story. When you have a whole tale, further books say that there is nothing new in them.
+
+All the texts are in the tab Story of this handbook, one page for each. That tab gives a lot away, so you may want to find them yourself first.
+
+A world can be made without lore. Then there are no such ruins, books or places.

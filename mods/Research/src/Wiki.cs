@@ -175,13 +175,15 @@ namespace Research
         static RichTextComponentBase[] AddLinks(ICoreClientAPI capi, ItemStack stack, RichTextComponentBase[] parts, WikiTopics topics)
         {
             parts = topics.LinkCreatures(parts).ToArray();
-            string links = topics.LinksFor(stack);
-            if (links == null) return parts;
+            string links = topics.LinksFor(stack), found = WikiTables.PlaceOf(capi, topics, stack);
+            if (links == null && found == null) return parts;
 
             int place = Array.FindIndex(parts, part => part is ClearFloatTextComponent);
             if (place < 0) place = parts.Length;
             var added = new List<RichTextComponentBase> { new ClearFloatTextComponent(capi, 14) };
-            ThingPage.AddText(capi, added, "<strong>" + Lang.Get("research:wiki-howitworks") + "</strong>\n" + links);
+            if (links != null) ThingPage.AddText(capi, added, "<strong>" + Lang.Get("research:wiki-howitworks") + "</strong>\n" + links);
+            if (links != null && found != null) added.Add(new ClearFloatTextComponent(capi, 14));
+            if (found != null) ThingPage.AddText(capi, added, "<strong>" + Lang.Get("research:wiki-place") + "</strong>\n" + WikiTopics.Format(found));
             return parts.Take(place).Concat(added).Concat(parts.Skip(place)).ToArray();
         }
 

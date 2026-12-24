@@ -100,8 +100,8 @@ Leave room for 3 blocks in height. Put down the frame, then add with right-click
 
 # What it can crush
 The caps decide:
-- **Bronze:** cassiterite, galena, sphalerite, bauxite
-- **Iron:** also iron ores
+- **Bronze:** cassiterite, galena, sphalerite, bauxite, cinnabar, quartz, lapis lazuli and alum
+- **Iron:** also iron ores and olivine
 - **Steel:** also ilmenite and chromite
 If the caps are too soft, the ore comes out as it went in.
 

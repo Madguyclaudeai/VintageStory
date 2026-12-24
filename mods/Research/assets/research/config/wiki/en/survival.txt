@@ -20,19 +20,19 @@ You come back with half your satiety and half of each food group.
 
 == health | Health and healing
 things: game:bandage-*, game:poultice-*
-You have 20 health to begin with. [Eating well](hunger) adds up to 12.5 more, and some [classes](classes) have more or less.
+In a standard world you have 15 health to begin with. Exploration gives 20, Wilderness survival and Homo sapiens 10, see [World settings](worldsettings). [Eating well](hunger) adds up to 12.5 more, and some [classes](table-classes) have more or less.
 
 # Healing by itself
 You regain about 1.2 health per game hour. It slows down once your satiety drops below three quarters, and each point healed costs some satiety.
 
 # Bandages and poultices
-Hold right-click to apply one. The healing comes bit by bit over several seconds. Heavy armour makes healing less effective.
+Hold right-click for 3 seconds to apply one. The healing comes bit by bit over the next 10 seconds. Heavy armour makes them less effective, see [Clothing and armour](armour).
 
 # Falling
 A fall of more than three and a half blocks hurts, and every block beyond that adds about one damage. Landing in water softens it.
 
 # Other dangers
-Fire does 2 damage a second. Cold, hunger and running out of air hurt slowly but don't stop by themselves, and armour doesn't help against them.
+Standing in fire costs 2 health at a time. When you are alight yourself you lose half a health a second, for up to 12 seconds or until you jump in water. Cold, hunger and running out of air hurt slowly but don't stop by themselves, and armour doesn't help against them.
 
 == combat | Fighting
 things: game:spear-*, game:blade-*, game:club-*, game:bow-*, game:arrow-*, game:shield-*, game:sling
@@ -45,7 +45,9 @@ Damage is blunt, piercing or slashing, and every attack has a tier. The higher t
 - A bow's damage is the bow plus the arrow. Better arrowheads do more damage and break less often.
 
 # Shields
-A shield covers what is in front of you, about 60 degrees to either side. Sneak to raise it: it then stops nine blows in ten and every arrow, against one in five when it hangs by your side. It takes a fixed amount off each blow, from 3 for a crude shield to 5.5 for the best, and about twice that off arrows.
+A shield covers what is in front of you, about 60 degrees to either side. Sneak to raise it: it then stops nine blows in ten and every arrow, against one in five when it hangs by your side. It takes a fixed amount off each blow: 3 for a crude shield, 4 to 5 for round ones and 5.5 for the blackguard's. Off arrows it takes 3 for a crude one, 6 to 10 for round ones and 12 for the blackguard's.
+
+What each weapon does is in [the weapon table](table-weapons).
 
 # Read more
 See [Clothing and armour](armour) and [Monsters](monsters).
@@ -62,12 +64,16 @@ Each blow lands on the body half of the time, the legs in three out of ten and t
 
 Armour takes off a fixed bit, then a share of what is left:
 - Improvised wood stops a little over half, and costs you nothing in speed.
-- Leather and sewn linen stop 40 to 70 percent.
-- Chain, brigandine and scale stop about 80 to 90 percent.
-- Plate stops over 90 percent and holds up best against strong enemies.
+- A leather jerkin stops 40 percent, sewn leather 60, sewn linen 70 and tailored linen 75.
+- Lamellar stops 65 to 81 percent, depending on the material.
+- Brigandine, chain and scale stop 78 to 90 percent.
+- Plate stops 90 to 97 percent and holds up best against strong enemies.
 
 # What it costs
-Heavier armour slows you down, makes healing less effective and makes you hungrier. A full plate set costs about 14 percent of your speed, a third of your healing and a quarter more food. Chain costs 3, 10 and 7.5 percent.
+Heavier armour slows you down, makes bandages and poultices less effective and makes you hungrier. Every piece counts by itself:
+- **Plate:** each piece costs 14 percent of your speed and a third of what bandages heal, and you need 24 percent more food. In a full set you walk 42 percent slower, and bandages do almost nothing.
+- **Chain:** 3 percent speed, 10 percent healing and 7.5 percent food for each piece.
+The page of each piece shows its own numbers. Healing by itself is not affected.
 
 The game's own guide has more on making it: [Armor](craftinginfo-armor).
 
@@ -77,14 +83,14 @@ Your body is normally at 37 °C. If it stays more than 4 degrees below that for 
 
 # What cools you down
 - Air below 0 °C, after counting your clothes. Warm clothes move that line down.
-- Being wet, which feels up to 15 degrees colder. Rain soaks you quickly, snow slowly. A hat keeps some rain off.
+- Being wet, which feels up to 13.5 degrees colder. Rain soaks you quickly, snow slowly. A hat keeps some rain off.
 - Wind, as long as you are outside.
 
 # What warms you up
-- A fire nearby: a burning firepit, pit kiln, bloomery or forge. In an enclosed room its warmth carries much further. Torches and lanterns give none.
+- A fire nearby: a burning firepit, pit kiln, bloomery, forge, coal pile or clay oven. Lava and the water of hot springs warm you too. In an enclosed room its warmth carries much further. Torches and lanterns give none.
 - An [enclosed room](rooms), even without a fire. There is no wind inside either.
 - Sprinting, a little.
-- Hot food, and dry clothes. You dry in about an hour, twice as fast near a fire.
+- Dry clothes. You dry in about an hour, twice as fast near a fire.
 
 # Before a winter trip
 Eat well, wear full sets of clothes, carry firewood for a firepit and dig yourself a small closed shelter for the night.
@@ -92,9 +98,9 @@ Eat well, wear full sets of clothes, carry firewood for a firepit and dig yourse
 == sleep | Sleep and breath
 things: game:bed-*
 # Sleeping
-You can go to bed once you are tired, which takes most of a day awake. Better beds let you sleep longer: a hay bed gives fewer hours than a wooden one.
+You can go to bed once you are tired, which takes about 11 hours awake. Better beds let you sleep longer: a hay bed about 7 hours, a wooden bed 8 and a half, an aged bed 9 and a half.
 
-The night passes quickly only while everyone on the server is in bed. You can't sleep through a [temporal storm](gamemechanicinfo-temporalstability) unless the world's settings allow it.
+The night passes quickly only while everyone on the server is in bed. In standard worlds you can't sleep through a [temporal storm](temporalstorms). The world's settings can allow it.
 
 # Under water
 You can hold your breath for 40 seconds. After that you lose health steadily until you come up. Four seconds of air fills your lungs again. Being stuck inside a block of soil or stone chokes you the same way.
@@ -111,6 +117,8 @@ You choose a class when you first join a world. Each one has strong and weak sid
 - **Tailor:** armour lasts longer. Less health, slower at mining, less from animals and foraging.
 
 Hunters, malefactors, clockmakers, blackguards and tailors each have a few recipes that only they can craft. Those recipes say so on their page.
+
+What each trait does in numbers is in [the class table](table-classes).
 
 You can only change class if the world's settings or an admin allow it.
 

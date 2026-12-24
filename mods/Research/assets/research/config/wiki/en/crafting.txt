@@ -21,7 +21,7 @@ things: game:torch-*, game:firestarter
 Fire burns whatever burns: wood, grass, leaves, hay. When a block has burnt, it is gone, and what was in it falls out.
 
 - It jumps to anything next to it that burns, sooner the longer it has been going.
-- Standing in it costs 2 health a second and can set you alight. Water puts you out.
+- Standing in it costs 2 health at a time and can set you alight, which costs half a health a second. Water puts you out.
 - Water next to it and rain stop it.
 - Stone, brick, soil and metal don't burn. Keep those around a [charcoal pit](craftinginfo-charcoalburning) and a [pit kiln](pitkiln).
 - Holding a lit torch against a block with Shift and right-click for 3 seconds starts a fire. So don't do that in your house.
@@ -82,7 +82,7 @@ Use them to feed a [quern](quern) or a firepit, or to sort a harvest into chests
 == containers | Storage
 things: game:chest-*, game:trunk-*, game:crate*, game:storagevessel-*, game:basket-*, game:linensack, game:backpack-*, game:miningbag*
 # Things to carry
-You have 4 places for bags. A hand basket adds 3 slots, a linen sack 5, a backpack 6, a sturdy backpack 8. A mining bag holds 12 stacks, but only stone and ore.
+You have 4 places for bags. A hand basket adds 3 slots, a linen sack 5, a hunter's backpack 4, a backpack 6, a sturdy backpack 8. A mining bag holds 12 stacks and a sturdy one 14, but only stone and ore. A quiver holds 10 stacks of arrows.
 
 # Things to put down
 - Storage vessels suit food, see [Keeping food fresh](spoilage).
@@ -114,7 +114,7 @@ Light keeps [monsters](spawning) from appearing and lets you see.
 - **Oil lamps** are made of clay and burn fat.
 - **Candles** come from beeswax, and several of them make a chandelier.
 
-Light gets one level weaker with each block. A torch starts at 14, so a torch about every ten blocks keeps a floor safe.
+How bright everything is, is in [the light table](table-light). Light gets one level weaker with each block. A torch starts at 14, so a torch about every ten blocks keeps a floor safe.
 
 == writing | Books and signs
 things: game:book-*, game:paper-*, game:inkandquill, game:sign-*, game:signpost, game:bookshelf*

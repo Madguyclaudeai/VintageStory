@@ -1,4 +1,6 @@
+using System.Text.RegularExpressions;
 using System;
+using System.Text.RegularExpressions;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -48,6 +50,12 @@ namespace ResearchTests
             });
         }
 
+        static bool KeyName(GlKeys key, ref string __result)
+        {
+            __result = key.ToString();
+            return false;
+        }
+
         void Check(string what, bool ok, object detail = null)
         {
             if (ok) passed++; else failed++;
@@ -61,9 +69,12 @@ namespace ResearchTests
                 ["get_ScissorStack"] = new Stack<ElementBounds>(), ["get_FrameWidth"] = 1920, ["get_FrameHeight"] = 1080,
                 ["RenderItemstackToGui"] = new System.Func<object[], object>(args => { drawn.Add(((double)args[1], (double)args[2], (float)args[4] / 0.58, ((ItemSlot)args[0]).Itemstack.GetName() + ((bool)args[^1] && ((ItemSlot)args[0]).StackSize > 1 ? " x" + ((ItemSlot)args[0]).StackSize : ""))); return null; })
             });
+            // The names of keys come from the window library, which a server doesn't have
+            new HarmonyLib.Harmony("researchtests").Patch(HarmonyLib.AccessTools.Method(typeof(GlKeyNames), "GetKeyName", new[] { typeof(GlKeys) }), new HarmonyLib.HarmonyMethod(typeof(WikiTestSystem), nameof(KeyName)));
             object player = Player();
             object gui = StandIn.Make(typeof(IGuiAPI), null, new() { ["get_WindowBounds"] = ElementBounds.Fixed(0, 0, 1920, 1080).WithEmptyParent(), ["get_TextTexture"] = new System.Func<object[], object>(_ => new TextTextureUtil(capi)), ["get_Text"] = new TextDrawUtil() });
-            capi = (ICoreClientAPI)StandIn.Make(typeof(ICoreClientAPI), sapi, new() { ["get_World"] = StandIn.Make(typeof(IClientWorldAccessor), sapi.World, new() { ["get_Player"] = player, ["get_Calendar"] = StandIn.Make(typeof(IClientGameCalendar), sapi.World.Calendar) }), ["get_Render"] = render, ["get_Gui"] = gui });
+            var keys = new Vintagestory.API.Datastructures.OrderedDictionary<string, HotKey> { ["jump"] = new HotKey { Code = "jump", Name = "Jump", KeyCombinationType = HotkeyType.MovementControls, CurrentMapping = new KeyCombination { KeyCode = (int)GlKeys.Space } }, ["map"] = new HotKey { Code = "map", Name = "Map", KeyCombinationType = HotkeyType.HelpAndOverlays, CurrentMapping = new KeyCombination { KeyCode = (int)GlKeys.M, Ctrl = true } } };
+            capi = (ICoreClientAPI)StandIn.Make(typeof(ICoreClientAPI), sapi, new() { ["get_Input"] = StandIn.Make(typeof(IInputAPI), null, new() { ["get_HotKeys"] = keys }), ["get_World"] = StandIn.Make(typeof(IClientWorldAccessor), sapi.World, new() { ["get_Player"] = player, ["get_Calendar"] = StandIn.Make(typeof(IClientGameCalendar), sapi.World.Calendar) }), ["get_Render"] = render, ["get_Gui"] = gui });
 
             allStacks = sapi.World.Collectibles.SelectMany(thing => thing.GetHandBookStacks(capi) ?? new()).ToArray();
             // The handbook fills these when it loads
@@ -181,11 +192,16 @@ namespace ResearchTests
             }
         }
 
+        /// <summary>What a page says, for reading through.</summary>
+        static string Words(RichTextComponentBase[] parts) => string.Concat(parts.OfType<RichTextComponent>().Select(part => part.DisplayText));
+
         void Topics(string folder)
         {
+            foreach (string old in Directory.GetFiles(folder, "text-*.txt")) File.Delete(old);
             var topics = new WikiTopics(capi);
-            byte[] sent = SerializerUtil.Serialize(new CreaturePacket { Creatures = WikiCreature.Collect(sapi) });
-            topics.SetCreatures(SerializerUtil.Deserialize<CreaturePacket>(sent).Creatures);
+            byte[] sent = SerializerUtil.Serialize(new CreaturePacket { Creatures = WikiCreature.Collect(sapi), Places = WikiPlace.Collect(sapi) });
+            topics.SetNature(SerializerUtil.Deserialize<CreaturePacket>(sent));
+            Check("places are known", topics.Places.GroupBy(place => place.Kind).Count() == 3, string.Join(", ", topics.Places.GroupBy(place => place.Kind).Select(kind => kind.Key + " " + kind.Count())));
             sapi.Logger.Notification("[wikitest] {0} creatures in {1} bytes", topics.Creatures.Count, sent.Length);
             var pages = new List<GuiHandbookPage>();
             topics.AddPages(pages);
@@ -205,8 +221,10 @@ namespace ResearchTests
                     foreach (LinkTextComponent link in parts.OfType<LinkTextComponent>())
                     {
                         string target = link.Href.Replace("handbook://", "").Replace("\\", "");
-                        if (!codes.Contains(target)) dead.Add(page.PageCode + " > " + target);
+                        // Links that start a search are the game's own
+                        if (!codes.Contains(target) && !target.StartsWith("handbooksearch://")) dead.Add(page.PageCode + " > " + target);
                     }
+                    File.WriteAllText(System.IO.Path.Combine(folder, "text-" + page.CategoryCode + "-" + page.PageCode.Replace(':', '-') + ".txt"), Words(parts));
                     Picture(parts, System.IO.Path.Combine(folder, page.PageCode.Replace(':', '-') + ".png"));
                 }
                 catch (Exception e) { problems.Add(page.PageCode + ": " + e.ToString().Split('\n').Take(4).Aggregate((a, b) => a + b)); }
@@ -215,6 +233,7 @@ namespace ResearchTests
             Check("every link on them goes somewhere", dead.Count == 0, dead.Count + ": " + string.Join(", ", dead.Take(40)));
 
             var things = allStacks.Select(stack => stack.Collectible).Distinct().ToList();
+            Check("the first lines of every page are understood", topics.Written.All(topic => !Regex.IsMatch(topic.Text, "^(things|tab):", RegexOptions.Multiline)), "");
             var unused = topics.AllLinked.SelectMany(topic => topic.Things.Where(pattern => !things.Any(thing => WildcardUtil.Match(pattern, thing.Code))).Select(pattern => topic.Code + " " + pattern)).ToList();
             Check("every pattern fits something", unused.Count == 0, string.Join(", ", unused));
             var linked = things.Count(thing => topics.LinksFor(new ItemStack(thing)) != null);

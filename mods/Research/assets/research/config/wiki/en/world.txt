@@ -3,6 +3,8 @@ things:
 # Where you are
 It is hottest at the equator and coldest at the poles. The further from the equator, the bigger the difference between summer and winter. At the equator there are no seasons at all. In the south, the seasons are the other way round.
 
+In a standard world it is 100,000 blocks from the pole to the equator. [World settings](worldsettings) tells you how far it is in yours.
+
 It also gets colder as you climb: about one degree for every six or seven blocks above sea level.
 
 # Day and night
@@ -104,8 +106,9 @@ Search a dead drifter with a knife, as you would an animal. It can hold flax fib
 things: game:gear-rusty
 Traders live in camps and villages, each with their own trade: farming, crafts, building materials, clothing, goods, furniture, luxuries, survival goods and treasure.
 
+- What each of them buys and sells, and for how much, is on their own pages: see [Trader camps](ruins) for where they are.
 - They pay and take rusty gears. Gears anywhere in your inventory count.
-- A trader has limited money, about 30 gears to start with. They only buy what is on their list, and only so many of each.
+- A trader has limited money: about 20 gears for a farm trader, up to about 50 for one who sells luxuries, and only 8 to 17 for a villager. They only buy what is on their list, and only so many of each.
 - Every 7 days about half of what they offer changes, and they get some new money.
 - Prices don't go up or down with what you buy or sell.
 - You can't dig or build in their camp, and hitting them has consequences.
@@ -147,9 +150,11 @@ Ores need the right rock around them, and lie at their own depth. Most areas hav
 - **Bismuth:** in the same rocks as tin, at any depth.
 - **Zinc (sphalerite):** common, in most rocks.
 - **Lead (galena):** in sedimentary rock such as sandstone and limestone. It can hold silver.
-- **Iron:** rare, but the deposits are huge, up to 70 blocks across. Limonite in basalt, shale and chert. Hematite in granite, peridotite, limestone and phyllite. Magnetite in andesite, claystone, chalk, conglomerate and slate.
+- **Iron:** rare, but the deposits are huge, about 50 blocks wide. Limonite in basalt, shale and chert. Hematite in granite, peridotite, limestone and phyllite. Magnetite in andesite, claystone, chalk, conglomerate and slate.
 - **Gold and silver:** in quartz veins, in most rocks.
 - **Coal:** in sedimentary rock. Brown coal lies shallowest, then black coal, then anthracite.
 - **Diamonds:** in kimberlite and suevite.
 
-Loose stones with ore on the surface mean that the deposit is shallow and close.
+Loose stones with ore on the surface mean that a deposit lies right below, within about nine blocks.
+
+The rock and the depth for everything you can dig up are in [the ore table](table-ores).

@@ -141,7 +141,8 @@ Leaves without a log within 4 blocks disappear one by one. Break them yourself f
 
 # Growing trees
 - Plant a tree seed or a sapling on soil. It grows only while it is at least 5 °C.
-- Most trees take about two weeks. Walnut takes four, purpleheart and ebony about seven, redwood ten.
+- A seed sprouts after about 3 days. From there most trees take 10 to 18 days, walnut 28, purpleheart 48, ebony 54 and redwood 50 to 90.
+- Where each tree grows by itself is in [the tree table](table-trees).
 - Leave enough space. A redwood is a giant.
 
 Fruit trees don't grow from seeds but from cuttings, see the game's guide on [fruit trees](gamemechanicinfo-fruittrees).

@@ -37,7 +37,7 @@ namespace Research
 
             Topics = new WikiTopics(capi);
             Families = new WikiFamilies(capi);
-            channel.SetMessageHandler<CreaturePacket>(packet => Topics.SetCreatures(packet.Creatures));
+            channel.SetMessageHandler<CreaturePacket>(packet => Topics.SetNature(packet));
             capi.ModLoader.GetModSystem<ModSystemSurvivalHandbook>().OnInitCustomPages += Topics.AddPages;
 
             capi.Event.LevelFinalize += TakeOverHandbook;

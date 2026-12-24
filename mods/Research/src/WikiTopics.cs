@@ -17,16 +17,19 @@ namespace Research
     public class WikiTopic
     {
         public string Code, Title, Text;
+        /// <summary>The tab of the handbook it is listed in.</summary>
+        public string Tab = "wikitopic";
         /// <summary>The items and blocks whose pages point here. Each part may contain *.</summary>
         public AssetLocation[] Things = Array.Empty<AssetLocation>();
 
         public bool IsAbout(CollectibleObject thing) => Things.Any(pattern => WildcardUtil.Match(pattern, thing.Code));
 
         /// <summary>
-        /// Reads pages in this form, where "things" may be left out:
+        /// Reads pages in this form, where "things" and "tab" may be left out:
         /// <code>
         /// == code | Title
         /// things: game:quern-*, game:flour-*
+        /// tab: wikistory
         /// Text. # starts a heading, - a list line, [words](page) is a link.
         /// </code>
         /// </summary>
@@ -38,10 +41,11 @@ namespace Research
                 string[] head = lines[0].Split('|', 2);
                 var topic = new WikiTopic { Code = head[0].Trim(), Title = head[^1].Trim() };
                 lines.RemoveAt(0);
-                if (lines.Count > 0 && lines[0].StartsWith("things:"))
+                for (; lines.Count > 0; lines.RemoveAt(0))
                 {
-                    topic.Things = Patterns(lines[0].Substring("things:".Length).Split(','));
-                    lines.RemoveAt(0);
+                    if (lines[0].StartsWith("things:")) topic.Things = Patterns(lines[0].Substring("things:".Length).Split(','));
+                    else if (lines[0].StartsWith("tab:")) topic.Tab = lines[0].Substring("tab:".Length).Trim();
+                    else break;
                 }
                 topic.Text = string.Join("\n", lines).Trim();
                 yield return topic;
@@ -95,12 +99,24 @@ namespace Research
             }
         }
 
-        public void SetCreatures(List<WikiCreature> creatures) => Creatures = creatures ?? new();
+        public List<WikiPlace> Places { get; private set; } = new();
+        List<WikiClothesPage> clothes = new();
+
+        public void SetNature(CreaturePacket packet) => (Creatures, Places) = (packet.Creatures ?? new(), packet.Places ?? new());
 
         public void AddPages(List<GuiHandbookPage> pages)
         {
-            foreach (WikiTopic topic in Written.OrderBy(topic => topic.Title, StringComparer.CurrentCulture)) pages.Add(new WikiTopicPage(topic.Code, topic.Title, topic.Text, () => WithNote(topic.Text)));
-            foreach (var (code, make) in WikiTables.All) pages.Add(new WikiTopicPage("table-" + code, Lang.Get("research:table-" + code), "", () => make(capi)));
+            foreach (WikiTopic topic in Written.OrderBy(topic => topic.Title, StringComparer.CurrentCulture)) 
+            {
+                // What the search finds would give the story away
+                bool story = topic.Tab == WikiTopicPage.StoryTab;
+                pages.Add(new WikiTopicPage(topic.Code, topic.Title, story ? "" : topic.Text, () => (story ? Lang.Get("research:wiki-spoilers") + "\n\n" : "") + WithNote(topic.Text), topic.Tab));
+            }
+            foreach (var (code, make) in WikiTables.All) pages.Add(new WikiTopicPage("table-" + code, Lang.Get("research:table-" + code), "", () => make(capi, this)));
+            pages.AddRange(WikiTables.Traders(capi));
+            pages.AddRange(WikiTables.Lore(capi));
+            clothes = WikiClothesPage.All(capi);
+            pages.AddRange(clothes);
             foreach (var group in WikiCreature.Groups(capi))
             {
                 var page = new WikiCreaturePage(group.Key, group.ToList(), () => Creatures);
@@ -127,6 +143,7 @@ namespace Research
             var links = guides.Where(guide => guide.IsAbout(stack.Collectible)).Select(guide => Link(guide.Code, GuideTitle(guide.Code)))
                 .Concat(Written.Where(topic => topic.IsAbout(stack.Collectible)).Select(topic => Link(WikiTopicPage.Prefix + topic.Code, topic.Title))).ToList();
             if (creatureItems.TryGetValue(stack.Collectible.Code.Path, out WikiCreaturePage creature)) links.Insert(0, Link(creature.PageCode, creature.Title));
+            links.AddRange(clothes.Where(set => set.Holds(stack)).Select(set => Link(set.PageCode, set.Title)));
             return links.Count == 0 ? null : string.Join("\n", links.Select(link => "• " + link));
         }
 
@@ -162,7 +179,18 @@ namespace Research
             string page = Wiki.PageOf(capi, stack);
             words ??= stack.GetName();
             // Some codes have attributes in quotes, which a link can't hold
-            return page.Contains('"') ? words : Link(page, words);
+            return page.Contains('"') || !HasPage(capi, stack) ? words : Link(page, words);
+        }
+
+        static ItemStack[] listed;
+        static HashSet<string> listedPages = new();
+
+        /// <summary>Whether the handbook lists a thing; not all things that can be traded or found have a page.</summary>
+        public static bool HasPage(ICoreClientAPI capi, ItemStack stack)
+        {
+            var all = ObjectCacheUtil.TryGet<ItemStack[]>(capi, "handbookallstacks");
+            if (all != listed) (listed, listedPages) = (all, (all ?? Array.Empty<ItemStack>()).Select(one => Wiki.PageOf(capi, one)).ToHashSet());
+            return listedPages.Contains(Wiki.PageOf(capi, stack));
         }
 
         /// <summary>"Game Mechanic: Farming" is just "Farming".</summary>
@@ -194,7 +222,7 @@ namespace Research
 
     public class WikiTopicPage : GuiHandbookTextPage
     {
-        public const string Prefix = "wiki-";
+        public const string Prefix = "wiki-", StoryTab = "wikistory";
         readonly System.Func<string> body;
 
         /// <param name="searchText">What the search box looks through.</param>

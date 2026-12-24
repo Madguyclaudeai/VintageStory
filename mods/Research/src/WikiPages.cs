@@ -73,7 +73,7 @@ namespace Research
             ("construction", "building"), ("terrain", "ground"), ("aquatic", "ground"), ("decorative", "furniture")
         };
 
-        static readonly HashSet<EnumTool> Weapons = new() { EnumTool.Sword, EnumTool.Spear, EnumTool.Bow, EnumTool.Shield, EnumTool.Sling, EnumTool.Club, EnumTool.Mace, EnumTool.Halberd, EnumTool.Polearm, EnumTool.Warhammer, EnumTool.Javelin };
+        public static readonly HashSet<EnumTool> Weapons = new() { EnumTool.Sword, EnumTool.Spear, EnumTool.Bow, EnumTool.Shield, EnumTool.Sling, EnumTool.Club, EnumTool.Mace, EnumTool.Halberd, EnumTool.Polearm, EnumTool.Warhammer, EnumTool.Javelin };
 
         readonly ICoreAPI api;
         readonly List<(AssetLocation[] Things, WikiPageRule Rule)> rules = new();
@@ -300,7 +300,7 @@ namespace Research
         /// <param name="codes">The categories of the game and of other mods.</param>
         public static GuiTab[] Tabs(IEnumerable<string> codes)
         {
-            var own = new[] { "tutorial", null, "wikitopic", "wikicreature" }.Concat(WikiFamilies.Categories.Select(category => WikiFamilies.CategoryPrefix + category)).ToList();
+            var own = new[] { "tutorial", null, "wikitopic", "wikicreature" }.Concat(WikiFamilies.Categories.Select(category => WikiFamilies.CategoryPrefix + category)).Append(WikiTopicPage.StoryTab).ToList();
             return own.Concat(codes.Where(code => code != "stack" && !own.Contains(code))).Select((code, i) => (GuiTab)new HandbookTab
             {
                 DataInt = i, CategoryCode = code, PaddingTop = i == 1 ? 10 : 0, Name = Lang.Get("handbook-category-" + (code ?? (i == 0 ? "tutorials" : "everything")))
