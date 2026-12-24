@@ -1,0 +1,548 @@
+// Prepared ingredients and seasoning in the game's own pot meals. Positions are those of 1.22.7.
+[
+	{
+		"op": "add",
+		"path": "/ingredients/1/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:choppedveg",
+			"shapeElement": "bowl/vegetable base 1/*",
+			"textureMapping": ["vegetable", "group6"]
+		},
+		"file": "game:recipes/cooking/soup.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/1/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:driedmushroom",
+			"shapeElement": "bowl/vegetable base 1/*",
+			"textureMapping": ["vegetable", "group7"]
+		},
+		"file": "game:recipes/cooking/soup.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/2/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:choppedveg",
+			"shapeElement": "bowl/vegetable base 2/*",
+			"textureMapping": ["vegetable", "group6"]
+		},
+		"file": "game:recipes/cooking/soup.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/2/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:driedmushroom",
+			"shapeElement": "bowl/vegetable base 2/*",
+			"textureMapping": ["vegetable", "group7"]
+		},
+		"file": "game:recipes/cooking/soup.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/3/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:choppedveg",
+			"shapeElement": "bowl/vegetable base 3/*",
+			"textureMapping": ["vegetable", "group6"]
+		},
+		"file": "game:recipes/cooking/soup.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/3/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:driedmushroom",
+			"shapeElement": "bowl/vegetable base 3/*",
+			"textureMapping": ["vegetable", "group7"]
+		},
+		"file": "game:recipes/cooking/soup.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/4/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:sausage-raw",
+			"shapeElement": "bowl/meat/*",
+			"textureMapping": ["meat", "group2"]
+		},
+		"file": "game:recipes/cooking/soup.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/4/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:sausage-smoked",
+			"shapeElement": "bowl/meat/*",
+			"textureMapping": ["meat", "group2"]
+		},
+		"file": "game:recipes/cooking/soup.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/4/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:smokedmeat-*",
+			"shapeElement": "bowl/meat/*",
+			"textureMapping": ["meat", "group2"]
+		},
+		"file": "game:recipes/cooking/soup.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/0/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:sausage-raw",
+			"shapeElement": "bowl/meat stew/*",
+			"textureMapping": ["meat", "group6"]
+		},
+		"file": "game:recipes/cooking/meatystew.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/0/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:sausage-smoked",
+			"shapeElement": "bowl/meat stew/*",
+			"textureMapping": ["meat", "group6"]
+		},
+		"file": "game:recipes/cooking/meatystew.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/0/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:smokedmeat-*",
+			"shapeElement": "bowl/meat stew/*",
+			"textureMapping": ["meat", "group6"]
+		},
+		"file": "game:recipes/cooking/meatystew.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/3/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:sausage-raw",
+			"shapeElement": "bowl/red meat/*",
+			"textureMapping": ["meat", "group2"]
+		},
+		"file": "game:recipes/cooking/meatystew.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/3/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:sausage-smoked",
+			"shapeElement": "bowl/red meat/*",
+			"textureMapping": ["meat", "group2"]
+		},
+		"file": "game:recipes/cooking/meatystew.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/3/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:smokedmeat-*",
+			"shapeElement": "bowl/red meat/*",
+			"textureMapping": ["meat", "group2"]
+		},
+		"file": "game:recipes/cooking/meatystew.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/4/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:sausage-raw",
+			"shapeElement": "bowl/red meat 2/*",
+			"textureMapping": ["meat", "group2"]
+		},
+		"file": "game:recipes/cooking/meatystew.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/4/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:sausage-smoked",
+			"shapeElement": "bowl/red meat 2/*",
+			"textureMapping": ["meat", "group2"]
+		},
+		"file": "game:recipes/cooking/meatystew.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/4/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:smokedmeat-*",
+			"shapeElement": "bowl/red meat 2/*",
+			"textureMapping": ["meat", "group2"]
+		},
+		"file": "game:recipes/cooking/meatystew.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/5/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:choppedveg",
+			"shapeElement": "bowl/vegetable 1/*",
+			"textureMapping": ["vegetable", "group6"]
+		},
+		"file": "game:recipes/cooking/meatystew.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/5/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:driedmushroom",
+			"shapeElement": "bowl/vegetable 1/*",
+			"textureMapping": ["vegetable", "group7"]
+		},
+		"file": "game:recipes/cooking/meatystew.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/6/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:choppedveg",
+			"shapeElement": "bowl/vegetable 2/*",
+			"textureMapping": ["vegetable", "group6"]
+		},
+		"file": "game:recipes/cooking/meatystew.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/6/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:driedmushroom",
+			"shapeElement": "bowl/vegetable 2/*",
+			"textureMapping": ["vegetable", "group7"]
+		},
+		"file": "game:recipes/cooking/meatystew.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/0/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:choppedveg",
+			"shapeElement": "bowl/vegetable 1/*",
+			"textureMapping": ["vegetable", "group6"]
+		},
+		"file": "game:recipes/cooking/vegetablestew.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/0/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:driedmushroom",
+			"shapeElement": "bowl/vegetable 1/*",
+			"textureMapping": ["vegetable", "group7"]
+		},
+		"file": "game:recipes/cooking/vegetablestew.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/1/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:choppedveg",
+			"shapeElement": "bowl/vegetable 2/*",
+			"textureMapping": ["vegetable", "group6"]
+		},
+		"file": "game:recipes/cooking/vegetablestew.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/1/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:driedmushroom",
+			"shapeElement": "bowl/vegetable 2/*",
+			"textureMapping": ["vegetable", "group7"]
+		},
+		"file": "game:recipes/cooking/vegetablestew.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/2/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:choppedveg",
+			"shapeElement": "bowl/vegetable 3/*",
+			"textureMapping": ["vegetable", "group6"]
+		},
+		"file": "game:recipes/cooking/vegetablestew.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/2/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:driedmushroom",
+			"shapeElement": "bowl/vegetable 3/*",
+			"textureMapping": ["vegetable", "group7"]
+		},
+		"file": "game:recipes/cooking/vegetablestew.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/3/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:choppedveg",
+			"shapeElement": "bowl/vegetable 4/*",
+			"textureMapping": ["vegetable", "group6"]
+		},
+		"file": "game:recipes/cooking/vegetablestew.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/3/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:driedmushroom",
+			"shapeElement": "bowl/vegetable 4/*",
+			"textureMapping": ["vegetable", "group7"]
+		},
+		"file": "game:recipes/cooking/vegetablestew.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/1/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:driedfruit",
+			"shapeElement": "bowl/fruit 1/*",
+			"textureMapping": ["fruit", "group5"]
+		},
+		"file": "game:recipes/cooking/porridge.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/3/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:choppedveg",
+			"shapeElement": "bowl/vegetable 1/*",
+			"textureMapping": ["vegetable", "group6"]
+		},
+		"file": "game:recipes/cooking/porridge.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/3/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:driedmushroom",
+			"shapeElement": "bowl/vegetable 1/*",
+			"textureMapping": ["vegetable", "group7"]
+		},
+		"file": "game:recipes/cooking/porridge.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/2/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:driedfruit",
+			"shapeElement": "bowl/fruit 2/*",
+			"textureMapping": ["fruit", "group5"]
+		},
+		"file": "game:recipes/cooking/porridge.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/4/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:choppedveg",
+			"shapeElement": "bowl/vegetable 2/*",
+			"textureMapping": ["vegetable", "group6"]
+		},
+		"file": "game:recipes/cooking/porridge.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/4/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:driedmushroom",
+			"shapeElement": "bowl/vegetable 2/*",
+			"textureMapping": ["vegetable", "group7"]
+		},
+		"file": "game:recipes/cooking/porridge.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/5/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:choppedveg",
+			"shapeElement": "bowl/vegetable2/*",
+			"textureMapping": ["vegetable", "group6"]
+		},
+		"file": "game:recipes/cooking/scrambledeggs.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/5/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:driedmushroom",
+			"shapeElement": "bowl/vegetable2/*",
+			"textureMapping": ["vegetable", "group7"]
+		},
+		"file": "game:recipes/cooking/scrambledeggs.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/6/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:choppedveg",
+			"shapeElement": "bowl/vegetable3/*",
+			"textureMapping": ["vegetable", "group6"]
+		},
+		"file": "game:recipes/cooking/scrambledeggs.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/6/validStacks/-",
+		"value": {
+			"type": "item",
+			"code": "foodandcooking:driedmushroom",
+			"shapeElement": "bowl/vegetable3/*",
+			"textureMapping": ["vegetable", "group7"]
+		},
+		"file": "game:recipes/cooking/scrambledeggs.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/-",
+		"value": {
+			"code": "seasoning",
+			"validStacks": [{"type": "item", "code": "foodandcooking:seasoning-*"}, {"type": "item", "code": "game:salt"}],
+			"minQuantity": 0,
+			"maxQuantity": 1,
+			"typeName": "seasoning"
+		},
+		"file": "game:recipes/cooking/soup.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/-",
+		"value": {
+			"code": "seasoning",
+			"validStacks": [{"type": "item", "code": "foodandcooking:seasoning-*"}, {"type": "item", "code": "game:salt"}],
+			"minQuantity": 0,
+			"maxQuantity": 1,
+			"typeName": "seasoning"
+		},
+		"file": "game:recipes/cooking/meatystew.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/-",
+		"value": {
+			"code": "seasoning",
+			"validStacks": [{"type": "item", "code": "foodandcooking:seasoning-*"}, {"type": "item", "code": "game:salt"}],
+			"minQuantity": 0,
+			"maxQuantity": 1,
+			"typeName": "seasoning"
+		},
+		"file": "game:recipes/cooking/vegetablestew.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/-",
+		"value": {
+			"code": "seasoning",
+			"validStacks": [{"type": "item", "code": "foodandcooking:seasoning-*"}, {"type": "item", "code": "game:salt"}],
+			"minQuantity": 0,
+			"maxQuantity": 1,
+			"typeName": "seasoning"
+		},
+		"file": "game:recipes/cooking/porridge.json",
+		"side": "Server"
+	},
+	{
+		"op": "add",
+		"path": "/ingredients/-",
+		"value": {
+			"code": "seasoning",
+			"validStacks": [{"type": "item", "code": "foodandcooking:seasoning-*"}, {"type": "item", "code": "game:salt"}],
+			"minQuantity": 0,
+			"maxQuantity": 1,
+			"typeName": "seasoning"
+		},
+		"file": "game:recipes/cooking/scrambledeggs.json",
+		"side": "Server"
+	}
+]

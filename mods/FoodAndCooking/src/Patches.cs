@@ -1,0 +1,57 @@
+using System;
+using System.Text;
+using HarmonyLib;
+using Vintagestory.API.Common;
+using Vintagestory.GameContent;
+
+namespace FoodAndCooking
+{
+    /// <summary>The game has no event for "a player ate this", so the two places where eating ends are patched.</summary>
+    [HarmonyPatch]
+    public static class Patches
+    {
+        /// <summary>Set while a world is loaded. In single player both sides share it: it holds config only.</summary>
+        public static FoodSystem Food;
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(BlockMeal), nameof(BlockMeal.Consume))]
+        public static void AfterMeal(IWorldAccessor world, IPlayer eatingPlayer, ItemSlot inSlot, ItemStack[] contentStacks, float remainingServings, float __result)
+        {
+            if (Food == null || world.Side != EnumAppSide.Server) return;
+            if (remainingServings - __result < Math.Min(Food.Config.MinServing, remainingServings)) return;
+            Food.OnEaten(eatingPlayer, Food.Rater.RateMeal(world, inSlot.Itemstack, contentStacks));
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(CollectibleObject), "tryEatStop")]
+        public static void BeforeFood(ItemSlot slot, out ItemStack __state)
+        {
+            __state = slot?.Itemstack?.Clone();
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(CollectibleObject), "tryEatStop")]
+        public static void AfterFood(ItemSlot slot, EntityAgent byEntity, ItemStack __state)
+        {
+            if (Food == null || __state == null || byEntity.World.Side != EnumAppSide.Server) return;
+            if (slot.StackSize >= __state.StackSize && slot.Itemstack?.Collectible == __state.Collectible) return;
+            Food.OnEaten((byEntity as EntityPlayer)?.Player, Food.Rater.RateFood(__state));
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(BlockMeal), nameof(BlockMeal.GetHeldItemInfo))]
+        public static void MealInfo(BlockMeal __instance, ItemSlot inSlot, StringBuilder dsc, IWorldAccessor world)
+        {
+            if (Food == null || inSlot.Itemstack == null) return;
+            FoodText.AppendRating(dsc, Food.Rater.RateMeal(world, inSlot.Itemstack, __instance.GetNonEmptyContents(world, inSlot.Itemstack)));
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(CollectibleObject), nameof(CollectibleObject.GetHeldItemInfo))]
+        public static void FoodInfo(ItemSlot inSlot, StringBuilder dsc)
+        {
+            if (Food == null || inSlot.Itemstack == null) return;
+            FoodText.AppendRating(dsc, Food.Rater.RateFood(inSlot.Itemstack));
+        }
+    }
+}

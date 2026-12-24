@@ -1,0 +1,46 @@
+[
+	{
+		"code": "seasoned-{meat}",
+		"job": "season",
+		"forEach": {"meat": ["redmeat", "bushmeat", "poultry", "fish"]},
+		"ingredients": [{"match": ["game:{meat}-raw"], "quantity": 2}, {"match": ["foodandcooking:seasoning-*", "game:salt"], "quantity": 1}],
+		"output": "preparedmeat-seasoned-{meat}-raw",
+		"quantity": 2
+	},
+	{
+		"code": "roastroots",
+		"job": "season",
+		"distinct": true,
+		"ingredients": [
+			{
+				"match": [
+					"game:vegetable-carrot",
+					"game:vegetable-parsnip",
+					"game:vegetable-turnip",
+					"game:vegetable-onion",
+					"game:vegetable-pumpkin",
+					"game:vegetable-cassava",
+					"game:vegetable-fennel",
+					"game:vegetable-bellpepper"
+				],
+				"quantity": 1
+			},
+			{
+				"match": [
+					"game:vegetable-carrot",
+					"game:vegetable-parsnip",
+					"game:vegetable-turnip",
+					"game:vegetable-onion",
+					"game:vegetable-pumpkin",
+					"game:vegetable-cassava",
+					"game:vegetable-fennel",
+					"game:vegetable-bellpepper"
+				],
+				"quantity": 1
+			},
+			{"match": ["foodandcooking:seasoning-*", "game:salt"], "quantity": 1}
+		],
+		"output": "roastroots-raw",
+		"quantity": 2
+	}
+]

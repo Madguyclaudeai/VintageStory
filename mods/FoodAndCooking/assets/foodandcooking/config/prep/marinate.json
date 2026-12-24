@@ -1,0 +1,14 @@
+[
+	{
+		"code": "marinated-{meat}",
+		"job": "marinate",
+		"forEach": {"meat": ["redmeat", "bushmeat", "poultry", "fish"]},
+		"ingredients": [
+			{"match": ["game:{meat}-raw"], "quantity": 2},
+			{"match": ["foodandcooking:seasoning-*", "game:salt"], "quantity": 1},
+			{"match": ["game:vinegarportion", "game:ciderportion-*", "game:juiceportion-*"], "litres": 0.5}
+		],
+		"output": "preparedmeat-marinated-{meat}-soaking",
+		"quantity": 2
+	}
+]

@@ -1,0 +1,75 @@
+// A meal gives the first two perks it qualifies for. Bonuses only: food never takes anything away.
+{
+	"perkHours": 8,
+	"perkSlots": 3,
+	"perksPerMeal": 2,
+	"varietyLevels": [3, 5],
+	"minServing": 0.2,
+	"seasonings": ["foodandcooking:seasoning-*", "game:salt"],
+	"ignored": ["game:waterportion"],
+	"singleDishes": [
+		"game:bread-*-perfect",
+		"game:cheese-*",
+		"game:redmeat-*",
+		"game:bushmeat-*",
+		"game:poultry-*",
+		"game:fish-*",
+		"foodandcooking:jerky-*",
+		"foodandcooking:smokedmeat-*",
+		"foodandcooking:driedfruit",
+		"foodandcooking:driedmushroom"
+	],
+	"perks": [
+		{
+			"code": "deepbreath",
+			"effect": "breath",
+			"perLevel": 0.15,
+			"contains": ["game:fish-*", "foodandcooking:preparedmeat-*-fish-*"]
+		},
+		{
+			"code": "spiced",
+			"effect": "miningSpeedMul",
+			"perLevel": 0.05,
+			"contains": [
+				"game:redmeat-*",
+				"game:bushmeat-*",
+				"game:poultry-*",
+				"foodandcooking:sausage-*",
+				"foodandcooking:preparedmeat-*",
+				"foodandcooking:smokedmeat-*",
+				"foodandcooking:dumpling-meat-*"
+			],
+			"seasoned": true
+		},
+		{"code": "warming", "effect": "warmth", "perLevel": 1, "recipes": ["soup", "dumplings"]},
+		{"code": "comfort", "effect": "maxhealthExtraPoints", "perLevel": 0.75, "recipes": ["pie", "roastroots"]},
+		{"code": "hearty", "effect": "hungerrate", "perLevel": -0.06, "recipes": ["meatystew", "vegetablestew", "pemmican"]},
+		{
+			"code": "forager",
+			"effect": "forageDropRate",
+			"perLevel": 0.08,
+			"contains": ["game:mushroom-*", "foodandcooking:driedmushroom"]
+		},
+		{"code": "strong", "effect": "meleeWeaponsDamage", "perLevel": 0.04, "contains": ["game:egg-*", "game:cheese-*"]},
+		{
+			"code": "quick",
+			"effect": "walkspeed",
+			"perLevel": 0.02,
+			"contains": ["game:fruit-*", "foodandcooking:driedfruit", "foodandcooking:pemmican"]
+		},
+		{
+			"code": "steady",
+			"effect": "healingeffectivness",
+			"perLevel": 0.05,
+			"contains": ["game:grain-*", "game:dough-*", "foodandcooking:flatbread-*"]
+		}
+	],
+	"milestones": [
+		{"dishes": 5, "effect": "hungerrate", "value": -0.03},
+		{"dishes": 10, "effect": "maxhealthExtraPoints", "value": 1},
+		{"dishes": 16, "effect": "perkhours", "value": 2},
+		{"dishes": 24, "effect": "walkspeed", "value": 0.02},
+		{"dishes": 32, "effect": "perkslots", "value": 1},
+		{"dishes": 45, "effect": "maxhealthExtraPoints", "value": 2}
+	]
+}

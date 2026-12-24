@@ -1,0 +1,229 @@
+{
+	"textureWidth": 16,
+	"textureHeight": 16,
+	"textures": {
+		"food": "foodandcooking:item/choppedveg",
+		"food2": "foodandcooking:item/choppedveg"
+	},
+	"elements": [
+		{
+			"name": "Strip0",
+			"from": [
+				6.05,
+				0,
+				5.5
+			],
+			"to": [
+				7.1499999999999995,
+				0.4,
+				10.5
+			],
+			"faces": {
+				"north": {
+					"texture": "#food",
+					"uv": [
+						14.0,
+						9.0,
+						15.1,
+						9.4
+					]
+				},
+				"east": {
+					"texture": "#food",
+					"uv": [
+						3.5,
+						13.0,
+						8.5,
+						13.4
+					]
+				},
+				"south": {
+					"texture": "#food",
+					"uv": [
+						14.5,
+						13.0,
+						15.6,
+						13.4
+					]
+				},
+				"west": {
+					"texture": "#food",
+					"uv": [
+						9.0,
+						10.5,
+						14.0,
+						10.9
+					]
+				},
+				"up": {
+					"texture": "#food",
+					"uv": [
+						1.5,
+						9.0,
+						2.6,
+						14.0
+					]
+				},
+				"down": {
+					"texture": "#food",
+					"uv": [
+						3.5,
+						5.5,
+						4.6,
+						10.5
+					]
+				}
+			}
+		},
+		{
+			"name": "Strip1",
+			"from": [
+				7.5,
+				0,
+				5.5
+			],
+			"to": [
+				8.7,
+				0.45,
+				10.1
+			],
+			"faces": {
+				"north": {
+					"texture": "#food",
+					"uv": [
+						13.0,
+						12.0,
+						14.2,
+						12.45
+					]
+				},
+				"east": {
+					"texture": "#food",
+					"uv": [
+						4.5,
+						8.5,
+						9.1,
+						8.95
+					]
+				},
+				"south": {
+					"texture": "#food",
+					"uv": [
+						6.0,
+						14.0,
+						7.2,
+						14.45
+					]
+				},
+				"west": {
+					"texture": "#food",
+					"uv": [
+						4.0,
+						1.0,
+						8.6,
+						1.45
+					]
+				},
+				"up": {
+					"texture": "#food",
+					"uv": [
+						14.0,
+						1.5,
+						15.2,
+						6.1
+					]
+				},
+				"down": {
+					"texture": "#food",
+					"uv": [
+						7.5,
+						6.5,
+						8.7,
+						11.1
+					]
+				}
+			},
+			"rotationOrigin": [
+				8.1,
+				0.225,
+				7.8
+			],
+			"rotationY": 6
+		},
+		{
+			"name": "Strip2",
+			"from": [
+				9.0,
+				0,
+				5.699999999999999
+			],
+			"to": [
+				10.0,
+				0.4,
+				10.5
+			],
+			"faces": {
+				"north": {
+					"texture": "#food",
+					"uv": [
+						12.0,
+						4.5,
+						13.0,
+						4.9
+					]
+				},
+				"east": {
+					"texture": "#food",
+					"uv": [
+						7.0,
+						5.5,
+						11.8,
+						5.9
+					]
+				},
+				"south": {
+					"texture": "#food",
+					"uv": [
+						14.5,
+						6.0,
+						15.5,
+						6.4
+					]
+				},
+				"west": {
+					"texture": "#food",
+					"uv": [
+						3.0,
+						13.5,
+						7.8,
+						13.9
+					]
+				},
+				"up": {
+					"texture": "#food",
+					"uv": [
+						6.0,
+						7.0,
+						7.0,
+						11.8
+					]
+				},
+				"down": {
+					"texture": "#food",
+					"uv": [
+						12.0,
+						3.0,
+						13.0,
+						7.8
+					]
+				}
+			},
+			"rotationOrigin": [
+				9.5,
+				0.2,
+				8.1
+			],
+			"rotationY": -5
+		}
+	]
+}

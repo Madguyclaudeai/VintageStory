@@ -1,0 +1,380 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
+using Vintagestory.API.Config;
+using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
+using Vintagestory.GameContent;
+
+namespace FoodAndCooking
+{
+    /// <summary>
+    /// /foodtest load, wait a few seconds, then /foodtest run. Works from the server console with nobody
+    /// online: it cooks, prepares, dries and smokes high above spawn and writes PASS or FAIL lines, tagged
+    /// [foodtest], to the server log. It moves the world's clock on, so use a throwaway world.
+    /// </summary>
+    public class FoodTestCommand
+    {
+        private const int Height = 30;
+
+        private readonly ICoreServerAPI sapi;
+        private readonly FoodSystem food;
+        private int passed, failed;
+
+        public FoodTestCommand(ICoreServerAPI sapi, FoodSystem food)
+        {
+            this.sapi = sapi;
+            this.food = food;
+        }
+
+        private IBlockAccessor Blocks => sapi.World.BlockAccessor;
+
+        public void Register()
+        {
+            sapi.ChatCommands.Create("foodtest")
+                .WithDescription("Tests the Food and cooking mod above spawn: load, wait, then run")
+                .RequiresPrivilege(Privilege.controlserver)
+                .BeginSubCommand("load").HandleWith(_ => Load()).EndSubCommand()
+                .BeginSubCommand("run").HandleWith(_ => Run()).EndSubCommand();
+        }
+
+        /// <summary>With nobody online the chunks around spawn would unload within seconds.</summary>
+        private TextCommandResult Load()
+        {
+            BlockPos spawn = sapi.World.DefaultSpawnPosition.AsBlockPos;
+            int cx = spawn.X / GlobalConstants.ChunkSize, cz = spawn.Z / GlobalConstants.ChunkSize;
+            sapi.WorldManager.LoadChunkColumnPriority(cx - 1, cz - 1, cx + 1, cz + 1, new ChunkLoadOptions { KeepLoaded = true });
+            return TextCommandResult.Success("Loading the chunks around spawn");
+        }
+
+        private TextCommandResult Run()
+        {
+            passed = failed = 0;
+            foreach (Action part in new Action[] { TestSetup, TestPot, TestRating, TestPerks, TestPrepTable, TestRack })
+            {
+                try
+                {
+                    part();
+                }
+                catch (Exception e)
+                {
+                    Check(part.Method.Name + " ran to the end", false, e.ToString());
+                }
+            }
+            string result = passed + " passed, " + failed + " failed";
+            Log("RESULT " + result);
+            return TextCommandResult.Success(result);
+        }
+
+        private void Check(string what, bool ok, object got = null)
+        {
+            if (ok) passed++; else failed++;
+            Log((ok ? "PASS " : "FAIL ") + what + (got == null ? "" : " (" + got + ")"));
+        }
+
+        private void Log(string text) => food.Mod.Logger.Notification("{0}", "[foodtest] " + text);
+
+        private ItemStack Stack(string code, int size = 1)
+        {
+            var location = new AssetLocation(code);
+            CollectibleObject collectible = (CollectibleObject)sapi.World.GetItem(location) ?? sapi.World.GetBlock(location);
+            if (collectible == null) throw new ArgumentException("There is no " + code);
+            return new ItemStack(collectible, size);
+        }
+
+        private ItemStack Food(string path, int size = 1) => Stack("foodandcooking:" + path, size);
+
+        private void TestSetup()
+        {
+            Check("prep table recipes load", food.Prep.All.Count == 21, food.Prep.All.Count);
+            Check("raw meat dries and smokes", food.Rack.Dry(Stack("redmeat-raw")) != null && food.Rack.Smoke(Stack("redmeat-raw")) != null);
+            Check("fruit dries", food.Rack.Dry(Stack("fruit-blueberry"))?.Output.Code.Path == "driedfruit");
+            Check("edible mushrooms dry, poisonous ones don't",
+                food.Rack.Dry(Stack("mushroom-fieldmushroom-normal")) != null && food.Rack.Dry(Stack("mushroom-flyagaric-normal")) == null);
+
+            int patched = HarmonyLib.Harmony.GetAllPatchedMethods().Count(m => HarmonyLib.Harmony.GetPatchInfo(m).Owners.Contains("foodandcooking"));
+            Check("eating and tooltips are patched", patched == 4, patched);
+
+            int crafted = sapi.World.GridRecipes.Count(r => r.Output.ResolvedItemStack?.Collectible.Code.Domain == "foodandcooking");
+            Check("prep table and rack can be crafted", crafted >= 4, crafted);
+
+            int animals = sapi.World.EntityTypes.Count(t => t.Server?.BehaviorsAsJsonObj?.Any(b =>
+                b["code"].AsString() == "harvestable" && b["drops"].Token?.ToString().Contains("foodandcooking:intestines") == true) == true);
+            Check("animals give intestines", animals > 0, animals + " kinds");
+
+            string[] unnamed = sapi.World.Collectibles.Where(c => c.Code?.Domain == "foodandcooking")
+                .Where(c => new ItemStack(c).GetName().Contains("foodandcooking:")).Select(c => c.Code.ToString()).ToArray();
+            Check("everything has a name", unnamed.Length == 0, string.Join(", ", unnamed));
+        }
+
+        private CookingRecipe Cook(params ItemStack[] pot) => sapi.GetCookingRecipes().FirstOrDefault(r => r.CooksInto == null && r.Matches(pot));
+
+        private ItemStack Water(float litres)
+        {
+            ItemStack water = Stack("waterportion");
+            water.StackSize = (int)(litres * BlockLiquidContainerBase.GetContainableProps(water).ItemsPerLitre);
+            return water;
+        }
+
+        private void TestPot()
+        {
+            void Expect(string code, params ItemStack[] pot)
+            {
+                CookingRecipe recipe = Cook(pot);
+                string name = recipe?.GetOutputName(sapi.World, pot);
+                Check("pot makes " + code + " from " + string.Join(" + ", pot.Select(s => s.Collectible.Code.Path)),
+                    recipe?.Code == code && !name.Contains("ingredient-"), recipe?.Code + ": " + name);
+            }
+
+            Expect("soup", Water(1), Food("choppedveg"), Stack("redmeat-raw"), Food("seasoning-herb"));
+            Expect("soup", Water(1), Stack("vegetable-carrot"), Food("sausage-raw"), Stack("salt"));
+            Expect("soup", Water(1), Food("driedmushroom"), Food("smokedmeat-poultry"));
+            Expect("soup", Water(1), Stack("vegetable-carrot"), Stack("vegetable-onion"));
+            Expect("meatystew", Food("sausage-raw"), Food("sausage-raw"), Food("choppedveg"), Food("seasoning-wild"));
+            Expect("meatystew", Stack("redmeat-raw"), Stack("redmeat-raw"), Stack("vegetable-turnip"));
+            Expect("vegetablestew", Food("choppedveg"), Stack("vegetable-carrot"), Food("driedmushroom"), Stack("salt"));
+            Expect("porridge", Stack("grain-spelt"), Stack("grain-spelt"), Food("driedfruit"), Food("seasoning-herb"));
+            Expect("scrambledeggs", Stack("egg-chicken-raw"), Stack("egg-chicken-raw"), Food("choppedveg"), Stack("salt"));
+            Expect("dumplings", Water(1), Food("dumpling-meat-raw"), Food("dumpling-vegetable-raw"), Food("seasoning-herb"));
+            Expect("dumplings", Water(2), Food("dumpling-meat-raw", 2), Food("choppedveg", 2));
+        }
+
+        private MealRating RateBowl(string recipe, params ItemStack[] contents)
+        {
+            ItemStack bowl = Stack("bowl-blue-meal");
+            ((BlockMeal)bowl.Block).SetContents(recipe, bowl, contents, 1);
+            return food.Rater.RateMeal(sapi.World, bowl, ((BlockMeal)bowl.Block).GetNonEmptyContents(sapi.World, bowl));
+        }
+
+        private void TestRating()
+        {
+            void Expect(string what, MealRating rating, string dish, int level, params string[] perks)
+            {
+                string got = rating == null ? "nothing" : rating.Dish + " level " + rating.Level + " " + string.Join("+", rating.Perks.Select(p => p.Code));
+                Check(what, rating != null && rating.Dish == dish && rating.Level == level && rating.Perks.Select(p => p.Code).SequenceEqual(perks), got);
+            }
+
+            Expect("plain carrot soup is level 1", RateBowl("soup", Water(1), Stack("vegetable-carrot")), "soup/vegetable-carrot", 1, "warming");
+            Expect("three ingredients make level 2", RateBowl("soup", Water(1), Stack("vegetable-carrot"), Stack("vegetable-onion"), Stack("redmeat-raw")),
+                "soup/redmeat", 2, "warming");
+            Expect("the order in the pot makes no new dish", RateBowl("soup", Water(1), Stack("redmeat-raw"), Stack("vegetable-onion"), Stack("vegetable-carrot")),
+                "soup/redmeat", 2, "warming");
+            Expect("five ingredients and salt make level 4", RateBowl("soup", Water(1), Food("choppedveg"), Food("sausage-raw"), Stack("salt")),
+                "soup/choppedveg", 4, "spiced", "warming");
+            Expect("fish stew", RateBowl("meatystew", Stack("fish-raw"), Stack("fish-raw"), Stack("vegetable-onion")), "meatystew/fish", 1, "deepbreath", "hearty");
+            Expect("fried sausage", food.Rater.RateFood(Food("sausage-cooked")), "sausage", 2, "spiced");
+            Expect("marinated fish", food.Rater.RateFood(Food("preparedmeat-marinated-fish-cooked")), "marinatedmeat/preparedmeat-marinated-fish", 3, "deepbreath", "spiced");
+            Expect("pemmican", food.Rater.RateFood(Food("pemmican")), "pemmican", 2, "hearty", "quick");
+            Expect("bread counts as a dish", food.Rater.RateFood(Stack("bread-spelt-perfect")), "bread-spelt-perfect", 1);
+            Check("a stick is not a dish", food.Rater.RateFood(Stack("stick")) == null);
+        }
+
+        private void TestPerks()
+        {
+            // Nobody is online, so a hen stands in for the player: the state only needs an entity.
+            EntityProperties type = sapi.World.EntityTypes.First(t => t.Code.Path.Contains("chicken") || t.Code.Path.Contains("hare"));
+            var eater = (EntityAgent)sapi.World.ClassRegistry.CreateEntity(type);
+            eater.Pos.SetPos(sapi.World.DefaultSpawnPosition.XYZ.AddCopy(0, Height, 0));
+            sapi.World.SpawnEntity(eater);
+
+            var state = new PlayerFoodState(eater, food.Config);
+            var applied = new Dictionary<string, float>();
+            float before = eater.Stats.GetBlended("miningSpeedMul");
+            Check("a first meal is a new dish", state.Eat(RateBowl("soup", Water(1), Food("choppedveg"), Stack("redmeat-raw"), Stack("salt"))));
+            state.ApplyStats(state.Effects(), applied);
+            float gain = eater.Stats.GetBlended("miningSpeedMul") - before;
+            Check("a spiced soup speeds up mining by 15%", Math.Abs(gain - 0.15f) < 0.001f, gain);
+            Check("the same meal again is not new", !state.Eat(RateBowl("soup", Water(1), Food("choppedveg"), Stack("redmeat-raw"), Stack("salt"))));
+
+            state.Eat(food.Rater.RateFood(Food("sausage-cooked")));
+            int level = state.Active.First(a => a.Code == "spiced").Level;
+            Check("a plainer meal does not weaken a perk", level == 3, level);
+
+            state.Eat(food.Rater.RateFood(Food("pemmican")));
+            Check("no more than three perks at once", state.Active.Count == 3, state.Active.Count);
+
+            for (int i = 0; i < 8; i++) state.Eat(new MealRating { Dish = "test" + i, Level = 1 });
+            Check("dishes are counted", state.Dishes.Length == 11, state.Dishes.Length);
+            Check("two milestones are reached", state.Reached.Count() == 2 && Math.Abs(state.Effects()["maxhealthExtraPoints"] - 1) < 0.001f);
+
+            sapi.World.Calendar.Add(food.Config.PerkHours + 0.5f);
+            state.ApplyStats(state.Effects(), applied);
+            Check("perks run out", state.Active.Count == 0 && Math.Abs(eater.Stats.GetBlended("miningSpeedMul") - before) < 0.001f);
+            Check("dishes stay", state.Dishes.Length == 11);
+            Check("the summary has all its words", !food.Summary(eater).Contains("foodandcooking:"));
+            eater.Die(EnumDespawnReason.Removed);
+        }
+
+        private BlockPos Spot(int dx)
+        {
+            BlockPos pos = sapi.World.DefaultSpawnPosition.AsBlockPos;
+            pos.Y = Blocks.GetRainMapHeightAt(pos.X, pos.Z) + Height;
+            return pos.Add(dx, 0, 0);
+        }
+
+        private T Place<T>(string code, BlockPos pos) where T : BlockEntity
+        {
+            Blocks.SetBlock(0, pos);
+            Blocks.SetBlock(Stack(code).Block.Id, pos);
+            return Blocks.GetBlockEntity(pos) as T ?? throw new Exception(code + " has no block entity");
+        }
+
+        private void TestPrepTable()
+        {
+            BlockPos pos = Spot(0);
+            var table = Place<BlockEntityPrepTable>("foodandcooking:preptable-north", pos);
+            InventoryBase inv = table.Inventory;
+
+            void Clear()
+            {
+                foreach (ItemSlot slot in inv) slot.Itemstack = null;
+                inv[BlockEntityPrepTable.KnifeSlotId].Itemstack = Stack("knife-generic-copper");
+            }
+
+            foreach (PrepRecipe recipe in food.Prep.All)
+            {
+                Clear();
+                table.SetJob(recipe.Job);
+                // Two batches, slots filled back to front, different items where the recipe wants that.
+                var used = new HashSet<AssetLocation>();
+                for (int i = 0; i < recipe.Ingredients.Length; i++)
+                {
+                    PrepIngredient ingredient = recipe.Ingredients[i];
+                    CollectibleObject pick = sapi.World.Collectibles.First(c => c.Code != null && ingredient.Accepts(c) && (!recipe.Distinct || used.Add(c.Code)));
+                    ItemStack stack = new ItemStack(pick, ingredient.Quantity * 2);
+                    if (ingredient.Litres > 0)
+                    {
+                        ItemStack content = new ItemStack(pick);
+                        stack = Stack("woodbucket");
+                        var bucket = (BlockLiquidContainerBase)stack.Block;
+                        content.StackSize = (int)(ingredient.Litres * 2 * BlockLiquidContainerBase.GetContainableProps(content).ItemsPerLitre);
+                        bucket.SetContent(stack, content);
+                    }
+                    inv[recipe.Ingredients.Length - 1 - i].Itemstack = stack;
+                }
+
+                int made = table.Prepare(null);
+                ItemStack output = inv[BlockEntityPrepTable.OutputSlotId].Itemstack;
+                bool usedUp = inv.Take(BlockEntityPrepTable.IngredientSlots).All(s => s.Empty
+                    || s.Itemstack.Collectible is BlockLiquidContainerBase container && container.GetContent(s.Itemstack) == null);
+                Check(recipe.Job + ": " + recipe.Code, made == 2 && usedUp && output?.Collectible == recipe.ResolvedOutput.Collectible && output.StackSize == recipe.Quantity * 2,
+                    made + " batches, " + output?.StackSize + " " + output?.Collectible.Code.Path);
+            }
+
+            Clear();
+            table.SetJob("chop");
+            inv[BlockEntityPrepTable.KnifeSlotId].Itemstack = null;
+            inv[0].Itemstack = Stack("redmeat-raw", 4);
+            Check("no knife, no chopping", table.Prepare(null) == 0 && inv[0].StackSize == 4);
+
+            Clear();
+            for (int i = 0; i < 3; i++) inv[i].Itemstack = Stack("vegetable-carrot", 4);
+            Check("three carrots are not three vegetables", table.Prepare(null) == 0);
+
+            Clear();
+            inv[0].Itemstack = Stack("mushroom-flyagaric-normal", 4);
+            inv[1].Itemstack = Stack("vegetable-carrot", 4);
+            inv[2].Itemstack = Stack("vegetable-onion", 4);
+            Check("poisonous mushrooms are refused", table.Prepare(null) == 0);
+
+            Clear();
+            int room = Food("mincedmeat").Collectible.MaxStackSize;
+            inv[0].Itemstack = Stack("redmeat-raw", 5);
+            inv[BlockEntityPrepTable.OutputSlotId].Itemstack = Food("mincedmeat", room - 4);
+            int fitted = table.Prepare(null);
+            Check("adds to the output and stops when it is full", fitted == 2 && inv[0].StackSize == 3 && inv[BlockEntityPrepTable.OutputSlotId].StackSize == room,
+                fitted + " batches, " + inv[0].StackSize + " left, " + inv[BlockEntityPrepTable.OutputSlotId].StackSize + " made");
+
+            Clear();
+            inv[0].Itemstack = Stack("redmeat-raw", 2);
+            Freshness(inv[0]);
+            sapi.World.Calendar.Add(24);
+            float old = Freshness(inv[0]);
+            table.Prepare(null);
+            float fresh = Freshness(inv[BlockEntityPrepTable.OutputSlotId]);
+            Check("old meat makes old mince", old > 0.3f && fresh > 0.2f, "meat " + old + ", mince " + fresh);
+
+            Clear();
+            Blocks.SetBlock(0, pos);
+        }
+
+        /// <summary>Share of its fresh time that has passed.</summary>
+        private float Freshness(ItemSlot slot)
+        {
+            TransitionState state = slot.Itemstack.Collectible.UpdateAndGetTransitionState(sapi.World, slot, EnumTransitionType.Perish);
+            return state.TransitionedHours / state.FreshHours;
+        }
+
+        private BlockEntityHangingRack PlaceRack(BlockPos pos, params ItemStack[] hang)
+        {
+            var rack = Place<BlockEntityHangingRack>("foodandcooking:hangingrack-north", pos);
+            foreach (ItemStack stack in hang) rack.Hang(new DummySlot(stack));
+            return rack;
+        }
+
+        /// <summary>A closed 3x3x3 room of planks around the middle, with a burning firepit on its floor.</summary>
+        private void BuildSmokehouse(BlockPos middle, bool chimney)
+        {
+            int wall = Stack("planks-oak-ud").Block.Id;
+            Blocks.WalkBlocks(middle.AddCopy(-2, -2, -2), middle.AddCopy(2, 2, 2), (_, x, y, z) =>
+            {
+                bool inside = Math.Abs(x - middle.X) < 2 && Math.Abs(y - middle.Y) < 2 && Math.Abs(z - middle.Z) < 2;
+                Blocks.SetBlock(inside ? 0 : wall, new BlockPos(x, y, z));
+            });
+            BlockPos firePos = middle.AddCopy(1, -1, 1);
+            var fire = Place<BlockEntityFirepit>("firepit-lit", firePos);
+            fire.fuelBurnTime = fire.maxFuelBurnTime = 1000;
+            if (chimney) Blocks.SetBlock(Stack("claybrickchimney-four-red-ns").Block.Id, firePos.UpCopy(3));
+        }
+
+        private void TestRack()
+        {
+            BlockPos open = Spot(0), smoky = Spot(8), vented = Spot(-8);
+            foreach (BlockPos middle in new[] { smoky, vented }) BuildSmokehouse(middle, middle == vented);
+            BlockEntityHangingRack drying = PlaceRack(open, Stack("redmeat-raw", 12), Stack("fruit-blueberry", 8));
+            BlockEntityHangingRack smoking = PlaceRack(smoky, Stack("redmeat-raw", 8), Food("sausage-raw", 8), Stack("fish-raw", 8), Stack("fruit-blueberry", 8));
+            BlockEntityHangingRack indoors = PlaceRack(vented, Stack("redmeat-raw", 8));
+
+            string Shown(BlockEntityHangingRack rack) => rack.State + ": " + string.Join(", ", rack.Inventory.Select(s => s.Empty ? "-" : s.StackSize + " " + s.Itemstack.Collectible.Code.Path));
+            void Pass(float hours)
+            {
+                sapi.World.Calendar.Add(hours);
+                foreach (BlockEntityHangingRack rack in new[] { drying, smoking, indoors }) rack.Update();
+            }
+
+            Check("twelve pieces hang on two hooks", drying.Inventory[0].StackSize == 8 && drying.Inventory[1].StackSize == 4, Shown(drying));
+            Check("sticks don't hang", !drying.Hang(new DummySlot(Stack("stick"))));
+
+            foreach (BlockEntityHangingRack rack in new[] { drying, smoking, indoors }) rack.Update();
+            Pass(0.01f);
+            Check("open air dries", drying.State is RackState.Drying or RackState.Raining, Shown(drying));
+            Check("a fire in a closed room smokes", smoking.State == RackState.Smoking, Shown(smoking));
+            Check("a chimney lets the smoke out", indoors.State == RackState.DryingIndoors, Shown(indoors));
+
+            Pass(20);
+            Check("not smoked yet after 20 hours", smoking.Inventory[0].Itemstack.Collectible.Code.Path == "redmeat-raw", Shown(smoking));
+            Check("meat on the rack has not spoiled", Freshness(smoking.Inventory[0]) < 0.05f && Freshness(drying.Inventory[0]) < 0.05f,
+                Freshness(smoking.Inventory[0]) + ", " + Freshness(drying.Inventory[0]));
+            Pass(5);
+            Check("meat, sausage and fish are smoked after 25", smoking.Inventory.Take(3).Select(s => s.Itemstack.Collectible.Code.Path)
+                .SequenceEqual(new[] { "smokedmeat-redmeat", "sausage-smoked", "fish-smoked" }), Shown(smoking));
+            Check("fruit isn't smoked", smoking.Inventory[3].Itemstack.Collectible.Code.Path == "fruit-blueberry", Shown(smoking));
+
+            Pass(15);
+            Check("fruit is dry before the meat", drying.Inventory[2].Itemstack.Collectible.Code.Path is "driedfruit" or "fruit-blueberry"
+                && drying.Inventory[0].Itemstack.Collectible.Code.Path == "redmeat-raw", Shown(drying));
+            Pass(40);
+            Check("meat is dry after 80 hours", drying.Inventory.Take(3).All(s => s.Itemstack.Collectible.Code.Path is "jerky-redmeat" or "driedfruit"), Shown(drying));
+            Check("indoors it is not dry yet", indoors.Inventory[0].Itemstack.Collectible.Code.Path == "redmeat-raw", Shown(indoors));
+            Pass(20);
+            Check("indoors it is dry after 100", indoors.Inventory[0].Itemstack.Collectible.Code.Path == "jerky-redmeat", Shown(indoors));
+
+            foreach (BlockPos middle in new[] { open, smoky, vented })
+            {
+                Blocks.WalkBlocks(middle.AddCopy(-2, -2, -2), middle.AddCopy(2, 2, 2), (_, x, y, z) => Blocks.SetBlock(0, new BlockPos(x, y, z)));
+            }
+        }
+    }
+}
