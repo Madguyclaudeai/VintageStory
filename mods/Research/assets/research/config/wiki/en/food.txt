@@ -1,0 +1,168 @@
+== spoilage | Keeping food fresh
+things: game:storagevessel-*, game:crock-*, game:shelf-*, game:rot
+Food first stays fresh for a while, then turns to rot bit by bit. Half rotten food fills you less. How fast it goes depends on where you keep it.
+
+# How warm the place is
+In a container the air around it counts:
+- 40 °C: more than twice as fast as in your pocket
+- 20 °C: three quarters
+- 10 °C: a bit over a third
+- 5 °C, a good [cellar](rooms): a quarter
+- -10 °C: a tenth
+Your own inventory always counts as full speed.
+
+# The right container
+- Storage vessels keep vegetables a quarter longer still, and grain twice as long.
+- A sealed crock keeps a cooked meal ten times longer. Seal it with fat or wax.
+- A pot on a lit fire doesn't spoil: food hotter than 75 °C keeps.
+- A sealed [barrel](barrel) with a working recipe keeps its contents fresh.
+
+# Making it last
+- Raw meat keeps a day and a half, cooked five days. Cure it with salt in a barrel to keep it far longer.
+- Grain keeps for about 90 days, flour and bread much shorter. Grind it when you need it.
+- Vegetables can be pickled in brine.
+- Fruit becomes [juice](fruitpress), and juice becomes cider, which keeps for 140 days.
+- Cheese keeps half a year, and a full year with a coat of wax.
+
+Rot isn't useless: 64 of it, sealed in a barrel for 20 days, becomes compost.
+
+== crops | How crops grow
+things: game:crop-*, game:seeds-*, game:farmland-*, game:hoe-*, game:bonemeal, game:compost, game:saltpeter, game:potash
+The game's guide shows [how to farm](gamemechanicinfo-farming). This page has the numbers. What each crop needs is in [the crop table](table-crops).
+
+# Water
+- Water next to the farmland keeps it fully wet. Each block further away makes it a quarter drier, up to 4 blocks.
+- Without water nearby it dries out over 4 days, unless it rains or you use a watering can.
+- Below 10 percent moisture nothing grows.
+
+# Soil
+Farmland starts with as much N, P and K as the soil it was made of: 25 for low fertility, 50 for medium, 65 for compost, 80 for high. Each crop uses up one of them. Above 50 it grows at full speed, at 35 a bit slower, at 20 at about half speed, and below 5 it barely grows.
+
+The soil recovers by itself, but slowest for the nutrient the crop is using, and not at all while a ripe crop stands on it. So harvest in time, and plant something that needs another nutrient next.
+
+# Warmth and light
+- At 10 °C and up crops grow at full speed. Each degree less costs a tenth, down to a standstill at 0 °C.
+- A [greenhouse](rooms) adds 5 degrees.
+- They need full sunlight. Each level less slows them down.
+
+# Frost and heat
+Each crop has a cold and a heat limit. Beyond it the harvest gets smaller, and after about two days in all, the crop dies. Rye, carrots and parsnips stand the most cold, cassava and pineapples the most heat.
+
+== berries | Berry bushes
+things: game:fruitingbush-*, game:fruitingbushcutting-*, game:fruit-*berry, game:fruit-*currant
+Wild bushes keep growing berries where they are. To grow your own, take a cutting and plant it on farmland. You can take one from each bush once a year.
+
+# Through the year
+A young bush needs about three months. After that it flowers, ripens and is ripe for about a month, and starts over.
+- It rests below 4 °C and above 30 °C.
+- A frost of -3 °C or a heat of 38 °C while it flowers costs you that harvest.
+- In winter it sleeps, until it is about 15 °C again.
+- A [greenhouse](rooms) adds 5 degrees.
+
+# Soil
+A planted bush lives on all three nutrients. Above 80 on average it gives half as much again, below 30 only half, below 10 nothing. Fertilise it now and then. Old bushes need less.
+
+# Traits
+Some bushes have traits: more or fewer berries, a longer or shorter ripe time, faster picking, or less hunger for nutrients. A cutting has the same traits as its parent, so take cuttings from the best ones.
+
+== mushrooms | Mushrooms
+things: game:mushroom-*
+Mushrooms grow back in the same place, as long as you leave the soil or log under them alone. The part you don't see lives in the ground.
+
+- They stay for 20 to 40 days, then it takes 10 to 20 warm days until new ones come up, within 7 blocks of the old spot. Days below 5 °C don't count.
+- Frost kills the ones that are out.
+- Picking them doesn't harm the next growth, so mark good places on your map.
+
+Not all are safe to eat. The page of each mushroom shows what it does to your health.
+
+== bees | Bees and honey
+things: game:skep-*, game:honeycomb, game:beeswax, game:honeyportion, game:wildbeehive-*
+# Getting bees
+Craft skeps and put them empty near a wild hive with many flowers around. Sooner or later a swarm moves in. Breaking the wild hive only makes the bees angry.
+
+# Flowers
+Bees look for flowers and flowering crops within 8 blocks around the hive. Count on more than 3 for each hive, plus 3, before they can spread to another skep. With 20 more than that, a new skep fills right after the next. With just enough, it takes up to 10 days.
+
+# Honey
+A skep with enough flowers is ready to harvest after one and a half to five and a half days. Its block info tells you. Breaking it then gives 3 honeycombs and some reeds, but the bees are gone, so always keep some skeps for new swarms. A skep that isn't ready can be picked up and carried on your back, bees and all.
+
+# Cold
+Below 5 °C they work slower, at 0 °C they stop, and hard frost sets them back. A [greenhouse](rooms) adds 5 degrees.
+
+Squeeze honeycombs over a container for honey and beeswax. See their pages for all uses.
+
+== fruitpress | Juice and cider
+things: game:fruitpress-*, game:juiceportion-*, game:ciderportion-*, game:pressedmash-*
+- Put fruit in the press, 32 pieces for about 10 litres. That is as much as it takes.
+- Put a bucket or other container under the spout.
+- Turn the screw down. Keep it turning until nothing more comes out.
+- What is left over, the mash, is good animal feed.
+
+Juice keeps about a week. Seal it in a [barrel](barrel) for another week and it becomes cider, which keeps for 140 days. The game's guide goes on to [distilling](craftinginfo-alcohol).
+
+== baking | Bread and pies
+things: game:bread-*, game:dough-*, game:clayoven-*, game:flour-*
+# Dough
+Grind grain to flour in a [quern](quern), then mix it with a litre of water in the crafting grid.
+
+# The clay oven
+- Put in up to 6 pieces of firewood and light it. A full load burns about one game hour and heats the oven to 300 °C.
+- When the fire is out, put in up to 4 loaves or a pie. They bake on the stored heat.
+- Bread goes from dough to partly baked, to perfect, to charred. Take it out when it is perfect: it fills you more than twice as much as partly baked.
+You can bake bread straight in a firepit too, but it comes out charred.
+
+# Pies
+Lay down dough as a crust, add four pieces of filling, and put another piece of dough on top. The filling has to be of one kind, such as all fruit or all meat. Bake it like bread and cut it with a knife. A pie makes 4 slices.
+
+== hunting | Hunting and butchering
+things: game:knife-*, game:cleaver-*, game:redmeat-*, game:bushmeat-*, game:fat, game:hide-raw-*
+Animals run when they notice you. Sneak, stay out of their sight, and throw a spear or use a bow.
+
+# Butchering
+Hold right-click on the body with a knife. Better knives are quicker. A body can be cut up once.
+
+# How much you get
+- Well-fed animals give more. In a long winter they starve and give down to half.
+- If another animal killed it, you get much less.
+- Crushed or burned bodies give half or less.
+- Hunters get more, and tailors less, see [Character classes](classes).
+
+A big deer gives about 13 pieces of meat, a pig 9, a wolf 7, a bear 9 to 22. Wolves do 8 damage a bite and bears up to 16, so don't fight them without armour.
+
+Hides become [leather](craftinginfo-leathermaking). Salt them if you can't treat them soon. What each animal gives is on its own page.
+
+== trees | Trees, saplings and leaves
+things: game:sapling-*, game:treeseed-*, game:leaves-*, game:log-*, game:axe-*
+# Felling
+An axe takes down the whole tree when you cut the lowest log. The bigger the tree, the longer it takes. A stone axe is too weak for tropical hardwoods such as ebony.
+
+# Leaves
+Leaves without a log within 4 blocks disappear one by one. Break them yourself for sticks and tree seeds, with shears several at a time.
+
+# Growing trees
+- Plant a tree seed or a sapling on soil. It grows only while it is at least 5 °C.
+- Most trees take about two weeks. Walnut takes four, purpleheart and ebony about seven, redwood ten.
+- Leave enough space. A redwood is a giant.
+
+Fruit trees don't grow from seeds but from cuttings, see the game's guide on [fruit trees](gamemechanicinfo-fruittrees).
+
+== livestock | Breeding in numbers
+things: game:trough-*, game:henbox, game:egg-*
+The game's guide shows [how to keep animals](gamemechanicinfo-animalhusbandry). This page has the numbers.
+
+# Young
+- **Goats and sheep:** each female needs 10 portions of food and a male within 10 blocks. 20 days until birth, one young, grown after 14 days.
+- **Pigs:** 10 portions, 25 days, 2 to 6 piglets, grown after 7 days.
+- **Chickens:** an egg is only fertile with a rooster within 12 blocks. A hen sits on it for 5 days, and the chick needs about 8 more to grow up.
+
+# Feeding
+A trough holds eight fills. In a large one a fill is 2 grain or vegetables, 8 dry grass or 1 hay block. In a small one it is 1 grain or vegetable. Chickens can't use the large trough.
+
+# Generations
+Every generation born with you is tamer.
+- From the 2nd you can lead them on a rope.
+- From the 3rd you can milk them without a fight. The first ones nearly always resist.
+- From the 5th you can pick small ones up in a basket trap.
+
+# Milk
+Goats and sheep give milk for 21 days after a birth, 10 litres once a day. Move calmly, because a scared animal gives none.

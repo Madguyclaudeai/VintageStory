@@ -17,6 +17,7 @@ namespace Research
         readonly IClientNetworkChannel channel;
         JournalDialog journal;
         LibraryDialog library;
+        public WikiTopics Topics { get; }
         /// <summary>A message stays on screen for 6 seconds and further ones queue up behind it.</summary>
         const long UpdateMessagePause = 10000;
         long nextUpdateMessage;
@@ -32,6 +33,11 @@ namespace Research
             this.channel = channel;
             channel.SetMessageHandler<KnowledgePacket>(OnKnowledge);
             channel.SetMessageHandler<LibraryPacket>(OnLibrary);
+
+            Topics = new WikiTopics(capi);
+            channel.SetMessageHandler<CreaturePacket>(packet => Topics.SetCreatures(packet.Creatures));
+            capi.ModLoader.GetModSystem<ModSystemSurvivalHandbook>().OnInitCustomPages += Topics.AddPages;
+
             capi.Event.LevelFinalize += TakeOverHandbook;
         }
 

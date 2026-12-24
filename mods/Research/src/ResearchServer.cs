@@ -38,6 +38,7 @@ namespace Research
         readonly ICoreServerAPI sapi;
         readonly ResearchSystem system;
         readonly IServerNetworkChannel channel;
+        List<WikiCreature> creatures;
         readonly Dictionary<string, KnowledgeBook> books = new();
         readonly Dictionary<string, KnowledgePacket> outgoing = new();
 
@@ -146,6 +147,7 @@ namespace Research
             KnowledgeBook book = BookOf(player.PlayerUID);
             outgoing.Remove(player.PlayerUID);
             channel.SendPacket(new KnowledgePacket { Config = Config, Facts = book.Facts.Values.ToList(), Experiments = book.Experiments }, player);
+            channel.SendPacket(new CreaturePacket { Creatures = creatures ??= WikiCreature.Collect(sapi) }, player);
         }
 
         void Resend(string uid)

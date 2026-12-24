@@ -62,7 +62,7 @@ namespace ResearchTests
             });
             object player = Player();
             object gui = StandIn.Make(typeof(IGuiAPI), null, new() { ["get_WindowBounds"] = ElementBounds.Fixed(0, 0, 1920, 1080).WithEmptyParent(), ["get_TextTexture"] = new System.Func<object[], object>(_ => new TextTextureUtil(capi)), ["get_Text"] = new TextDrawUtil() });
-            capi = (ICoreClientAPI)StandIn.Make(typeof(ICoreClientAPI), sapi, new() { ["get_World"] = StandIn.Make(typeof(IClientWorldAccessor), sapi.World, new() { ["get_Player"] = player }), ["get_Render"] = render, ["get_Gui"] = gui });
+            capi = (ICoreClientAPI)StandIn.Make(typeof(ICoreClientAPI), sapi, new() { ["get_World"] = StandIn.Make(typeof(IClientWorldAccessor), sapi.World, new() { ["get_Player"] = player, ["get_Calendar"] = StandIn.Make(typeof(IClientGameCalendar), sapi.World.Calendar) }), ["get_Render"] = render, ["get_Gui"] = gui });
 
             allStacks = sapi.World.Collectibles.SelectMany(thing => thing.GetHandBookStacks(capi) ?? new()).ToArray();
             // The handbook fills these when it loads
@@ -109,7 +109,58 @@ namespace ResearchTests
             }
             var axe = Wiki.StandStill(capi, Original(new ItemStack(sapi.World.GetItem(new AssetLocation("axe-flint")))), _ => true).OfType<WikiRecipeTile>().ToList();
             Check("the axe shows both handles in one tile", axe.Count == 1 && axe[0].Recipe.Slots[3].Stacks.Count == 2 && axe[0].Recipe.Result.Stacks.Count == 2, string.Join(", ", axe.Select(tile => string.Join("/", tile.Recipe.Slots[3].Stacks.Select(one => one.GetName())))));
+            Topics(folder);
             sapi.Logger.Notification("[wikitest] stood in for: {0}", string.Join(", ", StandIn.Asked.Take(60)));
+        }
+
+        void Topics(string folder)
+        {
+            var topics = new WikiTopics(capi);
+            byte[] sent = SerializerUtil.Serialize(new CreaturePacket { Creatures = WikiCreature.Collect(sapi) });
+            topics.SetCreatures(SerializerUtil.Deserialize<CreaturePacket>(sent).Creatures);
+            sapi.Logger.Notification("[wikitest] {0} creatures in {1} bytes", topics.Creatures.Count, sent.Length);
+            var pages = new List<GuiHandbookPage>();
+            topics.AddPages(pages);
+
+            var codes = pages.Select(page => page.PageCode).ToHashSet();
+            Check("page codes are unique", codes.Count == pages.Count, pages.Count + " pages, " + topics.Written.Count + " written, " + pages.Count(page => page is WikiCreaturePage) + " of creatures");
+            codes.UnionWith(allStacks.Select(stack => Wiki.PageOf(capi, stack)));
+            codes.UnionWith(sapi.Assets.GetMany<GuiHandbookTextPage>(sapi.Logger, "config/handbook").Values.Select(page => page.pageCode));
+
+            var dead = new SortedSet<string>();
+            var problems = new List<string>();
+            foreach (WikiTopicPage page in pages.Cast<WikiTopicPage>())
+            {
+                try
+                {
+                    var parts = page.Parts(capi, _ => true);
+                    foreach (LinkTextComponent link in parts.OfType<LinkTextComponent>())
+                    {
+                        string target = link.Href.Replace("handbook://", "").Replace("\\", "");
+                        if (!codes.Contains(target)) dead.Add(page.PageCode + " > " + target);
+                    }
+                    Picture(parts, System.IO.Path.Combine(folder, page.PageCode.Replace(':', '-') + ".png"));
+                }
+                catch (Exception e) { problems.Add(page.PageCode + ": " + e.ToString().Split('\n').Take(4).Aggregate((a, b) => a + b)); }
+            }
+            Check("every page about how things work can be shown", problems.Count == 0, string.Join(" || ", problems.Take(4)));
+            Check("every link on them goes somewhere", dead.Count == 0, dead.Count + ": " + string.Join(", ", dead.Take(40)));
+
+            var things = allStacks.Select(stack => stack.Collectible).Distinct().ToList();
+            var unused = topics.AllLinked.SelectMany(topic => topic.Things.Where(pattern => !things.Any(thing => WildcardUtil.Match(pattern, thing.Code))).Select(pattern => topic.Code + " " + pattern)).ToList();
+            Check("every pattern fits something", unused.Count == 0, string.Join(", ", unused));
+            var linked = things.Count(thing => topics.LinksFor(new ItemStack(thing)) != null);
+            var most = things.OrderByDescending(thing => topics.LinksFor(new ItemStack(thing))?.Count(c => c == '•') ?? 0).First();
+            sapi.Logger.Notification("[wikitest] {0} of {1} things link to a page about how they work; {2} to most: {3}", linked, things.Count, most.Code, topics.LinksFor(new ItemStack(most)));
+            var meat = topics.LinkCreatures(Original(allStacks.First(stack => stack.Collectible.Code.Path == "redmeat-raw"))).OfType<LinkTextComponent>().Count(link => link.Href.Contains("creature"));
+            Check("meat links to the animals that give and eat it", meat > 10, meat);
+
+            foreach (string code in new[] { "redmeat-raw", "crucible-tan-fired", "quern-granite" })
+            {
+                ItemStack stack = allStacks.FirstOrDefault(one => one.Collectible.Code.Path == code);
+                if (stack == null) { sapi.Logger.Notification("[wikitest] no {0}", code); continue; }
+                Picture(Wiki.Improve(capi, new GuiHandbookItemStackPage(capi, stack), Original(stack), new KnowledgeBook(), topics, _ => true), System.IO.Path.Combine(folder, "wiki-item-" + code + ".png"));
+            }
         }
 
         /// <summary> Part of the player interface is internal to the game, so an empty one of the game's own stands in. </summary>
@@ -147,7 +198,12 @@ namespace ResearchTests
 
         void Draw(ItemStack stack, string file)
         {
-            var parts = Wiki.StandStill(capi, Original(stack), _ => true);
+            Picture(Wiki.StandStill(capi, Original(stack), _ => true), file);
+            sapi.Logger.Notification("[wikitest] drew {0}", file);
+        }
+
+        void Picture(RichTextComponentBase[] parts, string file)
+        {
             GuiElementRichtext text = LayOut(parts);
             int height = Math.Min(6000, (int)text.TotalHeight + 20);
             using var surface = new ImageSurface(Format.Argb32, 540, height);
@@ -175,8 +231,20 @@ namespace ResearchTests
                     if (line > y + s / 2) break;
                 }
             }
+            // Links are drawn on top in the game, so they are missing above
+            foreach (LinkTextComponent link in parts.OfType<LinkTextComponent>())
+            {
+                var lines = link.Lines;
+                if (lines == null) continue;
+                CairoFont font = CairoFont.WhiteSmallText().WithColor(new[] { 0.6, 0.75, 1, 1 });
+                font.SetupContext(ctx);
+                foreach (TextLine line in lines)
+                {
+                    ctx.MoveTo(line.Bounds.X, line.Bounds.Y + font.GetFontExtents().Ascent);
+                    ctx.ShowText(line.Text);
+                }
+            }
             surface.WriteToPng(file);
-            sapi.Logger.Notification("[wikitest] drew {0}, {1} high", file, height);
         }
     }
 }

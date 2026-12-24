@@ -1,0 +1,142 @@
+== hunger | Hunger and nutrition
+things: 
+You start with room for 1,500 satiety. When it runs out you slowly lose health.
+
+# What uses it up
+- Moving about costs about 58 satiety a minute, so a full bar lasts around 26 minutes of play.
+- Sprinting costs about two and a half times as much.
+- Standing still for a few seconds cuts the cost to a quarter.
+- Below 2 °C outside, hunger grows by up to a quarter more. An enclosed room stops that.
+- Heavy armour makes you hungrier too, see [Clothing and armour](armour).
+
+# Eating
+Right after a meal your satiety doesn't drop at all for a while. A more filling meal gives a longer pause.
+
+# The five food groups
+Fruit, vegetables, protein, grain and dairy each have their own bar. A food fills the bar of its group, and each bar adds to your maximum health: up to 2.5 per group, 12.5 for all five. The bars slowly drop when you stop eating that kind of food, dairy at half the speed. A varied [cooked meal](craftinginfo-mealcooking) fills several bars at once.
+
+# Dying
+You come back with half your satiety and half of each food group.
+
+== health | Health and healing
+things: game:bandage-*, game:poultice-*
+You have 20 health to begin with. [Eating well](hunger) adds up to 12.5 more, and some [classes](classes) have more or less.
+
+# Healing by itself
+You regain about 1.2 health per game hour. It slows down once your satiety drops below three quarters, and each point healed costs some satiety.
+
+# Bandages and poultices
+Hold right-click to apply one. The healing comes bit by bit over several seconds. Heavy armour makes healing less effective.
+
+# Falling
+A fall of more than three and a half blocks hurts, and every block beyond that adds about one damage. Landing in water softens it.
+
+# Other dangers
+Fire does 2 damage a second. Cold, hunger and running out of air hurt slowly but don't stop by themselves, and armour doesn't help against them.
+
+== combat | Fighting
+things: game:spear-*, game:blade-*, game:club-*, game:bow-*, game:arrow-*, game:shield-*, game:sling
+Damage is blunt, piercing or slashing, and every attack has a tier. The higher the tier, the less armour helps against it. Stone weapons have a low tier, steel the highest.
+
+# Weapons
+- Spears reach the furthest, about 3.5 blocks, and can be thrown for more damage than a stab.
+- Blades reach 2.5 blocks and hit harder up close.
+- Clubs reach 2 blocks. The wooden one needs hardly anything to make.
+- A bow's damage is the bow plus the arrow. Better arrowheads do more damage and break less often.
+
+# Shields
+A shield covers what is in front of you, about 60 degrees to either side. Sneak to raise it: it then stops nine blows in ten and every arrow, against one in five when it hangs by your side. It takes a fixed amount off each blow, from 3 for a crude shield to 5.5 for the best, and about twice that off arrows.
+
+# Read more
+See [Clothing and armour](armour) and [Monsters](monsters).
+
+== armour | Clothing and armour
+things: game:armor-*, game:clothes-*
+Clothes keep you warm. Armour goes in its own three slots, for head, body and legs, over the clothes.
+
+# Clothes
+Each piece adds some degrees of warmth. It stays fully warm down to half its condition, and less after that. Clothes wear out slowly as you walk, and quickly when a blow lands where you have no armour. Mend them with flax twine or by adding cloth in the crafting grid.
+
+# Armour
+Each blow lands on the body half of the time, the legs in three out of ten and the head in one out of five. A missing piece means full damage there, so a complete light set is better than one heavy piece.
+
+Armour takes off a fixed bit, then a share of what is left:
+- Improvised wood stops a little over half, and costs you nothing in speed.
+- Leather and sewn linen stop 40 to 70 percent.
+- Chain, brigandine and scale stop about 80 to 90 percent.
+- Plate stops over 90 percent and holds up best against strong enemies.
+
+# What it costs
+Heavier armour slows you down, makes healing less effective and makes you hungrier. A full plate set costs about 14 percent of your speed, a third of your healing and a quarter more food. Chain costs 3, 10 and 7.5 percent.
+
+The game's own guide has more on making it: [Armor](craftinginfo-armor).
+
+== bodywarmth | Staying warm
+things: game:clothes-*, game:firepit-*
+Your body is normally at 37 °C. If it stays more than 4 degrees below that for over three hours, you start to freeze and lose health.
+
+# What cools you down
+- Air below 0 °C, after counting your clothes. Warm clothes move that line down.
+- Being wet, which feels up to 15 degrees colder. Rain soaks you quickly, snow slowly. A hat keeps some rain off.
+- Wind, as long as you are outside.
+
+# What warms you up
+- A fire nearby: a burning firepit, pit kiln, bloomery or forge. In an enclosed room its warmth carries much further. Torches and lanterns give none.
+- An [enclosed room](rooms), even without a fire. There is no wind inside either.
+- Sprinting, a little.
+- Hot food, and dry clothes. You dry in about an hour, twice as fast near a fire.
+
+# Before a winter trip
+Eat well, wear full sets of clothes, carry firewood for a firepit and dig yourself a small closed shelter for the night.
+
+== sleep | Sleep and breath
+things: game:bed-*
+# Sleeping
+You can go to bed once you are tired, which takes most of a day awake. Better beds let you sleep longer: a hay bed gives fewer hours than a wooden one.
+
+The night passes quickly only while everyone on the server is in bed. You can't sleep through a [temporal storm](gamemechanicinfo-temporalstability) unless the world's settings allow it.
+
+# Under water
+You can hold your breath for 40 seconds. After that you lose health steadily until you come up. Four seconds of air fills your lungs again. Being stuck inside a block of soil or stone chokes you the same way.
+
+== classes | Character classes
+things: 
+You choose a class when you first join a world. Each one has strong and weak sides. Everything not listed is the same for all.
+
+- **Commoner:** no strong or weak sides.
+- **Hunter:** better with bows, more from animals, walks faster. Worse in melee and at mining.
+- **Malefactor:** finds more when foraging and in ruins, animals notice them later. Less health, weaker with bows.
+- **Clockmaker:** strong against machines, repairs translocators for less, walks faster. Less health, weaker in melee.
+- **Blackguard:** stronger in melee, more health, mines faster, handles armour better. Much hungrier, worse with bows and at foraging.
+- **Tailor:** armour lasts longer. Less health, slower at mining, less from animals and foraging.
+
+Hunters, malefactors, clockmakers, blackguards and tailors each have a few recipes that only they can craft. Those recipes say so on their page.
+
+You can only change class if the world's settings or an admin allow it.
+
+== protection | Protecting what you build
+things: game:plumbandsquare, game:padlock-*
+# Reinforcing blocks
+Hold a plumb and square, with stone or metal ingots in your other hand, and right-click a block. Someone else then has to break it many times over before it gives way:
+- Stone: 50 times
+- Copper ingot: 150
+- Tin or bismuth bronze: 300, black bronze: 400
+- Iron: 800, meteoric iron: 1,000, steel: 1,200
+
+Choose in its tool menu (F) whether only you or one of your groups keeps access. Hit the block with the plumb and square to take the reinforcement off.
+
+# Locks
+A padlock works on a reinforced door, trapdoor or container. Only you and your group can open it then.
+
+# Claiming land
+If the server allows it, you can claim land so that others can't build there. Type /land claim new, stand at one corner and type /land claim start, at the opposite corner /land claim end, then /land claim add and /land claim save followed by a name. A normal player may claim three areas, together as large as 64 by 64 by 64 blocks. An area must be at least 5 blocks each way.
+
+== map | Map and waypoints
+things: 
+- **M** opens the world map, **F6** the small one in the corner.
+- Right-click the map to set a waypoint. You choose its name, colour and icon, and a pinned one also shows on the edge of the small map.
+- When you die, a waypoint marks the place, unless you or the server turned that off.
+- Other players show when they are within about 1,000 blocks, or when you share a group with them.
+- Locator maps from ruins and traders add a waypoint to a special place when you read them.
+
+If M does nothing, the world was made without a map.

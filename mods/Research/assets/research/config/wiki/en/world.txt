@@ -1,0 +1,155 @@
+== climate | Climate and seasons
+things: 
+# Where you are
+It is hottest at the equator and coldest at the poles. The further from the equator, the bigger the difference between summer and winter. At the equator there are no seasons at all. In the south, the seasons are the other way round.
+
+It also gets colder as you climb: about one degree for every six or seven blocks above sea level.
+
+# Day and night
+It is coldest around 4 in the morning and warmest around 4 in the afternoon. In dry places the difference can be 18 degrees, in wet ones only about 5.
+
+# When it matters
+- Below 10 °C [crops](crops) grow slower, and at 0 °C they stop.
+- Below 4 °C it snows instead of raining.
+- At -4 °C still water under open sky freezes over, from the shore inward. The ice melts again above 2 °C. Flowing water never freezes.
+- Warm air [spoils food](spoilage) faster.
+- Cold makes you [freeze](bodywarmth) and [hungry](hunger).
+
+The character window (C) shows the temperature and rainfall where you are.
+
+== rainandstorms | Rain, snow and lightning
+things: game:lightningrod
+Rain drifts across the land in bands, and wet regions get more of it.
+
+# What rain does
+- Waters farmland under open sky.
+- Puts out open fires, pit kilns and firepits after a while. Heavier rain is quicker.
+- Cools hot metal and makes you wet.
+A roof stops all of that. On a pit kiln, leave the block right above it free and put the roof higher up.
+
+# Snow
+Snow piles up while it is around freezing or colder, and melts faster the warmer it gets.
+
+# Lightning
+Thunderstorms only come at 12 °C or more. A strike does 6 damage to everything within 8 blocks. It can also start fires in dry places, if the world's settings allow that.
+
+A lightning rod draws strikes to itself from up to 40 blocks around. The higher it stands above its surroundings, the further it reaches. It has to be the top block of its column.
+
+== rooms | Rooms, cellars and greenhouses
+things: game:shelf-*, game:door-*, game:trapdoor-*
+The game looks at the space around you, or around a container, and decides whether it is a room.
+
+# An enclosed room
+Every side has to be closed, with no gap that leads outside. It can be up to 14 blocks long each way. Doors and trapdoors count as closed, also when open, but crude doors let the air through. Walls, floor and ceiling can be of anything solid.
+
+In a room you are out of the wind, a fire warms all of it, and the cold doesn't make you hungrier.
+
+# A cellar
+A cellar is an enclosed room of at most 7 by 7 by 7 blocks. One side may be up to 9 if the whole room is no bigger than 150 blocks. It keeps food close to 5 °C, so that it [spoils](spoilage) about four times slower than in the open on a mild day.
+- Build it of soil, stone or brick. Wood, glass and metal walls let in warmth.
+- Keep out sunlight. Skylights and glass roofs undo the cooling.
+- It doesn't have to be underground.
+Hold your view on any container in it to see how fast food spoils there.
+
+# A greenhouse
+A greenhouse is an enclosed room where more than half of the ceiling lets in sunlight. Crops, berry bushes, fruit trees and bees inside get 5 degrees extra.
+
+# Drying and ripening
+On a shelf in an enclosed room, things dry twice as fast as normal, and outside half as fast. Cheese ripens well where food hardly spoils, so in a cool cellar.
+
+== spawning | Where animals and monsters appear
+things: 
+# Animals
+Most animals are placed when the land is first made. A few more come later, only near players, in the climate and vegetation they like. So a forest that you hunted empty fills up slowly. For steady meat, [keep animals](gamemechanicinfo-animalhusbandry).
+
+# Monsters
+New ones appear within about 100 blocks of you, where it is dark. What counts is light from torches, lanterns and fires, not sunlight: with a light level above 7 nothing hostile appears there. So light up your base and the caves you work in.
+
+- Underground they can appear in any dark place. The deeper, the more dangerous they are.
+- On the surface, drifters only come out of [rifts](monsters).
+- The less [temporal stability](gamemechanicinfo-temporalstability) you have left, the closer and stronger they appear, even in the light.
+
+Wolves and bears belong to forests in cool and mild climates.
+
+== monsters | Monsters and rifts
+things: game:gear-temporal, game:riftward
+# Rifts
+Rifts open on the surface around you, a short walk away, and close by themselves after 8 hours to two days. At night there are about twice as many as by day. Rift activity changes every day or so, from calm (none) to apocalyptic. The character window (C) shows it.
+
+- They don't open where a lamp or torch lights the ground, so a lit base is safe.
+- Standing in one drains your temporal stability quickly. Three blocks from its edge is far enough.
+- A rift ward stops nearly all new rifts within 50 blocks. It runs on temporal gears, about three weeks on each.
+
+# Drifters
+Slow, and they throw stones. The deeper you go, the worse the kind:
+- Surface drifter: 12 health, 2.5 damage
+- Deep: 16 health, 4 damage
+- Tainted: 22 health, 8 damage
+- Corrupt: 30 health, 12 damage
+- Nightmare: 40 health, 20 damage
+
+# Shivers
+Fast, on all fours. From 14 health near the surface to 45 deep down, with the same damage as drifters of that depth.
+
+# Bowtorns
+They shoot from afar. Get close or break their line of sight. 10 to 32 health.
+
+# Locusts
+Metal insects in caves with nests on the walls. Break the nest to stop them coming.
+
+# What they leave
+Search a dead drifter with a knife, as you would an animal. It can hold flax fibre, a rusty gear and now and then a temporal gear. The strong ones hold more.
+
+== traders | Traders
+things: game:gear-rusty
+Traders live in camps and villages, each with their own trade: farming, crafts, building materials, clothing, goods, furniture, luxuries, survival goods and treasure.
+
+- They pay and take rusty gears. Gears anywhere in your inventory count.
+- A trader has limited money, about 30 gears to start with. They only buy what is on their list, and only so many of each.
+- Every 7 days about half of what they offer changes, and they get some new money.
+- Prices don't go up or down with what you buy or sell.
+- You can't dig or build in their camp, and hitting them has consequences.
+
+Mark them on your map. It is easier to find one again than to find a new one.
+
+== water | Water
+things: game:woodbucket
+A full block of water never runs dry, so you can fill any number of buckets from one lake.
+
+# Moving it
+A bucket holds 10 litres. Poured out full, it makes a new spring, but some worlds have that turned off, and then the water runs out again. Water flows downhill first. On flat ground it spreads, getting lower with every block. A gap between three springs fills up to become one too.
+
+# Currents
+Flowing water pushes you, boats and things that float.
+
+# On the farm
+[Crops](crops) are watered by any water within a few blocks.
+
+# Ice
+Still water freezes at -4 °C, see [Climate and seasons](climate).
+
+== caves | Caves
+things: game:ladder-*, game:rope
+Caves wind through the rock at every depth, from openings on the surface down to lava near the bottom of the world.
+
+- Bring light. [Monsters](spawning) appear in the dark, and the deeper the worse.
+- Watch your temporal gear. Many deep places are [unstable](gamemechanicinfo-temporalstability).
+- Caves stop short of lakes and seas, so you won't flood one unless you dig.
+- Take ladders. Shafts can drop a long way, and a fall of over three blocks [hurts](health).
+- Ruins, crystal hollows and old storerooms lie underground too. Cracked vessels in them hold seeds, food, ore or tools: just break them.
+
+== orefinding | Where ores are
+things: game:ore-*, game:nugget-*, game:prospectingpick-*
+Ores need the right rock around them, and lie at their own depth. Most areas have none of a given ore, a few have a lot. So look for a good area first, then dig. The game's guide shows how to [prospect](gamemechanicinfo-prospecting).
+
+- **Copper:** surface copper sits just under the ground, with loose bits of ore lying on top. More of it is deep down.
+- **Tin (cassiterite):** in granite, andesite, basalt, peridotite, phyllite and slate, at middle depth.
+- **Bismuth:** in the same rocks as tin, at any depth.
+- **Zinc (sphalerite):** common, in most rocks.
+- **Lead (galena):** in sedimentary rock such as sandstone and limestone. It can hold silver.
+- **Iron:** rare, but the deposits are huge, up to 70 blocks across. Limonite in basalt, shale and chert. Hematite in granite, peridotite, limestone and phyllite. Magnetite in andesite, claystone, chalk, conglomerate and slate.
+- **Gold and silver:** in quartz veins, in most rocks.
+- **Coal:** in sedimentary rock. Brown coal lies shallowest, then black coal, then anthracite.
+- **Diamonds:** in kimberlite and suevite.
+
+Loose stones with ore on the surface mean that the deposit is shallow and close.

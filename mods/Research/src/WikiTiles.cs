@@ -274,7 +274,8 @@ namespace Research
             PaddingRight = original.PaddingRight;
             extraTooltip = original.ExtraTooltipText;
 
-            var stacks = original.Itemstacks.Where(stack => stack != null).DistinctBy(WikiRecipe.KeyOf).OrderBy(stack => stack.GetName(), StringComparer.CurrentCulture).ToList();
+            // Fourteen cabinets that are all called just that say no more than one
+            var stacks = original.Itemstacks.Where(stack => stack != null).DistinctBy(stack => stack.GetName()).OrderBy(stack => stack.GetName(), StringComparer.CurrentCulture).ToList();
             count = stacks.Count;
             if (count > WikiRecipe.MaxShown) letter = categories.For(stacks).Letter;
             foreach (WikiCell cell in WikiPainter.Cells(stacks, 0, 0, BoundsPerLine[0].Width))

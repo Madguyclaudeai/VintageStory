@@ -48,7 +48,8 @@ namespace Research
                 var words = Words(name).Select(word => word.ToLowerInvariant()).ToHashSet();
                 shared.RemoveAll(word => !words.Contains(word.ToLowerInvariant()));
             }
-            if (shared.Any(word => word.Length > 2)) return Lang.Get("research:wiki-any", string.Join(" ", shared).ToLowerInvariant());
+            // The last word is the thing itself: "Pickled carrot" and "Pickled onion" aren't "any pickled"
+            if (shared.Contains(Words(names[0]).LastOrDefault())) return Lang.Get("research:wiki-any", string.Join(" ", shared).ToLowerInvariant());
             if (names.Count <= WikiRecipe.MaxShown) return string.Join(" / ", names);
             return Lang.Get("research:wiki-mixed", names[0], names.Count - 1);
         }

@@ -6,6 +6,9 @@ Vintage Story 1.22.7, needed on both server and client. Players learn how the wo
 
 - **H** opens the journal. In creative and spectator mode it still opens the vanilla handbook. This is not the vanilla lore journal, which stays on J. When something new is written in, a short message says so and names the key.
 - **Handbook tab** (in the journal): the game's handbook, reworked to stand still. A recipe shows each category of ingredient once, with a letter; everything that fits is listed lower on the same page. Up to four options share a split slot instead, like the stick or bone handle of an axe. Pages are made from the loaded game data, so items from other mods have them too. What your journal knows about a thing stands at the end of its page. H over an item without a journal page opens its handbook page.
+  - **How it works** tab: about 50 pages on mechanics and processes that the game's own guides leave out or keep short, and tables of fuels, melting points, alloys, crops, tools and barrel recipes made from the loaded game.
+  - **Creatures** tab: health, damage, where it lives and what it gives, for every creature that has a placing item.
+  - Item pages link to the pages and guides on how to use the item, and to the creatures that give or eat it.
 - **Shift+H** takes a close look at the item under the mouse, the block in view or the item in hand.
 - **Knapping** works as in the base game, with its recipe menu and highlighted pieces. A finished shape is noted in the journal.
 - **Heat** is noted as a range. Something that didn't change at 930 °C is written down as "about 900 °C, it didn't change", with its glow. Melting it closes the range. Readings are rounded outward, so a note is never wrong.
@@ -48,6 +51,17 @@ A **fact** is a subject (`item:game:flint`, `block:game:...`, `process:charcoalp
 - **Observations** (what Shift+H notices) go in `assets/<modid>/config/research/observations/*.json`.
 - **Tests for the bench** go in `assets/<modid>/config/research/tests/*.json`. A `mix` entry adds another two-metal alloy: `alloy`, `part` (the metal whose share is chosen), `partName`, `restName`, `cost`, `maxShare`, and `strike` and `bend`, the points where one clue gives way to the next (0 is the lowest right share, 1 the highest). The right shares come from the game's alloy recipe. The `heat` entry holds the fire speeds, burn time and how exact a perfect call is.
 - **Library** tabs and questions go in `assets/<modid>/config/research/library/categories.json` and `questions.json`. A question shows on every thing with one of the `when` properties until one of the `unless` properties is known, or `range` has both ends.
+- **Wiki pages** go in `assets/<modid>/config/wiki/en/*.txt`, translations in a folder named after the language with the same page codes. A file holds any number of pages:
+
+```
+== quern | Quern
+things: game:quern-*, game:flour-*
+Text. **Bold**, and a link to [another page](barrel) or [a guide of the game](gamemechanicinfo-panning).
+# Heading
+- list line
+```
+
+  The pages of everything matching `things` link here. `config/wiki/guides.json` does the same for handbook guides: `{ "page code": [ "game:thing-*" ] }`.
 - **Facts from code**, on the server:
 
 ```csharp

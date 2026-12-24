@@ -91,10 +91,26 @@ namespace Research
             return parts;
         }
 
-        public static RichTextComponentBase[] Improve(ICoreClientAPI capi, GuiHandbookPage page, RichTextComponentBase[] parts, KnowledgeBook book, ActionConsumable<string> openPage)
+        /// <summary>Points to the pages about how a thing is used, below its description, and to those of the creatures that have to do with it.</summary>
+        static RichTextComponentBase[] AddLinks(ICoreClientAPI capi, ItemStack stack, RichTextComponentBase[] parts, WikiTopics topics)
+        {
+            parts = topics.LinkCreatures(parts).ToArray();
+            string links = topics.LinksFor(stack);
+            if (links == null) return parts;
+
+            int place = Array.FindIndex(parts, part => part is ClearFloatTextComponent);
+            if (place < 0) place = parts.Length;
+            var added = new List<RichTextComponentBase> { new ClearFloatTextComponent(capi, 14) };
+            ThingPage.AddText(capi, added, "<strong>" + Lang.Get("research:wiki-howitworks") + "</strong>\n" + links);
+            return parts.Take(place).Concat(added).Concat(parts.Skip(place)).ToArray();
+        }
+
+        public static RichTextComponentBase[] Improve(ICoreClientAPI capi, GuiHandbookPage page, RichTextComponentBase[] parts, KnowledgeBook book, WikiTopics topics, ActionConsumable<string> openPage)
         {
             var notes = page is GuiHandbookItemStackPage thing ? Notes(capi, thing.Stack, book) : Array.Empty<RichTextComponentBase>();
-            return StandStill(capi, parts, openPage).Concat(notes).ToArray();
+            parts = StandStill(capi, parts, openPage);
+            if (page is GuiHandbookItemStackPage about && about.Stack != null) parts = AddLinks(capi, about.Stack, parts, topics);
+            return parts.Concat(notes).ToArray();
         }
     }
 
@@ -111,7 +127,7 @@ namespace Research
             if (client == null || text == null) return;
             try
             {
-                text.Components = Wiki.Improve(capi, page, text.Components, client.Book, openDetailPageFor);
+                text.Components = Wiki.Improve(capi, page, text.Components, client.Book, client.Topics, openDetailPageFor);
             }
             catch (Exception e)
             {

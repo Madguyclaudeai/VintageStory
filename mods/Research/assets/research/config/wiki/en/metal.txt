@@ -1,0 +1,109 @@
+== metalages | The way through the metals
+things: game:anvil-*
+Each step makes the next one possible.
+
+- **Copper:** collect nuggets from the surface or by [panning](gamemechanicinfo-panning). Melt them in a [crucible](casting) and cast your first pickaxe and hammer.
+- **Bronze:** mix copper with tin, with zinc and bismuth, or with gold and silver. Cast or smith it.
+- **Iron:** too hot for a firepit. Smelt it in a [bloomery](bloomery), then hammer it on a bronze anvil.
+- **Steel:** bake iron in charcoal for days, then hammer it on an iron anvil. See [Steelmaking](gamemechanicinfo-steelmaking).
+
+How hot each metal has to be is in [the metal table](table-metals).
+
+== orecrushing | From ore to nuggets
+things: game:ore-*, game:nugget-*, game:hammer-*
+Mining ore gives chunks of poor, medium, rich or bountiful ore. Break them into nuggets:
+
+- Put them on the ground, on stone or metal. Hold Shift and right-click with a hammer for 2 seconds. That crushes up to 4 at once.
+- Or put the chunk and a hammer in the crafting grid.
+
+Every nugget is 5 units of metal, and 20 nuggets are one ingot. The page of each ore shows how much is in it: a bountiful chunk of hematite gives 8 nuggets, a poor one 4.
+
+Then melt them in a [crucible](casting). Iron goes in a [bloomery](bloomery) instead.
+
+== casting | Melting and casting metal
+things: game:crucible-*, game:toolmold-*, game:ingotmold-*, game:ingot-*
+# Melting
+- Put a fired crucible in the firepit and fill its slots with nuggets or bits of metal.
+- The fire has to reach the melting point, see [the metal table](table-metals). Copper needs charcoal or good coal.
+- The more there is in it, the longer it takes.
+
+# Alloys
+Put the right shares of several metals together and they melt into an alloy, see [the alloy table](table-alloys). Nothing else may be in the crucible. Count the nuggets first: tin bronze from 18 copper and 2 tin is exactly 10 percent tin.
+
+# Pouring
+Hold right-click over a mould until it is full. An ingot takes 100 units and most tool heads 100 too, but an anvil takes 900. An ingot mould has room for two.
+
+The metal has to cool before you can take it out. Did the metal run out halfway? Chisel it out and you get most of it back as nuggets.
+
+If the metal gets hard in the crucible, just heat it again.
+
+== bloomery | Bloomery
+things: game:bloomerybase-*, game:bloomerychimney, game:ironbloom
+Iron melts at 1,482 °C, more than any firepit reaches. In a bloomery it becomes an iron bloom.
+
+- Put a chimney on top of the base.
+- Right-click with iron nuggets, up to 120. All have to be of the same ore.
+- Add charcoal or coke, one for every 20 nuggets.
+- Light it. It burns for 10 hours, also while you are away.
+- Take out up to 6 blooms, or break it open if you can't reach them.
+
+A bloom is iron with slag in it. While it is hot, put it on a bronze or better anvil and hammer it into an ingot: split off the dark slag and push the iron into the shape. See [Smithing](craftinginfo-smithing).
+
+== forge | Forge and bellows
+things: game:forge, game:bellows-*, game:tongs*
+A forge heats metal for the anvil. It doesn't melt anything.
+
+- Put in charcoal, coke or good coal, up to 5 pieces. Light it.
+- Put in up to 4 ingots or plates of the same metal, or one unfinished piece.
+- With charcoal it gets to about 750 °C, with coke 800. That is just enough for iron.
+- Bellows make it hotter, up to over 1,200 °C, and faster. The fuel burns faster too.
+
+You can work a metal from about half its melting point: copper from 542 °C, iron from 741. When it gets too cold on the anvil, take it off and heat it again. Your work isn't lost.
+
+Rain puts a forge out. Take a hot piece out with tongs, or it burns your hands.
+
+== anvils | Which anvil for which metal
+things: game:anvil-*
+- **Copper anvil:** copper, gold, silver and the bronzes
+- **Bronze anvil:** also iron, iron blooms and meteoric iron
+- **Iron anvil:** also steel
+
+Cast the first ones in a mould with 900 units. An iron anvil has to be smithed from parts.
+
+# Shaping
+An ingot becomes 42 small cubes. Hit them until they match the outline of what you chose.
+- **Heavy hit:** pushes a cube down and spreads it around.
+- **Upset:** moves a cube one step to the side, away from you or towards you.
+- **Split:** cuts a cube away. That metal is gone.
+Too little left? Put a second hot ingot of the same metal on top.
+
+The game's guide shows [how to smith](craftinginfo-smithing).
+
+== helvehammer | Helve hammer
+things: game:helvehammer-*, game:helvehammerbase-*
+A helve hammer is driven by an axle and does the dull work on an anvil by itself. It works on:
+- iron blooms
+- blister steel, into steel
+- plates of any metal
+For everything else you still have to swing the hammer.
+
+Put the anvil exactly 3 blocks in front of the base, and a toggle axle behind it. Put a hot piece on the anvil and choose what it should become. The faster the axle turns, the more often it hits, about 3 times a second at full speed. It stops when the metal gets too cold.
+
+It needs a good wind, or more than one mill. See [Mechanical power](gamemechanicinfo-mechanicalpower).
+
+== pulverizer | Pulverizer
+things: game:pulverizerframe-*, game:pounder-*, game:poundercap-*, game:crushed-*
+A pulverizer crushes ore and minerals into bits that a quern or a crucible can use.
+
+# Building it
+Leave room for 3 blocks in height. Put down the frame, then add with right-click, in this order: a toggle axle, two pounders, and two pounder caps at once. Connect an axle from the side.
+
+# What it can crush
+The caps decide:
+- **Bronze:** cassiterite, galena, sphalerite, bauxite
+- **Iron:** also iron ores
+- **Steel:** also ilmenite and chromite
+If the caps are too soft, the ore comes out as it went in.
+
+Right-click to put something in, left or right. What comes out drops in front of it.
+Crushed iron is for pigments and blister steel. It doesn't give more ingots than nuggets do.
