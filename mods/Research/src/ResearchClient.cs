@@ -17,6 +17,9 @@ namespace Research
         readonly IClientNetworkChannel channel;
         JournalDialog journal;
         LibraryDialog library;
+        /// <summary>A message stays on screen for 6 seconds and further ones queue up behind it.</summary>
+        const long UpdateMessagePause = 10000;
+        long nextUpdateMessage;
 
         public KnowledgeBook Book { get; private set; } = new();
         /// <summary>Goes up whenever the book changes.</summary>
@@ -52,12 +55,13 @@ namespace Research
 
             var sectionsBefore = system.Content.Pages.ToDictionary(page => page, page => page.UnlockedSections(Book));
             var news = new List<string>();
+            bool updated = false;
             foreach (Fact fact in packet.Facts ?? new())
             {
                 bool isNew = !Book.Facts.ContainsKey(fact.Key);
                 Book.Facts[fact.Key] = fact;
                 if (isNew && fact.Property == "known" && fact.Subject.StartsWith("shape:", StringComparison.Ordinal)) news.Add(ShapeNews(fact));
-                else if (isNew && library?.IsOpened() != true) news.Add(IdeaNews(fact));
+                else updated |= isNew && library?.IsOpened() != true;
             }
             foreach (ExperimentEntry entry in packet.Experiments ?? new())
             {
@@ -66,21 +70,26 @@ namespace Research
             }
             foreach (JournalPageDef page in system.Content.Pages)
             {
-                if (page.UnlockedSections(Book) > sectionsBefore[page]) news.Add(Lang.Get("research:news-page", Lang.Get(page.Title)));
+                updated |= page.UnlockedSections(Book) > sectionsBefore[page];
             }
 
             journal?.MarkOutdated();
             news.RemoveAll(line => line == null);
             if (news.Count > 0) capi.TriggerIngameDiscovery(this, "research-news", string.Join("\n", news.Take(3)));
+            else if (updated) TellJournalUpdated();
         }
 
-        /// <summary>First thoughts about something just picked up or broken.</summary>
-        string IdeaNews(Fact fact)
+        /// <summary>Says that there is something new to read, without saying what. Findings that come in quick succession share one message.</summary>
+        void TellJournalUpdated()
         {
-            string idea = fact.Property.StartsWith("observed/", StringComparison.Ordinal) ? Lang.Get(fact.Value) : fact.Property == "suits" ? ThingPage.DescribeTools(fact) : null;
-            CollectibleObject thing = idea == null ? null : Subjects.Resolve(capi.World, fact.Subject);
-            return thing == null ? null : Lang.Get("research:news-idea", new ItemStack(thing).GetName(), idea);
+            long now = capi.ElapsedMilliseconds;
+            if (now < nextUpdateMessage) return;
+            nextUpdateMessage = now + UpdateMessagePause;
+            capi.TriggerIngameDiscovery(this, "research-updated", Lang.Get("research:news-updated", JournalKey));
         }
+
+        /// <summary>The key as the player has it set.</summary>
+        string JournalKey => capi.Input.GetHotKeyByCode("handbook")?.CurrentMapping?.ToString() ?? "H";
 
         void OnLibrary(LibraryPacket packet)
         {
@@ -107,15 +116,17 @@ namespace Research
             library = new LibraryDialog(capi, system.Content, channel.SendPacket);
             capi.Gui.RegisterDialog(journal, library);
 
-            Override("handbook", OnJournalKey);
-            Override("selectionhandbook", OnExamineKey);
+            Override("handbook", "research:key-journal", OnJournalKey);
+            Override("selectionhandbook", "research:key-examine", OnExamineKey);
             OverrideLink("handbook", target => journal.OpenPage(target), target => library.OpenPage(target));
             OverrideLink("handbooksearch", target => journal.OpenSearch(target), target => library.OpenSearch(target));
         }
 
-        void Override(string hotkey, ActionConsumable<KeyCombination> handler)
+        void Override(string hotkey, string name, ActionConsumable<KeyCombination> handler)
         {
             if (!capi.Input.HotKeys.TryGetValue(hotkey, out HotKey key)) return;
+            // The controls menu lists it under this name
+            if (system.Config.ReplaceHandbook) key.Name = Lang.Get(name);
             ActionConsumable<KeyCombination> vanilla = key.Handler;
             capi.Input.SetHotKeyHandler(hotkey, combination => JournalActive ? handler(combination) : vanilla?.Invoke(combination) == true);
         }

@@ -4,7 +4,7 @@ Vintage Story 1.22.7, needed on both server and client. Players learn how the wo
 
 ## In game
 
-- **H** opens the journal. In creative and spectator mode it still opens the vanilla handbook.
+- **H** opens the journal. In creative and spectator mode it still opens the vanilla handbook. This is not the vanilla lore journal, which stays on J. When something new is written in, a short message says so and names the key.
 - **Shift+H** takes a close look at the item under the mouse, the block in view or the item in hand.
 - **Knapping** starts without a recipe. Chip the stone freely; the block info says which tool it is closest to and where to take more off. Once it is close enough it becomes that tool head, and the shape can be picked from then on, on every kind of stone. If the stone splits, the smaller part falls away.
 - **Heat** is noted as a range. Something that didn't change at 930 °C is written down as "about 900 °C, it didn't change", with its glow. Melting it closes the range. Readings are rounded outward, so a note is never wrong.

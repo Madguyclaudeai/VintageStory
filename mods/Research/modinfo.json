@@ -4,7 +4,7 @@
   "name": "Research and Discovery",
   "description": "Learn the world by experimenting instead of reading the wiki. A research journal replaces the survival handbook: it starts nearly empty and fills in with what you find out.",
   "authors": ["Ginest"],
-  "version": "0.3.0",
+  "version": "0.3.1",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,
