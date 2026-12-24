@@ -32,7 +32,7 @@ A net of sharp ridges and gullies with flat pans between, on about 7% of dry lan
 How it works: `BadlandField` shapes the ground with everything else, `BadlandLayers` swaps the rock after the game's rock layers (Terrain pass, 0.15), and `BadlandBare` takes the soil off the slopes after the block layers (0.402).
 
 ## Rift valleys (since 0.8.0)
-A few long rifts inland, on about 1% of the land, often more than 10,000 blocks long.
+A few long rifts inland, on up to 1% of the land, often more than 10,000 blocks long.
 
 - A broad low floor about 1,000 blocks wide lies between raised shoulders. One side falls in a single high wall, the other in two steps with a bench between, and the sides change over along the rift. Ravines cut back into the walls.
 - Long basins in the floor become lakes where rivers or rain feed them, by the same rules as other low ground. Otherwise they are dry, down to 25 blocks below sea level.
