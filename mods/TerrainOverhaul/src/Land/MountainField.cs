@@ -53,11 +53,15 @@ namespace TerrainOverhaul.Land
             float rise = Rise(range), h = 0;
             if (rise > 0)
             {
-                const float d = 10;   // wide enough that crests don't turn the gullies about from one block to the next
+                const float d = 10;
                 var c = Place(x, z, rise, range.Age);
                 h = Crests(c, 0, 0);
-                float gx = (Crests(c, d, 0) - h) / d, gz = (Crests(c, 0, d) - h) / d;
-                h = Math.Max(0, h + Gullies(x, z, gx, gz, range.Age) * Math.Min(1, rise * 6));
+                float e = Crests(c, d, 0), w = Crests(c, -d, 0), n = Crests(c, 0, -d), o = Crests(c, 0, d);
+                float gx = (e - w) / (2 * d), gz = (o - n) / (2 * d), slope = Length(gx, gz) + 1e-3f;
+                // How much the direction of the slope turns per block, from the second derivatives of the crests.
+                float xx = (e + w - 2 * h) / (d * d), zz = (o + n - 2 * h) / (d * d), xz = (Crests(c, d, d) - e - o + h) / (d * d);
+                float turn = Length(xz * gx - xx * gz, zz * gx - xz * gz) / (slope * slope);
+                h = Math.Max(0, h + Gullies(x, z, gx, gz, turn, range.Age) * Math.Min(1, rise * 6));
             }
             h += own;
             // The highest peaks round off under the world's ceiling instead of being cut flat by it.
@@ -83,7 +87,9 @@ namespace TerrainOverhaul.Land
             float swell = 0.92f + 0.22f * peaks.Fbm(px / 2300, pz / 2300, 2);
             return new Setting
             {
-                X = px + 90 * warp.Fbm(px / 520, pz / 520, 3), Z = pz + 90 * warp.Fbm(px / 520 + 60, pz / 520 + 60, 3),
+                // The wide bend pulls the crest lines out of the even net they would otherwise make.
+                X = px + 90 * warp.Fbm(px / 520, pz / 520, 3) + 420 * warp.Fbm(px / 1900 + 120, pz / 1900, 2),
+                Z = pz + 90 * warp.Fbm(px / 520 + 60, pz / 520 + 60, 3) + 420 * warp.Fbm(px / 1900, pz / 1900 + 120, 2),
                 Round = 0.05f + 0.18f * age,
                 High = height * rise * swell * (1 - 0.42f * age),
                 Break = 0.46f - 0.24f * age
@@ -100,6 +106,8 @@ namespace TerrainOverhaul.Land
             float m = 0.55f * a * (0.25f + 0.75f * a) + 0.33f * b * (0.25f + 0.75f * a) + 0.14f * c * (0.2f + 0.8f * a * b);
             // Valleys between the crests go down close to the foot.
             m *= m * (1.35f - 0.35f * m);
+            // Lower hills stand between the massifs, with valleys among them, so a wide range has no large flat bowls.
+            m += 0.24f * (1 - a) * b * b * (0.45f + 0.55f * c);
             // Left alone a crest line is level along its whole length. This breaks it into peaks with passes between them.
             return s.High * (0.01f + 1.45f * m) * (1 - s.Break * (1 - Summit(x / 230, z / 230)));
         }
@@ -128,7 +136,11 @@ namespace TerrainOverhaul.Land
         /// Gullies and ribs that run straight down the slope. Each octave lays stripes along the slope found so far, in patches
         /// blended by distance; the next, finer octave follows the slope those stripes make, so gullies branch into bigger ones.
         /// </summary>
-        float Gullies(double x, double z, float gx, float gz, float age)
+        /// <param name="turn">
+        /// How much the direction of the slope turns per block. Stripes follow that direction, so where it turns fast they
+        /// would swing from rib to gully within a few blocks and leave a wall. They fade out there, wide ones first.
+        /// </param>
+        float Gullies(double x, double z, float gx, float gz, float turn, float age)
         {
             float sum = 0, cell = 120 * scale, amp = 17f * scale * (1 - 0.45f * age);
             for (int o = 0; o < 3; o++)
@@ -138,11 +150,14 @@ namespace TerrainOverhaul.Land
                 float steep = Smooth(0.05f, 0.65f, slope);
                 Stripes(x / cell, z / cell, -gz / slope, gx / slope, o, out float cos, out float sin);
                 // Rounded ribs with narrower gullies between them.
-                float a = amp * steep;
+                float bent = turn * cell / 8, a = amp * steep / (1 + bent * bent);
                 sum += a * (cos - 0.15f);
                 float push = -0.4f * sin * a * StripeTurn / cell;
+                float ax = gx / slope;
                 gx += push * (-gz / slope);
-                gz += push * (gx / slope);
+                gz += push * ax;
+                // These stripes turn the slope too.
+                turn = (turn * slope + 0.4f * a * StripeTurn * StripeTurn / (cell * cell)) / (Length(gx, gz) + 1e-3f);
                 cell *= 0.5f; amp *= 0.42f;
             }
             return sum + rough.Fbm(x / 13, z / 13, 2) * 1.3f * Smooth(0.25f, 0.9f, (float)Math.Sqrt(gx * gx + gz * gz)) * (1 - 0.5f * age);
@@ -174,6 +189,8 @@ namespace TerrainOverhaul.Land
             float k = 1 / Math.Max(0.35f, len);
             cos = c * k; sin = s * k;
         }
+
+        static float Length(float x, float z) => (float)Math.Sqrt(x * x + z * z);
 
         static float Smooth(float from, float to, float x) => RangeMap.Smooth(from, to, x);
     }
