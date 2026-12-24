@@ -16,16 +16,21 @@ namespace TerrainOverhaul.Land
         readonly LandNoise outline, bend, inlets, blocks, edge, tall, storeys;
         readonly int sea;
         readonly float height;
+        readonly bool noFins;
 
         /// <summary>What is left of the game's highest hills on top of a plateau and around it.</summary>
         const float LowHills = 9;
+        /// <summary>A mesa needs the field to get this high somewhere near.</summary>
+        const float Solid = 0.055f;
         /// <summary>Thickness of the rock layers that show as ledges in dry cliffs, in blocks.</summary>
         const float Layer = 9;
         /// <summary>How much further in than the first storey the second one starts, on the scale of <see cref="Field"/>.</summary>
         const float Setback = 0.2f;
 
-        public TableField(RangeMap ranges, long seed, int sea, int mapSizeY)
+        /// <param name="noFins">Leave out walls of rock only a few blocks thick. False in worlds made before 0.9.0, which have them.</param>
+        public TableField(RangeMap ranges, long seed, int sea, int mapSizeY, bool noFins)
         {
+            this.noFins = noFins;
             this.ranges = ranges;
             this.sea = sea;
             height = mapSizeY * 0.955f - sea;
@@ -50,6 +55,12 @@ namespace TerrainOverhaul.Land
             float slope = Math.Max(0.0009f, (float)Math.Sqrt(gx * gx + gz * gz));
 
             float full = height * (0.36f + 0.16f * tall.Fbm(x / 4200.0, z / 4200.0, 2)) * near;
+            if (noFins && f < Solid && f / slope > -120)
+            {
+                // What the field reaches a little further up. Where that is hardly above zero there is no room for a mesa.
+                float ahead = (22 + Math.Max(0, -f / slope)) / Math.Max(1e-6f, (float)Math.Sqrt(gx * gx + gz * gz));
+                full *= Smooth(0.3f * Solid, Solid, Math.Max(f, Field(x + gx * ahead, z + gz * ahead, spot.Table)));
+            }
             // Which part of the height the lower storey takes. Slow noise, so storeys run along a whole cliff.
             float lower = 0.5f + 0.35f * storeys.Fbm(x / 2600.0, z / 2600.0, 2);
             // Ribs and notches of the cliff, measured in blocks.

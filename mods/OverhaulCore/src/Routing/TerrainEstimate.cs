@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Threading;
+using OverhaulCore.Planet;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
@@ -24,7 +25,6 @@ namespace OverhaulCore.Routing
         readonly int mapSizeY;
         readonly float oceanicityFac;
         readonly double lfBlocks, oceanBlocks, upBlocks, climateBlocks;
-        readonly object genLock = new object();
         NormalizedSimplexNoise upheavalNoise;
         LandformVariant[] landforms;
         int cached;
@@ -57,7 +57,7 @@ namespace OverhaulCore.Routing
             var genTerra = sapi.ModLoader.GetModSystem<GenTerra>();
             var field = typeof(GenTerra).GetField("geoUpheavalNoise", BindingFlags.NonPublic | BindingFlags.Instance);
             upheavalNoise = genTerra != null ? field?.GetValue(genTerra) as NormalizedSimplexNoise : null;
-            Exact = new ExactTerrain(sapi, maps, genLock);
+            Exact = new ExactTerrain(sapi, maps);
         }
 
         public bool Ready => maps?.landformsGen != null && maps.oceanGen != null && NoiseLandforms.landforms?.LandFormsByIndex != null;
@@ -66,7 +66,7 @@ namespace OverhaulCore.Routing
         {
             if (layer == null) return 0;
             int px = (int)Math.Floor(x / blocksPerPixel), pz = (int)Math.Floor(z / blocksPerPixel);
-            lock (genLock) return layer.GenLayer(px, pz, 1, 1)[0];
+            return MapLayers.Read(layer, px, pz, 1, 1)[0];
         }
 
         /// <summary>Rainfall 0-255 at a spot, from the climate map.</summary>
@@ -108,7 +108,7 @@ namespace OverhaulCore.Routing
             // Landform: average the height curves of a 3x3 pixel window, like GenTerra's blurred landform weights.
             int px = (int)Math.Floor(x / lfBlocks), pz = (int)Math.Floor(z / lfBlocks);
             int[] lf;
-            lock (genLock) lf = maps.landformsGen.GenLayer(px - 1, pz - 1, 3, 3);
+            lf = MapLayers.Read(maps.landformsGen, px - 1, pz - 1, 3, 3);
 
             float ocean = Ocean(x, z) * oceanicityFac;
             float upStrength = Sample(maps.upheavelGen, upBlocks, x, z);

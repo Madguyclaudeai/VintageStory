@@ -26,13 +26,15 @@ namespace TerrainOverhaul.Land
             public float Badland;
             /// <summary>0 no rift valley to 1 fully open, wherever <see cref="RiftDistance"/> is small enough to matter.</summary>
             public float Rift;
+            /// <summary>Shares of open plains and of rolling hills in the ordinary land; the rest is the game's own.</summary>
+            public float Plain, Hill;
         }
 
         const int Step = 128, Tile = 16;
 
         readonly Func<IPlanet> planet;
         readonly Func<double, double, float> quiet;
-        readonly LandNoise belts, along, ages, tables, badlands, rifts;
+        readonly LandNoise belts, along, ages, tables, badlands, rifts, kinds;
         readonly ConcurrentDictionary<long, Spot[]> tiles = new ConcurrentDictionary<long, Spot[]>(PlaceKeys.Comparer);
 
         /// <param name="planet">Looked up on use: it only exists once world generation is set up.</param>
@@ -47,6 +49,7 @@ namespace TerrainOverhaul.Land
             tables = new LandNoise(seed, 304);
             badlands = new LandNoise(seed, 305);
             rifts = new LandNoise(seed, 306);
+            kinds = new LandNoise(seed, 307);
         }
 
         /// <summary>False in worlds without rift valleys, whose other land must not make room for them.</summary>
@@ -71,6 +74,8 @@ namespace TerrainOverhaul.Land
                     s.Dry += n.Dry * w;
                     s.Badland += n.Badland * w;
                     s.Rift += n.Rift * w;
+                    s.Plain += n.Plain * w;
+                    s.Hill += n.Hill * w;
                 }
             return s;
         }
@@ -134,6 +139,9 @@ namespace TerrainOverhaul.Land
             }
             if (s.Dry > 0)
                 s.Badland = Smooth(0.10f, 0.34f, badlands.Fbm(x / 4300, z / 4300, 2)) * s.Dry * inland * (1 - Smooth(0.10f, 0.35f, s.Table)) * (1 - Smooth(0.06f, 0.30f, s.Strength)) * (1 - Smooth(0, 0.3f, s.Rift));
+            float kind = kinds.Fbm(x / 4600, z / 4600, 2) - 0.08f * s.Dry;
+            s.Plain = Smooth(-0.08f, -0.20f, kind) * inland;
+            s.Hill = Smooth(0.10f, 0.22f, kind) * inland;
             if (quiet != null)
             {
                 float calm = quiet(x, z);
@@ -141,6 +149,8 @@ namespace TerrainOverhaul.Land
                 s.Table *= calm;
                 s.Badland *= calm;
                 s.Rift *= calm;
+                s.Plain *= calm;
+                s.Hill *= calm;
             }
             return s;
         }

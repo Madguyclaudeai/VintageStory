@@ -14,7 +14,6 @@ namespace OverhaulCore.Planet
     {
         readonly ICoreServerAPI sapi;
         readonly GenMaps maps;
-        readonly object genLock = new object();
 
         public VanillaPlanet(ICoreServerAPI sapi)
         {
@@ -31,13 +30,7 @@ namespace OverhaulCore.Planet
 
         public PlanetSpot At(double x, double z)
         {
-            int ocean, climate;
-            // The game's layers keep their random state in fields, so only one thread may use them at a time.
-            lock (genLock)
-            {
-                ocean = Pixel(maps.oceanGen, maps.noiseSizeOcean, x, z);
-                climate = Pixel(maps.climateGen, maps.noiseSizeClimate, x, z);
-            }
+            int ocean = Pixel(maps.oceanGen, maps.noiseSizeOcean, x, z), climate = Pixel(maps.climateGen, maps.noiseSizeClimate, x, z);
             // The game makes salt water where the map lowers the land by more than a block.
             bool sea = ocean * (sapi.WorldManager.MapSizeY / 256) * 0.33333f > 1;
             return new PlanetSpot
@@ -53,7 +46,7 @@ namespace OverhaulCore.Planet
         int Pixel(MapLayerBase layer, int perRegion, double x, double z)
         {
             double blocks = (double)sapi.WorldManager.RegionSize / perRegion;
-            return layer.GenLayer((int)Math.Floor(x / blocks), (int)Math.Floor(z / blocks), 1, 1)[0];
+            return MapLayers.Read(layer, (int)Math.Floor(x / blocks), (int)Math.Floor(z / blocks), 1, 1)[0];
         }
     }
 }

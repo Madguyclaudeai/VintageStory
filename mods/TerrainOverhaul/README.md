@@ -39,6 +39,9 @@ A few long rifts inland, on up to 1% of the land, often more than 10,000 blocks 
 - World Layout's own rifts lie almost entirely at sea, so this mod lays its own lines.
 - Only in worlds made with 0.8.0 or later (stored in the save).
 
+## Plains and rolling hills (since 0.9.0)
+The game's ordinary land is mostly small, crowded lumps. Away from the coast, about a third of the land is now open plains (long low swells, some wide hollows that can hold a lake) and about a quarter rolling hills (rounded, about 20 to 50 blocks high, with dales between). The rest stays as the game makes it. Only in worlds made with 0.9.0 or later (stored in the save).
+
 ## Valleys
 Valleys follow the planned rivers. With River Currents the rivers run in them; without it they are dry, or hold whatever water the game puts there.
 
@@ -69,7 +72,7 @@ How it works: `Hydrology` answers "wet or dry" on a 32-block grid from the plann
 ## Notes
 - Only new chunks change. Best in a new world: at the edge of land explored before installing the mod, a valley can start abruptly.
 - Valleys fade out before story locations.
-- Config `ModConfig/terrainoverhaul.json`: `Mountains`, `MountainHeight`, `Plateaus`, `Badlands`, `Rifts`, `LowerSea`, `Valleys`, `ValleyWidth`, `DryValleys`, `CanyonShare`, `CanyonDepth`, `TerraceShare`, `FedLakes` (false keeps the game's own lakes), `SnowmeltLakes`, `DryDepth`, `LakeRainfall`.
+- Config `ModConfig/terrainoverhaul.json`: `Mountains`, `MountainHeight`, `Plateaus`, `Badlands`, `Rifts`, `Lowlands`, `LowerSea`, `Valleys`, `ValleyWidth`, `DryValleys`, `CanyonShare`, `CanyonDepth`, `TerraceShare`, `FedLakes` (false keeps the game's own lakes), `SnowmeltLakes`, `DryDepth`, `LakeRainfall`.
 - Commands (server control privilege, also from the console): `/valley near`, `/valley probe`, `/valley map [radius] [blocksPerPixel] [east] [south]`, `/valley tour [radius]` (generates, checks and draws the nearest valley of each kind), `/valley stats`.
 
 ## Build

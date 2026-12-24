@@ -1,3 +1,4 @@
+using OverhaulCore.Planet;
 using System;
 using System.Collections.Concurrent;
 using System.Reflection;
@@ -32,7 +33,6 @@ namespace OverhaulCore.Routing
         readonly GenTerra genTerra;
         readonly int mapSizeY, regionSize, regionChunkSize;
         readonly float oceanicityFac;
-        readonly object genLock;
         NewNormalizedSimplexFractalNoise terrainNoise;
         SimplexNoise distortX, distortZ;
         NormalizedSimplexNoise upheavalNoise;
@@ -47,11 +47,13 @@ namespace OverhaulCore.Routing
 
         readonly ConcurrentDictionary<long, RegionMaps> regions = new ConcurrentDictionary<long, RegionMaps>(PlaceKeys.Comparer);
 
-        public ExactTerrain(ICoreServerAPI sapi, GenMaps maps, object genLock)
+        /// <summary>For World Layout up to 0.3.0, which brings its own lock. The map layers are safe without one now.</summary>
+        public ExactTerrain(ICoreServerAPI sapi, GenMaps maps, object unused) : this(sapi, maps) { }
+
+        public ExactTerrain(ICoreServerAPI sapi, GenMaps maps)
         {
             this.sapi = sapi;
             this.maps = maps;
-            this.genLock = genLock;
             genTerra = sapi.ModLoader.GetModSystem<GenTerra>();
             mapSizeY = sapi.WorldManager.MapSizeY;
             regionSize = sapi.WorldManager.RegionSize;
@@ -90,27 +92,24 @@ namespace OverhaulCore.Routing
             if (regions.Count > 256) regions.Clear();
 
             r = new RegionMaps();
-            lock (genLock)
+            int nsU = maps.noiseSizeUpheavel, upPad = 3;
+            r.Upheaval = new IntDataMap2D
             {
-                int nsU = maps.noiseSizeUpheavel, upPad = 3;
-                r.Upheaval = new IntDataMap2D
-                {
-                    Size = nsU + 2 * upPad, TopLeftPadding = upPad, BottomRightPadding = upPad,
-                    Data = maps.upheavelGen.GenLayer(rx * nsU - upPad, rz * nsU - upPad, nsU + 2 * upPad, nsU + 2 * upPad)
-                };
-                int nsO = maps.noiseSizeOcean, oPad = 5;
-                r.Ocean = new IntDataMap2D
-                {
-                    Size = nsO + 2 * oPad, TopLeftPadding = oPad, BottomRightPadding = oPad,
-                    Data = maps.oceanGen.GenLayer(rx * nsO - oPad, rz * nsO - oPad, nsO + 2 * oPad, nsO + 2 * oPad)
-                };
-                int nsL = maps.noiseSizeLandform, lPad = TerraGenConfig.landformMapPadding;
-                r.Landform = new IntDataMap2D
-                {
-                    Size = nsL + 2 * lPad, TopLeftPadding = lPad, BottomRightPadding = lPad,
-                    Data = maps.landformsGen.GenLayer(rx * nsL - lPad, rz * nsL - lPad, nsL + 2 * lPad, nsL + 2 * lPad)
-                };
-            }
+                Size = nsU + 2 * upPad, TopLeftPadding = upPad, BottomRightPadding = upPad,
+                Data = MapLayers.Read(maps.upheavelGen, rx * nsU - upPad, rz * nsU - upPad, nsU + 2 * upPad, nsU + 2 * upPad)
+            };
+            int nsO = maps.noiseSizeOcean, oPad = 5;
+            r.Ocean = new IntDataMap2D
+            {
+                Size = nsO + 2 * oPad, TopLeftPadding = oPad, BottomRightPadding = oPad,
+                Data = MapLayers.Read(maps.oceanGen, rx * nsO - oPad, rz * nsO - oPad, nsO + 2 * oPad, nsO + 2 * oPad)
+            };
+            int nsL = maps.noiseSizeLandform, lPad = TerraGenConfig.landformMapPadding;
+            r.Landform = new IntDataMap2D
+            {
+                Size = nsL + 2 * lPad, TopLeftPadding = lPad, BottomRightPadding = lPad,
+                Data = MapLayers.Read(maps.landformsGen, rx * nsL - lPad, rz * nsL - lPad, nsL + 2 * lPad, nsL + 2 * lPad)
+            };
             r.LandLerp = new LerpedWeightedIndex2DMap(r.Landform.Data, r.Landform.Size, TerraGenConfig.landFormSmoothingRadius,
                 r.Landform.TopLeftPadding, r.Landform.BottomRightPadding);
             regions[key] = r;
