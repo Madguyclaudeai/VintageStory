@@ -57,6 +57,7 @@ namespace Research
             Server.Observers.TestObservers[Uid] = origin;
 
             Section("content", Content);
+            Section("world list", WorldList);
             Section("knowledge", Knowledge);
             Section("shapes", Shapes);
             Section("surface", Surface);
@@ -106,6 +107,25 @@ namespace Research
             var open = system.Content.Pages.Where(page => page.IsUnlocked(new KnowledgeBook())).Select(page => page.Code);
             Check("a new player only knows how to study", string.Join(",", open) == "studying", string.Join(",", open));
             Check("death setting is off by default", sapi.World.Config.GetString("researchDeathLoss", "off") == "off");
+        }
+
+        /// <summary>The main menu's list of worlds reads every mod's world settings, and the game crashes there if something is missing.</summary>
+        void WorldList()
+        {
+            Type screenType = AccessTools.TypeByName("Vintagestory.Client.GuiScreenSingleplayer"), managerType = AccessTools.TypeByName("Vintagestory.Client.ScreenManager"), saveType = AccessTools.TypeByName("SaveGame");
+            object screen = RuntimeHelpers.GetUninitializedObject(screenType), manager = RuntimeHelpers.GetUninitializedObject(managerType), save = RuntimeHelpers.GetUninitializedObject(saveType);
+
+            FieldInfo mods = AccessTools.Field(managerType, "verifiedMods");
+            var loaded = (System.Collections.IList)Activator.CreateInstance(mods.FieldType);
+            foreach (Mod mod in sapi.ModLoader.Mods) loaded.Add(mod);
+            mods.SetValue(manager, loaded);
+            AccessTools.Field(screenType, "ScreenManager").SetValue(screen, manager);
+
+            var settings = (TreeAttribute)sapi.World.Config.Clone();
+            settings.SetString("researchDeathLoss", "some");
+            AccessTools.Field(saveType, "WorldConfiguration").SetValue(save, settings);
+            string text = (string)AccessTools.Method(screenType, "getHoverText").Invoke(screen, new[] { save });
+            Check("the main menu can list worlds", text.Contains("Forget some of it"), text.Replace("\n", " | ").Replace("\r", ""));
         }
 
         void Knowledge()
