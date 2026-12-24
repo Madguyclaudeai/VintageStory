@@ -41,7 +41,9 @@ Commands: `/ruins near [distance]` lists the towns around you, `/ruins stats` sh
 
 - **Research:** a craft note also teaches its fact, through the event `research:learn`. Without Research it is only text.
 - **Geology and Prospecting:** mines follow its ore bodies. Without it they follow the game's own ore.
-- **Terrain Overhaul, River Currents:** tested together. Buildings that would stand in water or on a steep slope are left out.
+- **World Layout:** towns are planned from the planet's own sea, climate and land. They keep away from every start the world has had, so also from one picked on the planet map.
+- **Terrain Overhaul:** towns know its mountains and plateaus. The valleys it cuts are not known beforehand, so a town there can lose some buildings.
+- **River Currents:** tested together. Buildings that would stand in water or on a steep slope are left out.
 
 ## Building styles
 
@@ -52,10 +54,16 @@ Commands: `/ruins near [distance]` lists the towns around you, `/ruins stats` sh
 `tests/` is a separate server mod and is not part of the release.
 
 - `/ruinstest tour N [dump]` generates N towns, counts what stands, and walks through them: every underground room must be reachable on foot from outside, with a way back out.
+- `/ruinstest maps N` makes land at N random spots all over the world and checks that sea, temperature and rain are what the planner thought.
 - `/ruinstest play` checks notes, maps, loot, falling ceilings and town names.
 
-Last run on the 1.22.7 dedicated server: 32 towns in 4 worlds, two of them with Overhaul Core, Terrain Overhaul, River Currents, Geology and Research. Every room was reachable with a way out, no generation errors, about 0.8 ms per chunk column. Nothing has been looked at in the game window yet.
+Last run of 0.1.1 on the 1.22.7 dedicated server: temperature and rain right at all 204 spots tried, sea or land at 203 (the game blurs its coast, so a spot right at the shore can differ). 72 towns in 9 worlds, 7 of them with World Layout, and 6 of those also with Terrain Overhaul and River Currents. All underground rooms could be walked into and out of, except one vault where a tree trunk stood in the stairs. No generation errors. Nothing has been looked at in the game window yet.
 
 ## Build
 
 `VINTAGE_STORY=<game folder> dotnet build -c Release` writes `bin/RuinsOverhaul.zip`.
+
+## Changes
+
+- **0.1.1:** Towns are planned from the maps the game really uses. 0.1.0 used the base game's maps, so with World Layout it had sea, land and climate wrong. The climate was also slightly off without other mods, so some towns now get another building style; their places stay the same. New: towns know Terrain Overhaul's mountains and follow a moved start. In a world made with 0.1.0, a town on the edge of explored land may not line up.
+- **0.1.0:** First version.

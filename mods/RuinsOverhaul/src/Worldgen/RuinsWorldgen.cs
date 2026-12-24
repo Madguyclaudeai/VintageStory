@@ -34,6 +34,13 @@ namespace RuinsOverhaul.Worldgen
         readonly HashSet<string> missing = new HashSet<string>();
         readonly Dictionary<WorldGenStructure, float> vanillaChances = new Dictionary<WorldGenStructure, float>();
         int[] keptOut;
+        const string StartsKey = "ruinsoverhaul:starts";
+        WorldMaps maps;
+        Style[] styles;
+        /// <summary>x and z of every start the world has had, one after the other.</summary>
+        int[] starts;
+        PlayerSpawnPos lastStart;
+        readonly object startGate = new object();
 
         public TownPlanner Towns { get; private set; }
         public RoadPlanner Roads { get; private set; }
@@ -62,11 +69,48 @@ namespace RuinsOverhaul.Worldgen
             keptOut = new[] { ModStdWorldGen.PondsHashCode, ModStdWorldGen.HotSpringsHashCode, ModStdWorldGen.RivuletsHashCode, ModStdWorldGen.StalagHashCode };
             var styles = new List<Style>();
             foreach (var asset in sapi.Assets.GetMany<Style[]>(Mod.Logger, "config/ruinstyles.json")) styles.AddRange(asset.Value);
+            this.styles = styles.ToArray();
+            maps = new WorldMaps(sapi);
+            starts = sapi.WorldManager.SaveGame.GetData<int[]>(StartsKey);
+            lastStart = null;
+            if (starts == null)
+            {
+                var start = sapi.WorldManager.SaveGame.DefaultSpawn;
+                starts = start != null ? new[] { start.x, start.z } : new[] { sapi.WorldManager.MapSizeX / 2, sapi.WorldManager.MapSizeZ / 2 };
+                sapi.WorldManager.SaveGame.StoreData(StartsKey, starts);
+            }
+            Plan();
+            FollowStart();
+        }
+
+        void Plan()
+        {
             var size = new Vec3i(sapi.WorldManager.MapSizeX, sapi.WorldManager.MapSizeY, sapi.WorldManager.MapSizeZ);
-            var spawnPos = sapi.WorldManager.SaveGame.DefaultSpawn;
-            var spawn = spawnPos != null ? new Vec3i(spawnPos.x, 0, spawnPos.z) : new Vec3i(size.X / 2, 0, size.Z / 2);
-            Towns = new TownPlanner(sapi.WorldManager.Seed, size, spawn, new WorldMaps(sapi), styles.ToArray(), config, StoryNear);
-            Roads = new RoadPlanner(Towns);
+            var towns = new TownPlanner(sapi.WorldManager.Seed, size, Enumerable.Range(0, starts.Length / 2).Select(i => new Vec2i(starts[i * 2], starts[i * 2 + 1])).ToArray(), maps, styles, config, StoryNear);
+            Roads = new RoadPlanner(towns);
+            Towns = towns;
+        }
+
+        /// <summary>
+        /// The start of a world can move after the first towns are planned: World Layout lets the first player pick it on a map.
+        /// All starts are remembered, so that every restart plans the same towns.
+        /// </summary>
+        void FollowStart()
+        {
+            var start = sapi.WorldManager.SaveGame.DefaultSpawn;
+            if (start == null || ReferenceEquals(start, lastStart)) return;
+            lock (startGate)
+            {
+                if (ReferenceEquals(start, lastStart)) return;
+                lastStart = start;
+                for (int i = 0; i < starts.Length; i += 2)
+                    if (Math.Abs(starts[i] - start.x) <= 64 && Math.Abs(starts[i + 1] - start.z) <= 64) return;
+                // Someone moved the start next to a town that is already there: it stays.
+                if (Towns.Near(start.x, start.z, config.MinSpawnDistance + 150).Any(Stands)) return;
+                starts = starts.Append(start.x).Append(start.z).ToArray();
+                sapi.WorldManager.SaveGame.StoreData(StartsKey, starts);
+                Plan();
+            }
         }
 
         bool StoryNear(int x, int z, int radius)
@@ -155,7 +199,7 @@ namespace RuinsOverhaul.Worldgen
             if (Towns == null || !TerraGenConfig.GenerateStructures) return;
             Interlocked.Increment(ref StatChunks);
             long start = Stopwatch.GetTimestamp();
-            try { Generate(request); }
+            try { FollowStart(); Generate(request); }
             catch (Exception e)
             {
                 Interlocked.Increment(ref StatErrors);

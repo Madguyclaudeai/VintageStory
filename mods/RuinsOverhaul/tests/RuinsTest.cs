@@ -9,6 +9,7 @@ using RuinsOverhaul.Worldgen;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Config;
+using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
 using Vintagestory.API.Util;
@@ -18,7 +19,8 @@ namespace RuinsOverhaulTest
 {
     /// <summary>
     /// /ruinstest tour [towns] [dump]: makes the nearest towns, checks each and logs [ruinstest] lines. With dump, also writes
-    /// the blocks to Dumps/ in the data folder for drawing. /ruinstest play: notes, falling ceilings, town names, loot.
+    /// the blocks to Dumps/ in the data folder for drawing. /ruinstest maps [points]: compares what towns are planned from with
+    /// the world that is really made there. /ruinstest play: notes, falling ceilings, town names, loot.
     /// </summary>
     public class RuinsTest : ModSystem
     {
@@ -37,6 +39,7 @@ namespace RuinsOverhaulTest
             var p = api.ChatCommands.Parsers;
             api.ChatCommands.Create("ruinstest").RequiresPrivilege(Privilege.controlserver)
                 .BeginSubCommand("tour").WithArgs(p.OptionalInt("towns", 4), p.OptionalWord("dump")).HandleWith(a => { Tour((int)a[0], (string)a[1] == "dump"); return TextCommandResult.Success("started"); }).EndSubCommand()
+                .BeginSubCommand("maps").WithArgs(p.OptionalInt("points", 60)).HandleWith(a => { Maps((int)a[0]); return TextCommandResult.Success("started"); }).EndSubCommand()
                 .BeginSubCommand("play").HandleWith(_ => { Play(); return TextCommandResult.Success("started"); }).EndSubCommand();
         }
 
@@ -50,6 +53,48 @@ namespace RuinsOverhaulTest
         }
 
         void Load(int x1, int z1, int x2, int z2, Action done) => sapi.WorldManager.LoadChunkColumnPriority(x1 / Cs, z1 / Cs, x2 / Cs, z2 / Cs, new ChunkLoadOptions { KeepLoaded = true, OnLoaded = done });
+
+        // ---------------------------------------------------------------- maps
+
+        /// <summary>Makes land at random spots all over the world and checks that the planner had it right.</summary>
+        void Maps(int count)
+        {
+            var maps = gen.Towns.Maps;
+            var rand = new Random(4711);
+            int sizeX = sapi.WorldManager.MapSizeX, sizeZ = sapi.WorldManager.MapSizeZ, region = sapi.WorldManager.RegionSize;
+            int seaRight = 0, sea = 0, climateRight = 0;
+            var off = new List<double>();
+            bad = 0;
+            int Value(IntDataMap2D map, int x, int z) => map.GetUnpaddedInt(x % region * map.InnerSize / region, z % region * map.InnerSize / region);
+            void Next(int i)
+            {
+                if (i >= count)
+                {
+                    off.Sort();
+                    Check("sea and land are where the planner thinks", seaRight == count, $"{seaRight} of {count}, {sea} at sea");
+                    Check("temperature and rain are what the planner thinks", climateRight == count, $"{climateRight} of {count}");
+                    if (off.Count > 0) Log($"   ground on land minus the planner's guess: middle {off[off.Count / 2]:0}, tenth {off[off.Count / 10]:0}, nine tenths {off[off.Count * 9 / 10]:0}, within 8 blocks {off.Count(o => Math.Abs(o) <= 8)} of {off.Count}");
+                    Log($"maps done, {bad} failed");
+                    return;
+                }
+                int x = rand.Next(2000, sizeX - 2000), z = rand.Next(2000, sizeZ - 2000);
+                Load(x, z, x, z, () =>
+                {
+                    var made = sapi.World.BlockAccessor.GetMapRegion(x / region, z / region);
+                    bool isSea = Value(made.OceanMap, x, z) > 0;
+                    if (isSea) sea++;
+                    if (isSea == maps.IsOcean(x, z)) seaRight++;
+                    int c = Value(made.ClimateMap, x, z);
+                    var (temp, rain) = maps.Climate(x, z);
+                    if (rain == (c >> 8 & 0xff) && Math.Abs(temp - Climate.GetScaledAdjustedTemperatureFloat(c >> 16 & 0xff, 0)) < 0.1) climateRight++;
+                    else Log($"   at {x},{z}: planned {temp:0.0} C rain {rain}, made {Climate.GetScaledAdjustedTemperatureFloat(c >> 16 & 0xff, 0):0.0} C rain {c >> 8 & 0xff}");
+                    if (!isSea) off.Add(sapi.World.BlockAccessor.GetTerrainMapheightAt(new BlockPos(x, 0, z, 0)) - maps.Ground(x, z).height);
+                    sapi.WorldManager.UnloadChunkColumn(x / Cs, z / Cs);
+                    Next(i + 1);
+                });
+            }
+            Next(0);
+        }
 
         // ---------------------------------------------------------------- tour
 
@@ -119,6 +164,14 @@ namespace RuinsOverhaulTest
                 }
             }
             Log($"== {t.Name} at {t.X},{t.Z} {(t.Buried ? "buried y=" + t.UnderY : "")} {t.Style.Code} {t.Cause} age {t.Age:0.00} radius {t.Radius}: {built}/{t.Lots.Count} buildings, shafts {t.Shafts.Count}, rooms {string.Join(" ", t.Rooms.GroupBy(r => r.Kind).Select(g => g.Key + "x" + g.Count()))}");
+            var guesses = new List<double>();
+            for (int i = 0; i < 16; i++)
+            {
+                int gx = t.X + (int)(t.Radius * Math.Cos(i * Math.PI / 8)), gz = t.Z + (int)(t.Radius * Math.Sin(i * Math.PI / 8));
+                guesses.Add(ba.GetTerrainMapheightAt(pos.Set(gx, 0, gz)) - gen.Towns.Maps.Ground(gx, gz).height);
+            }
+            guesses.Sort();
+            Log($"   ground at the edge minus the planner's guess: {guesses[0]:0} to {guesses[15]:0}, middle {guesses[8]:0}");
             Log($"   caches {string.Join(" ", caches.Select(c => c.Key + "x" + c.Value))}; clutter {clutter} ({beamless} without a shape); loose ceilings {loose}; others inside: {string.Join(" ", strangers)}");
             if (beamless > 0) bad++;
 
@@ -128,7 +181,8 @@ namespace RuinsOverhaulTest
                 int id = solid[At(x, y, z)];
                 if (id == 0) return true;
                 var boxes = blocks[id].CollisionBoxes;
-                return boxes == null || boxes.Length == 0 || blocks[id].Climbable || blocks[id].Code.Path == "clutter";
+                // A stick on the stairs stops nobody.
+                return boxes == null || boxes.Length == 0 || boxes.Max(c => c.Y2) <= 0.2f || blocks[id].Climbable || blocks[id].Code.Path == "clutter";
             }
             bool Climb(int x, int y, int z) => blocks[solid[At(x, y, z)]].Climbable || fluid[At(x, y, z)] != 0;
             bool Low(int x, int y, int z) { var b = blocks[solid[At(x, y, z)]].CollisionBoxes; return b != null && b.Length > 0 && b.Max(c => c.Y2) <= 0.6f; }

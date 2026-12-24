@@ -18,19 +18,20 @@ namespace RuinsOverhaul.Planning
         readonly int mapSizeX, mapSizeZ, mapSizeY;
         readonly RuinsConfig config;
         readonly Style[] styles;
-        readonly Vec3i spawn;
+        readonly Vec2i[] starts;
         readonly Func<int, int, int, bool> blocked;
         readonly ConcurrentDictionary<(bool, int, int), TownPlan> plans = new ConcurrentDictionary<(bool, int, int), TownPlan>();
         readonly object gate = new object();
 
         public WorldMaps Maps { get; }
 
+        /// <param name="starts">Where players start; towns keep their distance.</param>
         /// <param name="blocked">Whether a story location or the like claims land within a radius of x, z.</param>
-        public TownPlanner(long seed, Vec3i mapSize, Vec3i spawn, WorldMaps maps, Style[] styles, RuinsConfig config, Func<int, int, int, bool> blocked)
+        public TownPlanner(long seed, Vec3i mapSize, Vec2i[] starts, WorldMaps maps, Style[] styles, RuinsConfig config, Func<int, int, int, bool> blocked)
         {
             this.seed = seed + 660107;
             mapSizeX = mapSize.X; mapSizeY = mapSize.Y; mapSizeZ = mapSize.Z;
-            this.spawn = spawn;
+            this.starts = starts;
             Maps = maps;
             this.styles = styles;
             this.config = config;
@@ -91,7 +92,7 @@ namespace RuinsOverhaul.Planning
             {
                 int x = cx * cell + rand.Int(margin, cell - margin), z = cz * cell + rand.Int(margin, cell - margin);
                 if (x < 300 || z < 300 || x > mapSizeX - 300 || z > mapSizeZ - 300) continue;
-                if (Math.Sqrt(Sq(x - spawn.X) + Sq(z - spawn.Z)) < config.MinSpawnDistance + (buried ? 0 : wanted)) continue;
+                if (Array.Exists(starts, s => Math.Sqrt(Sq(x - s.X) + Sq(z - s.Y)) < config.MinSpawnDistance + (buried ? 0 : wanted))) continue;
                 if (blocked(x, z, wanted + 60)) continue;
                 if (Array.Exists(above, t => Math.Max(Math.Abs(t.X - x), Math.Abs(t.Z - z)) < t.Reach + wanted + 20)) continue;
                 double score = SiteScore(x, z, wanted, buried, out double height, out double low);
