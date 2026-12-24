@@ -1,0 +1,12 @@
+{
+  "type": "code",
+  "modid": "terrainoverhaul",
+  "name": "Terrain Overhaul",
+  "description": "Reshapes new land: mountain ranges, young and steep or old and worn, and valleys that follow the rivers, V-shaped in mountains, U-shaped in the cold, broad floodplains in the lowlands and canyons in some deserts. Low ground inland only holds water where a river, the sea, groundwater or rain feeds it. Springs rise at the foot of slopes, and wells fill from the groundwater.",
+  "authors": ["Ginest"],
+  "version": "0.10.0",
+  "side": "Server",
+  "requiredOnClient": false,
+  "requiredOnServer": true,
+  "dependencies": { "game": "1.22.7", "survival": "", "overhaulcore": "0.7.1" }
+}
