@@ -1,4 +1,17 @@
 {
   "handbook-category-wikitopic": "How it works",
-  "handbook-category-wikicreature": "Creatures"
+  "handbook-category-wikicreature": "Creatures",
+  "handbook-category-wiki-tools": "Tools",
+  "handbook-category-wiki-combat": "Weapons and armor",
+  "handbook-category-wiki-clothing": "Clothes and bags",
+  "handbook-category-wiki-food": "Food and liquids",
+  "handbook-category-wiki-plants": "Plants and farming",
+  "handbook-category-wiki-animals": "Animals and hides",
+  "handbook-category-wiki-ground": "Rock, soil and ore",
+  "handbook-category-wiki-materials": "Materials",
+  "handbook-category-wiki-storage": "Storage and vessels",
+  "handbook-category-wiki-machines": "Workstations and machines",
+  "handbook-category-wiki-building": "Building",
+  "handbook-category-wiki-furniture": "Furniture and light",
+  "handbook-category-wiki-ruins": "Ruins and relics"
 }

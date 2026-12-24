@@ -114,6 +114,11 @@ namespace Research
             }
         }
 
+        public bool HasCreature(ItemStack stack) => creatureItems.ContainsKey(stack.Collectible.Code.Path);
+
+        /// <summary>The page of the creature that an item places, or null.</summary>
+        public string CreaturePageFor(string pageCode) => pageCode != null && pageCode.StartsWith("item-") ? creatureItems.GetValueOrDefault(pageCode.Substring("item-".Length))?.PageCode : null;
+
         static string WithNote(string text) => text + "\n\n" + Lang.Get("research:wiki-numbers");
 
         /// <summary>Links to the pages that explain how to use a thing, or null.</summary>

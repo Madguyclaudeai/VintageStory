@@ -6,6 +6,7 @@ using HarmonyLib;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
+using Vintagestory.API.Util;
 using Vintagestory.GameContent;
 
 namespace Research
@@ -22,8 +23,11 @@ namespace Research
             stack.Collectible.GetCollectibleInterface<IHandBookPageCodeProvider>()?.HandbookPageCodeForStack(capi.World, stack) ?? GuiHandbookItemStackPage.PageCodeForStack(stack);
 
         /// <summary>Replaces every picture on a page that flips through versions of a thing, and lists the categories at the end.</summary>
-        public static RichTextComponentBase[] StandStill(ICoreClientAPI capi, RichTextComponentBase[] parts, ActionConsumable<string> openPage)
+        /// <param name="families">Which things share a page, and so one picture where the game lists them side by side.</param>
+        /// <param name="others">Recipes for other versions of the thing, to show together with its own.</param>
+        public static RichTextComponentBase[] StandStill(ICoreClientAPI capi, RichTextComponentBase[] parts, ActionConsumable<string> openPage, WikiFamilies families = null, GridRecipe[] others = null)
         {
+            parts = Gather(parts, families);
             void Open(ItemStack stack) => openPage(PageOf(capi, stack));
             var categories = new WikiCategories();
             var result = new List<RichTextComponentBase>();
@@ -31,6 +35,11 @@ namespace Research
 
             // Recipes get the first letters and lists; what else has many versions comes after
             var recipes = parts.OfType<SlideshowGridRecipeTextComponent>().ToDictionary(grid => grid, grid => WikiRecipe.Combine(grid.GridRecipesAndUnnamedIngredients, capi.World.GridRecipes));
+            if (recipes.Count > 0 && others?.Length is > 0 and < MaxResolved && Together(capi, others) is List<WikiRecipe> together)
+            {
+                foreach (var grid in recipes.Keys.ToList()) recipes[grid] = new List<WikiRecipe>();
+                recipes[parts.OfType<SlideshowGridRecipeTextComponent>().First()] = together;
+            }
             foreach (WikiRecipe recipe in recipes.Values.SelectMany(some => some)) recipe.Legend(categories);
             int fitting = categories.All.Count;
 
@@ -80,6 +89,77 @@ namespace Research
             return result.ToArray();
         }
 
+        /// <summary>More recipes than this for all versions together would bury the ones for the version the page is about.</summary>
+        const int MaxTogether = 6;
+        /// <summary>Finding out what fits so many recipes would hold up the page.</summary>
+        const int MaxResolved = 300;
+
+        /// <summary>Where the game lists many versions of a thing one after another, such as the figureheads an axe can make, puts them in one place.</summary>
+        static RichTextComponentBase[] Gather(RichTextComponentBase[] parts, WikiFamilies families)
+        {
+            if (families == null) return parts;
+            var result = new List<RichTextComponentBase>();
+            var row = new Dictionary<WikiFamily, SlideshowItemstackTextComponent>();
+            foreach (RichTextComponentBase part in parts)
+            {
+                if (part is not SlideshowItemstackTextComponent { overrideCurrentItemStack: null, ShowTooltip: true, ShowStackSize: false, ExtraTooltipText: null } show)
+                {
+                    row.Clear();
+                    result.Add(part);
+                    continue;
+                }
+                ItemStack first = show.Itemstacks.FirstOrDefault(stack => stack != null);
+                WikiFamily family = first == null ? null : families.Of(GuiHandbookItemStackPage.PageCodeForStack(first));
+                if (family != null && row.TryGetValue(family, out SlideshowItemstackTextComponent place))
+                {
+                    place.Itemstacks = place.Itemstacks.Concat(show.Itemstacks).ToArray();
+                    show.Dispose();
+                    continue;
+                }
+                if (family != null) row[family] = show;
+                result.Add(show);
+            }
+            return result.ToArray();
+        }
+
+        /// <summary>The recipes for every version of a thing as few that stand for all, or null if they have too little in common.</summary>
+        static List<WikiRecipe> Together(ICoreClientAPI capi, GridRecipe[] all)
+        {
+            // The game's own component finds out what a slot with a wildcard takes
+            var resolver = new SlideshowGridRecipeTextComponent(capi, all, 40, EnumFloat.None, null, ObjectCacheUtil.TryGet<ItemStack[]>(capi, "handbookallstacks"));
+            var together = WikiRecipe.Combine(resolver.GridRecipesAndUnnamedIngredients, capi.World.GridRecipes);
+            resolver.Dispose();
+            return together.Count > MaxTogether || together.Any(recipe => recipe.NotEveryMix) ? null : together;
+        }
+
+        /// <summary>A list with up to this many lines goes at the top of the page.</summary>
+        const int MaxRowsOnTop = 12;
+
+        /// <summary>Tells the versions of a thing apart, on top of what the game says about one of them.</summary>
+        static RichTextComponentBase[] AddVersions(ICoreClientAPI capi, WikiFamily family, ItemStack shown, RichTextComponentBase[] parts, ActionConsumable<string> openPage)
+        {
+            var (columns, rows) = WikiStats.Compare(capi, family.Versions);
+            var table = new WikiVersionsTile(capi, columns, rows, shown, stack => openPage(PageOf(capi, stack)));
+            bool onTop = rows.Count <= MaxRowsOnTop && table.BoundsPerLine[0].Height < GuiElement.scaled(450);
+
+            var top = new List<RichTextComponentBase>();
+            void Say(List<RichTextComponentBase> where, string text, CairoFont font) => where.AddRange(VtmlUtil.Richtextify(capi, text + "\n", font));
+            Say(top, "<strong>" + family.Title + "</strong>", CairoFont.WhiteSmallishText());
+            Say(top, Lang.Get("research:wiki-count", family.Versions.Count, shown.GetName()) + " " + Lang.Get(onTop ? "research:wiki-pick" : "research:wiki-below"), CairoFont.WhiteDetailText());
+            top.Add(new ClearFloatTextComponent(capi, 7));
+            if (onTop)
+            {
+                top.Add(table);
+                top.Add(new ClearFloatTextComponent(capi, 14));
+                return top.Concat(parts).ToArray();
+            }
+            var bottom = new List<RichTextComponentBase> { new ClearFloatTextComponent(capi, 14) };
+            Say(bottom, "<strong>" + Lang.Get("research:wiki-allversions") + "</strong>", CairoFont.WhiteSmallText());
+            bottom.Add(new ClearFloatTextComponent(capi, 7));
+            bottom.Add(table);
+            return top.Concat(parts).Concat(bottom).ToArray();
+        }
+
         /// <summary>Adds what the player has written down about a thing.</summary>
         static IEnumerable<RichTextComponentBase> Notes(ICoreClientAPI capi, ItemStack stack, KnowledgeBook book)
         {
@@ -105,11 +185,16 @@ namespace Research
             return parts.Take(place).Concat(added).Concat(parts.Skip(place)).ToArray();
         }
 
-        public static RichTextComponentBase[] Improve(ICoreClientAPI capi, GuiHandbookPage page, RichTextComponentBase[] parts, KnowledgeBook book, WikiTopics topics, ActionConsumable<string> openPage)
+        public static RichTextComponentBase[] Improve(ICoreClientAPI capi, GuiHandbookPage page, RichTextComponentBase[] parts, KnowledgeBook book, WikiTopics topics, WikiFamilies families, ActionConsumable<string> openPage)
         {
-            var notes = page is GuiHandbookItemStackPage thing ? Notes(capi, thing.Stack, book) : Array.Empty<RichTextComponentBase>();
-            parts = StandStill(capi, parts, openPage);
-            if (page is GuiHandbookItemStackPage about && about.Stack != null) parts = AddLinks(capi, about.Stack, parts, topics);
+            ItemStack stack = (page as GuiHandbookItemStackPage)?.Stack;
+            if (stack == null) return StandStill(capi, parts, openPage, families);
+
+            WikiFamily family = families.Of(GuiHandbookItemStackPage.PageCodeForStack(stack));
+            if (family?.Versions.Count < 2) family = null;
+            var notes = Notes(capi, stack, book);
+            parts = AddLinks(capi, stack, StandStill(capi, parts, openPage, families, family == null ? null : families.RecipesFor(family)), topics);
+            if (family != null) parts = AddVersions(capi, family, stack, parts, openPage);
             return parts.Concat(notes).ToArray();
         }
     }
@@ -127,7 +212,7 @@ namespace Research
             if (client == null || text == null) return;
             try
             {
-                text.Components = Wiki.Improve(capi, page, text.Components, client.Book, client.Topics, openDetailPageFor);
+                text.Components = Wiki.Improve(capi, page, text.Components, client.Book, client.Topics, client.Families, openDetailPageFor);
             }
             catch (Exception e)
             {

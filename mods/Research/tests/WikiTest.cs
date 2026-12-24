@@ -26,6 +26,7 @@ namespace ResearchTests
         ItemStack[] allStacks;
         readonly List<(double x, double y, double size, string name)> drawn = new();
         int passed, failed;
+        WikiFamilies families;
 
         static WikiTestSystem()
         {
@@ -109,8 +110,75 @@ namespace ResearchTests
             }
             var axe = Wiki.StandStill(capi, Original(new ItemStack(sapi.World.GetItem(new AssetLocation("axe-flint")))), _ => true).OfType<WikiRecipeTile>().ToList();
             Check("the axe shows both handles in one tile", axe.Count == 1 && axe[0].Recipe.Slots[3].Stacks.Count == 2 && axe[0].Recipe.Result.Stacks.Count == 2, string.Join(", ", axe.Select(tile => string.Join("/", tile.Recipe.Slots[3].Stacks.Select(one => one.GetName())))));
+            Families(folder);
             Topics(folder);
             sapi.Logger.Notification("[wikitest] stood in for: {0}", string.Join(", ", StandIn.Asked.Take(60)));
+        }
+
+        void Families(string folder)
+        {
+            var topics = new WikiTopics(capi);
+            topics.AddPages(new List<GuiHandbookPage>());
+            families = new WikiFamilies(capi);
+            var pages = allStacks.Select(stack => (GuiHandbookPage)new GuiHandbookItemStackPage(capi, stack)).ToList();
+            var usual = pages.Where(page => !page.IsDuplicate).ToList();
+            var clock = Stopwatch.StartNew();
+            var merged = WikiFamilyPage.Merge(capi, pages, families, topics.HasCreature);
+            long time = clock.ElapsedMilliseconds;
+            var listed = merged.Where(page => !page.IsDuplicate).ToList();
+            Check("the lists hold only merged pages", listed.Count == families.All.Count && listed.All(page => page is WikiFamilyPage), usual.Count + " pages became " + listed.Count + " in " + time + " ms");
+            sapi.Logger.Notification("[wikitest] by category: {0}", string.Join(", ", families.All.GroupBy(family => family.Category).OrderByDescending(some => some.Count()).Select(some => some.Key + " " + some.Count())));
+            File.WriteAllLines(System.IO.Path.Combine(folder, "pages.tsv"), families.All.Select(family => string.Join("\t", family.Category, family.Title, family.Versions.Count, family.Key, string.Join(" / ", family.Versions.Select(stack => stack.GetName()).Distinct().Take(5)))));
+
+            var codes = merged.GroupBy(page => page.PageCode).ToDictionary(page => page.Key, page => page.Count());
+            var lost = pages.Where(page => !codes.ContainsKey(page.PageCode)).ToList();
+            Check("every version still has its page for links", lost.Count == 0 && usual.All(page => families.Of(page.PageCode) != null || topics.HasCreature(((GuiHandbookItemStackPage)page).Stack)), lost.Count);
+            Check("every category has pages", WikiFamilies.Categories.All(category => families.All.Any(family => family.Category == category)));
+            Check("every category has a name", HandbookTabsPatch.Tabs(new[] { "stack", "guide" }).All(tab => !tab.Name.StartsWith("handbook-category-wiki")), HandbookTabsPatch.Tabs(new[] { "stack" }).Length + " tabs");
+
+            // As the search box does it
+            WikiFamilyPage Find(string search)
+            {
+                WikiFamilyPage.SearchWords = search.Split(' ');
+                return (WikiFamilyPage)listed.OrderByDescending(page => Score(page, @"\b(" + search.Replace(' ', '|') + @")\b")).ThenByDescending(page => Score(page, "(" + search.Replace(' ', '|') + ")")).ThenBy(page => page.GetPageText().Title.Length).First();
+            }
+            static int Score(GuiHandbookPage page, string words) => System.Text.RegularExpressions.Regex.Matches(page.GetPageText().Title, words, System.Text.RegularExpressions.RegexOptions.IgnoreCase).Count;
+            foreach (var (search, title, version) in new[] { ("iron hammer", "Hammer", "Iron hammer"), ("hammer", "Hammer", "Copper hammer"), ("granite cobblestone stairs", "Cobblestone stairs", "Granite cobblestone stairs") })
+            {
+                WikiFamilyPage found = Find(search);
+                Check("searching for " + search, found.Family.Title == title && found.Stack.GetName() == version, found.Family.Title + ", " + found.Stack.GetName());
+            }
+            WikiFamilyPage.SearchWords = Array.Empty<string>();
+
+            var problems = new List<string>();
+            int recipes = 0;
+            clock.Restart();
+            long slowest = 0;
+            string slow = "";
+            foreach (WikiFamily family in families.All.Where(family => family.Versions.Count > 1))
+            {
+                long start = clock.ElapsedMilliseconds;
+                ItemStack stack = family.Versions[^1];
+                try
+                {
+                    var parts = Wiki.Improve(capi, new GuiHandbookItemStackPage(capi, stack), Original(stack), new KnowledgeBook(), topics, families, _ => true);
+                    recipes += parts.OfType<WikiRecipeTile>().Count();
+                    var tables = parts.OfType<WikiVersionsTile>().ToList();
+                    if (tables.Count != 1 || tables[0].Framed != 1) problems.Add(family.Title + ": " + tables.Count + " tables, " + tables.FirstOrDefault()?.Framed + " framed");
+                    LayOut(parts);
+                }
+                catch (Exception e) { problems.Add(family.Title + ": " + e.ToString().Split('\n').Take(4).Aggregate((a, b) => a + b)); }
+                if (clock.ElapsedMilliseconds - start > slowest) (slowest, slow) = (clock.ElapsedMilliseconds - start, family.Title);
+            }
+            Check("every merged page has its table with the right version framed", problems.Count == 0, problems.Count + ": " + string.Join(" || ", problems.Take(6)));
+            sapi.Logger.Notification("[wikitest] {0} recipes on merged pages, slowest page {1} with {2} ms", recipes, slow, slowest);
+
+            foreach (string code in new[] { "hammer-iron", "axe-felling-copper", "clothes-foot-knee-high-fur-boots", "armor-body-plate-iron", "bread-spelt-perfect", "soil-medium-none", "plankslab-oak-down-free", "redmeat-cooked", "lantern-large-up", "chest-east", "ore-poor-malachite-limestone" })
+            {
+                ItemStack stack = allStacks.FirstOrDefault(one => one.Collectible.Code.Path == code);
+                if (stack == null) { sapi.Logger.Notification("[wikitest] no {0}", code); continue; }
+                Picture(Wiki.Improve(capi, new GuiHandbookItemStackPage(capi, stack), Original(stack), new KnowledgeBook(), topics, families, _ => true), System.IO.Path.Combine(folder, "wiki-merged-" + code + ".png"));
+            }
         }
 
         void Topics(string folder)
@@ -159,7 +227,7 @@ namespace ResearchTests
             {
                 ItemStack stack = allStacks.FirstOrDefault(one => one.Collectible.Code.Path == code);
                 if (stack == null) { sapi.Logger.Notification("[wikitest] no {0}", code); continue; }
-                Picture(Wiki.Improve(capi, new GuiHandbookItemStackPage(capi, stack), Original(stack), new KnowledgeBook(), topics, _ => true), System.IO.Path.Combine(folder, "wiki-item-" + code + ".png"));
+                Picture(Wiki.Improve(capi, new GuiHandbookItemStackPage(capi, stack), Original(stack), new KnowledgeBook(), topics, families, _ => true), System.IO.Path.Combine(folder, "wiki-item-" + code + ".png"));
             }
         }
 

@@ -54,6 +54,18 @@ namespace Research
             return Lang.Get("research:wiki-mixed", names[0], names.Count - 1);
         }
 
+        /// <summary>A title for all versions of a thing: the words that most of their names have, so that one odd name out doesn't matter.</summary>
+        public static string Shared(List<string> names)
+        {
+            if (names.Count == 1) return names[0];
+            var count = names.SelectMany(name => Words(name).Select(word => word.ToLowerInvariant()).Distinct()).GroupBy(word => word).ToDictionary(word => word.Key, word => word.Count());
+            bool Common(string word) => count[word.ToLowerInvariant()] * 5 >= names.Count * 3;
+            string best = names.Select(name => string.Join(" ", Words(name).Where(Common))).GroupBy(title => title).MaxBy(title => (title.Key.Length > 0 ? 1 : 0, title.Count())).Key;
+            // "Flint in granite" and "Flint in chert" are flint
+            if (best.EndsWith(" in") || best.EndsWith(" with")) best = best.Substring(0, best.LastIndexOf(' '));
+            return best.Length == 0 ? names[0] : char.ToUpper(best[0]) + best.Substring(1);
+        }
+
         /// <summary>The words of a name, leaving out what stands in brackets: "Log (Oak)" is a log.</summary>
         static List<string> Words(string name)
         {

@@ -6,6 +6,8 @@ Vintage Story 1.22.7, needed on both server and client. Players learn how the wo
 
 - **H** opens the journal. In creative and spectator mode it still opens the vanilla handbook. This is not the vanilla lore journal, which stays on J. When something new is written in, a short message says so and names the key.
 - **Handbook tab** (in the journal): the game's handbook, reworked to stand still. A recipe shows each category of ingredient once, with a letter; everything that fits is listed lower on the same page. Up to four options share a split slot instead, like the stick or bone handle of an axe. Pages are made from the loaded game data, so items from other mods have them too. What your journal knows about a thing stands at the end of its page. H over an item without a journal page opens its handbook page.
+- **One page per thing**: the hammers of every metal share a page, and so do woods, stones and colours. A table shows the numbers in which the versions differ, and the rest of the page is about the one that is framed. Links, H and a search for "iron hammer" open the page with that version framed; clicking another one switches to it. Recipes for all versions are shown together where they have the same layout. What works differently, such as an ingot of each metal or a kind of vegetable, keeps a page of its own.
+- **Categories**: the pages are sorted into 13 tabs, from tools to ruins. Other mods' items are sorted by what the game knows about them.
   - **How it works** tab: about 50 pages on mechanics and processes that the game's own guides leave out or keep short, and tables of fuels, melting points, alloys, crops, tools and barrel recipes made from the loaded game.
   - **Creatures** tab: health, damage, where it lives and what it gives, for every creature that has a placing item.
   - Item pages link to the pages and guides on how to use the item, and to the creatures that give or eat it.
@@ -62,6 +64,14 @@ Text. **Bold**, and a link to [another page](barrel) or [a guide of the game](ga
 ```
 
   The pages of everything matching `things` link here. `config/wiki/guides.json` does the same for handbook guides: `{ "page code": [ "game:thing-*" ] }`.
+- **Shared pages and categories** go in `assets/<modid>/config/wiki/pages.json`. Without it, versions that differ only in material, colour or direction share a page, and so does anything the item's own `handbook.groupBy` puts together:
+  ```json
+  {
+    "pages": [ { "things": [ "mymod:gadget-*" ], "by": [ "type" ], "name": "gadget" } ],
+    "categories": { "machines": [ "mymod:gadget-*" ] }
+  }
+  ```
+  `by` names the variant groups that make for a page of their own; without it everything goes on one page. `name` is optional and gives the title through the language key `research:page-<name>`, where `{0}` is the words the names share.
 - **Facts from code**, on the server:
 
 ```csharp
