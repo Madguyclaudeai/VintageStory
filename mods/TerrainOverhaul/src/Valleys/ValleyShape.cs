@@ -34,7 +34,9 @@ namespace TerrainOverhaul.Valleys
         public static float FloorHalfWidth(in ValleyMix m, float riverWidth)
         {
             float r = riverWidth / 2f;
-            return r + 2.5f + m.V * 0.5f + m.U * (9 + r) + m.Lowland * (5 + riverWidth * 1.6f) + m.Canyon * 3;
+            // Beside great rivers the plain grows more slowly than the river, or it would swallow the valley sides.
+            float plain = 5 + 1.6f * Math.Min(riverWidth, 15) + 0.5f * Math.Max(0, riverWidth - 15);
+            return r + 2.5f + m.V * 0.5f + m.U * (9 + r) + m.Lowland * plain + m.Canyon * 3;
         }
 
         /// <summary>Distance from the river to where the land is left alone, for land standing <paramref name="relief"/> blocks above the floor.</summary>

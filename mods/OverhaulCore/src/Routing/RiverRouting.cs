@@ -1,3 +1,5 @@
+using System.Linq;
+using OverhaulCore.Planet;
 using Vintagestory.API.Common;
 using Vintagestory.API.Server;
 
@@ -10,6 +12,7 @@ namespace OverhaulCore.Routing
     /// </summary>
     public class RiverRouting : ModSystem
     {
+        const string GreatKey = "overhaulcore:greatrivers";
         ICoreServerAPI sapi;
         readonly object initLock = new object();
         RiverPlanner planner;
@@ -45,10 +48,22 @@ namespace OverhaulCore.Routing
                 est.Offset = HeightAdjust;
                 est.Shaper = Shaper;
                 terrain = est;
-                planner = new RiverPlanner(est, sapi.World.Seed)
+                var planned = new RiverPlanner(est, sapi.World.Seed)
                 {
                     SpringChance = SpringChance, DrySpringChance = DrySpringChance, Profile = Profile
                 };
+                // A great river through land that is already there would end at a wall, so only new worlds get them.
+                var save = sapi.WorldManager.SaveGame;
+                if (save.IsNew) save.StoreData(GreatKey, true);
+                if (save.GetData(GreatKey, false))
+                {
+                    var watch = System.Diagnostics.Stopwatch.StartNew();
+                    planned.Great = new GreatRivers(sapi.ModLoader.GetModSystem<PlanetSystem>().Planet, sapi.World.Seed, planned.IsSeaNode);
+                    if (planned.Great.Rivers.Count > 0)
+                        Mod.Logger.Notification("{0} great rivers planned in {1} ms, {2} to {3} blocks long.", planned.Great.Rivers.Count, watch.ElapsedMilliseconds,
+                            planned.Great.Rivers.Min(r => r.Length), planned.Great.Rivers.Max(r => r.Length));
+                }
+                planner = planned;
                 return true;
             }
         }

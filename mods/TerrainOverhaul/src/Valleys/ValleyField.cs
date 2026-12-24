@@ -144,7 +144,7 @@ namespace TerrainOverhaul.Valleys
             return list;
         }
 
-        static float RiverWidth(RiverPlanner.Edge e) => RiverPlanner.WidthFor(e.Discharge > 0 ? e.Discharge : e.DryDischarge);
+        static float RiverWidth(RiverPlanner.Edge e) => Math.Max(3, e.Width);
 
         void AddEdge(List<Segment> list, RiverPlanner.RegionPlan plan, RiverPlanner.Edge e)
         {

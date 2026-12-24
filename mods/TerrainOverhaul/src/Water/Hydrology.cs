@@ -257,14 +257,14 @@ namespace TerrainOverhaul.Water
             int a0 = Math.Max(0, i0 * Step / RiverPlanner.Grid - 3), b0 = Math.Max(0, j0 * Step / RiverPlanner.Grid - 3);
             var plan = planner.PlanFor(a0, b0, (i0 + n) * Step / RiverPlanner.Grid + 3, (j0 + n) * Step / RiverPlanner.Grid + 3, config.DryValleys);
             foreach (var e in plan.Edges)
-                if (e.Discharge > 0 || config.SnowmeltLakes && e.MeltDischarge > 0) MarkRiver(river, i0, j0, n, e.From.X, e.From.Z, e.To.X, e.To.Z);
+                if (e.Discharge > 0 || config.SnowmeltLakes && e.MeltDischarge > 0) MarkRiver(river, i0, j0, n, e.From.X, e.From.Z, e.To.X, e.To.Z, RiverReach + e.Width / 2);
             return river;
         }
 
-        static void MarkRiver(bool[] river, int i0, int j0, int n, float ax, float az, float bx, float bz)
+        static void MarkRiver(bool[] river, int i0, int j0, int n, float ax, float az, float bx, float bz, float reach)
         {
-            int iFrom = Math.Max(0, (int)Math.Floor((Math.Min(ax, bx) - RiverReach) / Step) - i0), iTo = Math.Min(n - 1, (int)Math.Ceiling((Math.Max(ax, bx) + RiverReach) / Step) - i0);
-            int jFrom = Math.Max(0, (int)Math.Floor((Math.Min(az, bz) - RiverReach) / Step) - j0), jTo = Math.Min(n - 1, (int)Math.Ceiling((Math.Max(az, bz) + RiverReach) / Step) - j0);
+            int iFrom = Math.Max(0, (int)Math.Floor((Math.Min(ax, bx) - reach) / Step) - i0), iTo = Math.Min(n - 1, (int)Math.Ceiling((Math.Max(ax, bx) + reach) / Step) - i0);
+            int jFrom = Math.Max(0, (int)Math.Floor((Math.Min(az, bz) - reach) / Step) - j0), jTo = Math.Min(n - 1, (int)Math.Ceiling((Math.Max(az, bz) + reach) / Step) - j0);
             float dx = bx - ax, dz = bz - az, len2 = Math.Max(1, dx * dx + dz * dz);
             for (int j = jFrom; j <= jTo; j++)
                 for (int i = iFrom; i <= iTo; i++)
@@ -272,7 +272,7 @@ namespace TerrainOverhaul.Water
                     float px = (i0 + i) * Step - ax, pz = (j0 + j) * Step - az;
                     float t = GameMath.Clamp((px * dx + pz * dz) / len2, 0, 1);
                     float ex = px - t * dx, ez = pz - t * dz;
-                    if (ex * ex + ez * ez <= RiverReach * RiverReach) river[j * n + i] = true;
+                    if (ex * ex + ez * ez <= reach * reach) river[j * n + i] = true;
                 }
         }
     }
