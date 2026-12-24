@@ -41,6 +41,9 @@ namespace OverhaulCore.Routing
         /// <summary>Raises or lowers the game's ground before anything is planned on it; null for the game's own land.</summary>
         public IGroundShaper Shaper;
 
+        /// <summary>Lakes inland where rivers end as they do in the sea; null for none.</summary>
+        public System.Func<int, int, bool> EndLakes;
+
         public TerrainEstimate(ICoreServerAPI sapi)
         {
             this.sapi = sapi;
@@ -85,6 +88,7 @@ namespace OverhaulCore.Routing
         public bool IsSea(int x, int z, float height)
         {
             if (height > SeaLevel - 1) return false;
+            if (EndLakes != null && EndLakes(x, z)) return true;
             if (Exact != null && Exact.Ready) return Exact.Oceanicity(x, z) > 1;   // GenTerra's salt water rule
             return Ocean(x, z) > 0;
         }

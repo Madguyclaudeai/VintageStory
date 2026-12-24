@@ -38,6 +38,8 @@ namespace TerrainOverhaul.Land
         public RiftField Rifts { get; private set; }
         /// <summary>Null in worlds without our plains and hills.</summary>
         public LowlandField Lowlands { get; private set; }
+        /// <summary>Null in worlds without our salt lakes.</summary>
+        public SaltLakeField SaltLakes { get; private set; }
         /// <summary>The world was made with groundwater, so it may have springs and lakes fed by it.</summary>
         public bool HasGroundwater { get; private set; }
         /// <summary>All our land shapes together. Null in worlds without any.</summary>
@@ -76,10 +78,10 @@ namespace TerrainOverhaul.Land
 
             if (seaDrop > 0) api.Event.InitWorldGenerator(LowerLand, "standard");
             var save = api.WorldManager.SaveGame;
-            if (save.IsNew) save.StoreData(SaveKey, !config.Mountains ? 0 : 1 | (config.Plateaus ? 2 : 0) | (config.Badlands ? 4 : 0) | (config.Rifts ? 8 : 0) | (config.Lowlands ? 16 : 0) | 32);
+            if (save.IsNew) save.StoreData(SaveKey, !config.Mountains ? 0 : 1 | (config.Plateaus ? 2 : 0) | (config.Badlands ? 4 : 0) | (config.Rifts ? 8 : 0) | (config.Lowlands ? 16 : 0) | 32 | (config.SaltLakes ? 64 : 0));
             if (save.IsNew) save.StoreData(WaterKey, true);
             HasGroundwater = save.GetData(WaterKey, false);
-            // Bits: 1 mountains, 2 plateaus (since 0.6.0, which stored 2 alone), 4 badlands (since 0.7.0), 8 rift valleys (since 0.8.0), 16 plains and hills, 32 mesas without thin fins (both since 0.9.0).
+            // Bits: 1 mountains, 2 plateaus (since 0.6.0, which stored 2 alone), 4 badlands (since 0.7.0), 8 rift valleys (since 0.8.0), 16 plains and hills, 32 mesas without thin fins (both since 0.9.0), 64 salt lakes (since 0.11.0).
             int made = save.GetData(SaveKey, 0);
             if (made < 1) return;
 
@@ -94,7 +96,14 @@ namespace TerrainOverhaul.Land
             if (Tables != null) Land = new Both(Tables, Land);
             if ((made & 16) != 0) Lowlands = new LowlandField(ranges, api.WorldManager.Seed, api.World.SeaLevel, api.WorldManager.MapSizeY);
             if (Lowlands != null) Land = new Both(Lowlands, Land);
-            api.ModLoader.GetModSystem<RiverRouting>().Shaper = Land;
+            var routing = api.ModLoader.GetModSystem<RiverRouting>();
+            if ((made & 64) != 0)
+            {
+                SaltLakes = new SaltLakeField(ranges, () => planets.Planet, api.WorldManager.Seed, api.World.SeaLevel);
+                Land = new Both(Land, SaltLakes);
+                routing.EndLakes = SaltLakes.IsLake;
+            }
+            routing.Shaper = Land;
             api.Event.InitWorldGenerator(InitWorldGen, "standard");
         }
 

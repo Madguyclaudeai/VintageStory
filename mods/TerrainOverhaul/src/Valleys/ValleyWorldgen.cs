@@ -140,7 +140,7 @@ namespace TerrainOverhaul.Valleys
                     if (target > ground) { Raise(chunks, lx, lz, ground, target); StatRaised++; }
                     else { Lower(chunks, lx, lz, ground, target); StatLowered++; }
                     // Low ground between mountains that belongs to a lake: it was land before, so it has no water yet.
-                    if (!dry && target < Math.Min(ground, sea - 1)) Flood(chunks, lx, lz, target, sea, routing.Terrain.Exact.Oceanicity(x0 + lx, z0 + lz) > 1 ? saltWaterId : waterId);
+                    if (!dry && target < Math.Min(ground, sea - 1)) Flood(chunks, lx, lz, target, sea, routing.Terrain.Exact.Oceanicity(x0 + lx, z0 + lz) > 1 || land.SaltLakes?.IsSalty(x0 + lx, z0 + lz) == true ? saltWaterId : waterId);
                     terrainH[mapIndex] = (ushort)target;
                     // Lake beds stay under water.
                     rainH[mapIndex] = (ushort)(dry ? target : Math.Max(target, sea - 1));

@@ -42,6 +42,15 @@ A few long rifts inland, on up to 1% of the land, often more than 10,000 blocks 
 ## Plains and rolling hills (since 0.9.0)
 The game's ordinary land is mostly small, crowded lumps. Away from the coast, about a third of the land is now open plains (long low swells, some wide hollows that can hold a lake) and about a quarter rolling hills (rounded, about 20 to 50 blocks high, with dales between). The rest stays as the game makes it. Only in worlds made with 0.9.0 or later (stored in the save).
 
+## Salt lakes (since 0.11.0)
+Wide shallow basins in dry inland country, away from ranges, plateaus and badlands. The rivers around end there instead of cutting through to the sea.
+
+- The lake is salt water, about 200 to 400 blocks across and up to 12 deep, in a flat pan covered with a one-block crust of halite: solid near the shore, in patches further out.
+- With World Layout about one in 20 to 25 squares of 5 by 5 km has one. Without it they are rarer, as the game's own dry areas are small.
+- Only in worlds made with 0.11.0 or later (stored in the save).
+
+How it works: `SaltLakeField` shapes the basin and tells the river planner where rivers end (`RiverRouting.EndLakes`). `SaltLakeLayers` lays the crust and the salt water after the block layers (Terrain pass, 0.403).
+
 ## Valleys
 Valleys follow the planned rivers. With River Currents the rivers run in them; without it they are dry, or hold whatever water the game puts there.
 
@@ -83,7 +92,7 @@ How it works: `WaterTable` works out the height from the planned land and the cl
 ## Notes
 - Only new chunks change. Best in a new world: at the edge of land explored before installing the mod, a valley can start abruptly.
 - Valleys fade out before story locations.
-- Config `ModConfig/terrainoverhaul.json`: `Mountains`, `MountainHeight`, `Plateaus`, `Badlands`, `Rifts`, `Lowlands`, `LowerSea`, `Valleys`, `ValleyWidth`, `DryValleys`, `CanyonShare`, `CanyonDepth`, `TerraceShare`, `FedLakes` (false keeps the game's own lakes), `SnowmeltLakes`, `DryDepth`, `LakeRainfall`, `GroundwaterLakes`, `SpringShare`, `Wells`.
+- Config `ModConfig/terrainoverhaul.json`: `Mountains`, `MountainHeight`, `Plateaus`, `Badlands`, `Rifts`, `Lowlands`, `SaltLakes`, `LowerSea`, `Valleys`, `ValleyWidth`, `DryValleys`, `CanyonShare`, `CanyonDepth`, `TerraceShare`, `FedLakes` (false keeps the game's own lakes), `SnowmeltLakes`, `DryDepth`, `LakeRainfall`, `GroundwaterLakes`, `SpringShare`, `Wells`.
 - Commands (server control privilege, also from the console): `/valley near`, `/valley probe`, `/valley map [radius] [blocksPerPixel] [east] [south]`, `/valley tour [radius]` (generates, checks and draws the nearest valley of each kind), `/valley stats`, `/groundwater here` (how deep a well must be), `/groundwater springs [radius]`.
 
 ## Build

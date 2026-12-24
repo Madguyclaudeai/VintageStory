@@ -23,6 +23,11 @@ namespace OverhaulCore.Routing
         public float HeightAdjust = 0f;
         public IRiverProfile Profile;
         public IGroundShaper Shaper;
+        /// <summary>
+        /// Lakes inland where rivers end instead of running on to the sea (salt lakes). The land there must lie below sea level.
+        /// Like <see cref="Shaper"/>, it must depend only on position, and is called from several threads.
+        /// </summary>
+        public System.Func<int, int, bool> EndLakes;
 
         /// <summary>Null until <see cref="EnsureReady"/> has returned true.</summary>
         public RiverPlanner Planner => planner;
@@ -47,6 +52,7 @@ namespace OverhaulCore.Routing
                 if (!est.Ready || !est.Exact.Ready) return false;
                 est.Offset = HeightAdjust;
                 est.Shaper = Shaper;
+                est.EndLakes = EndLakes;
                 terrain = est;
                 var planned = new RiverPlanner(est, sapi.World.Seed)
                 {

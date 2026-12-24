@@ -16,6 +16,8 @@ namespace TerrainOverhaul
         public bool Rifts = true;
         /// <summary>Make open plains and rolling hills in two thirds of the ordinary land. Needs Mountains. Fixed when a world is made.</summary>
         public bool Lowlands = true;
+        /// <summary>Lay salt lakes in dry inland country, where rivers end. Needs Mountains. Fixed when a world is made.</summary>
+        public bool SaltLakes = true;
         /// <summary>Scales how high mountains are (1 = the highest peaks reach a little under the world's ceiling).</summary>
         public float MountainHeight = 1f;
         /// <summary>In new worlds taller than 256: keep the sea at y=110, so that all the extra height goes to the mountains.</summary>
