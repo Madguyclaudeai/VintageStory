@@ -3,7 +3,7 @@
 Better meals for Vintage Story 1.22.7. Works on its own; no other mod needed. Food only ever gives bonuses, it never punishes eating the same thing.
 
 - **Meal perks.** A meal gives up to two perks for 8 in-game hours, three at a time. More different ingredients (3, then 5) and seasoning each add a level.
-- **Dishes.** Every different dish counts towards lasting bonuses, at 5, 10, 16, 24, 32 and 45 dishes. `/food` or Ctrl+K shows both.
+- **Dishes.** Every different dish counts towards lasting bonuses, at 5, 10, 16, 24, 32 and 45 dishes. `/food` or P shows both.
 - **Prep table.** Chop, mix, season, fill and marinate: chopped vegetables, sausages, dumplings, seasoned and marinated meat, herb flatbread, roast roots and pemmican.
 - **Hanging rack.** Dries food in the open air. In a closed room with a burning firepit and no chimney above it, it smokes meat, fish and sausages.
 - **Seasoning** goes in the game's own soups, stews, porridge and eggs, as do the prepared ingredients. The game's nine culinary herbs now grow in newly generated land; catmint, mugwort and heather work in any world.

@@ -154,7 +154,7 @@ namespace FoodAndCooking
         public override void StartClientSide(ICoreClientAPI capi)
         {
             GuiDialogFood dialog = null;
-            capi.Input.RegisterHotKey("foodandcooking-perks", Lang.Get("foodandcooking:hotkey"), GlKeys.K, HotkeyType.GUIOrOtherControls, ctrlPressed: true);
+            capi.Input.RegisterHotKey("foodandcooking-perks", Lang.Get("foodandcooking:hotkey"), GlKeys.P, HotkeyType.GUIOrOtherControls);
             capi.Input.SetHotKeyHandler("foodandcooking-perks", _ =>
             {
                 dialog ??= new GuiDialogFood(capi, this);
