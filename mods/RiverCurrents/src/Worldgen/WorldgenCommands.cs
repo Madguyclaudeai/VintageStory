@@ -52,6 +52,21 @@ namespace RiverCurrents.Worldgen
                     .WithArgs(parsers.OptionalInt("radius", 12000), parsers.OptionalInt("x", 0), parsers.OptionalInt("z", 0))
                     .HandleWith(args => Agree(sapi, gen, Where(sapi, args), GameMath.Clamp((int)args[0], 64, 20000), (int)args[1], (int)args[2]))
                 .EndSubCommand()
+                .BeginSubCommand("continents")
+                    .WithDescription("Count great rivers (48+ and 64+ wide) on each landmass of a World Layout planet from the plan alone; optional map of one landmass (runs in the background, result in the server log)")
+                    .WithArgs(parsers.OptionalInt("landmass", -1), parsers.OptionalInt("map", -1))
+                    .HandleWith(args =>
+                    {
+                        if (!gen.EnsureInit()) return TextCommandResult.Error("World generator not ready");
+                        int only = (int)args[0], map = (int)args[1];
+                        System.Threading.Tasks.Task.Run(() =>
+                        {
+                            try { GreatRiverCensus.Run(sapi, gen, only, map); }
+                            catch (Exception e) { sapi.Logger.Error("[rivercurrents] /rivergen continents failed: {0}", e); }
+                        });
+                        return TextCommandResult.Success("Counting great rivers in the background; the result goes to the server log as '[rivercurrents] /rivergen continents'.");
+                    })
+                .EndSubCommand()
                 .BeginSubCommand("stats")
                     .WithDescription("What the river generator has done since the server started")
                     .HandleWith(args =>
@@ -481,7 +496,7 @@ namespace RiverCurrents.Worldgen
         }
 
         // Minimal PNG writer (8-bit RGB, no filter).
-        static byte[] Png(int w, int h, byte[] rgb)
+        internal static byte[] Png(int w, int h, byte[] rgb)
         {
             using var ms = new MemoryStream();
             ms.Write(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 });

@@ -77,8 +77,8 @@
 		"*-7": 7,
 	},
 	textures: {
-		all: { base: "game:block/liquid/water" },
-		specialSecondTexture: { base: "game:block/liquid/water2" }
+		all: { base: "rivercurrents:block/liquid/rivercalm" },
+		specialSecondTexture: { base: "rivercurrents:block/liquid/rivercalm2" }
 	},
 	sidesolid: {
 		all: false

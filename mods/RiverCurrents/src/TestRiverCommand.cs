@@ -33,6 +33,9 @@ namespace RiverCurrents
         static BlockPos origin;
         static Vec3i originDir = new Vec3i(1, 0, 0);
         static int consoleBuilds;
+        /// <summary>The chunks round the console origin have loaded. Before 0.8.0 a build that came too soon wrote into
+        /// unloaded chunks, which does nothing, so scripted dam and canal checks reported an empty river (0.6.1 to 0.7.4).</summary>
+        static bool originReady = true;
 
         static TextCommandResult Origin(ICoreServerAPI sapi, int x, int y, int z, string dir)
         {
@@ -42,7 +45,12 @@ namespace RiverCurrents
             consoleBuilds = 0;
             int cx = x / 32, cz = z / 32;
             // Rivers go up to 256 along dir and 16 per build across: keep a generous area loaded.
-            sapi.WorldManager.LoadChunkColumnPriority(cx - 10, cz - 10, cx + 10, cz + 10, new ChunkLoadOptions { KeepLoaded = true });
+            originReady = false;
+            sapi.WorldManager.LoadChunkColumnPriority(cx - 10, cz - 10, cx + 10, cz + 10, new ChunkLoadOptions
+            {
+                KeepLoaded = true,
+                OnLoaded = () => { originReady = true; sapi.Logger.Notification("[rivercurrents] /rivertest origin: chunks loaded, ready to build."); }
+            });
             return TextCommandResult.Success(string.Format("Test rivers will be built at {0} {1} {2} flowing {3}; loading chunks round it (wait ~20 s).", x, y, z, dir));
         }
 
@@ -75,8 +83,8 @@ namespace RiverCurrents
                     .HandleWith(args => Origin(sapi, (int)args[0], (int)args[1], (int)args[2], args[3] as string ?? "e"))
                 .EndSubCommand()
                 .BeginSubCommand("originspawn")
-                    .WithDescription("Like origin, but 40 blocks east of the world spawn at height y (default 180): the test rivers float in the air, clear of terrain")
-                    .WithArgs(parsers.OptionalInt("y", 180))
+                    .WithDescription("Like origin, but 40 blocks east of the world spawn at height y (default 230): the test rivers float in the air, clear of terrain (180 met hills on World Layout worlds)")
+                    .WithArgs(parsers.OptionalInt("y", 230))
                     .HandleWith(args =>
                     {
                         BlockPos sp = sapi.World.DefaultSpawnPosition.AsBlockPos;
@@ -162,6 +170,7 @@ namespace RiverCurrents
             else
             {
                 if (origin == null) return TextCommandResult.Error("No player: set a place first with /rivertest origin x y z [dir]");
+                if (!originReady) return TextCommandResult.Error("The chunks round the test origin are still loading; try again in a few seconds.");
                 dir = originDir;
                 // Each console build goes 64 blocks further (clear of the last one's side canal) along the side, so a script can build several in a row.
                 feet = origin.AddCopy(-dir.Z * consoleBuilds * 64, 0, dir.X * consoleBuilds * 64).AddCopy(-dir.X * 3, 0, -dir.Z * 3);
@@ -228,6 +237,8 @@ namespace RiverCurrents
                 }
             }
             last = river;
+            if (ba.GetBlock(river.At(0, 0, surfaceY), BlockLayersAccess.Fluid).Id == 0)
+                return TextCommandResult.Error("The river could not be written (its chunks are not loaded). Run /rivertest origin again and wait for 'ready to build'.");
 
             // Make vanilla's spreading code look at every river block, as a player editing nearby would.
             foreach (BlockPos wpos in waterPositions) ba.TriggerNeighbourBlockUpdate(wpos);

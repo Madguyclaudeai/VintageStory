@@ -6,7 +6,7 @@
   "authors": [
     "Ginest"
   ],
-  "version": "0.8.0",
+  "version": "0.8.1",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,
