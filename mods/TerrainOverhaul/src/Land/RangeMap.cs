@@ -18,13 +18,17 @@ namespace TerrainOverhaul.Land
             public float Strength;
             /// <summary>0 young, high and sharp; 1 old, low and rounded.</summary>
             public float Age;
+            /// <summary>0 no plateaus, a half at their edge, 1 their heart. 0 in mountain ranges.</summary>
+            public float Table;
+            /// <summary>1 in dry country, where rock stands bare; 0 in wet.</summary>
+            public float Dry;
         }
 
         const int Step = 128, Tile = 16;
 
         readonly Func<IPlanet> planet;
         readonly Func<double, double, float> quiet;
-        readonly LandNoise belts, along, ages;
+        readonly LandNoise belts, along, ages, tables;
         readonly ConcurrentDictionary<long, Spot[]> tiles = new ConcurrentDictionary<long, Spot[]>(PlaceKeys.Comparer);
 
         /// <param name="planet">Looked up on use: it only exists once world generation is set up.</param>
@@ -36,6 +40,7 @@ namespace TerrainOverhaul.Land
             belts = new LandNoise(seed, 301);
             along = new LandNoise(seed, 302);
             ages = new LandNoise(seed, 303);
+            tables = new LandNoise(seed, 304);
         }
 
         public Spot At(double x, double z)
@@ -53,6 +58,8 @@ namespace TerrainOverhaul.Land
                     float w = wx[i] * wz[j];
                     s.Strength += n.Strength * w;
                     s.Age += n.Age * w;
+                    s.Table += n.Table * w;
+                    s.Dry += n.Dry * w;
                 }
             return s;
         }
@@ -86,51 +93,75 @@ namespace TerrainOverhaul.Land
             var p = planet();
             var s = new Spot { Age = Smooth(-0.25f, 0.35f, ages.Fbm(x / 14000, z / 14000, 2)) };
             if (p == null) return s;
+            float inland, rain;
             if (p.IsPlanned)
             {
                 var here = p.At(x, z);
                 if (!here.IsLand) return s;
                 s.Strength = here.Mountain;
                 s.Age = here.RangeAge;
+                inland = Smooth(300, 1800, here.Shore);
+                rain = here.Rain;
             }
-            else s.Strength = Belts(p, x, z);
-            if (quiet != null) s.Strength *= quiet(x, z);
+            else
+            {
+                inland = Inland(p, x, z, out rain);
+                s.Strength = Belts(inland, x, z);
+                inland = Smooth(0.5f, 0.98f, inland);
+            }
+            s.Dry = Smooth(0.42f, 0.28f, rain);
+            // Plateaus take about a sixth of the land outside ranges, and twice that in dry country.
+            float level = tables.Fbm(x / 6500, z / 6500, 2) + 0.16f * s.Dry;
+            s.Table = Smooth(0.02f, 0.62f, level) * inland * (1 - Smooth(0.06f, 0.30f, s.Strength));
+            if (quiet != null)
+            {
+                float calm = quiet(x, z);
+                s.Strength *= calm;
+                s.Table *= calm;
+            }
             return s;
         }
 
-        readonly ConcurrentDictionary<long, bool> land = new ConcurrentDictionary<long, bool>(PlaceKeys.Comparer);
+        readonly ConcurrentDictionary<long, (float land, float rain)> land = new ConcurrentDictionary<long, (float, float)>(PlaceKeys.Comparer);
         const int LandStep = 512;
 
         /// <summary>
-        /// 0 at sea to 1 inland. The game's own maps only answer land or sea and are slow to ask, so they are read on a wide
+        /// 0 at sea to 1 inland, and the rainfall there. The game's own maps only answer land or sea and are slow to ask, so they are read on a wide
         /// grid and blended.
         /// </summary>
-        float Inland(IPlanet p, double x, double z)
+        float Inland(IPlanet p, double x, double z, out float rain)
         {
             double gx = x / LandStep, gz = z / LandStep;
             int ix = (int)Math.Floor(gx), iz = (int)Math.Floor(gz);
             Span<float> wx = stackalloc float[4], wz = stackalloc float[4];
             Spline((float)(gx - ix), wx); Spline((float)(gz - iz), wz);
             float sum = 0;
+            rain = 0;
             for (int j = 0; j < 4; j++)
                 for (int i = 0; i < 4; i++)
                 {
                     long key = RiverPlanner.Key(ix + i - 1, iz + j - 1);
-                    if (!land.TryGetValue(key, out bool dry)) land[key] = dry = p.At((ix + i - 1) * (double)LandStep, (iz + j - 1) * (double)LandStep).IsLand;
-                    if (dry) sum += wx[i] * wz[j];
+                    if (!land.TryGetValue(key, out var spot))
+                    {
+                        var here = p.At((ix + i - 1) * (double)LandStep, (iz + j - 1) * (double)LandStep);
+                        land[key] = spot = (here.IsLand ? 1 : 0, here.Rain);
+                    }
+                    float w = wx[i] * wz[j];
+                    sum += w * spot.land;
+                    rain += w * spot.rain;
                 }
             return sum;
         }
 
         /// <summary>Ranges for worlds without a plan.</summary>
-        float Belts(IPlanet p, double x, double z)
+        float Belts(float inland, double x, double z)
         {
             float bx = along.Fbm(x / 2500, z / 2500, 2) * 700, bz = along.Fbm(x / 2500 + 40, z / 2500 + 40, 2) * 700;
             float crest = 1 - Math.Abs(belts.At((x + bx) / 7000, (z + bz) / 7000)) * 1.55f;
             float m = crest + 0.22f * along.Fbm(x / 5000 - 70, z / 5000, 2);
             // 0.80 cuts off about a quarter of the land.
             float v = m < 0.80f ? 0.5f * Smooth(0.52f, 0.80f, m) : 0.5f + 0.5f * Smooth(0.72f, 1.06f, m) - 0.5f * Smooth(0.72f, 1.06f, 0.80f) * (1 - Smooth(0.80f, 0.95f, m));
-            return v * Smooth(0.35f, 0.95f, Inland(p, x, z));
+            return v * Smooth(0.35f, 0.95f, inland);
         }
 
         public static float Smooth(float from, float to, float x)

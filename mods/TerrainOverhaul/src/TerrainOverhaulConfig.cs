@@ -8,6 +8,8 @@ namespace TerrainOverhaul
     {
         /// <summary>Raise mountain ranges, in place of the game's own mountains and lake landforms. Fixed when a world is made.</summary>
         public bool Mountains = true;
+        /// <summary>Raise plateaus, with mesas and buttes in dry land. Needs Mountains. Fixed when a world is made.</summary>
+        public bool Plateaus = true;
         /// <summary>Scales how high mountains are (1 = the highest peaks reach a little under the world's ceiling).</summary>
         public float MountainHeight = 1f;
         /// <summary>In new worlds taller than 256: keep the sea at y=110, so that all the extra height goes to the mountains.</summary>

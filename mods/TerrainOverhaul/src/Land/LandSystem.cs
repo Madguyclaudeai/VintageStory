@@ -30,6 +30,10 @@ namespace TerrainOverhaul.Land
 
         /// <summary>Null in worlds without our mountains.</summary>
         public MountainField Mountains { get; private set; }
+        /// <summary>Null in worlds without our plateaus.</summary>
+        public TableField Tables { get; private set; }
+        /// <summary>All our land shapes together. Null in worlds without any.</summary>
+        public IGroundShaper Land { get; private set; }
 
         public override bool ShouldLoad(EnumAppSide forSide) => forSide == EnumAppSide.Server;
 
@@ -64,13 +68,27 @@ namespace TerrainOverhaul.Land
 
             if (seaDrop > 0) api.Event.InitWorldGenerator(LowerLand, "standard");
             var save = api.WorldManager.SaveGame;
-            if (save.IsNew) save.StoreData(SaveKey, config.Mountains ? 1 : 0);
-            if (save.GetData(SaveKey, 0) != 1) return;
+            if (save.IsNew) save.StoreData(SaveKey, !config.Mountains ? 0 : config.Plateaus ? 2 : 1);
+            // 1: mountains only, as before 0.6.0.
+            int made = save.GetData(SaveKey, 0);
+            if (made < 1) return;
 
             var ranges = new RangeMap(() => planets.Planet, Quiet, api.WorldManager.Seed);
             Mountains = new MountainField(ranges, api.WorldManager.Seed, api.World.SeaLevel, api.WorldManager.MapSizeY, GameMath.Clamp(config.MountainHeight, 0.2f, 1.2f));
-            api.ModLoader.GetModSystem<RiverRouting>().Shaper = Mountains;
+            if (made >= 2) Tables = new TableField(ranges, api.WorldManager.Seed, api.World.SeaLevel, api.WorldManager.MapSizeY);
+            Land = Tables == null ? Mountains : new Both(Tables, Mountains);
+            api.ModLoader.GetModSystem<RiverRouting>().Shaper = Land;
             api.Event.InitWorldGenerator(InitWorldGen, "standard");
+        }
+
+        /// <summary>Mountains on top of the land that the plateaus made. The two hardly meet: plateaus end where a range begins.</summary>
+        class Both : IGroundShaper
+        {
+            readonly IGroundShaper first, second;
+
+            public Both(IGroundShaper first, IGroundShaper second) { this.first = first; this.second = second; }
+
+            public float Shape(int x, int z, float ground) => second.Shape(x, z, first.Shape(x, z, ground));
         }
 
         void LowerLand()

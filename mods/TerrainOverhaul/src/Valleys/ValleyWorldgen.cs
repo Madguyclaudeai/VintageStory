@@ -82,7 +82,7 @@ namespace TerrainOverhaul.Valleys
 
         void OnChunkColumnGen(IChunkColumnGenerateRequest request)
         {
-            if (!config.Valleys && !config.FedLakes && land.Mountains == null) return;
+            if (!config.Valleys && !config.FedLakes && land.Land == null) return;
             Interlocked.Increment(ref StatChunks);
             if (!EnsureReady()) { Interlocked.Increment(ref StatNotReady); return; }
             var watch = System.Diagnostics.Stopwatch.StartNew();
@@ -100,8 +100,8 @@ namespace TerrainOverhaul.Valleys
         {
             int x0 = request.ChunkX * Cs, z0 = request.ChunkZ * Cs;
             var segments = config.Valleys ? field.Collect(x0, z0, x0 + Cs - 1, z0 + Cs - 1) : new List<ValleyField.Segment>();
-            var mountains = land.Mountains;
-            if (segments.Count == 0 && Hydro == null && mountains == null) return;
+            var shaper = land.Land;
+            if (segments.Count == 0 && Hydro == null && shaper == null) return;
             if (segments.Count > 0) Interlocked.Increment(ref StatWithValleys);
             int sea = routing.Terrain.SeaLevel;
 
@@ -119,7 +119,7 @@ namespace TerrainOverhaul.Valleys
                     int ground = terrainH[mapIndex];
                     float border = BorderStrength(request, lx, lz);
                     float strength = GameMath.BiLerp(s00, s10, s01, s11, lx / (float)Cs, lz / (float)Cs) * border;
-                    int risen = mountains == null ? ground : (int)Math.Round(ground + (mountains.Shape(x0 + lx, z0 + lz, ground) - ground) * border);
+                    int risen = shaper == null ? ground : (int)Math.Round(ground + (shaper.Shape(x0 + lx, z0 + lz, ground) - ground) * border);
                     float wetness = field.Wetness(x0 + lx, z0 + lz, strength);
                     int target = field.NewHeight(segments, x0 + lx, z0 + lz, risen, wetness, strength);
                     if (wetness < Hydrology.RimHalfWidth) SealOrDry(chunks, lx, lz, ground, sea, wetness > -Hydrology.RimHalfWidth);
@@ -145,11 +145,11 @@ namespace TerrainOverhaul.Valleys
             mapChunk.YMax = ymax;
         }
 
-        /// <summary>Planned ground with the mountains on it, before valleys are cut.</summary>
+        /// <summary>Planned ground with the mountains and plateaus on it, before valleys are cut.</summary>
         internal int GroundBeforeValleys(int x, int z)
         {
             int ground = routing.Terrain.Exact.Height(x, z);
-            return land.Mountains == null ? ground : (int)Math.Round(land.Mountains.Shape(x, z, ground));
+            return land.Land == null ? ground : (int)Math.Round(land.Land.Shape(x, z, ground));
         }
 
         /// <summary>
