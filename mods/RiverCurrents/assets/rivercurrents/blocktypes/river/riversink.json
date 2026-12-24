@@ -1,0 +1,18 @@
+{
+	// River sink (test tool): river water next to it disappears, like a river running on out of the area.
+	// /rivertest puts it at the end of a test river so the river flows out instead of backing up.
+	code: "riversink",
+	blockmaterial: "Stone",
+	creativeinventory: { "general": ["*"] },
+	textures: {
+		all: { base: "game:block/stone/rock/basalt1" }
+	},
+	resistance: 6,
+	sounds: {
+		place: "game:block/rock-hit-pickaxe",
+		break: "game:block/rock-break-pickaxe",
+		hit: "game:block/rock-hit-pickaxe",
+		walk: "game:walk/stone"
+	},
+	drops: []
+}

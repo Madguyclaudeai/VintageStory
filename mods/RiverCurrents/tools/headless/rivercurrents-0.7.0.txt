@@ -1,0 +1,18 @@
+# River Currents 0.7.0 headless checks: fishing pools, plus canal and seasons regression (Debug Export command inbox).
+as console
+/rivertest originspawn 180
+wait 20
+/rivertest build calm 48 5
+wait 5
+/rivertest canal 30 16 3 8
+wait 60
+/rivertest report
+/rivergen test 3000
+wait 30
+/rivergen pools 3000
+wait 40
+/rivergen stats
+/riverseason test 3000
+wait 40
+/riverseason stats
+/rivergen stats

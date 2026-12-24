@@ -1,0 +1,48 @@
+{
+	// Flume: a wooden trough that carries river water over gaps. Water in it is a 1-wide race, so it runs as rapids,
+	// and where it pours off the end it can drive an overshot wheel. "we" = channel along the x axis.
+	code: "flume",
+	class: "RiverCurrents.BlockFlume",
+	variantgroups: [
+		{ code: "side", states: ["we", "ns"] }
+	],
+	creativeinventory: { "general": ["flume-we"], "mechanics": ["flume-we"] },
+	shapeByType: {
+		"*-we": { base: "block/flume" },
+		"*-ns": { base: "block/flume", rotateY: 90 }
+	},
+	attributes: {
+		// Order: north, east, south, west, up, down. Walls on the long sides and a floor.
+		liquidBarrierOnSidesByType: {
+			"*-we": [1, 0, 1, 0, 0, 1],
+			"*-ns": [0, 1, 0, 1, 0, 1]
+		}
+	},
+	blockmaterial: "Wood",
+	drawtype: "json",
+	lightAbsorption: 0,
+	replaceable: 100,
+	resistance: 2,
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	emitSideAo: { all: false },
+	collisionSelectionBoxesByType: {
+		"*-we": [
+			{ x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.125, z2: 1 },
+			{ x1: 0, y1: 0, z1: 0, x2: 1, y2: 1, z2: 0.125 },
+			{ x1: 0, y1: 0, z1: 0.875, x2: 1, y2: 1, z2: 1 }
+		],
+		"*-ns": [
+			{ x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.125, z2: 1 },
+			{ x1: 0, y1: 0, z1: 0, x2: 0.125, y2: 1, z2: 1 },
+			{ x1: 0.875, y1: 0, z1: 0, x2: 1, y2: 1, z2: 1 }
+		]
+	},
+	sounds: {
+		place: "game:block/planks",
+		break: "game:block/planks",
+		hit: "game:block/planks",
+		walk: "game:walk/wood"
+	},
+	drops: [{ type: "block", code: "flume-we" }]
+}

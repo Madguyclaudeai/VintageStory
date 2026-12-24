@@ -1,0 +1,54 @@
+{
+	// Sluice gate: right-click to raise (open) or lower (close). Closed it is watertight, so the reach below loses its
+	// feed and drains (fed rivers). Right-click toggles the whole stack of gates above and below, so a 2-deep channel
+	// needs two gates stacked. "we" = panel along the x axis (blocks water flowing north-south).
+	code: "sluicegate",
+	class: "RiverCurrents.BlockSluiceGate",
+	variantgroups: [
+		{ code: "side", states: ["we", "ns"] },
+		{ code: "state", states: ["open", "closed"] }
+	],
+	creativeinventory: { "general": ["sluicegate-we-open"], "mechanics": ["sluicegate-we-open"] },
+	shapeByType: {
+		"*-we-open": { base: "block/sluicegate-open" },
+		"*-ns-open": { base: "block/sluicegate-open", rotateY: 90 },
+		"*-we-closed": { base: "block/sluicegate-closed" },
+		"*-ns-closed": { base: "block/sluicegate-closed", rotateY: 90 }
+	},
+	attributes: {
+		// Order: north, east, south, west, up, down.
+		liquidBarrierOnSidesByType: {
+			"*-closed": [1, 1, 1, 1, 0, 0],
+			"*-open": [0, 0, 0, 0, 0, 0]
+		}
+	},
+	blockmaterial: "Wood",
+	drawtype: "json",
+	lightAbsorption: 0,
+	replaceable: 100,
+	resistance: 2,
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	emitSideAo: { all: false },
+	collisionSelectionBoxesByType: {
+		"*-we-closed": [{ x1: 0, y1: 0, z1: 0.3125, x2: 1, y2: 1, z2: 0.6875 }],
+		"*-ns-closed": [{ x1: 0.3125, y1: 0, z1: 0, x2: 0.6875, y2: 1, z2: 1 }],
+		"*-we-open": [
+			{ x1: 0, y1: 0, z1: 0.3125, x2: 0.125, y2: 1, z2: 0.6875 },
+			{ x1: 0.875, y1: 0, z1: 0.3125, x2: 1, y2: 1, z2: 0.6875 },
+			{ x1: 0.125, y1: 0.8125, z1: 0.4375, x2: 0.875, y2: 1, z2: 0.5625 }
+		],
+		"*-ns-open": [
+			{ x1: 0.3125, y1: 0, z1: 0, x2: 0.6875, y2: 1, z2: 0.125 },
+			{ x1: 0.3125, y1: 0, z1: 0.875, x2: 0.6875, y2: 1, z2: 1 },
+			{ x1: 0.4375, y1: 0.8125, z1: 0.125, x2: 0.5625, y2: 1, z2: 0.875 }
+		]
+	},
+	sounds: {
+		place: "game:block/planks",
+		break: "game:block/planks",
+		hit: "game:block/planks",
+		walk: "game:walk/wood"
+	},
+	drops: [{ type: "block", code: "sluicegate-we-open" }]
+}

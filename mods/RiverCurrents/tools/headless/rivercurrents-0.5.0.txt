@@ -1,0 +1,79 @@
+# River Currents headless water checks (Debug Export command inbox). Floating test rivers east of spawn at y 180, 64 apart.
+as console
+/rivertest originspawn 180
+wait 20
+# 1. Canal 3 wide with a one-block step at canal row 8
+/rivertest build calm 48 5
+wait 5
+/rivertest canal 30 16 3 8
+wait 70
+/rivertest report
+# 2. Reservoir behind a 2-high dam with 4-high banks
+/rivertest build calm 48 5 fresh 4
+wait 15
+/rivertest report
+/rivertest trace on
+/rivertest dam 30 2
+wait 8
+/rivertest report
+/rivertest why 20 0 0
+/rivertest why 20 0 3
+/rivertest why 30 0 3
+wait 8
+/rivertest report
+/rivertest why 20 0 0
+/rivertest why 20 0 3
+/rivertest why 30 0 3
+wait 8
+/rivertest report
+/rivertest why 20 0 0
+/rivertest why 20 0 3
+/rivertest why 30 0 3
+wait 8
+/rivertest report
+/rivertest why 20 0 0
+/rivertest why 20 0 3
+/rivertest why 30 0 3
+wait 8
+/rivertest report
+/rivertest why 20 0 0
+/rivertest why 20 0 3
+/rivertest why 30 0 3
+wait 8
+/rivertest report
+/rivertest why 20 0 0
+/rivertest why 20 0 3
+/rivertest why 30 0 3
+wait 8
+/rivertest report
+/rivertest why 20 0 0
+/rivertest why 20 0 3
+/rivertest why 30 0 3
+wait 8
+/rivertest report
+/rivertest why 20 0 0
+/rivertest why 20 0 3
+/rivertest why 30 0 3
+wait 8
+/rivertest report
+/rivertest why 20 0 0
+/rivertest why 20 0 3
+/rivertest why 30 0 3
+wait 40
+/rivertest report
+# 3. Remove the dam: the reservoir should drain back to the river
+/rivertest undam 30
+wait 20
+/rivertest report
+/rivertest why 20 0 2
+wait 40
+/rivertest report
+wait 60
+/rivertest report
+/rivertest why 20 0 1
+/rivertest trace off
+# 4. Worldgen with the shared planner
+/rivergen test 3000
+wait 30
+/rivergen probe 4
+/rivergen stats

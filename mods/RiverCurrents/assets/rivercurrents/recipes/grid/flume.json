@@ -1,0 +1,9 @@
+{
+	ingredientPattern: "P_P,PPP",
+	width: 3,
+	height: 2,
+	ingredients: {
+		"P": { type: "item", code: "game:plank-*" }
+	},
+	output: { type: "block", code: "rivercurrents:flume-we", quantity: 3 }
+}
