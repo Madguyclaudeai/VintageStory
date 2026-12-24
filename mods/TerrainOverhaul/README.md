@@ -2,7 +2,7 @@
 
 Reshapes newly generated land. Design: `Mods/Terrain overhaul.md` in the knowledge base vault. Needs **Overhaul Core**. Works with or without River Currents.
 
-## Mountains (0.4.x)
+## Mountains (since 0.4.0)
 Mountain ranges replace the game's own mountain landforms.
 
 - **With World Layout** ranges stand where its plates put them: along coasts, where continents met, and old ranges inland. **Without it** winding ranges cover about a third of the land.
@@ -25,7 +25,7 @@ Valleys follow the planned rivers. With River Currents the rivers run in them; w
 | Some warm, dry areas | Canyon with level rock ledges, cut deeper than the river would be otherwise |
 | Anywhere | Side valleys and dry washes without a river |
 
-Some valley sides have river terraces. A valley is at most 300 blocks wide on each side of its river.
+Some valley sides have river terraces. A valley is at most 300 blocks wide on each side of its river. Valley floors make room for the river's planned width, up to 96 blocks on great rivers.
 
 How it works: right after the game makes its rock terrain (Terrain pass, order 0.02), each column near a river is squeezed down toward the valley floor. Hills keep their bumps, only lower, and overhangs stay. Rock layers, caves, ores, soil and plants are generated afterwards. Low ground beside a river is raised a little so rivers don't run between thin walls.
 

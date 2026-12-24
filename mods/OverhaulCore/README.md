@@ -7,6 +7,8 @@ Shared library for the overhaul mods. By itself it changes nothing in a world; i
 
 - `RiverPlanner`: rivers on a 64-block grid, from springs down to the sea or a lake. Routes are planned on the ground the game makes, shaped by `Shaper` if a mod sets one, before valleys are cut.
 - `ExactTerrain`, `TerrainEstimate`: that ground height, worked out without generating chunks.
+- `GreatRivers` (0.7.0): the one or two largest rivers of each big continent. They are planned for the whole planet at once, only in new worlds that have a planet layout (World Layout). `Edge.Great` is their size, 0 on other rivers.
+- `Edge.Width`: width of the water in blocks, 2 to 32 on ordinary rivers and 40 to 96 on great ones. Mods that carve rivers or valleys should use it, so that they fit together. `Discharge` means nothing on a great river.
 - `PlanFor(..., dry: true)` also returns channels without a river (`Discharge` 0): side valleys and desert washes. Plain plans never contain them.
 - `IRiverProfile`: lets a mod cut rivers deeper (canyons, mountain valleys). Set it, and `SpringChance`, in `StartServerSide`.
 - `IGroundShaper` (`RiverRouting.Shaper`): lets a mod raise or lower the ground rivers are planned on, such as mountain ranges. Set it in `StartServerSide`.
