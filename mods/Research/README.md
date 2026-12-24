@@ -6,7 +6,7 @@ Vintage Story 1.22.7, needed on both server and client. Players learn how the wo
 
 - **H** opens the journal. In creative and spectator mode it still opens the vanilla handbook. This is not the vanilla lore journal, which stays on J. When something new is written in, a short message says so and names the key.
 - **Shift+H** takes a close look at the item under the mouse, the block in view or the item in hand.
-- **Knapping** starts without a recipe. Chip the stone freely; the block info says which tool it is closest to and where to take more off. Once it is close enough it becomes that tool head, and the shape can be picked from then on, on every kind of stone. If the stone splits, the smaller part falls away.
+- **Knapping** works as in the base game, with its recipe menu and highlighted pieces. A finished shape is noted in the journal.
 - **Heat** is noted as a range. Something that didn't change at 930 °C is written down as "about 900 °C, it didn't change", with its glow. Melting it closes the range. Readings are rounded outward, so a note is never wrong.
 - Also noted: what blocks drop, what was crafted from what, food, fuel, smelting, alloy mixes, pit kilns and charcoal pits. Everyone within 12 blocks of a fire learns from it.
 
@@ -28,11 +28,8 @@ World setting **Knowledge lost on death** (`researchDeathLoss`): `off` (default)
 | Setting | Default | |
 |---|---|---|
 | `ReplaceHandbook` | `true` | Journal instead of handbook in survival |
-| `FreeKnapping` | `true` | Hide knapping recipes until worked out |
-| `KnappingHints` | `Strong` | `Off`, `Mild` or `Strong` |
 | `ObserveRange` | `12` | Blocks from a fire, forge or kiln within which players learn |
 | `HeatStep` | `50` | Heat readings are rounded outward to this many degrees |
-| `HideMeltingPoints` | `true` | In survival, item texts show melting points only as far as the player has found them out |
 | `LibraryNeedsRoom` | `true` | The library desk needs an enclosed room with bookshelves |
 | `LibraryShelves` | `1` | How many shelves that room needs |
 | `SomeLossChance` | `0.25` | Chance to forget each fact when the death setting is `some` |

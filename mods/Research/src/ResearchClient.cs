@@ -60,8 +60,7 @@ namespace Research
             {
                 bool isNew = !Book.Facts.ContainsKey(fact.Key);
                 Book.Facts[fact.Key] = fact;
-                if (isNew && fact.Property == "known" && fact.Subject.StartsWith("shape:", StringComparison.Ordinal)) news.Add(ShapeNews(fact));
-                else updated |= isNew && library?.IsOpened() != true;
+                updated |= isNew && library?.IsOpened() != true;
             }
             foreach (ExperimentEntry entry in packet.Experiments ?? new())
             {
@@ -74,7 +73,6 @@ namespace Research
             }
 
             journal?.MarkOutdated();
-            news.RemoveAll(line => line == null);
             if (news.Count > 0) capi.TriggerIngameDiscovery(this, "research-news", string.Join("\n", news.Take(3)));
             else if (updated) TellJournalUpdated();
         }
@@ -100,12 +98,6 @@ namespace Research
             }
             library.Show(packet);
             if (packet.Added > 0) capi.TriggerIngameDiscovery(this, "research-library", Lang.Get("research:library-added", packet.Added));
-        }
-
-        string ShapeNews(Fact fact)
-        {
-            CollectibleObject made = Subjects.Resolve(capi.World, fact.Value ?? "");
-            return made == null ? null : Lang.Get("research:news-shape", new ItemStack(made).GetName());
         }
 
         // ---- Keys and links ----

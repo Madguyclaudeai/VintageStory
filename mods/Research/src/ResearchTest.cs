@@ -59,14 +59,12 @@ namespace Research
             Section("content", Content);
             Section("world list", WorldList);
             Section("knowledge", Knowledge);
-            Section("shapes", Shapes);
-            Section("surface", Surface);
             Section("examine", Examine);
+            Section("knapping", Knapping);
             Section("player patches", PlayerPatches);
             Section("heat", Heat);
             Section("alloy", Alloy);
             Section("lab", Lab);
-            Section("item text", ItemText);
             Section("ideas", Ideas);
             Section("library", LibraryRoom);
             Section("pit kiln", PitKiln);
@@ -141,8 +139,8 @@ namespace Research
             var copy = SerializerUtil.Deserialize<KnowledgeBook>(SerializerUtil.Serialize(book));
             Check("a book survives saving", copy.Facts.Count == 1 && copy.Get("item:game:ingot-tin", "heat").High == 300 && copy.Experiments.Count == 1);
 
-            var config = SerializerUtil.Deserialize<ResearchConfig>(SerializerUtil.Serialize(new ResearchConfig { FreeKnapping = false, KnappingHints = HintStrength.Off }));
-            Check("switched-off settings reach the client", !config.FreeKnapping && config.KnappingHints == HintStrength.Off && config.ReplaceHandbook);
+            var config = SerializerUtil.Deserialize<ResearchConfig>(SerializerUtil.Serialize(new ResearchConfig { LibraryNeedsRoom = false, LibraryShelves = 3 }));
+            Check("switched-off settings reach the client", !config.LibraryNeedsRoom && config.LibraryShelves == 3 && config.ReplaceHandbook);
 
             var tree = new TreeAttribute();
             tree.SetString("playerUid", Uid);
@@ -180,95 +178,17 @@ namespace Research
             Check("books are stored in the savegame", saved != null && SerializerUtil.Deserialize<KnowledgeBook>(saved).Knows("item:othermod:thing", "special"));
         }
 
-        static bool[,] FreshStone()
+        void Knapping()
         {
-            var voxels = new bool[16, 16];
-            for (int x = 3; x <= 12; x++) for (int z = 3; z <= 12; z++) voxels[x, z] = true;
-            return voxels;
-        }
+            var text = new StringBuilder();
+            Item("ingot-copper").Collectible.GetHeldItemInfo(new DummySlot(Item("ingot-copper")), text, sapi.World, false);
+            Check("item text gives the melting point", text.ToString().Contains("1084"), text.ToString().Replace("\n", " | "));
 
-        void Shapes()
-        {
-            var shapes = FreeKnapping.ShapesFor(sapi, Item("flint"));
-            Check("flint has six shapes", shapes.Count == 6, string.Join(", ", shapes.Select(shape => shape.Key + " " + shape.Count + "/" + shape.PieceCount)));
-
-            foreach (KnapShape goal in shapes)
-            {
-                // Someone who knows every other shape and chips from the outside in, with the shape in the middle of the stone and turned every way it fits
-                int done = 0, tries = 0, strikes = 0;
-                foreach (VoxelPattern pattern in goal.Orientations)
-                {
-                    tries++;
-                    var voxels = FreshStone();
-                    var keep = pattern.Cells().Select(cell => (cell.x + 8 - pattern.Width / 2, cell.z + 8 - pattern.Depth / 2)).ToHashSet();
-                    bool KnowsOthers(string key) => key != goal.Key;
-                    string made = null;
-                    foreach (var (x, z) in OutsideIn(keep))
-                    {
-                        if (!voxels[x, z]) continue;
-                        strikes++;
-                        KnapGrid.Chip(voxels, x, z, shapes);
-                        KnapMatch match = KnapGrid.Nearest(voxels, shapes, KnowsOthers);
-                        if (match?.Complete(KnowsOthers(match.Shape.Key)) != true) continue;
-                        made = match.Shape.Key;
-                        break;
-                    }
-                    if (made == goal.Key) done++;
-                }
-                Check("can discover " + goal.Key, done == tries, done + " of " + tries + " ways round, about " + strikes / tries + " strikes");
-            }
-
-            KnapMatch start = KnapGrid.Nearest(FreshStone(), shapes, _ => false);
-            Check("a fresh stone is not a tool yet", start != null && !start.Complete(false), FreeKnapping.DescribeMatch(start, HintStrength.Strong, 0, -1));
-
-            var crumbs = new bool[16, 16];
-            crumbs[8, 8] = true;
-            Check("a crumb is ruined", KnapGrid.Nearest(crumbs, shapes, _ => false) == null);
-
-            // Two rows too wide on the east side: looking north that is on the right, looking south on the left
-            KnapShape hoe = shapes.First(shape => shape.Key == "hoehead");
-            var wide = new bool[16, 16];
-            for (int x = 6; x <= 9; x++) for (int z = 4; z <= 9; z++) wide[x, z] = true;
-            var others = shapes.Where(shape => shape == hoe).ToList();
-            KnapMatch wideMatch = KnapGrid.Nearest(wide, others, _ => false);
-            string north = FreeKnapping.DescribeMatch(wideMatch, HintStrength.Strong, 0, -1), south = FreeKnapping.DescribeMatch(wideMatch, HintStrength.Strong, 0, 1);
-            string right = Lang.Get("research:knap-side-right"), left = Lang.Get("research:knap-side-left");
-            Check("hints turn with the player", wideMatch.ExtraX > 0 ? north.Contains(right) && south.Contains(left) : north.Contains(left) && south.Contains(right), north);
-        }
-
-        static IEnumerable<(int x, int z)> OutsideIn(HashSet<(int, int)> keep) =>
-            from x in Enumerable.Range(3, 10)
-            from z in Enumerable.Range(3, 10)
-            where !keep.Contains((x, z))
-            orderby -Math.Max(Math.Abs(x - 7.5), Math.Abs(z - 7.5))
-            select (x, z);
-
-        void Surface()
-        {
-            BlockPos pos = origin.AddCopy(0, 0, 0);
-            sapi.World.BlockAccessor.SetBlock(BlockOf("rock-granite").Id, pos.DownCopy());
-            sapi.World.BlockAccessor.SetBlock(BlockOf("knappingsurface").Id, pos);
-            var surface = (BlockEntityKnappingSurface)sapi.World.BlockAccessor.GetBlockEntity(pos);
-            surface.BaseMaterial = Item("flint");
-            Check("an unpicked surface is free to chip", FreeKnapping.IsFree(surface));
-
-            KnapShape axe = FreeKnapping.ShapesFor(sapi, surface.BaseMaterial).First(shape => shape.Key == "axehead");
-            var keep = new HashSet<(int, int)>();
-            for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) if (axe.Recipe.Voxels[x, 0, z]) keep.Add((x, z));
-
-            string made = null;
-            EventBusListenerDelegate listener = (string name, ref EnumHandling handling, IAttribute data) => made ??= ((ITreeAttribute)data).GetItemstack("itemstack")?.Collectible.Code.ToString();
-            sapi.Event.RegisterEventBusListener(listener, 0.5, "onitemknapped");
-            foreach (var (x, z) in OutsideIn(keep))
-            {
-                if (sapi.World.BlockAccessor.GetBlockEntity(pos) != surface) break;
-                FreeKnapping.Strike(surface, null, new Vec3i(x, 0, z));
-            }
-            sapi.Event.UnregisterEventBusListener(listener);
-            bool gone = sapi.World.BlockAccessor.GetBlock(pos).Id == 0;
-            Check("chipping in the world makes a tool head", gone && made != null, made);
+            var changed = Harmony.GetAllPatchedMethods().Where(method => method.DeclaringType == typeof(BlockEntityKnappingSurface) || method.DeclaringType == typeof(BlockKnappingSurface)).Select(method => method.Name).ToList();
+            Check("knapping is the game's own", changed.Count == 0, string.Join(", ", changed));
             Server.Observers.LearnShape(Uid, Item("axehead-flint"));
-            Check("the shape is remembered for every stone", Book.Knows(Subjects.KnapShape("axehead"), "known"));
+            Check("a finished shape is noted", Book.Knows(Subjects.KnapShape("axehead"), "known") && Book.Knows("item:game:axehead-flint", "knapped"));
+            Check("the page on breaking stone tells how", system.Content.Pages.First(page => page.Code == "flaking").UnlockedSections(Book) == 3);
         }
 
         void Examine()
@@ -492,37 +412,6 @@ namespace Research
             var sent = SerializerUtil.Deserialize<LabReply>(SerializerUtil.Serialize(bench.StartHeat(Uid)));
             Check("a lit fire reaches the player's screen", sent.Run?.MeltsAt > 0 && sent.Run.SoftensAt < sent.Run.MeltsAt);
             Check("calls and shares reach the server", SerializerUtil.Deserialize<double>(SerializerUtil.Serialize(1084.5)) == 1084.5 && SerializerUtil.Deserialize<int>(SerializerUtil.Serialize(12)) == 12);
-        }
-
-        void ItemText()
-        {
-            string Text(string code, KnowledgeBook book)
-            {
-                var slot = new DummySlot(Item(code));
-                var text = new StringBuilder();
-                slot.Itemstack.Collectible.GetHeldItemInfo(slot, text, sapi.World, false);
-                if (book != null) HeldInfoPatch.HideMeltingPoint(text, sapi.World, slot.Itemstack, book);
-                return text.ToString();
-            }
-            const string copper = "nugget-nativecopper", subject = "item:game:nugget-nativecopper";
-            var book = new KnowledgeBook();
-            string vanilla = Text(copper, null), unknown = Text(copper, book);
-            Check("a melting point is hidden until found out", vanilla.Contains("1084") && !unknown.Contains("1084") && unknown.Contains(Lang.Get("research:held-melts-unknown")), unknown.Trim().Replace("\r", "").Replace("\n", " / "));
-            book.Learn(new Fact(subject, "heat", null, 900));
-            string above = Text(copper, book);
-            book.Learn(new Fact(subject, "heat", null, null, 1100));
-            string between = Text(copper, book);
-            Check("item text shows what was found out", above.Contains(Lang.Get("research:held-melts-above", 900)) && between.Contains(Lang.Get("research:held-melts-between", 900, 1100)), Lang.Get("research:held-melts-between", 900, 1100));
-            Check("the rest of the text stays", unknown.Replace(Lang.Get("research:held-melts-unknown"), Lang.Get("game:smeltpoint-smelt", 1084)) == vanilla);
-
-            // No metal, ore or other smeltable may still give its number away
-            var leaks = sapi.World.Items.Where(item => item?.Code != null && item.CombustibleProps is { MeltingPoint: > 0, SmeltingType: EnumSmeltType.Smelt })
-                .Where(item => Text(item.Code.ToString(), new KnowledgeBook()).Contains(Lang.Get("game:smeltpoint-smelt", item.CombustibleProps.MeltingPoint))).Select(item => item.Code.Path).ToList();
-            int smeltable = sapi.World.Items.Count(item => item?.Code != null && item.CombustibleProps is { MeltingPoint: > 0, SmeltingType: EnumSmeltType.Smelt });
-            Check("no smeltable item gives its melting point away", smeltable > 20 && leaks.Count == 0, smeltable + " items" + (leaks.Count > 0 ? ": " + string.Join(", ", leaks.Take(8)) : ""));
-            var patched = HarmonyLib.Harmony.GetPatchInfo(AccessTools.Method(typeof(CollectibleObject), nameof(CollectibleObject.GetHeldItemInfo)));
-            Check("the item text is watched", patched?.Owners.Contains("research") == true);
-            Check("hiding melting points can be switched off", !SerializerUtil.Deserialize<ResearchConfig>(SerializerUtil.Serialize(new ResearchConfig { HideMeltingPoints = false })).HideMeltingPoints && new ResearchConfig().HideMeltingPoints);
         }
 
         void Ideas()
