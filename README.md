@@ -4,6 +4,6 @@ A series of Vintage Story overhaul mods. Each mod lives in its own folder under 
 
 | Mod | Folder | Status |
 |---|---|---|
-| [Tech Web](mods/TechWeb/README.md) | `mods/TechWeb` | 0.2.0, not yet seen in game |
+| [Tech Web](mods/TechWeb/README.md) | `mods/TechWeb` | 0.3.0, not yet seen in game |
 
 `tools/` holds helper scripts used to build mod assets.

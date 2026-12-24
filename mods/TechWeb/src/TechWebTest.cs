@@ -161,9 +161,11 @@ namespace TechWeb
             Check(server.Of(Uid).Open.IsSupersetOf(new[] { "mundane-fire", "mundane-charcoal" }), "opening the parent opens the waiting child");
             Check(announced.Contains("mundane-charcoal"), "other mods are told");
 
-            foreach (string item in new[] { "item:game:axehead-flint", "block:game:crock-red-fired", "item:game:ingot-copper", "item:game:plank-oak", "block:game:woodenaxle-ud", "block:game:windmillrotor-wood-north" }) Fact(item, "handled");
+            foreach (string item in new[] { "item:game:axehead-flint", "block:game:crock-red-fired", "item:game:ingot-copper", "block:game:anvil-copper", "item:game:plank-oak", "block:game:woodenaxle-ud", "block:game:windmillrotor-wood-north" }) Fact(item, "handled");
             Check(server.Of(Uid).Open.Contains("mundane-mechanics"), "mechanics opens after both of its steps");
             Check(!server.Of(Uid).Open.Contains("clockwork-regulation"), "Clockwork stays closed without temporal understanding");
+            Fact("item:game:grain-spelt", "handled");
+            Fact("block:game:linen-normal-down", "handled");
             Fact("item:game:gear-rusty", "handled");
             Fact("item:game:gear-temporal", "handled");
             Check(server.Of(Uid).Open.Contains("clockwork-regulation"), "Clockwork opens where both branches meet");
@@ -233,10 +235,16 @@ namespace TechWeb
         {
             PlayerStub();
             float before = body.Stats.GetBlended("miningSpeedMul");
+            Check(!system.GivesStats || system.Config.NodeStats, "bonuses are off unless the config turns them on");
+            system.GivesStats = false;
+            system.Server.Apply(body, new Progress { Open = { "mundane-copper" } });
+            Check(Math.Abs(body.Stats.GetBlended("miningSpeedMul") - before) < 0.0001f, "no bonus while they are off");
+            system.GivesStats = true;
             system.Server.Apply(body, new Progress { Open = { "mundane-copper", "mundane-bronze" } });
             Check(Math.Abs(body.Stats.GetBlended("miningSpeedMul") - before - 0.04f) < 0.0001f, "bonuses of open nodes add up");
             system.Server.Apply(body, new Progress());
             Check(Math.Abs(body.Stats.GetBlended("miningSpeedMul") - before) < 0.0001f, "and go away with them");
+            system.GivesStats = system.Config.NodeStats;
         }
 
         // ---- Items ----
@@ -262,7 +270,7 @@ namespace TechWeb
 
             int plain = Wear(null), earth = Wear("earth"), life = Wear("life");
             Check(plain == 400 && earth is > 250 and < 350, $"an earth shard spares about a quarter of the wear ({earth} instead of {plain})");
-            Check(life is > 210 and < 340, $"a life shard mends now and then ({life} instead of {plain})");
+            Check(life is > 210 and < 330, $"a life shard mends now and then ({life} instead of {plain})");
 
             IPlayer player = PlayerStub();
             Block rock = sapi.World.GetBlock(new AssetLocation("game:rock-granite"));

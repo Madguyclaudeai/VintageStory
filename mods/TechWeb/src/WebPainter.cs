@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Cairo;
 
 namespace TechWeb
@@ -18,6 +19,10 @@ namespace TechWeb
     /// <summary>Draws lines, frames and branch names. Uses nothing but Cairo, so it can be tried outside the game.</summary>
     public static class WebPainter
     {
+        /// <summary>Names of nodes are left out when zoomed out further, where they can't be read.</summary>
+        const double NamesFrom = 0.5;
+        const double NameWidth = 118, NameSize = 14, NameLine = 16;
+
         static readonly Dictionary<string, double[]> Colors = new()
         {
             [Branches.Mundane] = new[] { 0.85, 0.60, 0.33 },
@@ -31,31 +36,33 @@ namespace TechWeb
 
         public static double[] ColorOf(string branch) => Colors[branch];
 
-        public static void Draw(Context ctx, double width, double height, WebContent web, WebLayout layout, Progress progress, WebView view, string selected, Func<string, string> branchName)
+        public static void Draw(Context ctx, double width, double height, WebContent web, WebLayout layout, Progress progress, WebView view, string selected, Func<string, string> branchName, Func<NodeDef, string> nodeName)
         {
             ctx.SetSourceRGBA(0.09, 0.075, 0.06, 1);
             ctx.Rectangle(0, 0, width, height);
             ctx.Fill();
 
-            foreach (NodeDef node in web.Nodes.Values)
-            {
-                foreach (string parent in node.Parents) DrawLine(ctx, width, height, layout, progress, view, web.Nodes[parent], node);
-            }
+            // The chosen node's own lines stand out, on top of the others
+            foreach (WebStretch line in layout.Stretches.OrderBy(line => Touches(line, selected))) DrawLine(ctx, width, height, progress, view, line, Touches(line, selected));
             foreach (NodeDef node in web.Nodes.Values) DrawNode(ctx, width, height, web, layout, progress, view, node, node.Code == selected);
+            if (view.Zoom >= NamesFrom) foreach (NodeDef node in web.Nodes.Values) DrawName(ctx, view.ToScreen(layout.Positions[node.Code], width, height), width, height, view.Zoom, nodeName(node), progress.Open.Contains(node.Code));
             foreach (var (branch, at) in layout.Labels) DrawLabel(ctx, view.ToScreen(at, width, height), view.Zoom, branch, branchName(branch));
         }
 
-        static void DrawLine(Context ctx, double width, double height, WebLayout layout, Progress progress, WebView view, NodeDef from, NodeDef to)
+        static bool Touches(WebStretch line, string node) => node != null && (line.Parent == node || line.Children.Contains(node));
+
+        static void DrawLine(Context ctx, double width, double height, Progress progress, WebView view, WebStretch line, bool chosen)
         {
-            var (x1, y1) = view.ToScreen(layout.Positions[from.Code], width, height);
-            var (x2, y2) = view.ToScreen(layout.Positions[to.Code], width, height);
-            bool open = progress.Open.Contains(to.Code), next = progress.Open.Contains(from.Code);
-            double[] color = Colors[to.Branch];
-            ctx.SetSourceRGBA(color[0], color[1], color[2], open ? 0.9 : next ? 0.45 : 0.18);
-            ctx.LineWidth = (open ? 3.5 : 2) * view.Zoom;
+            var (x1, y1) = view.ToScreen(line.From, width, height);
+            var (x2, y2) = view.ToScreen(line.To, width, height);
+            bool open = line.Children.Any(progress.Open.Contains), next = progress.Open.Contains(line.Parent);
+            double[] color = Colors[line.Branch];
+            ctx.SetSourceRGBA(color[0], color[1], color[2], chosen ? 1 : open ? 0.55 : next ? 0.4 : 0.2);
+            ctx.LineWidth = (chosen ? 4 : open ? 2.5 : 2) * view.Zoom;
             if (!open) ctx.SetDash(new[] { 7 * view.Zoom, 5 * view.Zoom }, 0);
             ctx.MoveTo(x1, y1);
-            ctx.LineTo(x2, y2);
+            if (line.Upright) ctx.CurveTo(x1, (y1 + y2) / 2, x2, (y1 + y2) / 2, x2, y2);
+            else ctx.CurveTo((x1 + x2) / 2, y1, (x1 + x2) / 2, y2, x2, y2);
             ctx.Stroke();
             ctx.SetDash(Array.Empty<double>(), 0);
         }
@@ -104,12 +111,44 @@ namespace TechWeb
             }
         }
 
+        /// <summary>Up to two lines under the node, on a dark ground so that lines behind don't disturb it.</summary>
+        static void DrawName(Context ctx, (double x, double y) at, double width, double height, double zoom, string name, bool open)
+        {
+            if (at.x < -NameWidth * zoom || at.y < -80 * zoom || at.x > width + NameWidth * zoom || at.y > height + 40 * zoom) return;
+            ctx.SelectFontFace("sans-serif", FontSlant.Normal, FontWeight.Normal);
+            ctx.SetFontSize(NameSize * zoom);
+
+            string first = "", second = "";
+            foreach (string word in name.Split(' '))
+            {
+                string longer = first == "" ? word : first + " " + word;
+                if (second == "" && (first == "" || ctx.TextExtents(longer).Width <= NameWidth * zoom)) first = longer;
+                else second = second == "" ? word : second + " " + word;
+            }
+
+            double y = at.y + (WebLayout.NodeSize / 2 + 8 + NameSize) * zoom;
+            foreach (string line in new[] { first, second }.Where(line => line != ""))
+            {
+                TextExtents size = ctx.TextExtents(line);
+                ctx.SetSourceRGBA(0.09, 0.075, 0.06, 0.75);
+                ctx.Rectangle(at.x - size.Width / 2 - 3 * zoom, y - NameSize * zoom, size.Width + 6 * zoom, (NameSize + 4) * zoom);
+                ctx.Fill();
+                ctx.SetSourceRGBA(0.93, 0.88, 0.79, open ? 1 : 0.6);
+                ctx.MoveTo(at.x - size.Width / 2 - size.XBearing, y);
+                ctx.ShowText(line);
+                y += NameLine * zoom;
+            }
+        }
+
         static void DrawLabel(Context ctx, (double x, double y) at, double zoom, string branch, string name)
         {
             double[] color = Colors[branch];
             ctx.SelectFontFace("sans-serif", FontSlant.Normal, FontWeight.Bold);
-            ctx.SetFontSize(24 * zoom);
+            ctx.SetFontSize(30 * zoom);
             TextExtents size = ctx.TextExtents(name);
+            ctx.SetSourceRGBA(0.09, 0.075, 0.06, 0.8);
+            ctx.Rectangle(at.x - size.Width / 2 - 8 * zoom, at.y - size.Height / 2 - 6 * zoom, size.Width + 16 * zoom, size.Height + 12 * zoom);
+            ctx.Fill();
             ctx.SetSourceRGBA(color[0], color[1], color[2], 0.95);
             ctx.MoveTo(at.x - size.Width / 2, at.y + size.Height / 2);
             ctx.ShowText(name);

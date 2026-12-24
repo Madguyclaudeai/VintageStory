@@ -58,7 +58,10 @@ namespace TechWeb
                 if (setting == "earth" && world.Rand.NextDouble() < EarthSpared) amount = 0;
                 else if (setting == "life" && world.Rand.NextDouble() < LifeMends)
                 {
-                    amount = stack.Collectible.GetRemainingDurability(stack) < stack.Collectible.GetMaxDurability(stack) ? -1 : 0;
+                    // Mended here, since not every mod's tools take negative wear
+                    amount = 0;
+                    int left = stack.Collectible.GetRemainingDurability(stack);
+                    if (left < stack.Collectible.GetMaxDurability(stack)) stack.Collectible.SetDurability(stack, left + 1);
                 }
             }
         }

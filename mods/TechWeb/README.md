@@ -2,11 +2,11 @@
 
 Vintage Story 1.22.7, needed on both server and client. One web of mundane, magic and temporal knowledge. Nodes open by themselves as a player understands the world, and hybrid nodes open where two branches meet.
 
-Nothing is ever locked. Anyone with the materials can make every device, with an empty web too: metals, temporal gears and refined crystals are what hold things back. Nodes give understanding, and some give a small bonus.
+Nothing is ever locked. Anyone with the materials can make every device, with an empty web too: metals, temporal gears and refined crystals are what hold things back. Nodes show what a player has worked out so far and add to the understanding that opens the hybrids. They give no bonuses for now.
 
 ## In game
 
-**U** opens the web. Drag to move, scroll to zoom, click a node to see what it takes and gives.
+**U** opens the web. Drag to move, scroll to zoom, click a node to see what it takes and gives and to light up the lines it hangs on.
 
 | Branch | Between | Its devices |
 |---|---|---|
@@ -30,7 +30,7 @@ What each device takes:
 | Stillness lamp | Two refined frost crystals, plates, glass, a temporal gear |
 | Worldheart | Steel plates, four refined crystals, a stability engine, a stillness lamp, a chronometer |
 
-It works alone with Mundane, Temporal and Clockwork. Artifice, Chronomancy and Convergence appear once the Magic mod is installed. With Research and Discovery, nodes open from what the journal knows (firing a pit kiln, not just holding a pot). Without it, simpler signs are enough. The other overhaul mods each get their own mundane node.
+It works alone with Mundane, Temporal and Clockwork. Artifice, Chronomancy and Convergence appear once the Magic mod is installed. With Research and Discovery, nodes open from what the journal knows (firing a pit kiln, not just holding a pot). Without it, simpler signs are enough. The mundane branch covers the base game from the first knapped stone to steel, and the other overhaul mods add their own techs to it while they are installed. With every mod in the series the web has 115 nodes; alone it has 59.
 
 ## Settings
 
@@ -38,7 +38,7 @@ It works alone with Mundane, Temporal and Clockwork. Artifice, Chronomancy and C
 
 | Setting | Default | |
 |---|---|---|
-| `StatBonuses` | `true` | Open nodes give their small bonuses |
+| `NodeStats` | `false` | Open nodes give the small stat bonuses some of them name. Off while bonuses are being decided |
 
 Commands (need `controlserver`): `/techweb nodes`, `/techweb show|reset <player>`, `/techweb open <player> <node|all>`.
 
@@ -50,7 +50,7 @@ No dependency is needed; without this mod the files do nothing. Put arrays of no
 |---|---|
 | `code` | Unique across all mods |
 | `branch` | `mundane`, `magic`, `temporal`, `artifice`, `clockwork`, `chronomancy` or `convergence` |
-| `tier` | Row within the branch, from 1 |
+| `tier` | Place within the branch, from 1. Later than its parents in the same branch; a wide tier takes up several rows |
 | `icon` | Item or block code |
 | `title`, `text` | Lang keys. Default: `<modid>:techweb-<code>` and `<modid>:techweb-<code>-text` |
 | `parents` | Nodes that have to be open first. A parent that doesn't exist is ignored |
@@ -58,7 +58,7 @@ No dependency is needed; without this mod the files do nothing. Put arrays of no
 | `points` | Understanding this node adds to its branch, 1 by default |
 | `steps` | Things to find out, each `{ text, any: [facts], fallback: [facts] }`. Facts are Research and Discovery's `subject\|property`, `*` allowed. `fallback` also counts when that mod isn't installed |
 | `recipes` | Things worth making with this knowledge, `*` allowed. Only shown beside the node; it never stops anyone from making them |
-| `stats` | Entity stats, such as `{ "miningSpeedMul": 0.02 }` |
+| `stats` | Entity stats, such as `{ "miningSpeedMul": 0.02 }`. Only used while `NodeStats` is on |
 | `mods` | The node only exists while these mods are enabled |
 
 Facts come from:

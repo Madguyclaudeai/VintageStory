@@ -9,13 +9,13 @@ namespace TechWeb
 {
     public class TechWebConfig
     {
-        /// <summary>Open nodes give their small stat bonuses.</summary>
-        public bool StatBonuses = true;
+        /// <summary>Open nodes give the small stat bonuses some of them name. Off while bonuses are being decided.</summary>
+        public bool NodeStats = false;
     }
 
     public class TechWebSystem : ModSystem
     {
-        const string ConfigFile = "techweb.json", HarmonyId = "techweb", CacheKey = "techweb-system";
+        const string ConfigFile = "techweb.json", HarmonyId = "techweb", CacheKey = "techweb-system", StatSetting = "techwebNodeStats";
 
         static int patchUsers;
         static Harmony harmony;
@@ -27,6 +27,13 @@ namespace TechWeb
         public WebServer Server { get; private set; }
         public WebClient Client { get; private set; }
         public FieldRegistry Fields { get; } = new();
+
+        /// <summary>The server's setting, also known to clients.</summary>
+        public bool GivesStats
+        {
+            get => api.World.Config.GetBool(StatSetting);
+            set => api.World.Config.SetBool(StatSetting, value);
+        }
 
         public static TechWebSystem Of(ICoreAPI api) => ObjectCacheUtil.TryGet<TechWebSystem>(api, CacheKey);
 
@@ -60,6 +67,7 @@ namespace TechWeb
         public override void StartServerSide(ICoreServerAPI api)
         {
             LoadConfig(api);
+            GivesStats = Config.NodeStats;
             Server = new WebServer(api, this);
             WebCommands.Register(api, this);
         }

@@ -1,5 +1,7 @@
+// The nodes of the real Magic mod that the hybrids rest on
 [
-	{ code: "magic-a", branch: "magic", tier: 1, icon: "magic:leyshard-light", points: 2, steps: [{ text: "magic:step", any: ["leyline:*|sensed"] }] },
-	{ code: "magic-b", branch: "magic", tier: 2, icon: "magic:leyshard-fire", points: 2, parents: ["magic-a"], steps: [{ text: "magic:step", any: ["leyline:*|tapped"] }] },
-	{ code: "magic-c", branch: "magic", tier: 3, icon: "magic:leyshard-life", points: 2, parents: ["magic-b"], steps: [{ text: "magic:step", any: ["nexus:*|sensed"] }] }
+	{ code: "magic-shard", branch: "magic", tier: 1, icon: "magic:leyshard-light", points: 3, steps: [{ text: "magic:step", any: ["item:magic:leyshard-*|handled"] }] },
+	{ code: "magic-tapping", branch: "magic", tier: 2, icon: "magic:leytap-steel", points: 3, parents: ["magic-shard"], steps: [{ text: "magic:step", any: ["leyline:*|tapped"] }] },
+	{ code: "magic-refining", branch: "magic", tier: 3, icon: "magic:refinedcrystal-light", points: 3, parents: ["magic-tapping"], steps: [{ text: "magic:step", any: ["leycrystal:*|refined"] }] },
+	{ code: "magic-guardian", branch: "magic", tier: 4, icon: "magic:focus-guardian-fire", points: 3, parents: ["magic-refining"], steps: [{ text: "magic:step", any: ["guardian:*|slain"] }] }
 ]

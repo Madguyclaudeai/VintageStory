@@ -98,7 +98,7 @@ namespace TechWeb
             // Every stat any node uses, so that a bonus also goes away with its node
             foreach (string stat in system.Web.Nodes.Values.SelectMany(node => node.Stats.Keys).Distinct())
             {
-                float bonus = !system.Config.StatBonuses ? 0
+                float bonus = !system.GivesStats ? 0
                     : progress.Open.Sum(code => system.Web.Nodes.TryGetValue(code, out NodeDef node) && node.Stats.TryGetValue(stat, out float value) ? value : 0);
                 if (bonus == 0) entity.Stats.Remove(stat, StatCode);
                 else entity.Stats.Set(stat, StatCode, bonus);

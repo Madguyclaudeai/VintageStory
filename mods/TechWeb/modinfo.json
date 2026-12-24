@@ -4,7 +4,7 @@
   "name": "Tech Web",
   "description": "One web of mundane, magic and temporal knowledge. Nodes open as you understand the world. Nothing is locked: every device can be made by anyone with the materials.",
   "authors": ["Ginest"],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,

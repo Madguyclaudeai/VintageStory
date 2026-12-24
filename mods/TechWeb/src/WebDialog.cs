@@ -76,7 +76,7 @@ namespace TechWeb
         }
 
         string Describe() => selected != null && web.Nodes.TryGetValue(selected, out NodeDef node)
-            ? NodeText.Of(web, node, progress(), code => (capi.World.GetItem(code) ?? (CollectibleObject)capi.World.GetBlock(code)) is CollectibleObject thing ? new ItemStack(thing).GetName() : null)
+            ? NodeText.Of(web, node, progress(), TechWebSystem.Of(capi).GivesStats, code => (capi.World.GetItem(code) ?? (CollectibleObject)capi.World.GetBlock(code)) is CollectibleObject thing ? new ItemStack(thing).GetName() : null)
             : Lang.Get("techweb:choose");
 
         public override void Dispose()
@@ -89,7 +89,7 @@ namespace TechWeb
     /// <summary>The text beside the web.</summary>
     public static class NodeText
     {
-        public static string Of(WebContent web, NodeDef node, Progress progress, System.Func<AssetLocation, string> nameOf)
+        public static string Of(WebContent web, NodeDef node, Progress progress, bool showStats, System.Func<AssetLocation, string> nameOf)
         {
             bool open = progress.Open.Contains(node.Code);
             var parts = new List<string>
@@ -115,7 +115,7 @@ namespace TechWeb
             var gives = new List<string> { Lang.Get("techweb:gives-understanding", Lang.Get("techweb:branch-" + node.Branch), node.Points) };
             gives.AddRange(node.Recipes.Select(code => code.Contains('*') ? Lang.GetIfExists("techweb:recipe-" + code.Replace(":", "-").Replace("*", "any")) : nameOf(new AssetLocation(code)))
                 .Where(name => name != null).Distinct().Select(name => Lang.Get("techweb:gives-recipe", name)));
-            gives.AddRange(node.Stats.Select(stat => Lang.Get("techweb:stat-" + stat.Key, (int)Math.Round(Math.Abs(stat.Value) * 100))));
+            if (showStats) gives.AddRange(node.Stats.Select(stat => Lang.Get("techweb:stat-" + stat.Key, (int)Math.Round(Math.Abs(stat.Value) * 100))));
             parts.Add("<strong>" + Lang.Get("techweb:gives") + "</strong>\n" + string.Join("\n", gives.Select(line => "• " + line)));
             return string.Join("\n\n", parts);
         }
@@ -125,7 +125,7 @@ namespace TechWeb
 
     public class GuiElementWeb : GuiElement
     {
-        const double MinZoom = 0.35, MaxZoom = 1.25;
+        const double MinZoom = 0.2, MaxZoom = 1.25;
 
         readonly WebContent web;
         readonly WebLayout layout;
@@ -188,7 +188,7 @@ namespace TechWeb
             using var surface = new ImageSurface(Format.Argb32, Bounds.OuterWidthInt, Bounds.OuterHeightInt);
             using (Context ctx = genContext(surface))
             {
-                WebPainter.Draw(ctx, Bounds.InnerWidth, Bounds.InnerHeight, web, layout, progress(), Scaled, selected(), branch => Lang.Get("techweb:branch-" + branch));
+                WebPainter.Draw(ctx, Bounds.InnerWidth, Bounds.InnerHeight, web, layout, progress(), Scaled, selected(), branch => Lang.Get("techweb:branch-" + branch), node => Lang.Get(node.Title));
             }
             generateTexture(surface, ref texture);
         }
