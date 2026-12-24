@@ -33,6 +33,9 @@ namespace RiverCurrents
         /// <summary>One tier slower: shallows run one tier slower than the river's centre.</summary>
         public static RiverTier Slower(RiverTier tier) => tier == RiverTier.Still ? RiverTier.Still : tier + 1;
 
+        /// <summary>One tier faster (a narrowing or a gorge); still water becomes slow.</summary>
+        public static RiverTier Faster(RiverTier tier) => tier == RiverTier.Still ? RiverTier.Slow : tier == RiverTier.Rapids ? RiverTier.Rapids : tier - 1;
+
         /// <summary>
         /// Speed from channel width, like real water: the same flow squeezed into a narrow channel runs faster,
         /// spread wide it slows. Width in blocks of water across.

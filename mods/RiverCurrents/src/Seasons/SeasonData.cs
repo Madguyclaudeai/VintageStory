@@ -36,6 +36,8 @@ namespace RiverCurrents
         public List<int> Floodplain = new List<int>();
         public List<WashSystem> Systems = new List<WashSystem>();
         public List<WashCell> Washes = new List<WashCell>();
+        /// <summary>River columns for the reach map (see ReachMap).</summary>
+        public List<int> Reach = new List<int>();
 
         public static int FlowIndex(string flow) => Math.Max(0, Array.IndexOf(Flows, flow));
 

@@ -42,6 +42,16 @@ namespace RiverCurrents.Worldgen
                     .WithArgs(parsers.OptionalInt("radius", 3000))
                     .HandleWith(args => Pools(sapi, gen, Where(sapi, args), GameMath.Clamp((int)args[0], 64, 4000)))
                 .EndSubCommand()
+                .BeginSubCommand("survey")
+                    .WithDescription("Sizes and speeds of the planned rivers around you: flow and width spread, the widest river and the nearest mountain stream (works from the console)")
+                    .WithArgs(parsers.OptionalInt("radius", 4000))
+                    .HandleWith(args => Survey(sapi, gen, Where(sapi, args), GameMath.Clamp((int)args[0], 256, 20000)))
+                .EndSubCommand()
+                .BeginSubCommand("agree")
+                    .WithDescription("Load round the widest river (or the one at x z) and check that the runtime speed rules give every river block the speed worldgen gave it")
+                    .WithArgs(parsers.OptionalInt("radius", 12000), parsers.OptionalInt("x", 0), parsers.OptionalInt("z", 0))
+                    .HandleWith(args => Agree(sapi, gen, Where(sapi, args), GameMath.Clamp((int)args[0], 64, 20000), (int)args[1], (int)args[2]))
+                .EndSubCommand()
                 .BeginSubCommand("stats")
                     .WithDescription("What the river generator has done since the server started")
                     .HandleWith(args =>
@@ -51,6 +61,7 @@ namespace RiverCurrents.Worldgen
                             gen.LastError != null ? " Last error: " + gen.LastError.Split('\n')[0] : "");
                         t += string.Format(" Pools: {0} plunge pool columns, {1} bend pool columns, {2} oxbow lake columns ({3} oxbows planned; columns left out: {4} too near a river, {5} ground too low).", gen.StatPoolColumns, gen.StatBendPoolColumns, gen.StatOxbowColumns, gen.StatOxbowsPlanned, gen.StatOxbowNearRiver, gen.StatOxbowLowGround);
                         t += string.Format(" Washes: {0} cells, {1} joined to lakes they run into.", gen.StatWashCells, gen.StatWashJoined);
+                        t += string.Format(" Widest river carved: {0}. Gorges: {1}.", gen.StatWidest, gen.StatGorges);
                         sapi.Logger.Notification("[rivercurrents] " + t);
                         return TextCommandResult.Success(t);
                     })
@@ -85,6 +96,117 @@ namespace RiverCurrents.Worldgen
             return TextCommandResult.Success(string.Format(
                 "Nearest river: {0:0} blocks away at x={1} z={2} (relative to spawn {3}, {4}), water surface y={5}, width {6:0}{7}. {8} centre-line samples and {9} lakes within {10} blocks. Teleport: /tp ={1} {11} ={2}",
                 bestD, sx, sz, sx - spawn.X, sz - spawn.Z, best.Y, best.Width, best.Salt ? ", estuary" : "", samples.Count, lakes.Count, radius, best.Y + 3));
+        }
+
+        static TextCommandResult Survey(ICoreServerAPI sapi, RiverWorldgen gen, BlockPos p, int radius)
+        {
+            if (!gen.EnsureInit()) return TextCommandResult.Error("World generator not ready");
+            var samples = new List<RiverWorldgen.Sample>();
+            var lakes = new List<RiverWorldgen.Lake>();
+            gen.Collect(p.X - radius, p.Z - radius, p.X + radius, p.Z + radius, samples, lakes);
+            samples.RemoveAll(s => Math.Abs(s.X - p.X) > radius || Math.Abs(s.Z - p.Z) > radius);
+            if (samples.Count == 0) return TextCommandResult.Success("No river planned within " + radius + " blocks.");
+            // Samples are about half a block apart along each river, so counts of samples are river lengths x 2.
+            int[] volBins = { 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, int.MaxValue };
+            var volLen = new double[volBins.Length];
+            int[] widthBins = { 2, 4, 8, 16, 32, 48, 64, 80, int.MaxValue };
+            var widthLen = new double[widthBins.Length];
+            var tierLen = new double[4];
+            int maxVol = 0, gorge = 0;
+            RiverWorldgen.Sample widest = samples[0], stream = default, high = default;
+            double streamD = double.MaxValue;
+            int highY = int.MinValue;
+            foreach (var s in samples)
+            {
+                for (int i = 0; i < volBins.Length; i++) if (s.Volume <= volBins[i]) { volLen[i] += 0.5; break; }
+                for (int i = 0; i < widthBins.Length; i++) if (s.Width <= widthBins[i]) { widthLen[i] += 0.5; break; }
+                tierLen[(int)(s.Rapids ? RiverTier.Rapids : s.Tier)] += 0.5;
+                if (s.Gorge) gorge++;
+                maxVol = Math.Max(maxVol, s.Volume);
+                if (s.Width > widest.Width && !s.Salt) widest = s;
+                if ((s.Rapids || s.Tier == RiverTier.Rapids) && s.Width <= 5 && !s.Salt)
+                {
+                    double d = (s.X - p.X) * (s.X - p.X) + (s.Z - p.Z) * (s.Z - p.Z);
+                    if (d < streamD) { streamD = d; stream = s; }
+                    if (s.Y > highY) { highY = s.Y; high = s; }
+                }
+            }
+            var sb = new System.Text.StringBuilder();
+            sb.AppendFormat("River survey within {0} blocks of {1} {2}: {3:0} blocks of river, largest flow {4} springs.", radius, p.X, p.Z, samples.Count * 0.5, maxVol);
+            sb.Append(" Length by flow (springs up to):");
+            for (int i = 0; i < volBins.Length; i++) if (volLen[i] > 0) sb.AppendFormat(" {0}={1:0}", volBins[i] == int.MaxValue ? "more" : volBins[i].ToString(), volLen[i]);
+            sb.Append(". Length by width (up to):");
+            for (int i = 0; i < widthBins.Length; i++) if (widthLen[i] > 0) sb.AppendFormat(" {0}={1:0}", widthBins[i] == int.MaxValue ? "more" : widthBins[i].ToString(), widthLen[i]);
+            sb.AppendFormat(". Length by speed: rapids {0:0}, calm {1:0}, slow {2:0}. Gorge length {3:0}.", tierLen[0], tierLen[1], tierLen[2] + tierLen[3], gorge * 0.5);
+            sb.AppendFormat(" Widest: {0:0} wide, flow {1}, at ={2} {3} ={4} ({5}).", widest.Width, widest.Volume, (int)widest.X, widest.Y, (int)widest.Z, widest.Tier.ToString().ToLowerInvariant());
+            if (streamD < double.MaxValue)
+                sb.AppendFormat(" Nearest mountain stream: {0:0} wide at ={1} {2} ={3}. Highest: {4:0} wide at ={5} {6} ={7}.", stream.Width, (int)stream.X, stream.Y, (int)stream.Z,
+                    high.Width, (int)high.X, high.Y, (int)high.Z);
+            string t = sb.ToString();
+            sapi.Logger.Notification("[rivercurrents] " + t);
+            return TextCommandResult.Success(t);
+        }
+
+        static TextCommandResult Agree(ICoreServerAPI sapi, RiverWorldgen gen, BlockPos p, int radius, int atX, int atZ)
+        {
+            if (!gen.EnsureInit()) return TextCommandResult.Error("World generator not ready");
+            int bx = atX, bz = atZ;
+            if (atX == 0 && atZ == 0)
+            {
+                var samples = new List<RiverWorldgen.Sample>();
+                gen.Collect(p.X - radius, p.Z - radius, p.X + radius, p.Z + radius, samples, new List<RiverWorldgen.Lake>());
+                samples.RemoveAll(s => s.Salt || Math.Abs(s.X - p.X) > radius || Math.Abs(s.Z - p.Z) > radius);
+                if (samples.Count == 0) return TextCommandResult.Success("No river planned within " + radius + " blocks.");
+                var w = samples[0];
+                foreach (var s in samples) if (s.Width > w.Width) w = s;
+                bx = (int)w.X; bz = (int)w.Z;
+            }
+            int cs = GlobalConstants.ChunkSize, cx = bx / cs, cz = bz / cs, r = 3;
+            sapi.WorldManager.LoadChunkColumnPriority(cx - r, cz - r, cx + r, cz + r, new ChunkLoadOptions
+            {
+                OnLoaded = () =>
+                {
+                    var ba = sapi.World.BlockAccessor;
+                    var pos = new BlockPos(0);
+                    int cols = 0, planned = 0, agree = 0, keep = 0, maxDepth = 0;
+                    var differ = new SortedDictionary<string, int>();
+                    int maxY = sapi.WorldManager.MapSizeY - 2;
+                    for (int x = (cx - r) * cs; x < (cx + r + 1) * cs; x++)
+                        for (int z = (cz - r) * cs; z < (cz + r + 1) * cs; z++)
+                        {
+                            // Top river block of the column.
+                            int top = -1;
+                            for (int y = Math.Min(maxY, sapi.World.SeaLevel + 120); y > 2; y--)
+                            {
+                                pos.Set(x, y, z);
+                                if (RiverFlow.IsRiver(ba.GetBlock(pos, BlockLayersAccess.Fluid))) { top = y; break; }
+                            }
+                            if (top < 0) continue;
+                            cols++;
+                            int depth = 0;
+                            pos.Set(x, top, z);
+                            while (depth < 20 && RiverFlow.IsRiver(ba.GetBlock(pos, BlockLayersAccess.Fluid))) { depth++; pos.Y--; }
+                            maxDepth = Math.Max(maxDepth, depth);
+                            pos.Set(x, top, z);
+                            Block b = ba.GetBlock(pos, BlockLayersAccess.Fluid);
+                            if (ReachMap.At(ba, pos).Present) planned++;
+                            if (Ford.IsFord(b)) continue;
+                            var want = RiverRules.TierFor(ba, pos, b, RiverFlow.FlowOf(b));
+                            var have = RiverRules.TierOfBlock(b);
+                            if (want == null) keep++;
+                            else if (want.Value == have) agree++;
+                            else
+                            {
+                                string k = have.ToString().ToLowerInvariant() + " to " + want.Value.ToString().ToLowerInvariant();
+                                differ[k] = differ.GetValueOrDefault(k) + 1;
+                            }
+                        }
+                    string t = string.Format("/rivergen agree at {0} {1}: {2} river columns ({3} in the reach map), deepest {4}. Runtime speed agrees on {5}, keeps {6} (width not measurable), would change {7}: {8}",
+                        bx, bz, cols, planned, maxDepth, agree, keep, cols - agree - keep, string.Join(", ", System.Linq.Enumerable.Select(differ, d => d.Key + " " + d.Value)));
+                    sapi.Logger.Notification("[rivercurrents] " + t);
+                }
+            });
+            return TextCommandResult.Success(string.Format("Loading 7x7 chunk columns round {0} {1}; the result goes to the server log as '[rivercurrents] /rivergen agree'.", bx, bz));
         }
 
         static TextCommandResult Test(ICoreServerAPI sapi, RiverWorldgen gen, BlockPos p, int radius)

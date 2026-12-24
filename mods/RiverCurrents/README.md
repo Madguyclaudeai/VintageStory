@@ -54,7 +54,15 @@ Rivers follow the year, from the climate alone, so a chunk loaded after months a
 - Commands (server control, also from the console): `/riverseason info`, `/riverseason year` (the coming year here), `/riverseason set auto|normal|high|slow|flood|low`, `/riverseason check [radius]`, `/riverseason flash [radius|stop]`, `/riverseason stats`, `/riverseason test` (loads the nearest floodplain river and wash, runs every phase and logs the counts).
 - Config: `Seasons`, `SeasonFloods`, `SeasonLowWater`, `WorldgenFloodplains`, `WorldgenWashes`, `FloodMelt`, `RunMelt`, `WetSpringRain`, `LowWaterMaxRain`, `FlashFloodChancePerDay`, `FlashFloodMaxRain`, `FloodFragile`, `FloodSilt`.
 
+## Great rivers and slope speed (0.8.0)
+- Width follows the river's flow (springs upstream): 2-wide creeks from a single spring, `1 + 2 sqrt(Q) + 50 (Q / GreatRiverDischarge)^2` above that, so the few largest rivers on a continent reach 64 to `MaxRiverWidth` (96).
+- Depth grows with width (centre `2 + width / 12`, up to 8) and the bed slopes from one block at the edge, one block deeper every 1.5 blocks in.
+- Slope sets speed: the water's drop per block over the two reaches round each node (`RapidsSlope`, `CalmSlope`). Steps and steep reaches stay rapids, gorges (`GorgeDepth` below the ground) are narrower and one level faster, lake mouths one level slower, shallows one slower, marked pools slow.
+- Each river column's planned speed, pool mark, width and flow are kept in the chunk's mod data (`rivercurrents:reach`, see `ReachMap`). The runtime speed rules use it: a narrowing to 70% of the planned width raises the speed one level, a widening to 160% lowers it one. Canals, test rivers and rivers from older worlds keep the width rule.
+- Commands: `/rivergen survey [radius]` (flow, width and speed spread, the widest river and a mountain stream), `/rivergen agree [radius] [x z]` (checks the runtime speed rules against worldgen round the widest river).
+
 ## Changes
+- 0.8.0: great rivers up to 96 wide with sloping beds, slope sets speed, gorges, the per-chunk reach map (speed, pools, width, volume), wider floodplains (up to 24), MaxChannelHalfWidth 48.
 - 0.7.4: the seasonal update queue holds each chunk column once and works through unchanged columns quickly. In 0.7.3 it re-queued every loaded column each minute and grew faster than it drained, so newly loaded chunks (and the wash-to-lake join) waited many minutes.
 - 0.7.3: wash mouths also join lakes across chunk borders: once the chunks load, a dry wash cell next to still lake water at its level takes the lake's water, so no lake water is left standing beside an open bed (0.7.2 only joined within one chunk).
 - 0.7.2: a dry wash that runs into a lake no longer leaves the lake's water standing beside the open bed: the wash mouth fills as an inlet of the lake. Faster hashing for packed position keys.

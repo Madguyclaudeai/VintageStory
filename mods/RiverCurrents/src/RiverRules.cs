@@ -339,6 +339,8 @@ namespace RiverCurrents
         {
             if (!RiverFlow.IsHorizontal(flow)) return null;
             if (BelowFall(ba, pos, flow)) return RiverTier.Rapids;
+            var reach = ReachMap.At(ba, pos);
+            if (reach.Present) return PlannedTier(ba, pos, ours, flow, reach);
             // Measure the width at the surface: lower layers are narrower where the shallows step up, and a 3-wide
             // bottom layer under a 5-wide calm river read as rapids (0.4.3 test).
             int width = ChannelWidth(ba, SurfaceOf(ba, pos, ours), flow);
@@ -348,14 +350,38 @@ namespace RiverCurrents
             if (width >= 3 && depth == 1) tier = RiverTiers.Slower(tier);
             // Deep water runs slow: pools 4 or more deep (below falls, outside bends) stay slow.
             if (depth >= 4 && tier < RiverTier.Slow) tier = RiverTier.Slow;
-            // Seasonal rivers: one tier faster in spring and snowmelt, one slower in late summer (still shallows stay still).
-            var seasons = SeasonalRivers.Instance?.Model;
-            if (seasons != null && Config.Seasons && tier != RiverTier.Still && depth < 4)
+            return Seasonal(pos, tier, depth >= 4);
+        }
+
+        /// <summary>
+        /// A worldgen river column (0.8.0): the slope set its speed when it was made. A narrowing of the channel (a player's
+        /// walls, a gate) raises it one level, a widening lowers it one; the shallows run one slower; marked pools stay slow.
+        /// </summary>
+        static RiverTier? PlannedTier(IBlockAccessor ba, BlockPos pos, Block ours, string flow, Reach reach)
+        {
+            if (reach.Pool) return RiverTier.Slow;
+            RiverTier tier = reach.Tier;
+            int width = ChannelWidth(ba, SurfaceOf(ba, pos, ours), flow);
+            if (width > 0 && reach.Width > 0)
             {
-                int shifted = (int)tier + seasons.PhaseAt(pos).Shift;
-                tier = (RiverTier)GameMath.Clamp(shifted, (int)RiverTier.Rapids, (int)RiverTier.Slow);
+                // Diagonal flow is measured along the axes, which reads about 1.4 times the true width.
+                Vec3i f = FlowVec(flow);
+                float planned = reach.Width * (f.X != 0 && f.Z != 0 ? 1.41f : 1f);
+                if (width <= planned * 0.7f && planned - width >= 2) tier = RiverTiers.Faster(tier);
+                else if (width >= planned * 1.6f && width - planned >= 3) tier = RiverTiers.Slower(tier);
             }
-            return tier;
+            int depth = Depth(ba, pos, ours);
+            if (depth == 1 && (width < 0 || width >= 3)) tier = RiverTiers.Slower(tier);
+            return Seasonal(pos, tier, false);
+        }
+
+        /// <summary>Seasonal rivers: one tier faster in spring and snowmelt, one slower in late summer (still shallows stay still).</summary>
+        static RiverTier Seasonal(BlockPos pos, RiverTier tier, bool pool)
+        {
+            var seasons = SeasonalRivers.Instance?.Model;
+            if (seasons == null || !Config.Seasons || tier == RiverTier.Still || pool) return tier;
+            int shifted = (int)tier + seasons.PhaseAt(pos).Shift;
+            return (RiverTier)GameMath.Clamp(shifted, (int)RiverTier.Rapids, (int)RiverTier.Slow);
         }
 
         /// <summary>

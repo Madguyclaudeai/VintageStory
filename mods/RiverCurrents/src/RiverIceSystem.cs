@@ -21,7 +21,7 @@ namespace RiverCurrents
         public bool WidthTiers = true;
 
         /// <summary>How far to each side a channel's bank may be (blocks). Wider open water is not a channel and doesn't become canal.</summary>
-        public int MaxChannelHalfWidth = 16;
+        public int MaxChannelHalfWidth = 48;
 
         /// <summary>Widest channel water may turn sideways into out of a river (side canals, bends).</summary>
         public int MaxCanalWidth = 7;
@@ -54,6 +54,16 @@ namespace RiverCurrents
         /// <summary>Correction added to the terrain estimate rivers are planned on (real ground runs lower than the estimate).</summary>
         /// <summary>Added to the planned ground height (0.4.4: exact heights, so 0; the old WorldgenHeightOffset key is ignored).</summary>
         public float WorldgenHeightAdjust = 0f;
+        /// <summary>Worldgen: river flow (springs upstream) at which a river is about 64 blocks wide (a great river).</summary>
+        public float GreatRiverDischarge = 48f;
+        /// <summary>Worldgen: widest river (blocks).</summary>
+        public int MaxRiverWidth = 96;
+        /// <summary>Worldgen: drop per block (water level) at or above which a reach is rapids.</summary>
+        public float RapidsSlope = 0.05f;
+        /// <summary>Worldgen: drop per block at or above which a reach is calm; below it, slow.</summary>
+        public float CalmSlope = 0.006f;
+        /// <summary>Worldgen: a river this far below the ground at its node runs in a gorge: narrower and one level faster.</summary>
+        public int GorgeDepth = 16;
         /// <summary>Worldgen: calm deep pools below falls and rapids and on the outside of sharp bends (fishing spots).</summary>
         public bool WorldgenPools = true;
         /// <summary>Worldgen: chance that a sharp lowland bend of a river at least 5 wide has an oxbow lake beside it.</summary>
