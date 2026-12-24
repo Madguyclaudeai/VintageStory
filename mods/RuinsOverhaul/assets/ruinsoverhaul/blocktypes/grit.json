@@ -1,0 +1,53 @@
+{
+  "code": "grit",
+  "class": "RuinsOverhaul.Grit",
+  "creativeinventory": {
+    "general": [
+      "*"
+    ],
+    "terrain": [
+      "*"
+    ]
+  },
+  "shape": {
+    "base": "ruinsoverhaul:block/grit"
+  },
+  "randomizeRotations": false,
+  "drawtype": "json",
+  "replaceable": 3000,
+  "resistance": 0.3,
+  "lightAbsorption": 0,
+  "blockmaterial": "Gravel",
+  "behaviors": [
+    {
+      "name": "Unstable"
+    }
+  ],
+  "sideopaque": {
+    "all": false
+  },
+  "sidesolid": {
+    "all": false
+  },
+  "collisionbox": null,
+  "selectionbox": {
+    "x1": 0.06,
+    "y1": 0,
+    "z1": 0.06,
+    "x2": 0.94,
+    "y2": 0.1,
+    "z2": 0.94
+  },
+  "textures": {
+    "grit": {
+      "base": "game:block/stone/gravel/granite"
+    }
+  },
+  "sounds": {
+    "walk": "game:walk/gravel",
+    "break": "game:block/gravel",
+    "hit": "game:block/gravel",
+    "place": "game:block/gravel"
+  },
+  "drops": []
+}
