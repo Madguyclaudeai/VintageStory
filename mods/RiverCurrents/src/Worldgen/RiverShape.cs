@@ -1,5 +1,6 @@
 using System;
 using Vintagestory.API.MathTools;
+using OverhaulCore.Routing;
 
 namespace RiverCurrents.Worldgen
 {
@@ -13,8 +14,8 @@ namespace RiverCurrents.Worldgen
         public static int MaxWidth => Math.Max(16, Cfg.MaxRiverWidth);
 
         /// <summary>
-        /// Width in blocks from the flow (springs upstream). Small rivers follow the old 1 + 2 sqrt(Q); a linear term takes
-        /// the biggest rivers to about 64 at GreatRiverDischarge (squared, so only the few largest rivers grow great). A single spring is a 2-wide creek.
+        /// Fallback width from the flow for Cores older than 0.7 (no Edge.Width): 1 + 2 sqrt(Q) plus a squared term that takes
+        /// the largest flows wide. With the planner's limited reach that made great rivers far too common (0.8.0 census).
         /// </summary>
         public static float Width(int discharge)
         {
@@ -24,6 +25,18 @@ namespace RiverCurrents.Worldgen
             float w = 1f + 2f * (float)Math.Sqrt(q) + 50f * r * r;
             return GameMath.Clamp(w, 2f, MaxWidth);
         }
+
+        /// <summary>
+        /// Width of a planned reach. Overhaul Core 0.7+ gives every edge its width (2-32 for ordinary rivers, 40-96 for
+        /// the one or two great rivers of a large continent), so water and valley match; older Cores fall back to Width().
+        /// </summary>
+        public static float EdgeWidth(RiverPlanner.Edge e) => e.Width > 0 ? Math.Min(MaxWidth, e.Width) : Width(e.Discharge);
+
+        /// <summary>
+        /// Volume for the reach map (0..511): ordinary rivers their flow (springs upstream, up to 255); great rivers
+        /// 256 + 255 x their size (Discharge means nothing on them: every great river node counts as a spring).
+        /// </summary>
+        public static int Volume(RiverPlanner.Edge e) => e.Great > 0 ? 256 + (int)(255 * Math.Min(1f, e.Great)) : Math.Min(255, e.Discharge);
 
         /// <summary>Water depth in the middle of a river this wide: 2 for small rivers, up to 8 for the widest.</summary>
         public static int CentreDepth(float width) => GameMath.Clamp(2 + (int)(width / 12f), 2, 8);

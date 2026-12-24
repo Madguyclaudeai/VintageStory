@@ -9,162 +9,95 @@ using OverhaulCore.Routing;
 namespace RiverCurrents.Worldgen
 {
     /// <summary>
-    /// <c>/rivergen continents</c>: how many great rivers each landmass of a World Layout planet gets, worked out from the
-    /// river plan alone (no chunks), and a PNG of one landmass's rivers by width. Runs on a background thread.
-    /// Needs Overhaul Core 0.4 or newer (planet data); kept in its own class so older Cores still load the mod.
+    /// <c>/rivergen continents [landmass] [map]</c>: the great rivers Overhaul Core (0.7+) planned on each landmass of a World
+    /// Layout planet, and a PNG of one landmass with its great rivers. Kept in its own class so older Cores still load the mod.
     /// </summary>
     public static class GreatRiverCensus
     {
-        const int Core = 128;   // sampled square, in nodes (about 8 km)
-
-        public static string Run(ICoreServerAPI sapi, RiverWorldgen gen, int only, int mapOf, int perMass = 3)
+        public static string Run(ICoreServerAPI sapi, RiverWorldgen gen, int only, int mapOf)
         {
             var planet = sapi.ModLoader.GetModSystem<PlanetSystem>()?.Planet;
-            if (planet == null || !planet.IsPlanned) return "No planned planet (World Layout not installed or not ready).";
-            var planner = gen.Planner;
-            var lines = new List<string>();
-            int g = RiverPlanner.Grid;
-            var masses = planet.Landmasses.Where(m => only < 0 || m.Id == only).OrderByDescending(m => m.Area).ToList();
-            lines.Add(string.Format("Planet {0} x {1}: {2} landmasses. Great = 48+ wide, huge = 64+ (GreatRiverDischarge {3}, MaxRiverWidth {4}).",
-                planet.SizeX, planet.SizeZ, planet.Landmasses.Length, RiverRules.Config.GreatRiverDischarge, RiverRules.Config.MaxRiverWidth));
-            var prepare = typeof(RiverPlanner).GetMethod("Prepare", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            foreach (var m in masses)
+            if (planet == null || !planet.IsPlanned) return Log(sapi, "No planned planet (World Layout not installed or not ready).");
+            var great = gen.Planner.Great;
+            if (great == null) return Log(sapi, "This world has no great river plan (Overhaul Core 0.7+, World Layout and a world made with them).");
+            var lines = new List<string>
             {
-                var watch = System.Diagnostics.Stopwatch.StartNew();
-                // Sample a few squares of the landmass, count great river systems that end in each, and scale by area.
-                // (A spring only counts for MaxNodes nodes downstream, so river size is set within that reach: the count
-                // grows with land area.)
-                int samples = m.Area > 4e9 ? perMass : Math.Max(1, perMass / 2);
-                var rand = new Random(m.Id * 7919 + 17);
-                double rad = Math.Sqrt(m.Area) * 0.6;
-                long coreLand = 0, nodesMade = 0;
-                int big = 0, great = 0, huge = 0, maxFlow = 0, done = 0;
-                for (int k = 0; k < samples; k++)
-                {
-                    int px = 0, pz = 0; bool found = false;
-                    for (int t = 0; t < 400 && !found; t++)
-                    {
-                        px = (int)(m.X + (rand.NextDouble() * 2 - 1) * rad); pz = (int)(m.Z + (rand.NextDouble() * 2 - 1) * rad);
-                        if (px < 0 || pz < 0 || px >= planet.SizeX || pz >= planet.SizeZ) continue;
-                        found = planet.At(px, pz).Landmass == m.Id;
-                    }
-                    if (!found) continue;
-                    done++;
-                    int ci = px / g, cj = pz / g;
-                    int i0 = ci - Core / 2, j0 = cj - Core / 2, i1 = i0 + Core - 1, j1 = j0 + Core - 1;
-                    var flow = new Dictionary<long, int>(PlaceKeys.Comparer);
-                    var next = new Dictionary<long, long>(PlaceKeys.Comparer);
-                    int margin = RiverPlanner.MaxNodes;
-                    lock (planner)
-                    {
-                        prepare?.Invoke(planner, new object[] { i0 - margin, j0 - margin, i1 + margin, j1 + margin });
-                        for (int i = i0 - margin; i <= i1 + margin; i++)
-                            for (int j = j0 - margin; j <= j1 + margin; j++)
-                            {
-                                if (i < 0 || j < 0) continue;
-                                var s = planner.Node(i, j);
-                                nodesMade++;
-                                if (!s.Spring) continue;
-                                var cur = s;
-                                for (int step = 0; step < RiverPlanner.MaxNodes && !cur.Sea; step++)
-                                {
-                                    long nk = planner.NextOf(cur);
-                                    if (nk == long.MinValue) break;
-                                    long key = RiverPlanner.Key(cur.I, cur.J);
-                                    flow[key] = flow.TryGetValue(key, out int q) ? q + 1 : 1;
-                                    next[key] = nk;
-                                    cur = planner.NodeByKey(nk);
-                                }
-                            }
-                    }
-                    for (int i = i0; i <= i1; i++)
-                        for (int j = j0; j <= j1; j++)
-                            if (planet.At(i * g + 32, j * g + 32).Landmass == m.Id) coreLand++;
-                    bool InCore(long key) { int a = (int)(key >> 32), b = (int)(key & 0xffffffff); return a >= i0 && a <= i1 && b >= j0 && b <= j1; }
-                    int Systems(float minWidth)
-                    {
-                        var ends = new HashSet<long>();
-                        foreach (var kv in flow)
-                        {
-                            if (RiverShape.Width(kv.Value) < minWidth) continue;
-                            long key = kv.Key;
-                            for (int step = 0; step < 400; step++)
-                            {
-                                if (!next.TryGetValue(key, out long nk) || !flow.TryGetValue(nk, out int q) || RiverShape.Width(q) < minWidth) break;
-                                key = nk;
-                            }
-                            if (InCore(key)) ends.Add(key);
-                        }
-                        return ends.Count;
-                    }
-                    big += Systems(24); great += Systems(48); huge += Systems(64);
-                    foreach (var kv in flow) if (InCore(kv.Key)) maxFlow = Math.Max(maxFlow, kv.Value);
-                    if (m.Id == mapOf && k == 0) lines.Add(Map(sapi, planet, m, ci, cj, Core / 2 + 8, flow, next));
-                }
-                double sampledArea = coreLand * (double)g * g;
-                double scale = sampledArea > 0 ? m.Area / sampledArea : 0;
-                lines.Add(string.Format("Landmass {0} ({1}, {2:0} thousand km2, about {3:0} km across): {4} squares of {5:0} km sampled ({6:0} km2 of its land). Found there: rivers 24+ wide {7}, great 48+ {8}, huge 64+ {9}, largest flow {10}. Estimate for the whole landmass: 24+ {11:0}, 48+ {12:0}, 64+ {13:0}. {14} nodes, {15} s.",
-                    m.Id, m.Type, m.Area / 1e9, Math.Sqrt(m.Area) / 1000, done, Core * g / 1000.0, sampledArea / 1e6, big, great, huge, maxFlow,
-                    big * scale, great * scale, huge * scale, nodesMade, watch.ElapsedMilliseconds / 1000));
-                sapi.Logger.Notification("[rivercurrents] census: " + lines[lines.Count - 1]);
+                string.Format("Planet {0} x {1}: {2} landmasses, {3} great rivers.", planet.SizeX, planet.SizeZ, planet.Landmasses.Length, great.Rivers.Count)
+            };
+            foreach (var m in planet.Landmasses.Where(m => only < 0 || m.Id == only).OrderByDescending(m => m.Area))
+            {
+                var rivers = great.Rivers.Where(r => r.Landmass == m.Id).ToList();
+                lines.Add(string.Format("Landmass {0} ({1}, {2:0} thousand km2, mainland {3:0}): {4} great rivers{5}",
+                    m.Id, m.Type, m.Area / 1e9, m.MainlandArea / 1e9, rivers.Count,
+                    rivers.Count == 0 ? "." : ": " + string.Join("; ", rivers.Select(r => string.Format("{0:0.0} km long, source ={1} ={2}, mouth ={3} ={4}", r.Length / 1000.0, r.SourceX, r.SourceZ, r.MouthX, r.MouthZ)))));
+                if (m.Id == mapOf) lines.Add(Map(sapi, planet, great, m, rivers));
             }
-            string text = string.Join("\n", lines);
+            return Log(sapi, string.Join("\n", lines));
+        }
+
+        static string Log(ICoreServerAPI sapi, string text)
+        {
             sapi.Logger.Notification("[rivercurrents] /rivergen continents\n" + text);
             return text;
         }
 
-        static string Map(ICoreServerAPI sapi, IPlanet planet, Landmass m, int ci, int cj, int r, Dictionary<long, int> flow, Dictionary<long, long> next)
+        static string Map(ICoreServerAPI sapi, IPlanet planet, GreatRivers great, Landmass m, List<GreatRivers.River> rivers)
         {
-            int g = RiverPlanner.Grid;
-            const int px = 2;   // pixels per node (32 blocks a pixel)
-            int size = (2 * r + 1) * px;
-            
-            var rgb = new byte[size * size * 3];
-            for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++)
+            // The landmass's bounds, from a coarse scan round its middle.
+            int step = 256, reach = (int)(Math.Sqrt(m.Area) * 1.2);
+            int x0 = int.MaxValue, z0 = int.MaxValue, x1 = int.MinValue, z1 = int.MinValue;
+            for (int x = Math.Max(0, m.X - reach); x < Math.Min(planet.SizeX, m.X + reach); x += step)
+                for (int z = Math.Max(0, m.Z - reach); z < Math.Min(planet.SizeZ, m.Z + reach); z += step)
+                    if (planet.At(x, z).Landmass == m.Id) { x0 = Math.Min(x0, x); z0 = Math.Min(z0, z); x1 = Math.Max(x1, x); z1 = Math.Max(z1, z); }
+            if (x0 > x1) return "Map skipped: no land found.";
+            x0 -= 4000; z0 -= 4000; x1 += 4000; z1 += 4000;
+            int bpp = Math.Max(64, Math.Max(x1 - x0, z1 - z0) / 1400);
+            int w = (x1 - x0) / bpp + 1, h = (z1 - z0) / bpp + 1;
+            var rgb = new byte[w * h * 3];
+            System.Threading.Tasks.Parallel.For(0, h, y =>
+            {
+                for (int x = 0; x < w; x++)
                 {
-                    double bx = (ci - r) * g + (x + 0.5) * g / px, bz = (cj - r) * g + (y + 0.5) * g / px;
+                    double bx = x0 + (x + 0.5) * bpp, bz = z0 + (y + 0.5) * bpp;
                     var spot = bx < 0 || bz < 0 || bx >= planet.SizeX || bz >= planet.SizeZ ? default : planet.At(bx, bz);
                     byte cr, cg, cb;
                     if (!spot.IsLand) { cr = 28; cg = 52; cb = 86; }
                     else if (spot.Landmass != m.Id) { cr = 120; cg = 120; cb = 110; }
-                    else { float t = Math.Min(1f, spot.Mountain); cr = (byte)(96 + 70 * t); cg = (byte)(138 - 20 * t); cb = (byte)(78 + 40 * t); }
-                    int o = (y * size + x) * 3; rgb[o] = cr; rgb[o + 1] = cg; rgb[o + 2] = cb;
+                    else { float t = Math.Min(1f, spot.Mountain); cr = (byte)(96 + 80 * t); cg = (byte)(140 - 25 * t); cb = (byte)(78 + 45 * t); }
+                    int o = (y * w + x) * 3; rgb[o] = cr; rgb[o + 1] = cg; rgb[o + 2] = cb;
                 }
-            void Dot(double bx, double bz, int rad, byte cr, byte cg, byte cb)
+            });
+            void Dot(double bx, double bz, int rad)
             {
-                int x0 = (int)((bx / g - (ci - r)) * px), y0 = (int)((bz / g - (cj - r)) * px);
+                int cx = (int)((bx - x0) / bpp), cy = (int)((bz - z0) / bpp);
                 for (int dy = -rad; dy <= rad; dy++)
                     for (int dx = -rad; dx <= rad; dx++)
                     {
-                        int x = x0 + dx, y = y0 + dy;
-                        if (x < 0 || y < 0 || x >= size || y >= size) continue;
-                        int o = (y * size + x) * 3; rgb[o] = cr; rgb[o + 1] = cg; rgb[o + 2] = cb;
+                        int x = cx + dx, y = cy + dy;
+                        if (x < 0 || y < 0 || x >= w || y >= h) continue;
+                        int o = (y * w + x) * 3; rgb[o] = 40; rgb[o + 1] = 150; rgb[o + 2] = 255;
                     }
             }
-            // Draw small rivers first so great ones end up on top.
-            foreach (var kv in flow.OrderBy(k => k.Value))
+            int g = RiverPlanner.Grid;
+            foreach (var r in rivers)
             {
-                if (!next.TryGetValue(kv.Key, out long nk)) continue;
-                float w = RiverShape.Width(kv.Value);
-                if (w < 4) continue;
-                int ai = (int)(kv.Key >> 32), aj = (int)(kv.Key & 0xffffffff), bi = (int)(nk >> 32), bj = (int)(nk & 0xffffffff);
-                byte cr, cg, cb; int rad;
-                if (w >= 64) { cr = 255; cg = 40; cb = 40; rad = 2; }
-                else if (w >= 48) { cr = 255; cg = 160; cb = 0; rad = 2; }
-                else if (w >= 24) { cr = 120; cg = 200; cb = 255; rad = 1; }
-                else { cr = 50; cg = 110; cb = 200; rad = 0; }
-                for (int s = 0; s <= 8; s++)
+                // Follow the course node by node from its source; a straight line if the source node can't be found.
+                long key = RiverPlanner.Key(r.SourceX / g, r.SourceZ / g);
+                int px = r.SourceX, pz = r.SourceZ, guard = 0;
+                bool drawn = false;
+                while (great.TryGet(key, out var c) && guard++ < 5000)
                 {
-                    double t = s / 8.0;
-                    double ax = ai * g + 32, az = aj * g + 32, bx2 = bi * g + 32, bz2 = bj * g + 32;
-                    Dot(ax + (bx2 - ax) * t, az + (bz2 - az) * t, rad, cr, cg, cb);
+                    int rad = c.Size > 0.6f ? 2 : 1;
+                    for (int s = 0; s <= 8; s++) Dot(px + (c.X - px) * s / 8.0, pz + (c.Z - pz) * s / 8.0, rad);
+                    px = c.X; pz = c.Z; drawn = true;
+                    if (c.Next == c.Mouth || c.Next == key) break;
+                    key = c.Next;
                 }
+                if (!drawn) for (int s = 0; s <= 200; s++) Dot(r.SourceX + (r.MouthX - r.SourceX) * s / 200.0, r.SourceZ + (r.MouthZ - r.SourceZ) * s / 200.0, 1);
             }
-            string dir = sapi.GetOrCreateDataPath("RiverCurrents");
-            string file = Path.Combine(dir, "landmass-" + m.Id + "-" + ci + "-" + cj + ".png");
-            File.WriteAllBytes(file, WorldgenCommands.Png(size, size, rgb));
-            return "Map of landmass " + m.Id + " (red 64+, orange 48+, light blue 24+, blue 4+; 32 blocks a pixel): " + file;
+            string file = Path.Combine(sapi.GetOrCreateDataPath("RiverCurrents"), "landmass-" + m.Id + "-great-rivers.png");
+            File.WriteAllBytes(file, WorldgenCommands.Png(w, h, rgb));
+            return string.Format("Map of landmass {0} ({1} blocks a pixel; great rivers light blue, mountains reddish): {2}", m.Id, bpp, file);
         }
     }
 }

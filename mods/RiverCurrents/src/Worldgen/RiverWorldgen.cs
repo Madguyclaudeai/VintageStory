@@ -162,7 +162,7 @@ namespace RiverCurrents.Worldgen
 
                         int yU = planner.WaterY(u);
                         int yN = n.Sea ? sea : planner.WaterY(n);
-                        float wIn = RiverShape.Width(e.Discharge);
+                        float wIn = RiverShape.EdgeWidth(e);
                         float mx = (u.X + n.X) / 2f, mz = (u.Z + n.Z) / 2f;
                         float lenIn = Math.Max(1f, (float)Math.Sqrt((float)(n.X - u.X) * (n.X - u.X) + (float)(n.Z - u.Z) * (n.Z - u.Z)));
                         int first = samples.Count;
@@ -171,7 +171,7 @@ namespace RiverCurrents.Worldgen
                         {
                             // Spring: straight from the spring to the edge's midpoint, at the spring's level.
                             AddLine(samples, u.X, u.Z, mx, mz, Math.Min(2f, wIn), wIn, yU, false, false, true);
-                            Mark(samples, first, RiverShape.SlopeTier((yU - yN) / lenIn), e.Discharge, false);
+                            Mark(samples, first, RiverShape.SlopeTier((yU - yN) / lenIn), RiverShape.Volume(e), false);
                             first = samples.Count;
                         }
 
@@ -182,20 +182,20 @@ namespace RiverCurrents.Worldgen
                             // End: into the sea (estuary and plume in salt water) or a lake; a lake mouth runs one slower.
                             AddLine(samples, mx, mz, n.X, n.Z, wIn, wIn, yN, n.Sea, steep || yU > yN, false);
                             var endTier = RiverShape.SlopeTier((yU - yN) / lenIn);
-                            Mark(samples, first, n.Sea ? endTier : RiverTiers.Slower(endTier), e.Discharge, false);
+                            Mark(samples, first, n.Sea ? endTier : RiverTiers.Slower(endTier), RiverShape.Volume(e), false);
                             if (!n.Sea) lakes.Add(new Lake { X = n.X, Z = n.Z, Radius = Math.Min(wIn, 40) + 3, Y = yN });
                             continue;
                         }
 
                         var m = outEdge.To;
                         int yM = m.Sea ? sea : planner.WaterY(m);
-                        float wOut = RiverShape.Width(outEdge.Discharge);
+                        float wOut = RiverShape.EdgeWidth(outEdge);
                         float ox = (n.X + m.X) / 2f, oz = (n.Z + m.Z) / 2f;
                         float lenOut = Math.Max(1f, (float)Math.Sqrt((float)(m.X - n.X) * (m.X - n.X) + (float)(m.Z - n.Z) * (m.Z - n.Z)));
                         // Slope sets the speed: the water's drop over the two reaches round this node.
                         RiverTier tier = RiverShape.SlopeTier(Math.Max(0, yU - yM) / (lenIn + lenOut));
                         // A gorge (river far below the ground at the node, away from the sea): narrower and one level faster.
-                        bool gorge = !m.Sea && n.Height - yN >= RiverRules.Config.GorgeDepth && Math.Min(wIn, wOut) >= 4;
+                        bool gorge = !m.Sea && e.Great <= 0 && n.Height - yN >= RiverRules.Config.GorgeDepth && Math.Min(wIn, wOut) >= 4;
                         if (gorge)
                         {
                             wIn = Math.Max(3f, wIn * 0.6f);
@@ -206,7 +206,7 @@ namespace RiverCurrents.Worldgen
                         bool ford = !steep && !(yU > yN) && !m.Sea && !gorge && Math.Min(wIn, wOut) >= 5 && Math.Max(wIn, wOut) <= 24
                             && planner.Hash01(n.I, n.J, 77) < RiverRules.Config.WorldgenFordChance;
                         AddCurve(samples, mx, mz, n.X, n.Z, ox, oz, wIn, wOut, yN, m.Sea, steep, yU > yN, ford);
-                        Mark(samples, first, tier, Math.Max(e.Discharge, outEdge.Discharge), gorge);
+                        Mark(samples, first, tier, Math.Max(RiverShape.Volume(e), RiverShape.Volume(outEdge)), gorge);
                         if (gorge) continue;
                         // The odd oxbow lake: a cut-off loop beside a sharp lowland bend.
                         float t0x = n.X - mx, t0z = n.Z - mz, t1x = ox - n.X, t1z = oz - n.Z;
