@@ -1,0 +1,16 @@
+[
+  {"activity": "break", "category": "woodworking", "xp": 4, "free": 12, "match": ["game:log-grown-*"], "task": "fell"},
+  {"activity": "break", "category": "mining", "xp": 0.5, "free": 80, "match": ["game:rock-*", "game:crackedrock-*"], "task": "stone"},
+  {"activity": "break", "category": "mining", "xp": 4, "free": 16, "match": ["game:ore-*"]},
+  {"activity": "break", "category": "mining", "xp": 2, "free": 24, "match": ["game:ore-quartz-*", "game:ore-lignite-*", "game:ore-*coal-*", "game:ore-anthracite-*"]},
+  {"activity": "break", "category": "construction", "xp": 0.2, "free": 100, "match": ["game:soil-*", "game:sand-*", "game:gravel-*", "game:rawclay-*", "game:peat-*"], "task": "dig"},
+  {"activity": "break", "category": "farming", "xp": 0.5, "free": 20, "match": ["game:mushroom-*", "game:flower-*", "game:cattail*", "game:tallplant-*", "game:herb-*"]},
+  {"activity": "break", "category": "husbandry", "xp": 10, "free": 4, "match": ["game:skep-*-populated-*"], "task": "hive"},
+  {"activity": "harvest", "category": "farming", "xp": 3, "free": 32},
+  {"activity": "forage", "category": "farming", "xp": 1.5, "free": 16},
+  {"activity": "pan", "category": "mining", "xp": 1, "free": 24, "task": "pan"},
+  {"activity": "prospect", "category": "mining", "xp": 8, "free": 8, "match": ["density"]},
+  {"activity": "prospect", "category": "mining", "xp": 3, "free": 8, "match": ["node"]},
+  {"activity": "charcoal", "category": "woodworking", "xp": 3, "free": 12, "match": ["pit"]},
+  {"activity": "explore", "category": "exploration", "xp": 10, "free": 20, "match": ["land"]}
+]

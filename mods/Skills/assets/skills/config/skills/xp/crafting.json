@@ -1,0 +1,16 @@
+[
+  {"activity": "smith", "category": "smithing", "xp": 8, "free": 6},
+  {"activity": "smith", "category": "smithing", "xp": 11, "free": 6, "match": ["*-tinbronze", "*-bismuthbronze", "*-blackbronze"]},
+  {"activity": "smith", "category": "smithing", "xp": 15, "free": 6, "match": ["*-iron", "*-meteoriciron"]},
+  {"activity": "smith", "category": "smithing", "xp": 20, "free": 6, "match": ["*-steel"]},
+  {"activity": "smith", "category": "smithing", "xp": 3, "free": 10, "match": ["game:ingot-*", "game:metalplate-*", "game:metalnailsandstrips-*"]},
+  {"activity": "smelt", "category": "smithing", "xp": 3, "free": 12, "match": ["game:ingot-*"]},
+  {"activity": "knap", "category": "mining", "xp": 3, "free": 8},
+  {"activity": "clayform", "category": "pottery", "xp": 5, "free": 8},
+  {"activity": "fire", "category": "pottery", "xp": 2, "free": 16},
+  {"activity": "fire", "category": "pottery", "xp": 0.2, "free": 96, "match": ["game:rawbrick-*", "game:burnedbrick-*", "game:refractorybrick-*", "game:shingle-*"]},
+  {"activity": "craft", "category": "woodworking", "xp": 0.4, "free": 40, "match": ["game:plank-*"]},
+  {"activity": "craft", "category": "woodworking", "xp": 3, "free": 8, "match": ["game:chest-*", "game:trunk-*", "game:barrel", "game:woodbucket", "game:bed-*", "game:table-*", "game:chair-*", "game:shelf-*", "game:door-*", "game:trapdoor-*", "game:displaycase*", "game:toolrack-*", "game:sign-*", "game:signpost", "game:trough-*", "game:henbox-*", "game:ladder-wood-*"]},
+  {"activity": "craft", "category": "woodworking", "xp": 5, "free": 6, "match": ["game:angledgears-*", "game:woodenaxle-*", "game:largegear*", "game:windmillrotor-*", "game:helvehammerbase-*", "game:woodentoggle-*", "game:clutch-*", "game:transmission-*", "game:brake-*", "game:boat*", "game:quern-*"]},
+  {"activity": "craft", "category": "construction", "xp": 0.5, "free": 40, "match": ["game:stonebrick*", "game:cobblestone*", "game:drystone*", "game:planks-*", "game:slantedroofing*", "game:plaster-*", "game:brick*", "game:mudbrick-*", "game:daub-*", "game:rockpolished-*"]}
+]

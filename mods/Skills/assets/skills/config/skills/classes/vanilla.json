@@ -1,0 +1,8 @@
+[
+  { "class": "commoner", "generalShare": 0.05 },
+  { "class": "hunter", "categories": ["combat", "exploration"] },
+  { "class": "malefactor", "categories": ["farming", "exploration"] },
+  { "class": "clockmaker", "categories": ["smithing", "research"] },
+  { "class": "blackguard", "categories": ["mining", "combat"] },
+  { "class": "tailor", "categories": ["husbandry", "construction"] }
+]

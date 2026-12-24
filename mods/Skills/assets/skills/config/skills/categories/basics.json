@@ -1,0 +1,13 @@
+[
+  { "code": "smithing", "order": 10, "name": "skills:category-smithing" },
+  { "code": "woodworking", "order": 20, "name": "skills:category-woodworking" },
+  { "code": "pottery", "order": 30, "name": "skills:category-pottery" },
+  { "code": "farming", "order": 40, "name": "skills:category-farming" },
+  { "code": "husbandry", "order": 50, "name": "skills:category-husbandry" },
+  { "code": "cooking", "order": 60, "name": "skills:category-cooking" },
+  { "code": "mining", "order": 70, "name": "skills:category-mining" },
+  { "code": "combat", "order": 80, "name": "skills:category-combat" },
+  { "code": "construction", "order": 90, "name": "skills:category-construction" },
+  { "code": "exploration", "order": 100, "name": "skills:category-exploration" },
+  { "code": "research", "order": 110, "name": "skills:category-research", "requiresMods": ["research", "techweb"] }
+]

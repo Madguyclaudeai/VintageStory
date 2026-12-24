@@ -1,0 +1,3 @@
+[
+  {"activity": "place", "category": "construction", "xp": 0.4, "free": 150, "match": ["game:stonebrick*", "game:cobblestone*", "game:drystone*", "game:planks-*", "game:slantedroofing*", "game:plaster-*", "game:brick*", "game:claybrick*", "game:mudbrick-*", "game:daub-*", "game:rockpolished-*", "game:shingle*", "game:glasspane-*", "game:glass-*", "game:chiseledblock*"], "task": "build"}
+]
