@@ -40,6 +40,8 @@ namespace TerrainOverhaul.Valleys
             public float Floor, U;
             /// <summary>Position on the flat floor: 0 at the river, 1 at its edge and beyond.</summary>
             public float Across;
+            /// <summary>Blocks the floor has climbed since the river bank.</summary>
+            public float Rise;
             public ValleyMix Mix;
         }
 
@@ -51,8 +53,9 @@ namespace TerrainOverhaul.Valleys
         readonly bool stepped;
         readonly NormalizedSimplexNoise edgeNoise, floorNoise;
         readonly SimplexNoise wobbleNoise;
-        readonly Dictionary<long, NodeShape> shapes = new Dictionary<long, NodeShape>();
-        readonly Dictionary<long, List<Segment>> regions = new Dictionary<long, List<Segment>>();
+        readonly Land.LandNoise spurs;
+        readonly Dictionary<long, NodeShape> shapes = new Dictionary<long, NodeShape>(PlaceKeys.Comparer);
+        readonly Dictionary<long, List<Segment>> regions = new Dictionary<long, List<Segment>>(PlaceKeys.Comparer);
         readonly object sync = new object();
 
         /// <param name="stepped">
@@ -70,6 +73,7 @@ namespace TerrainOverhaul.Valleys
             this.stepped = stepped;
             edgeNoise = NormalizedSimplexNoise.FromDefaultOctaves(3, 1 / 70.0, 0.55, seed + 51201);
             floorNoise = NormalizedSimplexNoise.FromDefaultOctaves(3, 1 / 45.0, 0.5, seed + 51205);
+            spurs = new Land.LandNoise(seed, 321);
             wobbleNoise = new SimplexNoise(new[] { 0.7, 0.3 }, new[] { 1 / 22.0, 1 / 9.0 }, seed + 51202);
         }
 
@@ -140,7 +144,7 @@ namespace TerrainOverhaul.Valleys
             return list;
         }
 
-        static float RiverWidth(RiverPlanner.Edge e) => RiverPlanner.WidthFor(e.Discharge > 0 ? e.Discharge : e.DryDischarge);
+        static float RiverWidth(RiverPlanner.Edge e) => Math.Max(3, e.Width);
 
         void AddEdge(List<Segment> list, RiverPlanner.RegionPlan plan, RiverPlanner.Edge e)
         {
@@ -161,7 +165,7 @@ namespace TerrainOverhaul.Valleys
             bool head = !plan.Into.TryGetValue(RiverPlanner.Key(u.I, u.J), out var into) || (!dry && !into.Exists(x => x.Discharge > 0));
             if (head)
             {
-                list.Add(Make(u.X, u.Z, mx, mz, fu, steps ? fu : midFloor, 3, w, su.Mix, midMix, su.Relief, midRelief, dry));
+                list.Add(Make(u.X, u.Z, mx, mz, fu, steps ? fu : midFloor, 3, w, su.Mix, midMix, su.Relief, midRelief, dry, true));
             }
 
             if (n.Sea || !plan.OutOf.TryGetValue(RiverPlanner.Key(n.I, n.J), out var next))
@@ -198,14 +202,16 @@ namespace TerrainOverhaul.Valleys
         static ValleyMix MixAlong(in ValleyMix a, in ValleyMix mid, in ValleyMix b, float t)
             => t < 0.5f ? ValleyMix.Lerp(a, mid, 2 * t) : ValleyMix.Lerp(mid, b, 2 * t - 1);
 
-        Segment Make(float ax, float az, float bx, float bz, float fa, float fb, float ra, float rb, in ValleyMix ma, in ValleyMix mb, float reliefA, float reliefB, bool dry)
+        Segment Make(float ax, float az, float bx, float bz, float fa, float fb, float ra, float rb, in ValleyMix ma, in ValleyMix mb, float reliefA, float reliefB, bool dry, bool head = false)
         {
             float flatA = ValleyShape.FloorHalfWidth(ma, ra), flatB = ValleyShape.FloorHalfWidth(mb, rb);
+            // A valley begins narrow, as a notch in the slope, instead of as a wide round scoop.
+            float begin = head ? 0.4f : 1;
             return new Segment
             {
                 Ax = ax, Az = az, Bx = bx, Bz = bz, FloorA = fa, FloorB = fb, RiverA = ra, RiverB = rb, MixA = ma, MixB = mb,
                 FlatA = flatA, FlatB = flatB, Dry = dry,
-                WidthA = ValleyShape.HalfWidth(ma, flatA, reliefA, config.ValleyWidth),
+                WidthA = flatA + (ValleyShape.HalfWidth(ma, flatA, reliefA, config.ValleyWidth) - flatA) * begin,
                 WidthB = ValleyShape.HalfWidth(mb, flatB, reliefB, config.ValleyWidth)
             };
         }
@@ -242,7 +248,7 @@ namespace TerrainOverhaul.Valleys
             var hit = new Hit();
             if (segments.Count == 0) return hit;
             double wx = x + 0.5, wz = z + 0.5;
-            double sum = 0, floor = 0, flat = 0;
+            double sum = 0, floor = 0, flat = 0, widths = 0, banks = 0;
             foreach (var s in segments)
             {
                 double dx = s.Bx - s.Ax, dz = s.Bz - s.Az;
@@ -263,6 +269,8 @@ namespace TerrainOverhaul.Valleys
                 if (!(q > 0)) continue;
                 sum += q;
                 floor += (s.FloorA + (s.FloorB - s.FloorA) * p) * q;
+                widths += width * q;
+                banks += (s.RiverA + (s.RiverB - s.RiverA) * p) / 2 * q;
                 flat += (s.FlatA + (s.FlatB - s.FlatA) * p) / width * q;
                 hit.Mix.Add(ValleyMix.Lerp(s.MixA, s.MixB, (float)p), (float)q);
             }
@@ -272,16 +280,23 @@ namespace TerrainOverhaul.Valleys
             float dist = (float)Math.Pow(Math.PI / 2 / sum, 1 / 3.0);
             float fl = (float)Math.Min(0.95, flat / sum);
             // Noise makes the rims wind; it only moves the side, never the flat floor next to the river.
-            if (dist > fl) dist = fl + (dist - fl) * (0.8f + 0.4f * (float)edgeNoise.Noise(x, z));
-            if (dist >= 1) return hit;
-
             var mix = new ValleyMix();
             mix.Add(hit.Mix, (float)(1 / sum));
             hit.Mix = mix;
+            if (dist > fl)
+            {
+                float wind = 0.8f + 0.4f * (float)edgeNoise.Noise(x, z);
+                // Mountain valleys have spurs that reach toward the river, with side gullies between them.
+                float steep = mix.V + 0.6f * mix.U;
+                if (steep > 0.05f) wind += steep * (0.38f * spurs.Fbm(x / 75.0, z / 75.0, 3) + 0.05f);
+                dist = fl + (dist - fl) * wind;
+            }
+            if (dist >= 1) return hit;
             hit.Any = true;
             hit.Floor = (float)(floor / sum);
             hit.U = GameMath.Clamp((dist - fl) / (1 - fl), 0, 1);
             hit.Across = Math.Min(1, dist / fl);
+            hit.Rise = Math.Max(0, Math.Min(dist, fl) * (float)(widths / sum) - (float)(banks / sum) - 1) / ValleyShape.FloorRun;
             return hit;
         }
 
@@ -310,8 +325,9 @@ namespace TerrainOverhaul.Valleys
             if (!hit.Any) return ground;
             // Below sea level the floor climbs back to sea level before it reaches land that belongs to water.
             float floor = hit.Floor >= sea ? hit.Floor : sea + (hit.Floor - sea) * ValleyClimate.Smooth(0, 0.9f, -wetness);
-            // The floor rises a little away from the river and rolls gently, up to about 3 blocks.
-            float bumps = ValleyClimate.Smooth(0.4f, 1, hit.Across) * GameMath.Clamp(((float)floorNoise.Noise(x, z) - 0.25f) * 6, 0, 3);
+            // The floor climbs steadily away from the river, and rolls by about a block on top of that.
+            floor += hit.Rise;
+            float bumps = ValleyClimate.Smooth(0.4f, 1, hit.Across) * GameMath.Clamp(((float)floorNoise.Noise(x, z) - 0.25f) * 3, 0, 1.5f);
             float h = ValleyShape.Height(ground, floor, bumps, hit.Mix, hit.U, climate.Terrace(x, z), GameMath.Clamp((float)wobbleNoise.Noise(x, z), -1, 1));
             h = ground + (h - ground) * strength;
             return dry ? h : Math.Max(sea, h);

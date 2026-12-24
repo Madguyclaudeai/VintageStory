@@ -45,9 +45,11 @@ namespace OverhaulCore.Routing
         public float DrySpringChance = 0.06f;
         /// <summary>Optional: lets another mod cut rivers deeper. Without it, water levels are River Currents' own.</summary>
         public IRiverProfile Profile;
+        /// <summary>Optional: courses that are fixed before anything else. Set it before the first plan.</summary>
+        public GreatRivers Great;
 
-        readonly ConcurrentDictionary<long, NodeInfo> nodes = new ConcurrentDictionary<long, NodeInfo>();
-        readonly ConcurrentDictionary<long, int[]> waterY = new ConcurrentDictionary<long, int[]>();
+        readonly ConcurrentDictionary<long, NodeInfo> nodes = new ConcurrentDictionary<long, NodeInfo>(PlaceKeys.Comparer);
+        readonly ConcurrentDictionary<long, int[]> waterY = new ConcurrentDictionary<long, int[]>(PlaceKeys.Comparer);
         readonly ConcurrentDictionary<(int, int, int, int, bool), RegionPlan> regions = new ConcurrentDictionary<(int, int, int, int, bool), RegionPlan>();
 
         public RiverPlanner(IRoutingTerrain terrain, long seed)
@@ -76,6 +78,19 @@ namespace OverhaulCore.Routing
             /// <summary>False while only position, height and order are known.</summary>
             internal volatile bool Resolved;
             public long Pit = long.MinValue;     // where plain descent from here ends
+            /// <summary>Lowest ground between here and the next node downstream; MaxValue until asked for.</summary>
+            internal float Low = float.MaxValue;
+            /// <summary>Set where a great river runs through.</summary>
+            public GreatRivers.Course? Great;
+            /// <summary>On the spill route of a hollow: that hollow's height, which the water must be able to run out of.</summary>
+            internal float Spill = float.MaxValue;
+        }
+
+        /// <summary>Whether a node lies in the sea, great rivers aside.</summary>
+        internal bool IsSeaNode(int i, int j)
+        {
+            int x = i * Grid + Grid / 2, z = j * Grid + Grid / 2;
+            return terrain.IsSea(x, z, terrain.Height(x, z));
         }
 
         uint Hash(int i, int j, int salt)
@@ -94,7 +109,8 @@ namespace OverhaulCore.Routing
         {
             var n = Peek(i, j);
             if (n.Resolved) return n;
-            if (!n.Sea)
+            if (n.Great != null) n.Spring = true;   // always a river, however dry the land
+            else if (!n.Sea)
             {
                 NodeInfo best = null;
                 for (int di = -1; di <= 1; di++)
@@ -143,17 +159,29 @@ namespace OverhaulCore.Routing
         {
             long key = Key(i, j);
             if (nodes.TryGetValue(key, out var n)) return n;
+            var course = default(GreatRivers.Course);
             n = new NodeInfo { I = i, J = j, RawNext = long.MinValue };
             n.X = i * Grid + 8 + (int)(Hash01(i, j, 1) * (Grid - 16));
             n.Z = j * Grid + 8 + (int)(Hash01(i, j, 2) * (Grid - 16));
+            bool great = Great != null && Great.TryGet(key, out course);
+            if (great) { n.X = course.X; n.Z = course.Z; }
             n.Height = terrain.Height(n.X, n.Z);
             n.Sea = terrain.IsSea(n.X, n.Z, n.Height);
             n.Order = n.Height + 6f * (float)drainage.Noise(n.X, n.Z) + Hash01(i, j, 3) * 0.01f;
+            if (great)
+            {
+                // Lower than anything around it, so whatever comes near flows in, and lower still toward the mouth.
+                n.Great = course;
+                n.Sea = false;
+                n.Order = terrain.SeaLevel - 100 + course.Index * 0.002f;
+                n.RawNext = course.Next;
+                n.Pit = course.Mouth;
+            }
             // Two threads may get here at once: everyone must use the same object.
             return nodes.GetOrAdd(key, n);
         }
 
-        readonly ConcurrentDictionary<long, Dictionary<long, long>> breaches = new ConcurrentDictionary<long, Dictionary<long, long>>();
+        readonly ConcurrentDictionary<long, Dictionary<long, long>> breaches = new ConcurrentDictionary<long, Dictionary<long, long>>(PlaceKeys.Comparer);
 
         /// <summary>Where plain steepest descent from n ends (a pit or the sea), memoised along the way.</summary>
         long PitOf(NodeInfo n)
@@ -186,7 +214,11 @@ namespace OverhaulCore.Routing
         {
             if (n.NextResolved) return n.Next;
             long result = n.RawNext;
-            if (!n.Sea && RoutesAt(n).TryGetValue(Key(n.I, n.J), out var over)) result = over.next;
+            if (!n.Sea && n.Great == null && RoutesAt(n).TryGetValue(Key(n.I, n.J), out var over))
+            {
+                result = over.next;
+                n.Spill = over.spill;
+            }
             n.Next = result;
             n.NextResolved = true;
             return result;
@@ -195,15 +227,15 @@ namespace OverhaulCore.Routing
         /// <summary>How far a spill route may go from its pit, in nodes. A basin with no way out within that keeps its water.</summary>
         const int BreachReach = 16;
         const int RouteTile = 16;
-        readonly ConcurrentDictionary<long, Dictionary<long, (float order, long pit, long next)>> routeTiles = new ConcurrentDictionary<long, Dictionary<long, (float, long, long)>>();
+        readonly ConcurrentDictionary<long, Dictionary<long, (float order, long pit, long next, float spill)>> routeTiles = new ConcurrentDictionary<long, Dictionary<long, (float, long, long, float)>>(PlaceKeys.Comparer);
 
         /// <summary>The spill route at every node of n's tile that lies on one.</summary>
-        Dictionary<long, (float order, long pit, long next)> RoutesAt(NodeInfo n)
+        Dictionary<long, (float order, long pit, long next, float spill)> RoutesAt(NodeInfo n)
         {
             int ti = (int)Math.Floor(n.I / (double)RouteTile), tj = (int)Math.Floor(n.J / (double)RouteTile);
             long tk = Key(ti, tj);
             if (routeTiles.TryGetValue(tk, out var tile)) return tile;
-            tile = new Dictionary<long, (float order, long pit, long next)>();
+            tile = new Dictionary<long, (float order, long pit, long next, float spill)>(PlaceKeys.Comparer);
             int i0 = ti * RouteTile, j0 = tj * RouteTile;
             for (int i = i0 - BreachReach; i < i0 + RouteTile + BreachReach; i++)
                 for (int j = j0 - BreachReach; j < j0 + RouteTile + BreachReach; j++)
@@ -217,7 +249,13 @@ namespace OverhaulCore.Routing
                     {
                         int ni = (int)(kv.Key >> 32) - i0, nj = (int)(kv.Key & 0xffffffff) - j0;
                         if (ni < 0 || nj < 0 || ni >= RouteTile || nj >= RouteTile) continue;
-                        if (!tile.TryGetValue(kv.Key, out var had) || (pit.Order, pk).CompareTo((had.order, had.pit)) < 0) tile[kv.Key] = (pit.Order, pk, kv.Value);
+                        // The lowest pit decides where the water goes; the lowest hollow that drains here, how deep it runs.
+                        if (!tile.TryGetValue(kv.Key, out var had)) tile[kv.Key] = (pit.Order, pk, kv.Value, pit.Height);
+                        else
+                        {
+                            float low = Math.Min(had.spill, pit.Height);
+                            tile[kv.Key] = (pit.Order, pk).CompareTo((had.order, had.pit)) < 0 ? (pit.Order, pk, kv.Value, low) : (had.order, had.pit, had.next, low);
+                        }
                     }
                 }
             if (routeTiles.Count > 4000) routeTiles.Clear();
@@ -261,7 +299,7 @@ namespace OverhaulCore.Routing
             if (spill >= 0)
             {
                 // Walk back from the spill point to the pit; each node on the way points one step toward the spill.
-                route = new Dictionary<long, long>();
+                route = new Dictionary<long, long>(PlaceKeys.Comparer);
                 int child = spill;
                 while (child != start)
                 {
@@ -270,6 +308,13 @@ namespace OverhaulCore.Routing
                     var b = At(child);
                     route[Key(a.I, a.J)] = Key(b.I, b.J);
                     child = cur;
+                }
+                // Past the spill point the water follows the plain way down. While that is still higher than the hollow it
+                // belongs to the route too, or the far slope of the rim would hold the river up all the way back.
+                for (var x = At(spill); !x.Sea && x.RawNext != long.MinValue && x.Height > pit.Height; x = NodeByKey(x.RawNext))
+                {
+                    if (Math.Abs(x.I - pit.I) > BreachReach || Math.Abs(x.J - pit.J) > BreachReach) break;
+                    route[Key(x.I, x.J)] = x.RawNext;
                 }
             }
             if (breaches.Count > 100000) breaches.Clear();
@@ -299,22 +344,51 @@ namespace OverhaulCore.Routing
             lock (this) return WaterYLocked(n);
         }
 
+        /// <summary>
+        /// The ground the water at n must stay under: the lowest on the way to the next node, so that no stretch of river
+        /// runs above the land beside it, and on a spill route no higher than the hollow it drains, so that the river cuts
+        /// through the rim instead of filling the hollow up to it.
+        /// </summary>
+        float LowGround(NodeInfo n)
+        {
+            if (n.Low != float.MaxValue) return n.Low;
+            float low = n.Height;
+            var next = Downstream(n);
+            if (next != null && !next.Sea)
+                for (int k = 1; k <= 3; k++) low = Math.Min(low, terrain.Height(n.X + (next.X - n.X) * k / 4, n.Z + (next.Z - n.Z) * k / 4));
+            return n.Low = Math.Min(low, n.Spill);
+        }
+
+        /// <summary>How far down its path a level is worked out when no end or known level comes first, in nodes.</summary>
+        const int LevelReach = 400;
+        /// <summary>A level this many nodes above the cut no longer depends on where the cut was.</summary>
+        const int LevelSettled = 200;
+
         int WaterYLocked(NodeInfo n)
         {
             // Walk down to the end, then come back up setting levels.
             var path = new List<NodeInfo> { n };
+            var seen = new HashSet<NodeInfo> { n };
             var cur = n;
-            while (NextOf(cur) != long.MinValue && path.Count < 400)
+            bool cut = false;
+            while (cur.Great == null && !waterY.ContainsKey(Key(cur.I, cur.J)))
             {
-                if (waterY.TryGetValue(Key(cur.I, cur.J), out _)) break;
-                cur = NodeByKey(NextOf(cur));
-                if (path.Contains(cur)) break;
-                path.Add(cur);
+                var next = Downstream(cur);
+                if (next == null || !seen.Add(next)) break;
+                path.Add(cur = next);
+                if (path.Count >= LevelReach) { cut = !waterY.ContainsKey(Key(cur.I, cur.J)) && Downstream(cur) != null; break; }
             }
 
             int level;
             var last = path[path.Count - 1];
-            if (waterY.TryGetValue(Key(last.I, last.J), out int[] known)) level = known[0];
+            if (last.Great is { } great) level = terrain.SeaLevel - 1 + great.Climb;
+            else if (waterY.TryGetValue(Key(last.I, last.J), out int[] known)) level = known[0];
+            else if (cut)
+            {
+                // The path goes on. The ground here may be a rim the water has yet to cut through, so its height says nothing
+                // about the level; starting low does no harm, because levels climb to the ground within a few nodes.
+                level = terrain.SeaLevel - 1;
+            }
             else
             {
                 level = last.Sea ? terrain.SeaLevel - 1 : Math.Max(terrain.SeaLevel - 1, (int)Math.Floor(last.Height) - BelowGround);
@@ -324,7 +398,7 @@ namespace OverhaulCore.Routing
             for (int k = path.Count - 2; k >= 0; k--)
             {
                 var p = path[k];
-                int own = p.Sea ? terrain.SeaLevel - 1 : (int)Math.Floor(p.Height) - BelowGround;
+                int own = p.Sea ? terrain.SeaLevel - 1 : (int)Math.Floor(LowGround(p)) - BelowGround;
                 int rise = MaxRisePerNode;
                 if (Profile != null && !p.Sea)
                 {
@@ -332,13 +406,24 @@ namespace OverhaulCore.Routing
                     rise = Math.Max(MaxRisePerNode, Profile.MaxRise(p, own - level));
                 }
                 level = GameMath.Clamp(own, level, level + rise);
-                waterY[Key(p.I, p.J)] = new[] { level };
+                if (!cut || path.Count - 1 - k >= LevelSettled) waterY[Key(p.I, p.J)] = new[] { level };
             }
-            int result = waterY[Key(n.I, n.J)][0];
             if (waterY.Count > 400000) waterY.Clear();
-            return result;
+            return level;
         }
 
+        /// <summary>Widest a river gets without being one of the <see cref="GreatRivers"/>.</summary>
+        public const int MaxCommonWidth = 32;
+        /// <summary>Width of a great river where it begins, and at its mouth.</summary>
+        public const int GreatWidth = 40, MaxGreatWidth = 96;
+
+        /// <summary>
+        /// Water width in blocks for a number of springs upstream, great rivers aside. A single spring is a creek of 2.
+        /// See <see cref="Edge.Width"/> for the width of a stretch in a plan.
+        /// </summary>
+        public static float ChannelWidth(int discharge) => discharge <= 1 ? 2 : Math.Min(MaxCommonWidth, 1 + 2 * (float)Math.Sqrt(discharge));
+
+        /// <summary>The older, narrower width, 3 to <see cref="MaxWidth"/>. Kept for mods that were built with it.</summary>
         public static int WidthFor(int discharge) => GameMath.Clamp((int)Math.Round(1 + 2 * Math.Sqrt(discharge)), 3, MaxWidth);
 
         /// <summary>One edge of the network (node to its downstream node) with its discharge.</summary>
@@ -351,15 +436,19 @@ namespace OverhaulCore.Routing
             public int DryDischarge;
             /// <summary>How many of those dry heads are fed by snowmelt.</summary>
             public int MeltDischarge;
+            /// <summary>Width of the water in blocks, or of the bed on an edge only dry channels use.</summary>
+            public float Width;
+            /// <summary>0 on ordinary rivers. On one of the few great rivers it grows from a little over 0 to 1 at the mouth.</summary>
+            public float Great;
         }
 
         public class RegionPlan
         {
             public List<Edge> Edges = new List<Edge>();
             /// <summary>Downstream edge of each node in the plan, by node key.</summary>
-            public Dictionary<long, Edge> OutOf = new Dictionary<long, Edge>();
+            public Dictionary<long, Edge> OutOf = new Dictionary<long, Edge>(PlaceKeys.Comparer);
             /// <summary>Upstream edges of each node, by node key.</summary>
-            public Dictionary<long, List<Edge>> Into = new Dictionary<long, List<Edge>>();
+            public Dictionary<long, List<Edge>> Into = new Dictionary<long, List<Edge>>(PlaceKeys.Comparer);
         }
 
         /// <summary>
@@ -379,8 +468,8 @@ namespace OverhaulCore.Routing
 
             if (nodes.Count > 400000) nodes.Clear();
             plan = new RegionPlan();
-            var discharge = new Dictionary<long, (int wet, int dry, int melt)>();
-            var from = new Dictionary<long, NodeInfo>();
+            var discharge = new Dictionary<long, (int wet, int dry, int melt)>(PlaceKeys.Comparer);
+            var from = new Dictionary<long, NodeInfo>(PlaceKeys.Comparer);
             bool Near(NodeInfo n) => n.I >= i0 - 1 && n.I <= i1 + 1 && n.J >= j0 - 1 && n.J <= j1 + 1;
             int r = MaxNodes + 1;
             Prepare(i0 - r - 2 * BreachReach, j0 - r - 2 * BreachReach, i1 + r + 2 * BreachReach, j1 + r + 2 * BreachReach);
@@ -412,6 +501,12 @@ namespace OverhaulCore.Routing
             {
                 var (wet, dryHeads, melt) = discharge[kv.Key];
                 var e = new Edge { From = kv.Value, To = Downstream(kv.Value), Discharge = wet, DryDischarge = dryHeads, MeltDischarge = melt };
+                if (e.From.Great is { } course)
+                {
+                    e.Great = Math.Max(0.01f, course.Size);
+                    e.Width = GreatWidth + (MaxGreatWidth - GreatWidth) * course.Size;
+                }
+                else e.Width = ChannelWidth(wet > 0 ? wet : dryHeads);
                 plan.Edges.Add(e);
                 plan.OutOf[kv.Key] = e;
                 long tk = Key(e.To.I, e.To.J);

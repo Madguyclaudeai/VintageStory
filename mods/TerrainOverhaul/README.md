@@ -2,6 +2,26 @@
 
 Reshapes newly generated land. Design: `Mods/Terrain overhaul.md` in the knowledge base vault. Needs **Overhaul Core**. Works with or without River Currents.
 
+## Mountains (since 0.4.0)
+Mountain ranges replace the game's own mountain landforms.
+
+- **With World Layout** ranges stand where its plates put them: along coasts, where continents met, and old ranges inland. **Without it** winding ranges cover about a third of the land.
+- Young ranges are steep, with sharp crests, spurs and gullies. Old ranges are lower and rounded.
+- The land around a range lies low, and young ranges break into separate peaks with passes.
+- Heights scale with the world height: about 120 blocks from foot to peak at 256, about 220 at 384.
+- New worlds taller than 256 keep their sea at y=110 (`LowerSea`), so the extra height goes to the mountains. Oceans are as deep as before; the ground under the sea level is as deep as in a 256 world. The sea level is stored in the save.
+- Ranges fade out near story locations.
+- The game's island and lake landforms are replaced by flat land too, as they put water anywhere.
+- A world made before 0.4.0 keeps its old land (stored in the save), so new chunks still fit it.
+
+## Plateaus, mesas and buttes (since 0.6.0)
+Raised flat land on about a tenth of all land, and a sixth of dry land, away from coasts and ranges.
+
+- **Dry country:** sheer cliffs with level rock ledges over a slope of rubble, often in two storeys. Side canyons cut into the edge, and mesas and buttes stand in front of it.
+- **Wet country:** steep green slopes instead of cliffs. Rivers from the top come down in rapids and falls.
+- Heights scale with the world height: about 40 to 75 blocks at 256, 60 to 120 at 384.
+- Only in worlds made with 0.6.0 or later (stored in the save).
+
 ## Valleys
 Valleys follow the planned rivers. With River Currents the rivers run in them; without it they are dry, or hold whatever water the game puts there.
 
@@ -9,11 +29,11 @@ Valleys follow the planned rivers. With River Currents the rivers run in them; w
 |---|---|
 | Mountains | Steep V, rounded shoulders. The river climbs faster than on flat land, so it runs up into the mountains |
 | Cold mountains | Wide U with a flat floor |
-| Lowlands | Broad and shallow with a flat floodplain |
+| Lowlands | Broad and shallow; the floodplain climbs one block per 15 from the bank |
 | Some warm, dry areas | Canyon with level rock ledges, cut deeper than the river would be otherwise |
 | Anywhere | Side valleys and dry washes without a river |
 
-Some valley sides have river terraces.
+Some valley sides have river terraces. A valley is at most 300 blocks wide on each side of its river. Valley floors make room for the river's planned width, up to 96 blocks on great rivers.
 
 How it works: right after the game makes its rock terrain (Terrain pass, order 0.02), each column near a river is squeezed down toward the valley floor. Hills keep their bumps, only lower, and overhangs stay. Rock layers, caves, ores, soil and plants are generated afterwards. Low ground beside a river is raised a little so rivers don't run between thin walls.
 
@@ -32,7 +52,7 @@ How it works: `Hydrology` answers "wet or dry" on a 32-block grid from the plann
 ## Notes
 - Only new chunks change. Best in a new world: at the edge of land explored before installing the mod, a valley can start abruptly.
 - Valleys fade out before story locations.
-- Config `ModConfig/terrainoverhaul.json`: `Valleys`, `ValleyWidth`, `DryValleys`, `CanyonShare`, `CanyonDepth`, `TerraceShare`, `FedLakes` (false keeps the game's own lakes), `SnowmeltLakes`, `DryDepth`, `LakeRainfall`.
+- Config `ModConfig/terrainoverhaul.json`: `Mountains`, `MountainHeight`, `Plateaus`, `LowerSea`, `Valleys`, `ValleyWidth`, `DryValleys`, `CanyonShare`, `CanyonDepth`, `TerraceShare`, `FedLakes` (false keeps the game's own lakes), `SnowmeltLakes`, `DryDepth`, `LakeRainfall`.
 - Commands (server control privilege, also from the console): `/valley near`, `/valley probe`, `/valley map [radius] [blocksPerPixel] [east] [south]`, `/valley tour [radius]` (generates, checks and draws the nearest valley of each kind), `/valley stats`.
 
 ## Build

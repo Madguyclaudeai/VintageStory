@@ -4,13 +4,27 @@ namespace OverhaulCore.Routing
     public interface IRoutingTerrain
     {
         int SeaLevel { get; }
-        /// <summary>Ground height as GenTerra makes it, before any mod reshapes it. Routes are planned on this.</summary>
+        /// <summary>
+        /// Ground height as GenTerra makes it, with the land shaper's mountains on it, before valleys and river beds are cut.
+        /// Routes are planned on this.
+        /// </summary>
         float Height(int x, int z);
         bool IsSea(int x, int z, float height);
         /// <summary>Rainfall 0-255.</summary>
         int Rain(double x, double z);
         /// <summary>Yearly average temperature in degrees C at sea level.</summary>
         float Temperature(double x, double z);
+    }
+
+    /// <summary>
+    /// Lets a mod raise or lower the land before rivers are planned on it (mountains, plateaus). Set it on the routing system
+    /// at server start. The mod must give the finished chunks the same heights itself, and it must depend only on position and
+    /// the game's own ground, so that every chunk and the planner agree. Called from several threads.
+    /// </summary>
+    public interface IGroundShaper
+    {
+        /// <summary>The height this column gets instead of <paramref name="ground"/>.</summary>
+        float Shape(int x, int z, float ground);
     }
 
     /// <summary>

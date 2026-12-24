@@ -25,14 +25,18 @@ namespace TerrainOverhaul.Valleys
     /// <summary>Cross-sections. Distances are in blocks, heights in blocks above the valley floor.</summary>
     public static class ValleyShape
     {
-        public const float MaxHalfWidth = 120;
+        public const float MaxHalfWidth = 300;
+        /// <summary>The flat floor climbs one block over this many blocks from the river bank, so high water spreads step by step.</summary>
+        public const float FloorRun = 15;
         const float LedgeStep = 7, TerraceStep = 4;
 
         /// <summary>Half width of the flat floor.</summary>
         public static float FloorHalfWidth(in ValleyMix m, float riverWidth)
         {
             float r = riverWidth / 2f;
-            return r + 2.5f + m.V * 0.5f + m.U * (9 + r) + m.Lowland * (5 + riverWidth * 1.6f) + m.Canyon * 3;
+            // Beside great rivers the plain grows more slowly than the river, or it would swallow the valley sides.
+            float plain = 5 + 1.6f * Math.Min(riverWidth, 15) + 0.5f * Math.Max(0, riverWidth - 15);
+            return r + 2.5f + m.V * 0.5f + m.U * (9 + r) + m.Lowland * plain + m.Canyon * 3;
         }
 
         /// <summary>Distance from the river to where the land is left alone, for land standing <paramref name="relief"/> blocks above the floor.</summary>
@@ -63,7 +67,7 @@ namespace TerrainOverhaul.Valleys
         /// New ground height for a column.
         /// </summary>
         /// <param name="ground">Height the game gave it.</param>
-        /// <param name="floor">Height of the valley floor here.</param>
+        /// <param name="floor">Height of the valley floor here, its rise away from the river included.</param>
         /// <param name="bumps">Rolling ground on the floor, in blocks. Never raises land above what it was.</param>
         /// <param name="u">Position on the valley side: 0 floor edge, 1 rim.</param>
         /// <param name="terrace">0 to 1, strength of river terraces.</param>
@@ -76,7 +80,7 @@ namespace TerrainOverhaul.Valleys
             {
                 // Low ground beside the river: raised toward the floor so the river isn't walled in by thin levees.
                 // Deep holes are left alone.
-                float lift = -above * (1 - s) * ValleyClimate.Smooth(14, 6, -above);
+                float lift = -above * (1 - s) * ValleyClimate.Smooth(28, 14, -above);
                 return ground + lift;
             }
 

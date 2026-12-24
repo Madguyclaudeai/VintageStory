@@ -45,7 +45,7 @@ namespace OverhaulCore.Routing
             public LerpedWeightedIndex2DMap LandLerp;
         }
 
-        readonly ConcurrentDictionary<long, RegionMaps> regions = new ConcurrentDictionary<long, RegionMaps>();
+        readonly ConcurrentDictionary<long, RegionMaps> regions = new ConcurrentDictionary<long, RegionMaps>(PlaceKeys.Comparer);
 
         public ExactTerrain(ICoreServerAPI sapi, GenMaps maps, object genLock)
         {

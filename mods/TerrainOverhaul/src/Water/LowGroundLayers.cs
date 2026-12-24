@@ -1,3 +1,4 @@
+using OverhaulCore.Routing;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -25,7 +26,7 @@ namespace TerrainOverhaul.Water
             public int[] Fluids;
         }
 
-        readonly ConcurrentDictionary<long, List<Column>> noted = new ConcurrentDictionary<long, List<Column>>();
+        readonly ConcurrentDictionary<long, List<Column>> noted = new ConcurrentDictionary<long, List<Column>>(PlaceKeys.Comparer);
         ICoreServerAPI sapi;
         ValleyWorldgen gen;
 

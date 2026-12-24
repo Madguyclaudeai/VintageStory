@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Reflection;
+using System.Threading;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
@@ -26,7 +27,8 @@ namespace OverhaulCore.Routing
         readonly object genLock = new object();
         NormalizedSimplexNoise upheavalNoise;
         LandformVariant[] landforms;
-        readonly ConcurrentDictionary<long, float> cache = new ConcurrentDictionary<long, float>();
+        int cached;
+        readonly ConcurrentDictionary<long, float> cache = new ConcurrentDictionary<long, float>(PlaceKeys.Comparer);
 
         public int SeaLevel { get; }
 
@@ -35,6 +37,9 @@ namespace OverhaulCore.Routing
 
         /// <summary>GenTerra's own column maths (0.4.4); the landform-curve estimate below is only a fallback.</summary>
         public ExactTerrain Exact;
+
+        /// <summary>Raises or lowers the game's ground before anything is planned on it; null for the game's own land.</summary>
+        public IGroundShaper Shaper;
 
         public TerrainEstimate(ICoreServerAPI sapi)
         {
@@ -90,7 +95,9 @@ namespace OverhaulCore.Routing
             long key = ((long)x << 32) ^ (uint)z;
             if (cache.TryGetValue(key, out float h)) return h;
             h = (Exact != null && Exact.Ready ? Exact.Height(x, z) : Compute(x, z)) + Offset;
-            if (cache.Count > 200000) cache.Clear();
+            if (Shaper != null) h = Shaper.Shape(x, z, h);
+            // Counted by hand: asking a concurrent dictionary for its size stops every other thread.
+            if (Interlocked.Increment(ref cached) > 200000) { cache.Clear(); Interlocked.Exchange(ref cached, 0); }
             cache[key] = h;
             return h;
         }
