@@ -40,7 +40,7 @@ namespace TechWeb
             Run(BadContent);
             Run(ProgressFromFacts);
             Run(Journal);
-            Run(Locks);
+            Run(NothingLocked);
             Run(Bonuses);
             Run(Tools);
             Run(Chronometer);
@@ -212,21 +212,20 @@ namespace TechWeb
             return (IPlayer)player;
         }
 
-        void Locks()
+        void NothingLocked()
         {
             IPlayer player = PlayerStub();
-            GridRecipe locked = sapi.World.GridRecipes.First(recipe => recipe.Output.ResolvedItemStack?.Collectible.Code.ToString() == "techweb:mainspring");
-            GridRecipe vanilla = sapi.World.GridRecipes.First(recipe => recipe.RequiresTrait == null && recipe.Output.ResolvedItemStack?.Collectible.Code.Domain == "game");
-            GridRecipe trait = sapi.World.GridRecipes.First(recipe => recipe.RequiresTrait != null);
+            body.WatchedAttributes.SetString("characterClass", "commoner");
             bool Allowed(GridRecipe recipe) => sapi.Event.TriggerMatchesRecipe(player, recipe, Array.Empty<ItemSlot>());
 
             new Progress().WriteTo(body);
-            Check(!Allowed(locked), "a recipe is locked before its node is open");
-            Check(Allowed(vanilla), "vanilla recipes are never locked");
+            string[] related = system.Web.Nodes.Values.SelectMany(node => node.Recipes).ToArray();
+            var devices = sapi.World.GridRecipes.Where(recipe => recipe.RequiresTrait == null && recipe.Output.ResolvedItemStack is ItemStack made
+                && related.Any(pattern => WildcardUtil.Match(pattern, made.Collectible.Code.ToString()))).ToList();
+            var refused = devices.Where(recipe => !Allowed(recipe)).Select(recipe => recipe.Output.ResolvedItemStack.Collectible.Code.ToString()).Distinct().ToList();
+            Check(devices.Count > 0 && refused.Count == 0, $"all {devices.Count} recipes named by a node can be made with an empty web {string.Join(" ", refused)}");
+
             new Progress { Open = { "clockwork-regulation" } }.WriteTo(body);
-            Check(Allowed(locked), "the recipe works once the node is open");
-            body.WatchedAttributes.SetString("characterClass", "commoner");
-            Check(!Allowed(trait), "class recipes still need their class");
             Check(Progress.ReadFrom(body).Open.SetEquals(new[] { "clockwork-regulation" }), "the client's copy reads back the same");
         }
 

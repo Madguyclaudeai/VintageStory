@@ -26,7 +26,7 @@ namespace TechWeb
         /// <summary>Understanding this node adds to its branch.</summary>
         public int Points = 1;
         public StepDef[] Steps = Array.Empty<StepDef>();
-        /// <summary>Outputs of recipes that stay locked until this node is open; * allowed.</summary>
+        /// <summary>Things worth making with this knowledge, shown beside the node; * allowed. It never stops anyone from making them.</summary>
         public string[] Recipes = Array.Empty<string>();
         /// <summary>Entity stats added while the node is open.</summary>
         public Dictionary<string, float> Stats = new();
@@ -64,9 +64,6 @@ namespace TechWeb
 
         public Dictionary<string, NodeDef> Nodes { get; } = new();
 
-        /// <summary>Recipe output pattern and the nodes that guard it.</summary>
-        public List<(string pattern, string node)> Locks { get; } = new();
-
         public static WebContent Load(ICoreAPI api) =>
             new(LoadDefs(api), api.ModLoader.IsModEnabled, message => api.Logger.Warning("[techweb] " + message));
 
@@ -101,11 +98,6 @@ namespace TechWeb
 
             DropParentsThatAreMissing(warn);
             DropWhatCannotOpen(warn);
-
-            foreach (NodeDef node in Nodes.Values)
-            {
-                foreach (string pattern in node.Recipes) Locks.Add((pattern, node.Code));
-            }
         }
 
         /// <summary>A parent from a mod that isn't installed must not block its children.</summary>

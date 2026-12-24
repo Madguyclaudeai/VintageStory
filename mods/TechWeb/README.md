@@ -2,13 +2,13 @@
 
 Vintage Story 1.22.7, needed on both server and client. One web of mundane, magic and temporal knowledge. Nodes open by themselves as a player understands the world, and hybrid nodes open where two branches meet.
 
-Nothing vanilla is ever locked. Nodes give understanding, some give a small bonus, and the hybrid ones let you build new devices.
+Nothing is ever locked. Anyone with the materials can make every device, with an empty web too: metals, temporal gears and refined crystals are what hold things back. Nodes give understanding, and some give a small bonus.
 
 ## In game
 
 **U** opens the web. Drag to move, scroll to zoom, click a node to see what it takes and gives.
 
-| Branch | Between | What it lets you make |
+| Branch | Between | Its devices |
 |---|---|---|
 | Clockwork | mundane + temporal | **Chronometer** (stability, nearest rift, next storm), **winding key** (gives a worn tool half its durability back, four uses per temporal gear), **stability engine** (axle-driven, steadies time for 24 blocks) |
 | Artifice | mundane + magic | **Mounted shards** to set into a tool: fire, air, earth, life or light |
@@ -16,6 +16,19 @@ Nothing vanilla is ever locked. Nodes give understanding, some give a small bonu
 | Convergence | all three | **Worldheart** (steadies time for 64 blocks and preserves food for 24, without power) |
 
 No device needs refuelling except the winding key.
+
+What each device takes:
+
+| Device | Held back by |
+|---|---|
+| Mainspring | Bronze or better, smithed into nails and strips |
+| Chronometer | Mainspring, copper, brass or bronze plates, glass, a temporal gear |
+| Winding key | Mainspring, bronze or better plates and rod, a temporal gear |
+| Stability engine | Two mainsprings, iron or better plates, a temporal gear, an axle that turns |
+| Mounted earth or air shard | A ley shard, smithed nails and strips |
+| Mounted fire, life or light shard | A crystal from the ley refiner (4 shards each), bronze or better nails and strips |
+| Stillness lamp | Two refined frost crystals, plates, glass, a temporal gear |
+| Worldheart | Steel plates, four refined crystals, a stability engine, a stillness lamp, a chronometer |
 
 It works alone with Mundane, Temporal and Clockwork. Artifice, Chronomancy and Convergence appear once the Magic mod is installed. With Research and Discovery, nodes open from what the journal knows (firing a pit kiln, not just holding a pot). Without it, simpler signs are enough. The other overhaul mods each get their own mundane node.
 
@@ -25,7 +38,6 @@ It works alone with Mundane, Temporal and Clockwork. Artifice, Chronomancy and C
 
 | Setting | Default | |
 |---|---|---|
-| `LockRecipes` | `true` | Recipes named by a node need that node. Off: everything can be made from the start |
 | `StatBonuses` | `true` | Open nodes give their small bonuses |
 
 Commands (need `controlserver`): `/techweb nodes`, `/techweb show|reset <player>`, `/techweb open <player> <node|all>`.
@@ -45,7 +57,7 @@ No dependency is needed; without this mod the files do nothing. Put arrays of no
 | `needs` | Understanding per branch, such as `{ "mundane": 8 }`. Lowered if the installed mods can't give that much |
 | `points` | Understanding this node adds to its branch, 1 by default |
 | `steps` | Things to find out, each `{ text, any: [facts], fallback: [facts] }`. Facts are Research and Discovery's `subject\|property`, `*` allowed. `fallback` also counts when that mod isn't installed |
-| `recipes` | Outputs of recipes that stay locked until the node is open, `*` allowed. Works for grid, smithing, clay forming and knapping recipes |
+| `recipes` | Things worth making with this knowledge, `*` allowed. Only shown beside the node; it never stops anyone from making them |
 | `stats` | Entity stats, such as `{ "miningSpeedMul": 0.02 }` |
 | `mods` | The node only exists while these mods are enabled |
 
@@ -54,7 +66,7 @@ Facts come from:
 - `process:rift|seen`, `process:temporalstorm|seen` and `process:temporalstability|low`
 - the `research:learn` event (`playerUid`, `subject`, `property`), which any mod can push on the server
 
-To lock anything else behind a node, read the player entity's watched attributes on either side: tree `techweb`, tree `unlocked`, bool `<code>`. When a node opens the server pushes `techweb:unlocked` (`playerUid`, `node`, `branch`).
+To give a bonus for a node, read the player entity's watched attributes on either side: tree `techweb`, tree `unlocked`, bool `<code>`. When a node opens the server pushes `techweb:unlocked` (`playerUid`, `node`, `branch`).
 
 ## Building and testing
 

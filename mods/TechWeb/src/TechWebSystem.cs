@@ -9,8 +9,6 @@ namespace TechWeb
 {
     public class TechWebConfig
     {
-        /// <summary>Recipes named by a node can't be used before it is open. Off: everything can be made from the start.</summary>
-        public bool LockRecipes = true;
         /// <summary>Open nodes give their small stat bonuses.</summary>
         public bool StatBonuses = true;
     }
@@ -18,7 +16,6 @@ namespace TechWeb
     public class TechWebSystem : ModSystem
     {
         const string ConfigFile = "techweb.json", HarmonyId = "techweb", CacheKey = "techweb-system";
-        const string LockSetting = "techwebLockRecipes";
 
         static int patchUsers;
         static Harmony harmony;
@@ -30,9 +27,6 @@ namespace TechWeb
         public WebServer Server { get; private set; }
         public WebClient Client { get; private set; }
         public FieldRegistry Fields { get; } = new();
-
-        /// <summary>The server's setting, also known to clients.</summary>
-        public bool LocksRecipes => api.World.Config.GetBool(LockSetting, true);
 
         public static TechWebSystem Of(ICoreAPI api) => ObjectCacheUtil.TryGet<TechWebSystem>(api, CacheKey);
 
@@ -55,7 +49,6 @@ namespace TechWeb
                 harmony = new Harmony(HarmonyId);
                 harmony.PatchAll(typeof(TechWebSystem).Assembly);
             }
-            RecipeLock.Patch(harmony, api.Event.GetType());
         }
 
         public override void AssetsFinalize(ICoreAPI api)
@@ -67,7 +60,6 @@ namespace TechWeb
         public override void StartServerSide(ICoreServerAPI api)
         {
             LoadConfig(api);
-            api.World.Config.SetBool(LockSetting, Config.LockRecipes);
             Server = new WebServer(api, this);
             WebCommands.Register(api, this);
         }

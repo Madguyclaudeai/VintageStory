@@ -3,8 +3,19 @@
 		enabled: false,
 		ingredientPattern: "S,N,R", width: 1, height: 3,
 		ingredients: {
-			"S": { type: "item", code: "magic:leyshard-*", name: "aspect", allowedVariants: ["fire", "air", "earth", "life", "light"] },
+			"S": { type: "item", code: "magic:leyshard-*", name: "aspect", allowedVariants: ["air", "earth"] },
 			"N": { type: "item", code: "game:metalnailsandstrips-*", quantity: 2 },
+			"R": { type: "item", code: "game:resin" }
+		},
+		output: { type: "item", code: "techweb:setting-{aspect}", quantity: 1 }
+	},
+	{
+		// The restless ones take a refined crystal and bronze or better
+		enabled: false,
+		ingredientPattern: "S,N,R", width: 1, height: 3,
+		ingredients: {
+			"S": { type: "item", code: "magic:refinedcrystal-*", name: "aspect", allowedVariants: ["fire", "life", "light"] },
+			"N": { type: "item", code: "game:metalnailsandstrips-*", allowedVariants: ["tinbronze", "bismuthbronze", "blackbronze", "iron", "meteoriciron", "steel"], quantity: 2 },
 			"R": { type: "item", code: "game:resin" }
 		},
 		output: { type: "item", code: "techweb:setting-{aspect}", quantity: 1 }
@@ -15,7 +26,7 @@
 		ingredients: {
 			"P": { type: "item", code: "game:metalplate-*", allowedVariants: ["copper", "brass", "tinbronze", "bismuthbronze", "blackbronze", "iron", "meteoriciron", "steel"] },
 			"G": { type: "block", code: "game:glass-plain" },
-			"F": { type: "item", code: "magic:leyshard-frost", quantity: 2 },
+			"F": { type: "item", code: "magic:refinedcrystal-frost" },
 			"T": { type: "item", code: "game:gear-temporal" }
 		},
 		output: { type: "block", code: "techweb:stillnesslamp", quantity: 1 }
@@ -26,7 +37,7 @@
 		ingredients: {
 			"P": { type: "item", code: "game:metalplate-steel" },
 			"L": { type: "block", code: "techweb:stillnesslamp" },
-			"S": { type: "item", code: "magic:leyshard-*", quantity: 4 },
+			"S": { type: "item", code: "magic:refinedcrystal-*", quantity: 2 },
 			"E": { type: "block", code: "techweb:stabilityengine-north" },
 			"C": { type: "item", code: "techweb:chronometer" }
 		},
