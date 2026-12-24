@@ -15,11 +15,13 @@ namespace WorldLayout.Plan
     public partial class PlanetPlan : IPlanet
     {
         /// <summary>Raised when the same seed would give a different planet. Saved with each world.</summary>
-        public const int Version = 3;
+        public const int Version = 4;
         /// <summary>Worlds planned before this version keep the older layout, without continental drift.</summary>
         public const int DriftSince = 2;
         /// <summary>From this version on, one continent stays in the middle of a spiral.</summary>
         const int CoreSince = 3;
+        /// <summary>From this version on, no two landmasses come closer than a wide stretch of sea.</summary>
+        const int RoomSince = 4;
         const int TargetRows = 784;
 
         public int SizeX { get; }

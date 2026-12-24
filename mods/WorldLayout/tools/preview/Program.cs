@@ -64,6 +64,19 @@ if (Environment.GetEnvironmentVariable("CHECK") is string check)
     Console.WriteLine($"{bad} of {check} broke a rule");
     return;
 }
+// TIGHT=n: how much of the coast has another landmass close by, world by world, in percent within 8,000, 12,000 and 16,000 blocks.
+if (Environment.GetEnvironmentVariable("TIGHT") is string tight)
+{
+    int from = int.Parse(Environment.GetEnvironmentVariable("FROM") ?? "1");
+    for (int n = from; n < from + int.Parse(tight); n++)
+    {
+        var plan = Make(n);
+        plan.Gaps(out var coast);
+        string Share(float d) => $"{100.0 * coast.Count(c => c < d) / coast.Count:0.0}";
+        Console.WriteLine($"{plan.Pattern} {n} {Share(8000)} {Share(12000)} {Share(16000)} land {100 * plan.LandShare():0.0}");
+    }
+    return;
+}
 // SWIRL=n: how clearly spirals swirl, on n seeds.
 if (Environment.GetEnvironmentVariable("SWIRL") is string swirls)
 {

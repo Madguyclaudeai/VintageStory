@@ -175,6 +175,8 @@ namespace WorldLayout.Plan
                 float r = big ? rnd.Range(0.013f, 0.022f) : rnd.Range(0.0011f, 0.0045f);
                 if (off < r * 1.7f + 0.004f || off > r * 2.2f + 0.016f || !Room(x, z, r, big ? 0.01f : 0.006f)) continue;
                 int c = CellAt(x, z);
+                // Not in the middle of a sea between two continents, or it would close up again.
+                if (drifting && Roomy && lane[c] < r * 1.5f + (big ? 0.018f : 0.010f)) continue;
                 byte id = owner[c];
                 if (big && territories.Count >= id && territories[id - 1].Type == LandType.Archipelago) continue;
                 Put(x, z, r, id);

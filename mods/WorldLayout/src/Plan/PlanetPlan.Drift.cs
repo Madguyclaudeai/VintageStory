@@ -59,10 +59,13 @@ namespace WorldLayout.Plan
         bool[,] split;                    // pieces that were neighbours once
         float[] oldX, oldZ;               // where in the supercontinent a cell's rock comes from
         byte[] crustOf;
+        /// <summary>Planet units to the middle of the sea between two pieces.</summary>
+        float[] lane;
         readonly bool drifting;
         readonly int version;
         /// <summary>A spiral's middle continent, which hardly moves; -1 when there is none.</summary>
         int core = -1;
+        bool Roomy => version >= RoomSince;
         bool HasCore => Pattern == DriftPattern.Spiral && version >= CoreSince;
         /// <summary>0 is the supercontinent, 1 the finished planet.</summary>
         readonly float stage;
@@ -542,12 +545,18 @@ namespace WorldLayout.Plan
             // A spiral's middle ends up a little off the middle of the planet.
             var place = new PlanRandom(Seed, 421);
             float restX = Aspect / 2 + place.Range(-0.12f, 0.12f) * Aspect / 2, restZ = 0.5f + place.Range(-0.05f, 0.05f);
+            if (Roomy)
+                for (int a = 0; a < count; a++)
+                    for (int b = 0; b < a; b++)
+                        if (apart[a, b] >= 0) apart[a, b] = apart[b, a] = Math.Max(apart[a, b], 0.08f + 0.02f * place.Float());
+
             const int steps = 260;
-            int until = (int)Math.Round(steps * stage);
+            // At the end the pieces get time to spread into the room that is left.
+            int until = (int)Math.Round(steps * stage), settle = Roomy && stage >= 1 ? 90 : 0;
             var start = new (float x, float z)[count];
-            for (int s = 0; s < until; s++)
+            for (int s = 0; s < until + settle; s++)
             {
-                float t = (s + 1f) / steps, open = Math.Min(1, t * 1.25f), pace = 0.0024f * (1 - 0.8f * t);
+                float t = Math.Min(1, (s + 1f) / steps), open = Math.Min(1, t * 1.25f), pace = 0.0024f * (1 - 0.8f * t);
                 if (s == Math.Max(0, until - 60)) for (int k = 0; k < count; k++) start[k] = (pieces[k].X, pieces[k].Z);
                 bool returning = Pattern == DriftPattern.Reunion && t > 0.5f;
                 if (returning && !turned)
@@ -630,6 +639,7 @@ namespace WorldLayout.Plan
                     }
                     // Toward the end the pieces come to rest, and only sort out where they still press on each other.
                     float rest = Pattern is DriftPattern.Spiral or DriftPattern.Fan ? 1 - Smooth(0.6f, 0.85f, t) : 1;
+                    if (s >= until && a != india && !(returning && back[a])) rest = 0;
                     hx *= rest; hz *= rest; whirl *= rest;
                     p.X += Math.Clamp(push[a].x + hx, -0.008f, 0.008f);
                     p.Z += Math.Clamp(push[a].z + hz, -0.008f, 0.008f);
@@ -726,6 +736,26 @@ namespace WorldLayout.Plan
             if (big.Count > 0) big[rnd.Int(big.Count)].Type = LandType.Broken;
         }
 
+        /// <summary>
+        /// Keeps a wide sea open between two landmasses by drowning the ground on both sides of the border. Slim pieces
+        /// give up less, so none of them disappears.
+        /// </summary>
+        void WidenSeas(byte[] second, float[] value, float least)
+        {
+            var half = new float[pieces.Count];
+            for (int c = 0; c < value.Length; c++) if (value[c] > float.MinValue) half[crustOf[c]] = Math.Max(half[crustOf[c]], edge[c]);
+            Parallel.For(0, Rows, j =>
+            {
+                for (int i = 0; i < Cols; i++)
+                {
+                    int c = j * Cols + i;
+                    if (pieces[crustOf[c]].Group == pieces[second[c]].Group) continue;
+                    float sea = (0.062f + 0.024f * shelfNoise.Fbm((i + 0.5f) / Rows * 4, (j + 0.5f) / Rows * 4, 3)) * Smooth(0.3f, 1, stage);
+                    if (edge[c] < Math.Max(least / 2, Math.Min(sea / 2, half[crustOf[c]] * 0.45f))) value[c] = float.MinValue;
+                }
+            });
+        }
+
         void ShapePieces()
         {
             int n = Rows * Cols, count = pieces.Count;
@@ -795,6 +825,7 @@ namespace WorldLayout.Plan
                     value[c] = f;
                 }
             });
+            if (Roomy && stage > 0.3f) WidenSeas(second, value, wide);
             // Sea level is where it leaves the wanted share of land dry.
             int caps = 0;
             var list = new List<float>(n / 2);
@@ -804,6 +835,7 @@ namespace WorldLayout.Plan
             float level = Math.Max(list[list.Count - take], -0.09f);
             for (int c = 0; c < n; c++) if (!land[c] && value[c] > none) land[c] = value[c] >= level;
             FillPonds(value);
+            lane = (float[])edge.Clone();
             DriftEdges(second, SignedDistance(land));
         }
 

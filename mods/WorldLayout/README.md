@@ -9,10 +9,11 @@ with the mod are changed; older worlds keep the game's own maps.
 - Continents made by drift. One supercontinent cracks along rifts, and the pieces move apart, turn and sometimes collide, so
   facing coasts look like they once fitted together. Usually 5 to 9 continents, with a polar one at each pole and at least
   one each of great, broken, island and archipelago; subcontinents and many islands besides. They don't touch unless they
-  collided and became one.
+  collided and became one, and a wide stretch of sea is kept open between them: at the default size less than 1% of a
+  world's coast has another continent within 12,000 blocks.
 - Five ways to drift: straight apart, a spiral, a north and south split, apart and then colliding again, and a fan. A world
   picks one of the first four by its seed unless the world settings name one. In a spiral one continent stays in
-  the middle. Worlds made with 0.1 or 0.2 keep their old layout.
+  the middle. Worlds made with 0.1, 0.2 or 0.3 keep their old layout.
 - Shelves, deep sea, ridges and trenches, and island chains: volcanic, offshore and icy.
 - Mountain ranges on the coasts that lead the way and where pieces collided, and old ranges that may go on across an ocean. The game's mountain landforms appear there, hills around them, marshes
   only in wet lowlands. The game's island and lake landforms are not used.
@@ -43,7 +44,7 @@ with the mod are changed; older worlds keep the game's own maps.
 
 `tools/preview` draws planets and checks the rules without the game: `dotnet run -- <folder> <seed>...`, with `LAND`, `SIZE`,
 `DRIFT=<0 to 1>` (0 the supercontinent, 1 the finished planet; without it the layout of 0.1), `PATTERN=<name>`,
-`CHECK=<worlds>` or `GAPS=<worlds>` set in the environment.
+`CHECK=<worlds>`, `GAPS=<worlds>` or `TIGHT=<worlds>` (how much coast has a neighbour close by) set in the environment.
 
 ## Other mods
 
