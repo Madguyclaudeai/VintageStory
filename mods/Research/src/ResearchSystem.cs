@@ -32,7 +32,10 @@ namespace Research
             this.api = api;
             api.ObjectCache["research-system"] = this;
             api.RegisterBlockEntityClass("ResearchLab", typeof(BlockEntityLab));
-            api.Network.RegisterChannel("research").RegisterMessageType<KnowledgePacket>().RegisterMessageType<ExaminePacket>();
+            api.RegisterBlockClass("ResearchLibraryDesk", typeof(BlockLibraryDesk));
+            api.RegisterBlockEntityClass("ResearchLibraryDesk", typeof(BlockEntityLibraryDesk));
+            api.Network.RegisterChannel("research").RegisterMessageType<KnowledgePacket>().RegisterMessageType<ExaminePacket>()
+                .RegisterMessageType<LibraryPacket>().RegisterMessageType<StudyPacket>();
 
             // In singleplayer, client and server share the patched methods
             if (patchUsers++ == 0)

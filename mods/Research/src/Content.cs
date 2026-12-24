@@ -65,10 +65,53 @@ namespace Research
         }
     }
 
+    /// <summary>One of the library's tabs, from assets/*/config/research/library/categories.json. The first that fits a thing gets it.</summary>
+    public class CategoryDef
+    {
+        public string Code;
+        /// <summary>Lang key.</summary>
+        public string Title;
+        /// <summary>Subject patterns. A category without any condition takes everything left over.</summary>
+        public string[] Match = Array.Empty<string>();
+        /// <summary>Block materials.</summary>
+        public string[] Materials = Array.Empty<string>();
+        public bool Tools, Food;
+
+        public bool Fits(CollectibleObject thing)
+        {
+            if (Match.Length == 0 && Materials.Length == 0 && !Tools && !Food) return true;
+            string subject = Subjects.Of(thing);
+            return (Tools && thing.Tool != null) || (Food && thing.NutritionProps != null) || Match.Any(pattern => WildcardUtil.Match(pattern, subject))
+                || (thing is Block block && Materials.Contains(block.BlockMaterial.ToString()));
+        }
+    }
+
+    /// <summary>Something the library points out as not found out yet, from assets/*/config/research/library/questions.json.</summary>
+    public class QuestionDef
+    {
+        public string Code;
+        /// <summary>Lang key.</summary>
+        public string Text;
+        /// <summary>Asked about things with any one of these properties (* allowed)...</summary>
+        public string[] When = Array.Empty<string>();
+        /// <summary>...until any one of these is known...</summary>
+        public string[] Unless = Array.Empty<string>();
+        /// <summary>...or this property has both a lower and an upper end.</summary>
+        public string Range;
+
+        public bool IsOpen(KnowledgeBook book, string subject)
+        {
+            if (!When.Any(property => book.Matches(subject + "|" + property)) || Unless.Any(property => book.Matches(subject + "|" + property))) return false;
+            return Range == null || book.Get(subject, Range) is not { Low: not null, High: not null };
+        }
+    }
+
     public class ResearchContent
     {
         public List<JournalPageDef> Pages = new();
         public List<ObservationDef> Observations = new();
+        public List<CategoryDef> Categories = new();
+        public List<QuestionDef> Questions = new();
         /// <summary>What the test bench offers.</summary>
         public List<LabTestDef> Tests = new();
 
@@ -83,6 +126,11 @@ namespace Research
             foreach (var pair in api.Assets.GetMany<ObservationDef[]>(api.Logger, "config/research/observations/")) content.Observations.AddRange(pair.Value);
             foreach (var pair in api.Assets.GetMany<LabTestDef[]>(api.Logger, "config/research/tests/")) content.Tests.AddRange(pair.Value);
 
+            foreach (var pair in api.Assets.GetMany<CategoryDef[]>(api.Logger, "config/research/library/categories")) content.Categories.AddRange(pair.Value);
+            foreach (var pair in api.Assets.GetMany<QuestionDef[]>(api.Logger, "config/research/library/questions")) content.Questions.AddRange(pair.Value);
+
+            // The one that takes everything comes last, whoever added more
+            content.Categories = content.Categories.OrderBy(category => category.Match.Length == 0 && category.Materials.Length == 0 && !category.Tools && !category.Food).ToList();
             content.Pages = content.Pages.OrderBy(page => page.Order).ThenBy(page => page.Code, StringComparer.Ordinal).ToList();
             return content;
         }

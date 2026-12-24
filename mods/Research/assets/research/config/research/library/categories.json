@@ -1,0 +1,8 @@
+[
+  { "code": "tools", "title": "research:library-tab-tools", "tools": true, "match": ["item:*:*head-*", "item:*:*blade-*"] },
+  { "code": "food", "title": "research:library-tab-food", "food": true, "match": ["item:*:grain-*", "item:*:seeds-*", "item:*:flour-*", "item:*:dough-*"] },
+  { "code": "metal", "title": "research:library-tab-metal", "match": ["item:*:ingot-*", "item:*:nugget-*", "item:*:ore-*", "item:*:metal*", "item:*:crushed-*", "item:*:rod-*"], "materials": ["Metal", "Ore"] },
+  { "code": "earth", "title": "research:library-tab-earth", "match": ["item:*:stone-*", "item:*:flint", "item:*:clay-*", "item:*:burnedbrick-*", "item:*:shingle-*"], "materials": ["Stone", "Soil", "Gravel", "Sand", "Ceramic", "Brick", "Glass"] },
+  { "code": "plants", "title": "research:library-tab-plants", "match": ["item:*:stick", "item:*:plank-*", "item:*:firewood", "item:*:agedfirewood", "item:*:charcoal", "item:*:drygrass", "item:*:flax*", "item:*:resin", "item:*:cattail*", "item:*:papyrus*"], "materials": ["Wood", "Plant", "Leaves"] },
+  { "code": "other", "title": "research:library-tab-other" }
+]

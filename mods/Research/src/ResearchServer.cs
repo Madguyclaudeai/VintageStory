@@ -42,6 +42,7 @@ namespace Research
         readonly Dictionary<string, KnowledgePacket> outgoing = new();
 
         public Observers Observers { get; }
+        public Libraries Libraries { get; }
         public ResearchConfig Config => system.Config;
 
         public ResearchServer(ICoreServerAPI sapi, ResearchSystem system, IServerNetworkChannel channel)
@@ -50,6 +51,7 @@ namespace Research
             this.system = system;
             this.channel = channel;
             Observers = new Observers(sapi, this);
+            Libraries = new Libraries(sapi, system, channel);
 
             channel.SetMessageHandler<ExaminePacket>(OnExamine);
             sapi.Event.PlayerJoin += SendAll;
@@ -70,12 +72,15 @@ namespace Research
             return book;
         }
 
-        public void Learn(string uid, Fact fact)
+        /// <param name="read">Read in a library rather than found out.</param>
+        public void Learn(string uid, Fact fact, bool read = false)
         {
             fact = fact.Clone();
             fact.Day = sapi.World.Calendar?.TotalDays ?? 0;
             KnowledgeBook book = BookOf(uid);
             Fact before = book.Get(fact.Subject, fact.Property)?.Clone();
+            // Someone's own latest finding stands; reading only adds to it
+            if (read && before != null) fact.Value = null;
             Fact learned = book.Learn(fact);
             if (learned == null) return;
             Outgoing(uid).Facts.Add(learned.Clone());
@@ -87,6 +92,7 @@ namespace Research
             data.SetString("property", fact.Property);
             data.SetBool("isNew", before == null);
             data.SetBool("narrowed", before != null && (learned.Low != before.Low || learned.High != before.High));
+            data.SetBool("read", read);
             sapi.Event.PushEvent("research:learned", data);
         }
 
@@ -99,6 +105,7 @@ namespace Research
 
         public void Forget(string uid)
         {
+            Observers.ForgetNoticed();
             books[uid] = new KnowledgeBook { Dirty = true };
             Resend(uid);
         }
@@ -110,6 +117,7 @@ namespace Research
             var lost = book.Facts.Keys.Where(_ => sapi.World.Rand.NextDouble() < chance).ToList();
             foreach (string key in lost) book.Facts.Remove(key);
             if (chance >= 1) book.Experiments.Clear();
+            Observers.ForgetNoticed();
             book.Dirty = true;
             Resend(uid);
             return lost.Count;
@@ -180,6 +188,13 @@ namespace Research
         {
             string subject = Subjects.Of(target);
             Learn(uid, new Fact(subject, "examined"));
+            Notice(uid, target);
+        }
+
+        /// <summary>What strikes a player about a thing at first sight.</summary>
+        public void Notice(string uid, CollectibleObject target)
+        {
+            string subject = Subjects.Of(target);
             foreach (ObservationDef observation in system.Content.Observations)
             {
                 if (observation.Fits(target)) Learn(uid, new Fact(subject, "observed/" + observation.Code, observation.Text));

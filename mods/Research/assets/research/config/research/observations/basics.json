@@ -8,5 +8,8 @@
   { "code": "metallic", "text": "research:obs-metallic", "match": ["item:game:nugget-*", "item:game:ore-*"] },
   { "code": "firewood", "text": "research:obs-firewood", "match": ["item:game:firewood", "item:game:agedfirewood"] },
   { "code": "drygrass", "text": "research:obs-drygrass", "match": ["item:game:drygrass"] },
-  { "code": "stick", "text": "research:obs-stick", "match": ["item:game:stick"] }
+  { "code": "stick", "text": "research:obs-stick", "match": ["item:game:stick"] },
+  { "code": "log", "text": "research:obs-log", "match": ["block:game:log-*"] },
+  { "code": "ore", "text": "research:obs-ore", "match": ["item:game:ore-poor-*", "item:game:ore-medium-*", "item:game:ore-rich-*", "item:game:ore-bountiful-*"] },
+  { "code": "soakedhide", "text": "research:obs-soakedhide", "match": ["item:game:hide-soaked-*"] }
 ]

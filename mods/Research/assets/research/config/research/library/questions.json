@@ -1,0 +1,5 @@
+[
+  { "code": "melting", "text": "research:question-melting", "when": ["observed/metallic", "becomes/crucible"], "range": "heat" },
+  { "code": "fuel", "text": "research:question-fuel", "when": ["observed/burns"], "unless": ["fuel"] },
+  { "code": "eating", "text": "research:question-eating", "when": ["observed/edible"], "unless": ["eaten"] }
+]

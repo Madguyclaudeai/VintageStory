@@ -45,6 +45,9 @@ namespace Research
         [ProtoMember(2)] public string Outcome;
         [ProtoMember(3)] public string[] Args;
         [ProtoMember(4)] public double Day;
+
+        public bool SameAs(ExperimentEntry other) =>
+            Day == other.Day && Process == other.Process && Outcome == other.Outcome && (Args ?? Array.Empty<string>()).AsSpan().SequenceEqual(other.Args ?? Array.Empty<string>());
     }
 
     /// <summary>Everything one player knows.</summary>

@@ -36,6 +36,8 @@ namespace Research
         public string Alloy;
         /// <summary>Subject of the metal whose share the player chooses.</summary>
         public string Part;
+        /// <summary>Subject of the other metal.</summary>
+        public string Rest;
         /// <summary>Lang keys.</summary>
         public string PartName, RestName;
         /// <summary>Pieces of each metal used for one bar.</summary>

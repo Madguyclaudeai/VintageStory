@@ -78,7 +78,46 @@ namespace Research
         void OnHandled(IServerPlayer player, ItemStack stack)
         {
             if (stack?.Collectible?.Code == null || player.WorldData.CurrentGameMode == EnumGameMode.Creative) return;
-            server.Learn(player.PlayerUID, new Fact(Subjects.Of(stack), "handled"));
+            Handle(player.PlayerUID, stack.Collectible);
+        }
+
+        readonly HashSet<string> noticed = new();
+        /// <summary>After losing knowledge, things can strike a player anew.</summary>
+        public void ForgetNoticed() => noticed.Clear();
+
+        /// <summary>Picking something up gives a first idea of it.</summary>
+        public void Handle(string uid, CollectibleObject thing)
+        {
+            // Bags change all the time, so each thing is only looked at once a session
+            string subject = Subjects.Of(thing);
+            if (!noticed.Add(uid + "|" + subject)) return;
+            server.Learn(uid, new Fact(subject, "handled"));
+            server.Notice(uid, thing);
+        }
+
+        // ---- Which tool suits what ----
+
+        readonly Dictionary<EnumBlockMaterial, string> suited = new();
+        /// <summary>A tool has to be at least this fast, and about as fast as the best, to be worth a thought.</summary>
+        const float WorthwhileSpeed = 1.5f, NearBest = 0.8f;
+        const int MaxTools = 2;
+
+        /// <summary>The kinds of tool that break a material fastest, comma separated, or null if tools hardly matter.</summary>
+        public string ToolsFor(EnumBlockMaterial material)
+        {
+            if (suited.TryGetValue(material, out string tools)) return tools;
+            var best = sapi.World.Items.Where(item => item?.Tool != null && item.MiningSpeed != null && item.MiningSpeed.ContainsKey(material))
+                .GroupBy(item => item.Tool.Value).Select(items => (tool: items.Key, speed: items.Max(item => item.MiningSpeed[material])))
+                .Where(entry => entry.speed >= WorthwhileSpeed).OrderByDescending(entry => entry.speed).ToList();
+            return suited[material] = best.Count == 0 ? null : string.Join(",", best.Where(entry => entry.speed >= best[0].speed * NearBest).Take(MaxTools).Select(entry => entry.tool.ToString().ToLowerInvariant()));
+        }
+
+        /// <summary>Breaking something gives an idea of the tool for it.</summary>
+        public void NoticeTool(string uid, Block block)
+        {
+            // Some things only come loose with one tool, such as grass with a knife. Other plants break as fast by hand.
+            string needed = block.Drops?.FirstOrDefault(drop => drop.Tool != null)?.Tool?.ToString().ToLowerInvariant();
+            if ((needed ?? (block.BlockMaterial == EnumBlockMaterial.Plant ? null : ToolsFor(block.BlockMaterial))) is string tools) server.Learn(uid, new Fact(Subjects.Of(block), "suits", tools));
         }
 
         void OnBlockBroken(IServerPlayer player, int oldBlockId, BlockSelection blockSel)
@@ -86,6 +125,9 @@ namespace Research
             if (player == null || player.WorldData.CurrentGameMode == EnumGameMode.Creative) return;
             Block block = sapi.World.GetBlock(oldBlockId);
             if (block?.Code == null) return;
+
+            server.Notice(player.PlayerUID, block);
+            NoticeTool(player.PlayerUID, block);
 
             EnumTool? tool = player.InventoryManager.ActiveTool;
             var drops = (block.Drops ?? Array.Empty<BlockDropItemStack>())

@@ -66,6 +66,8 @@ namespace Research
             Section("alloy", Alloy);
             Section("lab", Lab);
             Section("item text", ItemText);
+            Section("ideas", Ideas);
+            Section("library", LibraryRoom);
             Section("pit kiln", PitKiln);
             Section("charcoal", CharcoalStart);
         }
@@ -96,6 +98,8 @@ namespace Research
                 .Concat(new[] { "fired", "exposed", "wentout" }.Select(stage => "research:log-pitkiln-" + stage))
                 .Concat(system.Content.Tests.SelectMany(test => new[] { test.PartName, test.RestName }))
                 .Concat(LabTexts)
+                .Concat(system.Content.Categories.Select(category => category.Title)).Concat(system.Content.Questions.Select(question => question.Text))
+                .Concat(new[] { "title", "tab-topics", "no-room", "no-shelves", "packed", "added", "about-title", "about-1", "about-count", "about-authors", "about-author", "questions-title", "questions-1", "questions-none", "things", "layout", "alloys", "bars", "open", "topics", "siblings", "written" }.Select(key => "research:library-" + key))
                 .Concat(Enum.GetNames<EnumTool>().Select(tool => "research:tool-" + tool.ToLowerInvariant()));
             var missing = keys.Where(key => key != null && !Lang.HasTranslation(key)).ToList();
             Check("every text exists", missing.Count == 0, string.Join(", ", missing));
@@ -499,6 +503,136 @@ namespace Research
             var patched = HarmonyLib.Harmony.GetPatchInfo(AccessTools.Method(typeof(CollectibleObject), nameof(CollectibleObject.GetHeldItemInfo)));
             Check("the item text is watched", patched?.Owners.Contains("research") == true);
             Check("hiding melting points can be switched off", !SerializerUtil.Deserialize<ResearchConfig>(SerializerUtil.Serialize(new ResearchConfig { HideMeltingPoints = false })).HideMeltingPoints && new ResearchConfig().HideMeltingPoints);
+        }
+
+        void Ideas()
+        {
+            Server.Forget(Uid);
+            Observers watch = Server.Observers;
+            watch.Handle(Uid, BlockOf("log-placed-oak-ud"));
+            Check("picking something up gives ideas about it", Book.Knows("block:game:log-placed-oak-ud", "handled") && Book.Knows("block:game:log-placed-oak-ud", "observed/log"), string.Join(", ", Book.Facts.Values.Select(fact => fact.Property)));
+            var tools = new[] { EnumBlockMaterial.Stone, EnumBlockMaterial.Soil, EnumBlockMaterial.Wood, EnumBlockMaterial.Plant, EnumBlockMaterial.Leaves, EnumBlockMaterial.Ore, EnumBlockMaterial.Sand }.ToDictionary(material => material, watch.ToolsFor);
+            Check("breaking something hints at the tool for it", tools[EnumBlockMaterial.Stone] == "pickaxe" && tools[EnumBlockMaterial.Soil] == "shovel" && tools[EnumBlockMaterial.Wood]?.Contains("axe") == true, string.Join("; ", tools.Select(entry => entry.Key + ": " + entry.Value)));
+            watch.NoticeTool(Uid, BlockOf("rock-granite"));
+            Check("the hint reads well", Book.Get("block:game:rock-granite", "suits") is Fact suits && ThingPage.DescribeTools(suits) == "Works best with: pickaxe.");
+            Block grass = sapi.World.Blocks.First(block => block.Code?.Path.StartsWith("tallgrass-") == true && block.Drops?.Any(drop => drop.Tool != null) == true);
+            watch.NoticeTool(Uid, grass);
+            watch.NoticeTool(Uid, sapi.World.Blocks.First(block => block.Code?.Path.StartsWith("flower-") == true && block.BlockMaterial == EnumBlockMaterial.Plant));
+            Check("plants only hint at a tool that matters", Book.Get(Subjects.Of(grass), "suits")?.Value == "knife" && !Book.Matches("block:game:flower-*|suits"), Book.Get(Subjects.Of(grass), "suits")?.Value);
+            Server.Forget(Uid);
+            watch.Handle(Uid, BlockOf("log-placed-oak-ud"));
+            Check("after forgetting, things strike you anew", Book.Knows("block:game:log-placed-oak-ud", "observed/log"));
+        }
+
+        /// <summary>A closed stone room, 5 wide and 3 high inside, with a desk in the middle.</summary>
+        BlockEntityLibraryDesk DeskRoom(BlockPos corner, bool roof, bool shelf, ItemStack desk = null)
+        {
+            IBlockAccessor blocks = sapi.World.BlockAccessor;
+            for (int x = 0; x <= 6; x++)
+                for (int y = 0; y <= 4; y++)
+                    for (int z = 0; z <= 6; z++)
+                    {
+                        bool wall = x is 0 or 6 || z is 0 or 6 || y == 0 || (y == 4 && roof);
+                        blocks.SetBlock(wall ? BlockOf("rock-granite").Id : 0, corner.AddCopy(x, y, z));
+                    }
+            if (shelf) blocks.SetBlock(BlockOf("bookshelf").Id, corner.AddCopy(1, 1, 3));
+            BlockPos at = corner.AddCopy(3, 1, 3);
+            blocks.SetBlock(BlockOf("research:librarydesk-north").Id, at, desk ?? new ItemStack(BlockOf("research:librarydesk-north")));
+            return (BlockEntityLibraryDesk)blocks.GetBlockEntity(at);
+        }
+
+        void LibraryRoom()
+        {
+            Libraries libraries = Server.Libraries;
+            ResearchContent content = system.Content;
+            const string nugget = "item:game:nugget-nativecopper", copper = "item:game:ingot-copper", tin = "item:game:ingot-tin", bronze = "item:game:ingot-tinbronze", other = "item:game:nugget-malachite";
+            const string Friend = "research-selftest-friend";
+            Server.Forget(Uid); Server.Forget(FarUid); Server.Forget(Friend);
+            Check("the desk has a recipe", sapi.World.GridRecipes.Any(r => r.Output.ResolvedItemStack?.Collectible.Code.ToString() == "research:librarydesk-north"));
+
+            BlockEntityLibraryDesk open = DeskRoom(origin.AddCopy(-20, 12, -8), false, true), bare = DeskRoom(origin.AddCopy(-10, 12, -8), true, false), desk = DeskRoom(origin.AddCopy(0, 12, -8), true, true);
+            string noRoof = open.Problem(out _), noShelf = bare.Problem(out _), none = desk.Problem(out int shelves);
+            Check("a library is an enclosed room with a bookshelf", noRoof == "research:library-no-room" && noShelf == "research:library-no-shelves" && none == null && shelves == 1, noRoof + ", " + noShelf + ", " + (none ?? "fine") + ", " + shelves + " shelves");
+            Check("elsewhere the desk opens nothing", libraries.Open(open, Uid, "Ada") is { Library: null, Problem: not null });
+
+            // What Ada found out on her own
+            Server.Learn(Uid, new Fact(nugget, "observed/metallic", "research:obs-metallic"));
+            Server.Learn(Uid, new Fact(nugget, "heat", null, 900));
+            Server.Learn(Uid, new Fact(nugget, "examined"));
+            Server.Learn(Uid, new Fact(nugget, "becomes/crucible", copper));
+            Server.Learn(Uid, new Fact(copper, "madefrom/crucible", nugget));
+            Server.Learn(Uid, new Fact("item:game:knife-generic-flint", "crafted/x", "item:game:knifeblade-flint,item:game:stick"));
+            Server.Learn(Uid, new Fact(Subjects.KnapShape("knifeblade"), "known", "item:game:knifeblade-flint"));
+            LibraryPacket packet = libraries.Open(desk, Uid, "Ada");
+            Library library = packet.Library;
+            Check("sitting down writes down what you know", packet.Added == 6 && library.Book.Facts.Count == 6 && !library.Book.Knows(nugget, "examined"), packet.Added + " findings");
+            Check("only findings, and nothing twice", libraries.Open(desk, Uid, "Ada").Added == 0);
+
+            // Ben knows something else, and something sharper
+            Server.Learn(FarUid, new Fact(nugget, "heat", null, 1050, 1100));
+            Server.Learn(FarUid, new Fact(other, "observed/metallic", "research:obs-metallic"));
+            Server.Learn(FarUid, new Fact(tin, "madefrom/crucible", "item:game:nugget-cassiterite"));
+            int added = libraries.Open(desk, FarUid, "Ben").Added;
+            Fact heat = library.Book.Get(nugget, "heat");
+            Check("several people make it better", added == 3 && heat.Low == 1050 && heat.High == 1100 && library.Credits[heat.Key].Author == "Ben" && library.Credits[Fact.KeyOf(nugget, "becomes/crucible")].Author == "Ada", JournalText(heat));
+            Check("opening it doesn't hand out answers unread", !Server.BookOf(FarUid).Knows(nugget, "becomes/crucible"));
+
+            // A stranger reads one page, then a topic
+            libraries.Study(desk, Friend, nugget, null);
+            KnowledgeBook reader = Server.BookOf(Friend);
+            Check("reading a page teaches what is on it", reader.Get(nugget, "heat")?.High == 1100 && reader.Knows(nugget, "becomes/crucible") && !reader.Knows(other, "observed/metallic"));
+            libraries.Study(desk, Friend, "item:game:knifeblade-flint", null);
+            Check("reading about a tool head teaches its shape", reader.Knows(Subjects.KnapShape("knifeblade"), "known"));
+            JournalPageDef hafting = content.Pages.Find(page => page.Code == "hafting");
+            int before = hafting.UnlockedSections(reader);
+            libraries.Study(desk, Friend, null, "hafting");
+            Check("reading a topic teaches the topic", before < hafting.UnlockedSections(library.Book) && hafting.UnlockedSections(reader) == hafting.UnlockedSections(library.Book), before + " then " + hafting.UnlockedSections(reader) + " parts");
+            Server.Learn(Friend, new Fact("test:x", "drops", "mine"));
+            Server.Learn(Friend, new Fact("test:x", "drops", "read"), true);
+            Check("reading never overwrites your own finding", reader.Get("test:x", "drops").Value == "mine");
+
+            // Groups
+            Server.Forget(Friend);
+            desk.OwnerUid = Uid;
+            libraries.GroupsOverride = uid => uid == Uid || uid == Friend ? new[] { 7 } : new[] { 8 };
+            Server.ForgetSome(FarUid, 1);
+            libraries.Share(desk, new[] { Friend, FarUid });
+            libraries.GroupsOverride = null;
+            Check("group members learn by being there, others don't", Server.BookOf(Friend).Facts.Count == library.Book.Facts.Count && Server.BookOf(FarUid).Facts.Count == 0);
+            Server.ForgetSome(Uid, 1);
+            libraries.Share(desk, new[] { Uid });
+            Check("a library brings back what dying cost", Book.Get(nugget, "heat")?.High == 1100 && Book.Facts.Count == library.Book.Facts.Count);
+
+            // The wiki itself
+            string Kinds(params string[] subjects) => string.Join(", ", subjects.Select(subject => subject.Split(':')[2] + " in " + LibraryPages.CategoryOf(content, Subjects.Resolve(sapi.World, subject)).Substring(LibraryPages.CategoryPrefix.Length)));
+            string kinds = Kinds(nugget, "item:game:knife-generic-flint", "item:game:fruit-blueberry", "block:game:log-placed-oak-ud", "item:game:stone-granite", "block:game:rock-granite", "item:game:feather");
+            Check("things are sorted by kind", kinds == "nugget-nativecopper in metal, knife-generic-flint in tools, fruit-blueberry in food, log-placed-oak-ud in plants, stone-granite in earth, rock-granite in earth, feather in other", kinds);
+            Check("pages link to others of their kind", LibraryPages.Siblings(sapi.World, library.Book, Subjects.Resolve(sapi.World, nugget)).SequenceEqual(new[] { other }));
+            Check("pages link to their topics and back", LibraryPages.TopicsAbout(content, library.Book, nugget).Any(page => page.Code == "metals") && LibraryPages.ThingsIn(content.Pages.Find(page => page.Code == "metals"), library.Book).Contains(nugget));
+            var layouts = LibraryPages.LayoutsFor(sapi.World, "item:game:knife-generic-flint", library.Book.Get("item:game:knife-generic-flint", "crafted/x")).ToList();
+            Check("what was crafted shows how it is laid out", layouts.Count >= 1 && layouts[0].used.Length == 2, layouts.Count + " layout");
+            string questions = LibraryPages.OpenQuestions(content, library.Book, library.Book.Facts.Values.Select(fact => Subjects.Resolve(sapi.World, fact.Subject)).Where(thing => thing != null).Distinct());
+            Check("the library knows what it doesn't know", questions.Contains("nugget-malachite") && !questions.Contains("nugget-nativecopper") && questions.Contains(Lang.Get("research:question-mix")), questions.Replace("\n", " / "));
+
+            // A lab result, on the right pages
+            Server.Record(Uid, new ExperimentEntry { Process = "lab-tinbronze", Outcome = "research:log-bar", Args = new[] { "10", "game:material-tin", "research:lab-strike-2", "research:lab-bend-1" } });
+            foreach (var (metal, low, high) in new[] { (tin, 8.0, 12.0), (copper, 88.0, 92.0) }) Server.Learn(Uid, new Fact(bronze, "share/" + metal, null, low, high));
+            libraries.Open(desk, Uid, "Ada");
+            libraries.Open(desk, Uid, "Ada");
+            Check("lab results land on their pages", new[] { bronze, tin, copper }.All(subject => LibraryPages.TestBars(content, library.Book, subject).Count == 1) && LibraryPages.AlloysWith(library.Book, tin).SequenceEqual(new[] { bronze }), LibraryPages.TestBars(content, library.Book, tin).FirstOrDefault());
+            Check("an answered question goes away", !LibraryPages.QuestionsAbout(content, library.Book, tin).Contains(Lang.Get("research:question-mix")));
+            Check("it says who wrote it", LibraryPages.CreditLine(library, library.Book.Facts.Values.Where(fact => fact.Subject == nugget))?.Contains("Ada") == true && LibraryPages.About(packet, 5).Contains("Ben"), LibraryPages.CreditLine(library, library.Book.Facts.Values.Where(fact => fact.Subject == nugget)));
+
+            // Moving house, and saving
+            BlockPos at = desk.Pos.Copy();
+            ItemStack[] drops = sapi.World.BlockAccessor.GetBlock(at).GetDrops(sapi.World, at, null);
+            BlockEntityLibraryDesk moved = DeskRoom(origin.AddCopy(10, 12, -8), true, true, drops[0]);
+            Check("a broken desk keeps its library", drops.Length == 1 && moved.LibraryId == desk.LibraryId && libraries.Open(moved, Uid, "Ada").Library == library && open.LibraryId != desk.LibraryId, drops[0].Attributes.GetInt("libraryFindings") + " findings carried");
+            libraries.Save();
+            var saved = SerializerUtil.Deserialize<Library>(sapi.WorldManager.SaveGame.GetData("research-library:" + desk.LibraryId));
+            var sent = SerializerUtil.Deserialize<LibraryPacket>(SerializerUtil.Serialize(libraries.Open(desk, Uid, "Ada")));
+            Check("libraries are saved and reach the reader's screen", saved.Book.Facts.Count == library.Book.Facts.Count && saved.Credits.Count == library.Credits.Count && saved.Book.Experiments.Count == 1 && sent.Library.Book.Get(nugget, "heat").Low == 1050 && sent.Desk.Equals(at));
+            Server.Forget(Friend);
         }
 
         void PitKiln()

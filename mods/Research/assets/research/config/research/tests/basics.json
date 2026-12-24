@@ -9,7 +9,8 @@
   },
   {
     "code": "tinbronze", "kind": "mix",
-    "alloy": "item:game:ingot-tinbronze", "part": "item:game:ingot-tin", "partName": "game:material-tin", "restName": "game:material-copper",
+    "alloy": "item:game:ingot-tinbronze", "part": "item:game:ingot-tin", "rest": "item:game:ingot-copper",
+    "partName": "game:material-tin", "restName": "game:material-copper",
     "cost": 1, "maxShare": 40,
     "strike": [-1, 0, 2.5],
     "bend": [-0.5, 1, 2.5]

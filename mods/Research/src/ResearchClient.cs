@@ -16,6 +16,7 @@ namespace Research
         readonly ResearchSystem system;
         readonly IClientNetworkChannel channel;
         JournalDialog journal;
+        LibraryDialog library;
 
         public KnowledgeBook Book { get; private set; } = new();
         /// <summary>Goes up whenever the book changes.</summary>
@@ -27,6 +28,7 @@ namespace Research
             this.system = system;
             this.channel = channel;
             channel.SetMessageHandler<KnowledgePacket>(OnKnowledge);
+            channel.SetMessageHandler<LibraryPacket>(OnLibrary);
             capi.Event.LevelFinalize += TakeOverHandbook;
         }
 
@@ -55,6 +57,7 @@ namespace Research
                 bool isNew = !Book.Facts.ContainsKey(fact.Key);
                 Book.Facts[fact.Key] = fact;
                 if (isNew && fact.Property == "known" && fact.Subject.StartsWith("shape:", StringComparison.Ordinal)) news.Add(ShapeNews(fact));
+                else if (isNew && library?.IsOpened() != true) news.Add(IdeaNews(fact));
             }
             foreach (ExperimentEntry entry in packet.Experiments ?? new())
             {
@@ -67,7 +70,27 @@ namespace Research
             }
 
             journal?.MarkOutdated();
-            if (news.Count > 0) capi.TriggerIngameDiscovery(this, "research-news", string.Join("\n", news.Where(line => line != null).Take(3)));
+            news.RemoveAll(line => line == null);
+            if (news.Count > 0) capi.TriggerIngameDiscovery(this, "research-news", string.Join("\n", news.Take(3)));
+        }
+
+        /// <summary>First thoughts about something just picked up or broken.</summary>
+        string IdeaNews(Fact fact)
+        {
+            string idea = fact.Property.StartsWith("observed/", StringComparison.Ordinal) ? Lang.Get(fact.Value) : fact.Property == "suits" ? ThingPage.DescribeTools(fact) : null;
+            CollectibleObject thing = idea == null ? null : Subjects.Resolve(capi.World, fact.Subject);
+            return thing == null ? null : Lang.Get("research:news-idea", new ItemStack(thing).GetName(), idea);
+        }
+
+        void OnLibrary(LibraryPacket packet)
+        {
+            if (packet.Problem != null)
+            {
+                capi.TriggerIngameError(this, "research-library", Lang.Get(packet.Problem));
+                return;
+            }
+            library.Show(packet);
+            if (packet.Added > 0) capi.TriggerIngameDiscovery(this, "research-library", Lang.Get("research:library-added", packet.Added));
         }
 
         string ShapeNews(Fact fact)
@@ -81,12 +104,13 @@ namespace Research
         void TakeOverHandbook()
         {
             journal = new JournalDialog(capi, system.Content, () => Book);
-            capi.Gui.RegisterDialog(journal);
+            library = new LibraryDialog(capi, system.Content, channel.SendPacket);
+            capi.Gui.RegisterDialog(journal, library);
 
             Override("handbook", OnJournalKey);
             Override("selectionhandbook", OnExamineKey);
-            OverrideLink("handbook", target => journal.OpenPage(target));
-            OverrideLink("handbooksearch", target => journal.OpenSearch(target));
+            OverrideLink("handbook", target => journal.OpenPage(target), target => library.OpenPage(target));
+            OverrideLink("handbooksearch", target => journal.OpenSearch(target), target => library.OpenSearch(target));
         }
 
         void Override(string hotkey, ActionConsumable<KeyCombination> handler)
@@ -96,12 +120,15 @@ namespace Research
             capi.Input.SetHotKeyHandler(hotkey, combination => JournalActive ? handler(combination) : vanilla?.Invoke(combination) == true);
         }
 
-        void OverrideLink(string protocol, Action<string> open)
+        static string TargetOf(LinkTextComponent link, string protocol) => link.Href.Substring(protocol.Length + 3).Replace("\\", "");
+
+        void OverrideLink(string protocol, Action<string> open, Action<string> openInLibrary)
         {
             if (!capi.LinkProtocols.TryGetValue(protocol, out Action<LinkTextComponent> vanilla)) return;
             capi.LinkProtocols[protocol] = link =>
             {
-                if (JournalActive) open(link.Href.Substring(protocol.Length + 3).Replace("\\", ""));
+                if (library.IsOpened() && openInLibrary != null) openInLibrary(TargetOf(link, protocol));
+                else if (JournalActive) open(TargetOf(link, protocol));
                 else vanilla(link);
             };
         }
@@ -139,6 +166,10 @@ namespace Research
             return true;
         }
 
-        public void Dispose() => journal?.Dispose();
+        public void Dispose()
+        {
+            journal?.Dispose();
+            library?.Dispose();
+        }
     }
 }

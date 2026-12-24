@@ -65,5 +65,12 @@
       { "when": ["block:research:lab-*|handled"], "hint": "research:page-lab-2-hint", "text": "research:page-lab-2" },
       { "when": ["*|share/*"], "hint": "research:page-lab-3-hint", "text": "research:page-lab-3" }
     ]
+  },
+  {
+    "code": "library", "title": "research:page-library-title", "order": 57,
+    "sections": [
+      { "when": ["item:game:plank-*|handled", "block:research:librarydesk-*|handled"], "text": "research:page-library-1" },
+      { "when": ["block:research:librarydesk-*|handled"], "hint": "research:page-library-2-hint", "text": "research:page-library-2" }
+    ]
   }
 ]

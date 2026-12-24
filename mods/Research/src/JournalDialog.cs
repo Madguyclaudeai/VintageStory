@@ -22,10 +22,9 @@ namespace Research
 
         public override string DialogTitle => Lang.Get("research:journal-title");
 
-        public JournalDialog(ICoreClientAPI capi, ResearchContent content, Func<KnowledgeBook> book)
-            : base(capi, () => CreatePages(capi, content, book()), ComposePage)
-        {
-        }
+        public JournalDialog(ICoreClientAPI capi, ResearchContent content, Func<KnowledgeBook> book) : this(capi, () => CreatePages(capi, content, book())) { }
+
+        protected JournalDialog(ICoreClientAPI capi, OnCreatePagesDelegate createPages) : base(capi, createPages, ComposePage) { }
 
         static List<GuiHandbookPage> CreatePages(ICoreClientAPI capi, ResearchContent content, KnowledgeBook book)
         {
@@ -94,32 +93,60 @@ namespace Research
         }
     }
 
-    /// <summary>A written page about a topic. Sections still to be found out show as a question.</summary>
-    public class GuidePage : GuiHandbookPage
+    /// <summary>A page of text.</summary>
+    public class TextPage : GuiHandbookPage
     {
         readonly ICoreClientAPI capi;
-        readonly JournalPageDef def;
-        readonly KnowledgeBook book;
-        readonly string title, text;
+        readonly string code, category, title, text;
         LoadedTexture texture;
 
-        public override string PageCode => "research-" + def.Code;
-        public override string CategoryCode => JournalDialog.GuideCategory;
+        public override string PageCode => "research-" + code;
+        public override string CategoryCode => category;
         public override bool IsDuplicate => false;
         public override float SearchWeightOffset => 1;
 
-        public GuidePage(ICoreClientAPI capi, JournalPageDef def, KnowledgeBook book)
+        public TextPage(ICoreClientAPI capi, string code, string category, string title, string text)
         {
             this.capi = capi;
-            this.def = def;
-            this.book = book;
-            title = Lang.Get(def.Title);
-            text = ComposeText();
+            this.code = code;
+            this.category = category;
+            this.title = title;
+            this.text = "<font size=\"24\"><strong>" + title + "</strong></font>\n\n" + text;
         }
 
-        string ComposeText()
+        /// <summary>What follows the text.</summary>
+        protected virtual IEnumerable<RichTextComponentBase> More(ICoreClientAPI capi, ActionConsumable<string> openPage) => Array.Empty<RichTextComponentBase>();
+
+        public override PageText GetPageText() => new() { Title = title.ToSearchFriendly(), Text = text.ToSearchFriendly() };
+
+        public override void ComposePage(GuiComposer composer, ElementBounds textBounds, ItemStack[] allstacks, ActionConsumable<string> openPage)
         {
-            var parts = new List<string> { "<font size=\"24\"><strong>" + title + "</strong></font>" };
+            var parts = new List<RichTextComponentBase>(VtmlUtil.Richtextify(capi, text + "\n\n", CairoFont.WhiteSmallText().WithLineHeightMultiplier(1.2)));
+            parts.AddRange(More(capi, openPage));
+            composer.AddRichtext(parts.ToArray(), textBounds, "richtext");
+        }
+
+        public override void RenderListEntryTo(ICoreClientAPI capi, float dt, double x, double y, double cellWidth, double cellHeight)
+        {
+            texture ??= new TextTextureUtil(capi).GenTextTexture(title, CairoFont.WhiteSmallText());
+            capi.Render.Render2DTexturePremultipliedAlpha(texture.TextureId, x + GuiElement.scaled(10), y + GuiElement.scaled(25) / 4 - GuiElement.scaled(3), texture.Width, texture.Height, 50);
+        }
+
+        public override void Dispose()
+        {
+            texture?.Dispose();
+            texture = null;
+        }
+    }
+
+    /// <summary>A written page about a topic. Sections still to be found out show as a question.</summary>
+    public class GuidePage : TextPage
+    {
+        public GuidePage(ICoreClientAPI capi, JournalPageDef def, KnowledgeBook book) : base(capi, def.Code, JournalDialog.GuideCategory, Lang.Get(def.Title), ComposeText(def, book)) { }
+
+        static string ComposeText(JournalPageDef def, KnowledgeBook book)
+        {
+            var parts = new List<string>();
             foreach (JournalSection section in def.Sections)
             {
                 if (section.IsUnlocked(book)) parts.Add(Lang.Get(section.Text));
@@ -133,23 +160,6 @@ namespace Research
                 parts.AddRange(attempts.Select(entry => Lang.Get("research:log-line", (int)entry.Day + 1, LabRules.Text(entry.Outcome, entry.Args))));
             }
             return string.Join("\n\n", parts);
-        }
-
-        public override PageText GetPageText() => new() { Title = title.ToSearchFriendly(), Text = text.ToSearchFriendly() };
-
-        public override void ComposePage(GuiComposer composer, ElementBounds textBounds, ItemStack[] allstacks, ActionConsumable<string> openPage) =>
-            composer.AddRichtext(VtmlUtil.Richtextify(capi, text, CairoFont.WhiteSmallText().WithLineHeightMultiplier(1.2)), textBounds, "richtext");
-
-        public override void RenderListEntryTo(ICoreClientAPI capi, float dt, double x, double y, double cellWidth, double cellHeight)
-        {
-            texture ??= new TextTextureUtil(capi).GenTextTexture(title, CairoFont.WhiteSmallText());
-            capi.Render.Render2DTexturePremultipliedAlpha(texture.TextureId, x + GuiElement.scaled(10), y + GuiElement.scaled(25) / 4 - GuiElement.scaled(3), texture.Width, texture.Height, 50);
-        }
-
-        public override void Dispose()
-        {
-            texture?.Dispose();
-            texture = null;
         }
     }
 
@@ -200,15 +210,19 @@ namespace Research
             AddThings(capi, parts, Lang.Get("research:thing-usedfor"), uses, openPage);
             var sources = book.Facts.Values.Where(fact => (fact.Property == "drops" || fact.Property.StartsWith("drops/", StringComparison.Ordinal)) && Split(fact.Value).Contains(subject)).Select(fact => fact.Subject);
             AddThings(capi, parts, Lang.Get("research:thing-foundin"), sources, openPage);
+            AddMore(capi, parts, openPage);
             return parts.ToArray();
         }
 
+        /// <summary>What a library adds.</summary>
+        protected virtual void AddMore(ICoreClientAPI capi, List<RichTextComponentBase> parts, ActionConsumable<string> openPage) { }
+
         static string[] Split(string value) => (value ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
 
-        static void AddText(ICoreClientAPI capi, List<RichTextComponentBase> parts, string text) =>
+        internal static void AddText(ICoreClientAPI capi, List<RichTextComponentBase> parts, string text) =>
             parts.AddRange(VtmlUtil.Richtextify(capi, text + "\n", CairoFont.WhiteSmallText().WithLineHeightMultiplier(1.2)));
 
-        static void AddThings(ICoreClientAPI capi, List<RichTextComponentBase> parts, string heading, IEnumerable<string> subjects, ActionConsumable<string> openPage)
+        internal static void AddThings(ICoreClientAPI capi, List<RichTextComponentBase> parts, string heading, IEnumerable<string> subjects, ActionConsumable<string> openPage)
         {
             var things = subjects.Distinct().Select(subject => Subjects.Resolve(capi.World, subject)).Where(thing => thing != null).Take(MaxUses).ToList();
             if (things.Count == 0) return;
@@ -228,6 +242,9 @@ namespace Research
             {
                 if (fact.Property.StartsWith("observed/", StringComparison.Ordinal)) yield return Lang.Get(fact.Value);
             }
+
+            Fact suits = facts.Find(fact => fact.Property == "suits");
+            if (suits != null) yield return DescribeTools(suits);
 
             Fact heat = facts.Find(fact => fact.Property == "heat");
             if (heat != null) yield return DescribeHeat(heat);
@@ -265,6 +282,8 @@ namespace Research
                 if (metal != null) yield return Lang.Get("research:thing-share", share.Low, share.High, new ItemStack(metal).GetName());
             }
         }
+
+        public static string DescribeTools(Fact suits) => Lang.Get("research:thing-suits", string.Join(", ", Split(suits.Value).Select(tool => Lang.Get("research:tool-" + tool))));
 
         public static string DescribeHeat(Fact heat)
         {

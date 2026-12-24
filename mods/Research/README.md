@@ -14,6 +14,11 @@ Vintage Story 1.22.7, needed on both server and client. Players learn how the wo
   - *Heat test:* pick a gentle, steady or fierce fire and call the moment the sample melts. A sharp call gives a range of about 30 degrees, each degree late adds two, and repeating narrows it. Uses one sample and one fuel. The fire gets no hotter than its fuel.
   - *Mixing test:* choose the share of tin, pour a bar, and see how it takes a blow and a bend. Neither clue is enough alone. Mark a mix you have poured as the answer; if it is right, the journal gets the real range. Uses one fuel and a piece of each metal per bar.
 
+- **Library desk** (first version of the library): five planks, a feather and a fired bowl. Set it in an enclosed room with a bookshelf or scroll rack. Sitting down writes everything in your journal into the library, then opens it as a wiki: tabs by kind, search, and pages that link to topics, related things, alloys, test bars and open questions, with who wrote it. It holds only what its readers found out, and locks no recipe.
+  - Reading a page teaches what is on it. The owner (whoever set the desk down) and everyone in a group with them learn all of it by being within 12 blocks.
+  - A broken desk keeps its library. What a player forgets on death can be read again.
+- **First ideas:** picking something up gives the same observations as Shift+H, and breaking a block hints at the tool that suits it.
+
 ## Settings
 
 World setting **Knowledge lost on death** (`researchDeathLoss`): `off` (default), `some` or `all`.
@@ -28,6 +33,8 @@ World setting **Knowledge lost on death** (`researchDeathLoss`): `off` (default)
 | `ObserveRange` | `12` | Blocks from a fire, forge or kiln within which players learn |
 | `HeatStep` | `50` | Heat readings are rounded outward to this many degrees |
 | `HideMeltingPoints` | `true` | In survival, item texts show melting points only as far as the player has found them out |
+| `LibraryNeedsRoom` | `true` | The library desk needs an enclosed room with bookshelves |
+| `LibraryShelves` | `1` | How many shelves that room needs |
 | `SomeLossChance` | `0.25` | Chance to forget each fact when the death setting is `some` |
 
 Commands (needs `controlserver`): `/research count|learn|forget <player>`.
@@ -41,6 +48,7 @@ A **fact** is a subject (`item:game:flint`, `block:game:...`, `process:charcoalp
 - **Pages** go in `assets/<modid>/config/research/pages/*.json`. A section unlocks when any `when` pattern (`subject|property`, `*` allowed) and every `all` pattern matches a known fact. Its `hint` shows until then. `text`, `hint` and `title` are lang keys.
 - **Observations** (what Shift+H notices) go in `assets/<modid>/config/research/observations/*.json`.
 - **Tests for the bench** go in `assets/<modid>/config/research/tests/*.json`. A `mix` entry adds another two-metal alloy: `alloy`, `part` (the metal whose share is chosen), `partName`, `restName`, `cost`, `maxShare`, and `strike` and `bend`, the points where one clue gives way to the next (0 is the lowest right share, 1 the highest). The right shares come from the game's alloy recipe. The `heat` entry holds the fire speeds, burn time and how exact a perfect call is.
+- **Library** tabs and questions go in `assets/<modid>/config/research/library/categories.json` and `questions.json`. A question shows on every thing with one of the `when` properties until one of the `unless` properties is known, or `range` has both ends.
 - **Facts from code**, on the server:
 
 ```csharp
@@ -52,7 +60,7 @@ fact.SetString("value", "...");              // or SetDouble("low", ...) / SetDo
 api.Event.PushEvent("research:learn", fact);
 ```
 
-- **Hearing what was learned:** whenever a player learns something, the server pushes the event `research:learned` with `playerUid`, `subject`, `property`, `isNew` and `narrowed` (a known range got tighter). Both are `false` when only the value changed, which can happen without end for random drops, so don't reward that. A fact forgotten on death counts as new when it is learned again.
+- **Hearing what was learned:** whenever a player learns something, the server pushes the event `research:learned` with `playerUid`, `subject`, `property`, `isNew`, `narrowed` (a known range got tighter) and `read` (learned from a library rather than found out). Both are `false` when only the value changed, which can happen without end for random drops, so don't reward that. A fact forgotten on death counts as new when it is learned again.
 - **Sharper heat readings:** set the player stat `researchPrecision`. 1 is normal, 2 halves `HeatStep`.
 
 See `assets/research/config/research/` for working examples.

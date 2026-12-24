@@ -23,5 +23,9 @@ namespace Research
         [ProtoMember(6, IsRequired = true)] public float SomeLossChance = 0.25f;
         /// <summary>In survival mode, item texts show the melting point only as far as the player has found it out.</summary>
         [ProtoMember(7, IsRequired = true)] public bool HideMeltingPoints = true;
+        /// <summary>A library desk only works in an enclosed room with bookshelves.</summary>
+        [ProtoMember(8, IsRequired = true)] public bool LibraryNeedsRoom = true;
+        /// <summary>How many bookshelves or scroll racks that room needs.</summary>
+        [ProtoMember(9, IsRequired = true)] public int LibraryShelves = 1;
     }
 }
