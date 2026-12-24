@@ -62,6 +62,9 @@ Rivers follow the year, from the climate alone, so a chunk loaded after months a
 - Commands: `/rivergen survey [radius]` (flow, width and speed spread, the widest river and a mountain stream), `/rivergen agree [radius] [x z]` (checks the runtime speed rules against worldgen round the widest river).
 
 ## Changes
+- 0.8.3: a creek joining a much bigger river runs straight into the join instead of curving along the big river's bank (the C-shaped loops beside great rivers).
+- 0.8.2: river widths and great rivers come from Overhaul Core 0.7 (Edge.Width: 2-32 for ordinary rivers, 40-96 for the one or two great rivers of a large continent; Edge.Great sets their volume). Needs Overhaul Core 0.7.0. `/rivergen continents [landmass] [map]` lists the great rivers per landmass and draws a map.
+- 0.8.1: slow and calm water get their own surfaces (tools/gen_surfaces.py, from the game's water); test rivers wait for their chunks and float at y 230; dam, reservoir and canal checks pass again.
 - 0.8.0: great rivers up to 96 wide with sloping beds, slope sets speed, gorges, the per-chunk reach map (speed, pools, width, volume), wider floodplains (up to 24), MaxChannelHalfWidth 48.
 - 0.7.4: the seasonal update queue holds each chunk column once and works through unchanged columns quickly. In 0.7.3 it re-queued every loaded column each minute and grew faster than it drained, so newly loaded chunks (and the wash-to-lake join) waited many minutes.
 - 0.7.3: wash mouths also join lakes across chunk borders: once the chunks load, a dry wash cell next to still lake water at its level takes the lake's water, so no lake water is left standing beside an open bed (0.7.2 only joined within one chunk).

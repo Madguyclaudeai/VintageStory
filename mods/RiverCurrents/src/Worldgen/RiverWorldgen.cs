@@ -203,6 +203,18 @@ namespace RiverCurrents.Worldgen
                             tier = RiverTiers.Faster(tier);
                             System.Threading.Interlocked.Increment(ref StatGorges);
                         }
+                        bool mainInflow = false;
+                        if (wIn * 2 < wOut && plan.Into.TryGetValue(RiverPlanner.Key(n.I, n.J), out var inflows))
+                            foreach (var o in inflows) if (o != e && RiverShape.EdgeWidth(o) * 2 >= wOut) { mainInflow = true; break; }
+                        if (mainInflow)
+                        {
+                            // A tributary joining a much bigger river: run it straight into the join. A curve from its
+                            // midpoint toward the big river's next midpoint cuts the corner, so the creek left the big river's
+                            // bank and curved back into it in a C (seen beside great rivers with Core 0.7).
+                            AddLine(samples, mx, mz, n.X, n.Z, wIn, wIn, yN, false, steep || yU > yN, false);
+                            Mark(samples, first, tier, RiverShape.Volume(e), gorge);
+                            continue;
+                        }
                         bool ford = !steep && !(yU > yN) && !m.Sea && !gorge && Math.Min(wIn, wOut) >= 5 && Math.Max(wIn, wOut) <= 24
                             && planner.Hash01(n.I, n.J, 77) < RiverRules.Config.WorldgenFordChance;
                         AddCurve(samples, mx, mz, n.X, n.Z, ox, oz, wIn, wOut, yN, m.Sea, steep, yU > yN, ford);
