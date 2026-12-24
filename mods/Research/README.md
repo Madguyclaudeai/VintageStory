@@ -27,6 +27,7 @@ World setting **Knowledge lost on death** (`researchDeathLoss`): `off` (default)
 | `KnappingHints` | `Strong` | `Off`, `Mild` or `Strong` |
 | `ObserveRange` | `12` | Blocks from a fire, forge or kiln within which players learn |
 | `HeatStep` | `50` | Heat readings are rounded outward to this many degrees |
+| `HideMeltingPoints` | `true` | In survival, item texts show melting points only as far as the player has found them out |
 | `SomeLossChance` | `0.25` | Chance to forget each fact when the death setting is `some` |
 
 Commands (needs `controlserver`): `/research count|learn|forget <player>`.

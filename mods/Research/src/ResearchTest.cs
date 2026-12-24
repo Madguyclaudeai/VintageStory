@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text;
 using HarmonyLib;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
@@ -64,6 +65,7 @@ namespace Research
             Section("heat", Heat);
             Section("alloy", Alloy);
             Section("lab", Lab);
+            Section("item text", ItemText);
             Section("pit kiln", PitKiln);
             Section("charcoal", CharcoalStart);
         }
@@ -466,6 +468,37 @@ namespace Research
             var sent = SerializerUtil.Deserialize<LabReply>(SerializerUtil.Serialize(bench.StartHeat(Uid)));
             Check("a lit fire reaches the player's screen", sent.Run?.MeltsAt > 0 && sent.Run.SoftensAt < sent.Run.MeltsAt);
             Check("calls and shares reach the server", SerializerUtil.Deserialize<double>(SerializerUtil.Serialize(1084.5)) == 1084.5 && SerializerUtil.Deserialize<int>(SerializerUtil.Serialize(12)) == 12);
+        }
+
+        void ItemText()
+        {
+            string Text(string code, KnowledgeBook book)
+            {
+                var slot = new DummySlot(Item(code));
+                var text = new StringBuilder();
+                slot.Itemstack.Collectible.GetHeldItemInfo(slot, text, sapi.World, false);
+                if (book != null) HeldInfoPatch.HideMeltingPoint(text, sapi.World, slot.Itemstack, book);
+                return text.ToString();
+            }
+            const string copper = "nugget-nativecopper", subject = "item:game:nugget-nativecopper";
+            var book = new KnowledgeBook();
+            string vanilla = Text(copper, null), unknown = Text(copper, book);
+            Check("a melting point is hidden until found out", vanilla.Contains("1084") && !unknown.Contains("1084") && unknown.Contains(Lang.Get("research:held-melts-unknown")), unknown.Trim().Replace("\r", "").Replace("\n", " / "));
+            book.Learn(new Fact(subject, "heat", null, 900));
+            string above = Text(copper, book);
+            book.Learn(new Fact(subject, "heat", null, null, 1100));
+            string between = Text(copper, book);
+            Check("item text shows what was found out", above.Contains(Lang.Get("research:held-melts-above", 900)) && between.Contains(Lang.Get("research:held-melts-between", 900, 1100)), Lang.Get("research:held-melts-between", 900, 1100));
+            Check("the rest of the text stays", unknown.Replace(Lang.Get("research:held-melts-unknown"), Lang.Get("game:smeltpoint-smelt", 1084)) == vanilla);
+
+            // No metal, ore or other smeltable may still give its number away
+            var leaks = sapi.World.Items.Where(item => item?.Code != null && item.CombustibleProps is { MeltingPoint: > 0, SmeltingType: EnumSmeltType.Smelt })
+                .Where(item => Text(item.Code.ToString(), new KnowledgeBook()).Contains(Lang.Get("game:smeltpoint-smelt", item.CombustibleProps.MeltingPoint))).Select(item => item.Code.Path).ToList();
+            int smeltable = sapi.World.Items.Count(item => item?.Code != null && item.CombustibleProps is { MeltingPoint: > 0, SmeltingType: EnumSmeltType.Smelt });
+            Check("no smeltable item gives its melting point away", smeltable > 20 && leaks.Count == 0, smeltable + " items" + (leaks.Count > 0 ? ": " + string.Join(", ", leaks.Take(8)) : ""));
+            var patched = HarmonyLib.Harmony.GetPatchInfo(AccessTools.Method(typeof(CollectibleObject), nameof(CollectibleObject.GetHeldItemInfo)));
+            Check("the item text is watched", patched?.Owners.Contains("research") == true);
+            Check("hiding melting points can be switched off", !SerializerUtil.Deserialize<ResearchConfig>(SerializerUtil.Serialize(new ResearchConfig { HideMeltingPoints = false })).HideMeltingPoints && new ResearchConfig().HideMeltingPoints);
         }
 
         void PitKiln()

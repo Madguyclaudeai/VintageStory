@@ -21,5 +21,7 @@ namespace Research
         [ProtoMember(5, IsRequired = true)] public int HeatStep = 50;
         /// <summary>Chance to forget each fact on death when the world setting researchDeathLoss is "some".</summary>
         [ProtoMember(6, IsRequired = true)] public float SomeLossChance = 0.25f;
+        /// <summary>In survival mode, item texts show the melting point only as far as the player has found it out.</summary>
+        [ProtoMember(7, IsRequired = true)] public bool HideMeltingPoints = true;
     }
 }
