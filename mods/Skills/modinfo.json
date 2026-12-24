@@ -4,7 +4,7 @@
   "name": "Skills",
   "description": "Get better at what you do. Finished work earns experience in its own skill and a little general experience, which you spend on perks.",
   "authors": ["Ginest"],
-  "version": "0.1.1",
+  "version": "0.1.2",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,

@@ -4,6 +4,6 @@ A series of Vintage Story overhaul mods. Each mod lives in its own folder under 
 
 | Mod | Folder | Status |
 |---|---|---|
-| Skills | [`mods/Skills`](mods/Skills) | 0.1.1 test build |
+| Skills | [`mods/Skills`](mods/Skills) | 0.1.2 test build |
 
 `tools/` holds helper scripts used to build mod assets.

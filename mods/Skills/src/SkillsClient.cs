@@ -33,7 +33,8 @@ namespace Skills
             this.clientConfig = clientConfig;
             channel.SetMessageHandler<SkillsPacket>(OnSkills);
 
-            capi.Input.RegisterHotKey(HotkeyCode, Lang.Get("skills:hotkey"), GlKeys.K, HotkeyType.GUIOrOtherControls);
+            // Not K: the game's introduction tip takes that key for itself while it is on screen
+            capi.Input.RegisterHotKey(HotkeyCode, Lang.Get("skills:hotkey"), GlKeys.L, HotkeyType.GUIOrOtherControls);
             capi.Input.SetHotKeyHandler(HotkeyCode, _ => Toggle());
             capi.Event.LevelFinalize += () =>
             {
@@ -74,7 +75,7 @@ namespace Skills
             var fresh = now.Where(category => !ready.Contains(category)).ToList();
             ready = now;
             if (quietly || !clientConfig.ShowPerkReady || fresh.Count == 0 || dialog?.IsOpened() == true) return;
-            string key = capi.Input.GetHotKeyByCode(HotkeyCode)?.CurrentMapping?.ToString() ?? "K";
+            string key = capi.Input.GetHotKeyByCode(HotkeyCode)?.CurrentMapping?.ToString() ?? "L";
             capi.TriggerIngameDiscovery(this, "skills-ready", Lang.Get("skills:perk-ready", CategoryName(fresh[0]), key));
         }
 

@@ -4,7 +4,7 @@ Vintage Story 1.22.7, needed on both server and client. Finished work earns expe
 
 ## In game
 
-- **K** opens the skills window. Perks use the skill's own experience first; general experience covers the rest, in any skill.
+- **L** opens the skills window. Perks use the skill's own experience first; general experience covers the rest, in any skill.
 - The first time you make or do something is worth three times as much. Repeating one thing quickly is worth less and less (never below 20%) and recovers within a game day.
 - Classes earn 25% more in the skills that suit them. Commoners earn more general experience instead.
 - A skill's perks can be unlearned at any time for a full refund.
