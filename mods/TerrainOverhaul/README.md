@@ -31,6 +31,14 @@ A net of sharp ridges and gullies with flat pans between, on about 7% of dry lan
 
 How it works: `BadlandField` shapes the ground with everything else, `BadlandLayers` swaps the rock after the game's rock layers (Terrain pass, 0.15), and `BadlandBare` takes the soil off the slopes after the block layers (0.402).
 
+## Rift valleys (since 0.8.0)
+A few long rifts inland, on about 1% of the land, often more than 10,000 blocks long.
+
+- A broad low floor about 1,000 blocks wide lies between raised shoulders. One side falls in a single high wall, the other in two steps with a bench between, and the sides change over along the rift. Ravines cut back into the walls.
+- Long basins in the floor become lakes where rivers or rain feed them, by the same rules as other low ground. Otherwise they are dry, down to 25 blocks below sea level.
+- World Layout's own rifts lie almost entirely at sea, so this mod lays its own lines.
+- Only in worlds made with 0.8.0 or later (stored in the save).
+
 ## Valleys
 Valleys follow the planned rivers. With River Currents the rivers run in them; without it they are dry, or hold whatever water the game puts there.
 
@@ -61,7 +69,7 @@ How it works: `Hydrology` answers "wet or dry" on a 32-block grid from the plann
 ## Notes
 - Only new chunks change. Best in a new world: at the edge of land explored before installing the mod, a valley can start abruptly.
 - Valleys fade out before story locations.
-- Config `ModConfig/terrainoverhaul.json`: `Mountains`, `MountainHeight`, `Plateaus`, `Badlands`, `LowerSea`, `Valleys`, `ValleyWidth`, `DryValleys`, `CanyonShare`, `CanyonDepth`, `TerraceShare`, `FedLakes` (false keeps the game's own lakes), `SnowmeltLakes`, `DryDepth`, `LakeRainfall`.
+- Config `ModConfig/terrainoverhaul.json`: `Mountains`, `MountainHeight`, `Plateaus`, `Badlands`, `Rifts`, `LowerSea`, `Valleys`, `ValleyWidth`, `DryValleys`, `CanyonShare`, `CanyonDepth`, `TerraceShare`, `FedLakes` (false keeps the game's own lakes), `SnowmeltLakes`, `DryDepth`, `LakeRainfall`.
 - Commands (server control privilege, also from the console): `/valley near`, `/valley probe`, `/valley map [radius] [blocksPerPixel] [east] [south]`, `/valley tour [radius]` (generates, checks and draws the nearest valley of each kind), `/valley stats`.
 
 ## Build

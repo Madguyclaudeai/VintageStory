@@ -34,6 +34,9 @@ namespace TerrainOverhaul.Land
             spur = new LandNoise(seed, 314); peaks = new LandNoise(seed, 315); gully = new SlopeStripes(new LandNoise(seed, 316)); rough = new LandNoise(seed, 317);
         }
 
+        /// <summary>Where each kind of land lies.</summary>
+        public RangeMap Ranges => ranges;
+
         /// <summary>How mountainous a spot is, 0 to 1; half or more is inside a range.</summary>
         public RangeMap.Spot Range(double x, double z) => ranges.At(x, z);
 

@@ -24,13 +24,15 @@ namespace TerrainOverhaul.Land
             public float Dry;
             /// <summary>0 no badlands to 1 their heart. Only in dry country, outside ranges and plateaus.</summary>
             public float Badland;
+            /// <summary>0 no rift valley to 1 fully open, wherever <see cref="RiftDistance"/> is small enough to matter.</summary>
+            public float Rift;
         }
 
         const int Step = 128, Tile = 16;
 
         readonly Func<IPlanet> planet;
         readonly Func<double, double, float> quiet;
-        readonly LandNoise belts, along, ages, tables, badlands;
+        readonly LandNoise belts, along, ages, tables, badlands, rifts;
         readonly ConcurrentDictionary<long, Spot[]> tiles = new ConcurrentDictionary<long, Spot[]>(PlaceKeys.Comparer);
 
         /// <param name="planet">Looked up on use: it only exists once world generation is set up.</param>
@@ -44,7 +46,11 @@ namespace TerrainOverhaul.Land
             ages = new LandNoise(seed, 303);
             tables = new LandNoise(seed, 304);
             badlands = new LandNoise(seed, 305);
+            rifts = new LandNoise(seed, 306);
         }
+
+        /// <summary>False in worlds without rift valleys, whose other land must not make room for them.</summary>
+        public bool HasRifts { get; init; }
 
         public Spot At(double x, double z)
         {
@@ -64,6 +70,7 @@ namespace TerrainOverhaul.Land
                     s.Table += n.Table * w;
                     s.Dry += n.Dry * w;
                     s.Badland += n.Badland * w;
+                    s.Rift += n.Rift * w;
                 }
             return s;
         }
@@ -117,14 +124,23 @@ namespace TerrainOverhaul.Land
             // Plateaus take about a tenth of all land, and a sixth of dry country.
             float level = tables.Fbm(x / 6500, z / 6500, 2) + 0.16f * s.Dry;
             s.Table = Smooth(0.02f, 0.62f, level) * inland * (1 - Smooth(0.06f, 0.30f, s.Strength));
+            if (HasRifts) s.Rift = Smooth(0.10f, 0.46f, rifts.Fbm(x / 15000 + 500, z / 15000, 2)) * inland * (1 - Smooth(0.06f, 0.30f, s.Strength));
+            if (s.Rift > 0)
+            {
+                float d = Math.Abs(RiftDistance(x, z, out _, out _));
+                if (d > RiftReach) s.Rift = 0;
+                // Rifts cut through plateaus.
+                else s.Table *= 1 - s.Rift * Smooth(RiftReach, RiftReach - 700, d);
+            }
             if (s.Dry > 0)
-                s.Badland = Smooth(0.10f, 0.34f, badlands.Fbm(x / 4300, z / 4300, 2)) * s.Dry * inland * (1 - Smooth(0.10f, 0.35f, s.Table)) * (1 - Smooth(0.06f, 0.30f, s.Strength));
+                s.Badland = Smooth(0.10f, 0.34f, badlands.Fbm(x / 4300, z / 4300, 2)) * s.Dry * inland * (1 - Smooth(0.10f, 0.35f, s.Table)) * (1 - Smooth(0.06f, 0.30f, s.Strength)) * (1 - Smooth(0, 0.3f, s.Rift));
             if (quiet != null)
             {
                 float calm = quiet(x, z);
                 s.Strength *= calm;
                 s.Table *= calm;
                 s.Badland *= calm;
+                s.Rift *= calm;
             }
             return s;
         }
@@ -159,6 +175,28 @@ namespace TerrainOverhaul.Land
                 }
             return sum;
         }
+
+        const double RiftScale = 24000;
+        /// <summary>Beyond this many blocks from its middle line a rift changes nothing.</summary>
+        const float RiftReach = 2700;
+
+        /// <summary>
+        /// Blocks to the nearest rift line, negative on one side of it. The lines are where a very wide noise passes through
+        /// zero, so they run on for tens of thousands of blocks in gentle bends. World Layout's own rifts aren't used: they
+        /// lie at sea, because its continents have already drifted apart along them.
+        /// </summary>
+        /// <param name="ax">The direction across the rift, one block long.</param>
+        public float RiftDistance(double x, double z, out float ax, out float az)
+        {
+            const double d = 60;
+            float n = RiftLine(x, z), gx = (float)((RiftLine(x + d, z) - n) / d), gz = (float)((RiftLine(x, z + d) - n) / d);
+            float slope = (float)Math.Sqrt(gx * gx + gz * gz) + 1e-9f;
+            ax = gx / slope; az = gz / slope;
+            // Where the noise is nearly flat there is no line worth the name.
+            return n / slope + Math.Sign(n) * 6000 * Smooth(0.9f, 0.4f, slope * (float)RiftScale);
+        }
+
+        float RiftLine(double x, double z) => rifts.At(x / RiftScale, z / RiftScale) + 0.02f * rifts.At(x / 3400 + 900, z / 3400);
 
         /// <summary>Ranges for worlds without a plan.</summary>
         float Belts(float inland, double x, double z)

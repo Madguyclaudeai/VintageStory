@@ -34,6 +34,8 @@ namespace TerrainOverhaul.Land
         public TableField Tables { get; private set; }
         /// <summary>Null in worlds without our badlands.</summary>
         public BadlandField Badlands { get; private set; }
+        /// <summary>Null in worlds without our rift valleys.</summary>
+        public RiftField Rifts { get; private set; }
         /// <summary>All our land shapes together. Null in worlds without any.</summary>
         public IGroundShaper Land { get; private set; }
 
@@ -70,16 +72,18 @@ namespace TerrainOverhaul.Land
 
             if (seaDrop > 0) api.Event.InitWorldGenerator(LowerLand, "standard");
             var save = api.WorldManager.SaveGame;
-            if (save.IsNew) save.StoreData(SaveKey, !config.Mountains ? 0 : 1 | (config.Plateaus ? 2 : 0) | (config.Badlands ? 4 : 0));
-            // Bits: 1 mountains, 2 plateaus (since 0.6.0, which stored 2 alone), 4 badlands (since 0.7.0).
+            if (save.IsNew) save.StoreData(SaveKey, !config.Mountains ? 0 : 1 | (config.Plateaus ? 2 : 0) | (config.Badlands ? 4 : 0) | (config.Rifts ? 8 : 0));
+            // Bits: 1 mountains, 2 plateaus (since 0.6.0, which stored 2 alone), 4 badlands (since 0.7.0), 8 rift valleys (since 0.8.0).
             int made = save.GetData(SaveKey, 0);
             if (made < 1) return;
 
-            var ranges = new RangeMap(() => planets.Planet, Quiet, api.WorldManager.Seed);
+            var ranges = new RangeMap(() => planets.Planet, Quiet, api.WorldManager.Seed) { HasRifts = (made & 8) != 0 };
             Mountains = new MountainField(ranges, api.WorldManager.Seed, api.World.SeaLevel, api.WorldManager.MapSizeY, GameMath.Clamp(config.MountainHeight, 0.2f, 1.2f));
             if ((made & 2) != 0) Tables = new TableField(ranges, api.WorldManager.Seed, api.World.SeaLevel, api.WorldManager.MapSizeY);
             if ((made & 4) != 0) Badlands = new BadlandField(ranges, api.WorldManager.Seed, api.World.SeaLevel, api.WorldManager.MapSizeY);
             Land = Mountains;
+            if ((made & 8) != 0) Rifts = new RiftField(ranges, api.WorldManager.Seed, api.World.SeaLevel, api.WorldManager.MapSizeY);
+            if (Rifts != null) Land = new Both(Rifts, Land);
             if (Badlands != null) Land = new Both(Badlands, Land);
             if (Tables != null) Land = new Both(Tables, Land);
             api.ModLoader.GetModSystem<RiverRouting>().Shaper = Land;
