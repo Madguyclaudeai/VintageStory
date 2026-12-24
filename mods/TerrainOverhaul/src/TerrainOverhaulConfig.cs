@@ -10,6 +10,8 @@ namespace TerrainOverhaul
         public bool Mountains = true;
         /// <summary>Raise plateaus, with mesas and buttes in dry land. Needs Mountains. Fixed when a world is made.</summary>
         public bool Plateaus = true;
+        /// <summary>Shape badlands in dry land: banded ridges and gullies. Needs Mountains. Fixed when a world is made.</summary>
+        public bool Badlands = true;
         /// <summary>Scales how high mountains are (1 = the highest peaks reach a little under the world's ceiling).</summary>
         public float MountainHeight = 1f;
         /// <summary>In new worlds taller than 256: keep the sea at y=110, so that all the extra height goes to the mountains.</summary>

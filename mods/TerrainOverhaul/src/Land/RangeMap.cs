@@ -22,13 +22,15 @@ namespace TerrainOverhaul.Land
             public float Table;
             /// <summary>1 in dry country, where rock stands bare; 0 in wet.</summary>
             public float Dry;
+            /// <summary>0 no badlands to 1 their heart. Only in dry country, outside ranges and plateaus.</summary>
+            public float Badland;
         }
 
         const int Step = 128, Tile = 16;
 
         readonly Func<IPlanet> planet;
         readonly Func<double, double, float> quiet;
-        readonly LandNoise belts, along, ages, tables;
+        readonly LandNoise belts, along, ages, tables, badlands;
         readonly ConcurrentDictionary<long, Spot[]> tiles = new ConcurrentDictionary<long, Spot[]>(PlaceKeys.Comparer);
 
         /// <param name="planet">Looked up on use: it only exists once world generation is set up.</param>
@@ -41,6 +43,7 @@ namespace TerrainOverhaul.Land
             along = new LandNoise(seed, 302);
             ages = new LandNoise(seed, 303);
             tables = new LandNoise(seed, 304);
+            badlands = new LandNoise(seed, 305);
         }
 
         public Spot At(double x, double z)
@@ -60,6 +63,7 @@ namespace TerrainOverhaul.Land
                     s.Age += n.Age * w;
                     s.Table += n.Table * w;
                     s.Dry += n.Dry * w;
+                    s.Badland += n.Badland * w;
                 }
             return s;
         }
@@ -113,11 +117,14 @@ namespace TerrainOverhaul.Land
             // Plateaus take about a tenth of all land, and a sixth of dry country.
             float level = tables.Fbm(x / 6500, z / 6500, 2) + 0.16f * s.Dry;
             s.Table = Smooth(0.02f, 0.62f, level) * inland * (1 - Smooth(0.06f, 0.30f, s.Strength));
+            if (s.Dry > 0)
+                s.Badland = Smooth(0.10f, 0.34f, badlands.Fbm(x / 4300, z / 4300, 2)) * s.Dry * inland * (1 - Smooth(0.10f, 0.35f, s.Table)) * (1 - Smooth(0.06f, 0.30f, s.Strength));
             if (quiet != null)
             {
                 float calm = quiet(x, z);
                 s.Strength *= calm;
                 s.Table *= calm;
+                s.Badland *= calm;
             }
             return s;
         }

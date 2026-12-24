@@ -32,6 +32,8 @@ namespace TerrainOverhaul.Land
         public MountainField Mountains { get; private set; }
         /// <summary>Null in worlds without our plateaus.</summary>
         public TableField Tables { get; private set; }
+        /// <summary>Null in worlds without our badlands.</summary>
+        public BadlandField Badlands { get; private set; }
         /// <summary>All our land shapes together. Null in worlds without any.</summary>
         public IGroundShaper Land { get; private set; }
 
@@ -68,20 +70,23 @@ namespace TerrainOverhaul.Land
 
             if (seaDrop > 0) api.Event.InitWorldGenerator(LowerLand, "standard");
             var save = api.WorldManager.SaveGame;
-            if (save.IsNew) save.StoreData(SaveKey, !config.Mountains ? 0 : config.Plateaus ? 2 : 1);
-            // 1: mountains only, as before 0.6.0.
+            if (save.IsNew) save.StoreData(SaveKey, !config.Mountains ? 0 : 1 | (config.Plateaus ? 2 : 0) | (config.Badlands ? 4 : 0));
+            // Bits: 1 mountains, 2 plateaus (since 0.6.0, which stored 2 alone), 4 badlands (since 0.7.0).
             int made = save.GetData(SaveKey, 0);
             if (made < 1) return;
 
             var ranges = new RangeMap(() => planets.Planet, Quiet, api.WorldManager.Seed);
             Mountains = new MountainField(ranges, api.WorldManager.Seed, api.World.SeaLevel, api.WorldManager.MapSizeY, GameMath.Clamp(config.MountainHeight, 0.2f, 1.2f));
-            if (made >= 2) Tables = new TableField(ranges, api.WorldManager.Seed, api.World.SeaLevel, api.WorldManager.MapSizeY);
-            Land = Tables == null ? Mountains : new Both(Tables, Mountains);
+            if ((made & 2) != 0) Tables = new TableField(ranges, api.WorldManager.Seed, api.World.SeaLevel, api.WorldManager.MapSizeY);
+            if ((made & 4) != 0) Badlands = new BadlandField(ranges, api.WorldManager.Seed, api.World.SeaLevel, api.WorldManager.MapSizeY);
+            Land = Mountains;
+            if (Badlands != null) Land = new Both(Badlands, Land);
+            if (Tables != null) Land = new Both(Tables, Land);
             api.ModLoader.GetModSystem<RiverRouting>().Shaper = Land;
             api.Event.InitWorldGenerator(InitWorldGen, "standard");
         }
 
-        /// <summary>Mountains on top of the land that the plateaus made. The two hardly meet: plateaus end where a range begins.</summary>
+        /// <summary>One shape on top of the land that another made. They hardly meet: plateaus and badlands end where a range begins.</summary>
         class Both : IGroundShaper
         {
             readonly IGroundShaper first, second;

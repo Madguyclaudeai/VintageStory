@@ -12,7 +12,8 @@ namespace TerrainOverhaul.Land
     public class MountainField : IGroundShaper
     {
         readonly RangeMap ranges;
-        readonly LandNoise warp, massif, ridge, spur, peaks, gully, rough;
+        readonly LandNoise warp, massif, ridge, spur, peaks, rough;
+        readonly SlopeStripes gully;
         readonly int sea;
         readonly float height, scale;
         /// <summary>Height of the lowlands around a range above the sea.</summary>
@@ -30,7 +31,7 @@ namespace TerrainOverhaul.Land
             height = (mapSizeY * 0.955f - sea - Foot) * strength;
             scale = Math.Max(1, height / 108f);
             warp = new LandNoise(seed, 311); massif = new LandNoise(seed, 312); ridge = new LandNoise(seed, 313);
-            spur = new LandNoise(seed, 314); peaks = new LandNoise(seed, 315); gully = new LandNoise(seed, 316); rough = new LandNoise(seed, 317);
+            spur = new LandNoise(seed, 314); peaks = new LandNoise(seed, 315); gully = new SlopeStripes(new LandNoise(seed, 316)); rough = new LandNoise(seed, 317);
         }
 
         /// <summary>How mountainous a spot is, 0 to 1; half or more is inside a range.</summary>
@@ -148,46 +149,19 @@ namespace TerrainOverhaul.Land
                 float slope = (float)Math.Sqrt(gx * gx + gz * gz);
                 if (slope < 1e-4f) break;
                 float steep = Smooth(0.05f, 0.65f, slope);
-                Stripes(x / cell, z / cell, -gz / slope, gx / slope, o, out float cos, out float sin);
+                gully.At(x / cell, z / cell, -gz / slope, gx / slope, o, out float cos, out float sin);
                 // Rounded ribs with narrower gullies between them.
                 float bent = turn * cell / 8, a = amp * steep / (1 + bent * bent);
                 sum += a * (cos - 0.15f);
-                float push = -0.4f * sin * a * StripeTurn / cell;
+                float push = -0.4f * sin * a * SlopeStripes.Turn / cell;
                 float ax = gx / slope;
                 gx += push * (-gz / slope);
                 gz += push * ax;
                 // These stripes turn the slope too.
-                turn = (turn * slope + 0.4f * a * StripeTurn * StripeTurn / (cell * cell)) / (Length(gx, gz) + 1e-3f);
+                turn = (turn * slope + 0.4f * a * SlopeStripes.Turn * SlopeStripes.Turn / (cell * cell)) / (Length(gx, gz) + 1e-3f);
                 cell *= 0.5f; amp *= 0.42f;
             }
             return sum + rough.Fbm(x / 13, z / 13, 2) * 1.3f * Smooth(0.25f, 0.9f, (float)Math.Sqrt(gx * gx + gz * gz)) * (1 - 0.5f * age);
-        }
-
-        const float StripeTurn = 2 * (float)Math.PI * 1.25f;
-
-        /// <summary>A wave across the direction (<paramref name="ax"/>, <paramref name="az"/>), stitched together from patches with their own phase.</summary>
-        void Stripes(double x, double z, float ax, float az, int octave, out float cos, out float sin)
-        {
-            int ix = (int)Math.Floor(x), iz = (int)Math.Floor(z);
-            float c = 0, s = 0, all = 0;
-            for (int j = -1; j <= 1; j++)
-                for (int i = -1; i <= 1; i++)
-                {
-                    uint h = gully.Hash(ix + i + octave * 7919, iz + j - octave * 104729);
-                    float dx = (float)(x - (ix + i + (h & 255) / 255f)), dz = (float)(z - (iz + j + ((h >> 8) & 255) / 255f));
-                    float w = 1.2f - (dx * dx + dz * dz);
-                    if (w <= 0) continue;
-                    w *= w; w *= w;
-                    float phase = (dx * ax + dz * az) * StripeTurn;
-                    c += w * (float)Math.Cos(phase); s += w * (float)Math.Sin(phase);
-                    all += w;
-                }
-            if (all < 1e-6f) { cos = 1; sin = 0; return; }
-            c /= all; s /= all;
-            // Where patches disagree the wave gets weak; bring it back most of the way.
-            float len = (float)Math.Sqrt(c * c + s * s);
-            float k = 1 / Math.Max(0.35f, len);
-            cos = c * k; sin = s * k;
         }
 
         static float Length(float x, float z) => (float)Math.Sqrt(x * x + z * z);
