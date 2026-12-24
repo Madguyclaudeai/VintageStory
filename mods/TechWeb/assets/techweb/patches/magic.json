@@ -1,0 +1,6 @@
+[
+	{ op: "replace", path: "/0/enabled", value: true, file: "techweb:recipes/grid/magic.json", dependsOn: [{ modid: "magic" }] },
+	{ op: "replace", path: "/1/enabled", value: true, file: "techweb:recipes/grid/magic.json", dependsOn: [{ modid: "magic" }] },
+	{ op: "replace", path: "/2/enabled", value: true, file: "techweb:recipes/grid/magic.json", dependsOn: [{ modid: "magic" }] },
+	{ op: "replace", path: "/3/enabled", value: true, file: "techweb:recipes/grid/magic.json", dependsOn: [{ modid: "magic" }] }
+]

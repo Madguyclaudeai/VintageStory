@@ -1,0 +1,13 @@
+// The temporal branch as far as vanilla goes. Temporal Scars adds the rest.
+[
+	{ code: "temporal-rust", branch: "temporal", tier: 1, icon: "game:gear-rusty",
+		steps: [{ text: "techweb:step-rust", any: ["item:game:gear-rusty|handled"] }],
+		stats: { "rustyGearDropRate": 0.05 } },
+	{ code: "temporal-gear", branch: "temporal", tier: 2, icon: "game:gear-temporal", parents: ["temporal-rust"],
+		steps: [{ text: "techweb:step-temporalgear", any: ["item:game:gear-temporal|handled"] }] },
+	{ code: "temporal-rifts", branch: "temporal", tier: 2, icon: "game:jonaslens-north", parents: ["temporal-rust"], points: 2,
+		steps: [{ text: "techweb:step-rifts", any: ["process:rift|seen", "process:temporalstorm|seen", "process:temporalstability|low"] }],
+		stats: { "mechanicalsDamage": 0.05 } },
+	{ code: "temporal-translocator", branch: "temporal", tier: 3, icon: "game:statictranslocator-normal-north", parents: ["temporal-gear"], points: 2,
+		steps: [{ text: "techweb:step-translocator", any: ["block:game:statictranslocator-*|used", "block:game:tobtlocator*|handled"] }] }
+]

@@ -1,0 +1,52 @@
+[
+	{
+		ingredientPattern: "H,N,R", width: 1, height: 3,
+		ingredients: {
+			"H": { type: "item", code: "game:hammer-*", isTool: true, toolDurabilityCost: 4 },
+			"N": { type: "item", code: "game:metalnailsandstrips-*", allowedVariants: ["tinbronze", "bismuthbronze", "blackbronze", "iron", "meteoriciron", "steel"], quantity: 2 },
+			"R": { type: "item", code: "game:resin" }
+		},
+		output: { type: "item", code: "techweb:mainspring", quantity: 1 }
+	},
+	{
+		ingredientPattern: "RGR,PMP,RTR", width: 3, height: 3,
+		ingredients: {
+			"R": { type: "item", code: "game:gear-rusty" },
+			"G": { type: "block", code: "game:glass-plain" },
+			"P": { type: "item", code: "game:metalplate-*", allowedVariants: ["copper", "brass", "tinbronze", "bismuthbronze", "blackbronze"] },
+			"M": { type: "item", code: "techweb:mainspring" },
+			"T": { type: "item", code: "game:gear-temporal" }
+		},
+		output: { type: "item", code: "techweb:chronometer", quantity: 1 }
+	},
+	{
+		ingredientPattern: "PTP,_M_,_R_", width: 3, height: 3,
+		ingredients: {
+			"P": { type: "item", code: "game:metalplate-*", allowedVariants: ["tinbronze", "bismuthbronze", "blackbronze", "iron", "meteoriciron", "steel"] },
+			"T": { type: "item", code: "game:gear-temporal" },
+			"M": { type: "item", code: "techweb:mainspring" },
+			"R": { type: "item", code: "game:rod-*", allowedVariants: ["tinbronze", "bismuthbronze", "blackbronze", "iron", "meteoriciron", "steel"] }
+		},
+		output: { type: "item", code: "techweb:windingkey", quantity: 1 }
+	},
+	{
+		// Winding a key that has run down
+		ingredientPattern: "KT", width: 2, height: 1, shapeless: true,
+		ingredients: {
+			"K": { type: "item", code: "techweb:windingkey" },
+			"T": { type: "item", code: "game:gear-temporal" }
+		},
+		output: { type: "item", code: "techweb:windingkey", quantity: 1 }
+	},
+	{
+		ingredientPattern: "PRP,ATA,PMP", width: 3, height: 3,
+		ingredients: {
+			"P": { type: "item", code: "game:metalplate-*", allowedVariants: ["iron", "meteoriciron", "steel"] },
+			"R": { type: "item", code: "game:gear-rusty", quantity: 8 },
+			"A": { type: "block", code: "game:woodenaxle-ud" },
+			"T": { type: "item", code: "game:gear-temporal" },
+			"M": { type: "item", code: "techweb:mainspring", quantity: 2 }
+		},
+		output: { type: "block", code: "techweb:stabilityengine-north", quantity: 1 }
+	}
+]

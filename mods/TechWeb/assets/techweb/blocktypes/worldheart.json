@@ -1,0 +1,20 @@
+{
+	code: "worldheart",
+	entityClass: "TechWeb.Field",
+	creativeinventory: { "general": ["*"] },
+	attributes: { field: { stabilityRadius: 64, stabilityBonus: 1, preserveRadius: 24, spoilRate: 0.25 } },
+	shape: { base: "techweb:block/worldheart" },
+	blockmaterial: "Metal",
+	drawtype: "json",
+	lightHsv: [30, 4, 18],
+	lightAbsorption: 0,
+	replaceable: 100,
+	resistance: 3,
+	maxStackSize: 1,
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	emitSideAo: { all: false },
+	selectionbox: { x1: 0.0625, y1: 0, z1: 0.0625, x2: 0.9375, y2: 1, z2: 0.9375 },
+	collisionbox: { x1: 0.0625, y1: 0, z1: 0.0625, x2: 0.9375, y2: 1, z2: 0.9375 },
+	sounds: { place: "game:block/anvil", break: "game:block/anvil", hit: "game:block/anvil", walk: "game:walk/stone" }
+}
