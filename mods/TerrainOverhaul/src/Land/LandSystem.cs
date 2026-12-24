@@ -17,7 +17,7 @@ namespace TerrainOverhaul.Land
     /// </summary>
     public class LandSystem : ModSystem
     {
-        const string SaveKey = "terrainoverhaul:land", SeaKey = "terrainoverhaul:seadrop";
+        const string SaveKey = "terrainoverhaul:land", SeaKey = "terrainoverhaul:seadrop", WaterKey = "terrainoverhaul:groundwater";
         /// <summary>Blocks below sea level in a world of the game's normal height. Taller worlds get the same, and the rest goes above.</summary>
         const int NormalSea = 110;
         int seaDrop;
@@ -38,6 +38,8 @@ namespace TerrainOverhaul.Land
         public RiftField Rifts { get; private set; }
         /// <summary>Null in worlds without our plains and hills.</summary>
         public LowlandField Lowlands { get; private set; }
+        /// <summary>The world was made with groundwater, so it may have springs and lakes fed by it.</summary>
+        public bool HasGroundwater { get; private set; }
         /// <summary>All our land shapes together. Null in worlds without any.</summary>
         public IGroundShaper Land { get; private set; }
 
@@ -75,6 +77,8 @@ namespace TerrainOverhaul.Land
             if (seaDrop > 0) api.Event.InitWorldGenerator(LowerLand, "standard");
             var save = api.WorldManager.SaveGame;
             if (save.IsNew) save.StoreData(SaveKey, !config.Mountains ? 0 : 1 | (config.Plateaus ? 2 : 0) | (config.Badlands ? 4 : 0) | (config.Rifts ? 8 : 0) | (config.Lowlands ? 16 : 0) | 32);
+            if (save.IsNew) save.StoreData(WaterKey, true);
+            HasGroundwater = save.GetData(WaterKey, false);
             // Bits: 1 mountains, 2 plateaus (since 0.6.0, which stored 2 alone), 4 badlands (since 0.7.0), 8 rift valleys (since 0.8.0), 16 plains and hills, 32 mesas without thin fins (both since 0.9.0).
             int made = save.GetData(SaveKey, 0);
             if (made < 1) return;

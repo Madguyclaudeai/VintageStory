@@ -44,6 +44,13 @@ namespace TerrainOverhaul
         /// <summary>Rainfall (0 to 1) that keeps a lake filled without a river, in hot land. Colder land needs up to 45% less.</summary>
         public float LakeRainfall = 0.5f;
 
+        /// <summary>Low ground that lies under the groundwater holds a lake without a river. Needs FedLakes. Fixed when a world is made.</summary>
+        public bool GroundwaterLakes = true;
+        /// <summary>How many places for a spring at the foot of a slope get one, 0 to 1.</summary>
+        public float SpringShare = 0.6f;
+        /// <summary>Narrow holes dug down to the groundwater fill with water.</summary>
+        public bool Wells = true;
+
         static TerrainOverhaulConfig loaded;
         static ICoreServerAPI loadedFor;
 

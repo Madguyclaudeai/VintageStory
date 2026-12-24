@@ -60,7 +60,7 @@ How it works: right after the game makes its rock terrain (Terrain pass, order 0
 ## Low ground and lakes (0.2.x)
 The game floods all ground below sea level, inland too. This mod replaces that inland: low ground only holds water where something supplies it.
 
-- **Sources:** the sea, a planned river that reaches the low ground, a channel that carries snowmelt from cold mountains (the channel itself is dry for now, the lake is permanent), or a climate rainy enough to keep a lake filled (50% rainfall in hot land, less where it is colder).
+- **Sources:** the sea, a planned river that reaches the low ground, a channel that carries snowmelt from cold mountains (the channel itself is dry for now, the lake is permanent), groundwater, or a climate rainy enough to keep a lake filled (50% rainfall in hot land, less where it is colder).
 - Water spreads from its source through connected low ground for up to about 600 blocks. Other low ground is dry, down to 25 blocks below sea level.
 - Where a lake and dry low ground would meet, the land rises to sea level between them, so no water stands beside a drop.
 - Canyons and side valleys without a river cut below sea level too, once they are well away from water.
@@ -69,11 +69,22 @@ The game floods all ground below sea level, inland too. This mod replaces that i
 
 How it works: `Hydrology` answers "wet or dry" on a 32-block grid from the planned terrain and rivers, so every chunk agrees. `LowGroundLayers` undoes the block layer step's habit of filling low ground with rock where rainfall is under 50%.
 
+## Groundwater, wells and springs (since 0.10.0)
+All land has groundwater under it: a few blocks down in wet lowlands, 20 to 45 down in deserts, deep under mountains, and close to the surface beside lakes and the sea.
+
+- **Wells:** dig a narrow hole (up to 2x2) down to the groundwater. About 8 seconds after the last block is dug, water seeps in from the bottom, one block at a time, up to 3 deep. It fills again when water is taken. Drops spray from the block when you dig just above the water.
+- **What stays dry:** wider holes such as cellars, holes with a paved floor, and mine shafts. Water only comes in through the first 5 blocks under the groundwater's surface, so a shaft that is dug on drains again. A block dug out of the side of a well drains it down to that height.
+- **Springs:** small pools at the foot of slopes where the groundwater reaches the surface, about one or two per square kilometre. A brook runs from each to the next river or lake, or until it soaks away.
+- **Groundwater lakes:** low ground that lies under the groundwater holds a lake, even far from rivers.
+- Wells work in every world. Springs and groundwater lakes only appear in worlds made with 0.10.0 or later (stored in the save).
+
+How it works: `WaterTable` works out the height from the planned land and the climate. `Springs` lays brooks out on the planned land and `SpringWorldgen` digs them after River Currents' rivers (Terrain pass, 0.06). `Wells` keeps the wells of a chunk column in its map chunk; `Wells.IsWell` and `Wells.LevelAt` are there for other mods.
+
 ## Notes
 - Only new chunks change. Best in a new world: at the edge of land explored before installing the mod, a valley can start abruptly.
 - Valleys fade out before story locations.
-- Config `ModConfig/terrainoverhaul.json`: `Mountains`, `MountainHeight`, `Plateaus`, `Badlands`, `Rifts`, `Lowlands`, `LowerSea`, `Valleys`, `ValleyWidth`, `DryValleys`, `CanyonShare`, `CanyonDepth`, `TerraceShare`, `FedLakes` (false keeps the game's own lakes), `SnowmeltLakes`, `DryDepth`, `LakeRainfall`.
-- Commands (server control privilege, also from the console): `/valley near`, `/valley probe`, `/valley map [radius] [blocksPerPixel] [east] [south]`, `/valley tour [radius]` (generates, checks and draws the nearest valley of each kind), `/valley stats`.
+- Config `ModConfig/terrainoverhaul.json`: `Mountains`, `MountainHeight`, `Plateaus`, `Badlands`, `Rifts`, `Lowlands`, `LowerSea`, `Valleys`, `ValleyWidth`, `DryValleys`, `CanyonShare`, `CanyonDepth`, `TerraceShare`, `FedLakes` (false keeps the game's own lakes), `SnowmeltLakes`, `DryDepth`, `LakeRainfall`, `GroundwaterLakes`, `SpringShare`, `Wells`.
+- Commands (server control privilege, also from the console): `/valley near`, `/valley probe`, `/valley map [radius] [blocksPerPixel] [east] [south]`, `/valley tour [radius]` (generates, checks and draws the nearest valley of each kind), `/valley stats`, `/groundwater here` (how deep a well must be), `/groundwater springs [radius]`.
 
 ## Build
 .NET 10 SDK, `VINTAGE_STORY` set to the game folder, then `dotnet build -c Release`. Output: `bin/TerrainOverhaul.zip`.
