@@ -69,12 +69,19 @@ namespace Research
     {
         public List<JournalPageDef> Pages = new();
         public List<ObservationDef> Observations = new();
+        /// <summary>What the test bench offers.</summary>
+        public List<LabTestDef> Tests = new();
+
+        /// <summary>One heat test serves every sample; another mod's file can't add a second, only new mixing tests.</summary>
+        public LabTestDef HeatTest => Tests.Find(test => test.Kind == LabTestDef.Heat) ?? DefaultHeat;
+        static readonly LabTestDef DefaultHeat = new() { Code = "heat", Kind = LabTestDef.Heat };
 
         public static ResearchContent Load(ICoreAPI api)
         {
             var content = new ResearchContent();
             foreach (var pair in api.Assets.GetMany<JournalPageDef[]>(api.Logger, "config/research/pages/")) content.Pages.AddRange(pair.Value);
             foreach (var pair in api.Assets.GetMany<ObservationDef[]>(api.Logger, "config/research/observations/")) content.Observations.AddRange(pair.Value);
+            foreach (var pair in api.Assets.GetMany<LabTestDef[]>(api.Logger, "config/research/tests/")) content.Tests.AddRange(pair.Value);
 
             content.Pages = content.Pages.OrderBy(page => page.Order).ThenBy(page => page.Code, StringComparer.Ordinal).ToList();
             return content;

@@ -63,6 +63,7 @@ namespace Research
             Section("player patches", PlayerPatches);
             Section("heat", Heat);
             Section("alloy", Alloy);
+            Section("lab", Lab);
             Section("pit kiln", PitKiln);
             Section("charcoal", CharcoalStart);
         }
@@ -91,6 +92,8 @@ namespace Research
                 .Concat(system.Content.Observations.Select(observation => observation.Text))
                 .Concat(new[] { "sealed", "leaking", "done" }.Select(stage => "research:log-charcoalpit-" + stage))
                 .Concat(new[] { "fired", "exposed", "wentout" }.Select(stage => "research:log-pitkiln-" + stage))
+                .Concat(system.Content.Tests.SelectMany(test => new[] { test.PartName, test.RestName }))
+                .Concat(LabTexts)
                 .Concat(Enum.GetNames<EnumTool>().Select(tool => "research:tool-" + tool.ToLowerInvariant()));
             var missing = keys.Where(key => key != null && !Lang.HasTranslation(key)).ToList();
             Check("every text exists", missing.Count == 0, string.Join(", ", missing));
@@ -366,6 +369,103 @@ namespace Research
             firepit.smeltItems();
             string mix = Book.Get("item:game:ingot-tinbronze", "alloyed")?.Value;
             Check("an alloy's mix is noted", mix == "item:game:ingot-copper=90,item:game:ingot-tin=10", mix);
+        }
+
+        static readonly string[] LabTexts = new[]
+        {
+            "title", "running", "need-fuel", "need-sample", "need-metals", "fire-weak", "notrunning", "heat-cold", "heat-early", "heat-spent", "heat-sharp", "heat-late", "poured", "mark-unpoured", "mark-wrong", "mark-right",
+            "strike-0", "strike-1", "strike-2", "strike-3", "bend-0", "bend-1", "bend-2", "bend-3"
+        }.Select(key => "research:lab-" + key).Append("research:log-bar").ToArray();
+
+        void Lab()
+        {
+            Server.Forget(Uid);
+            LabTestDef heat = system.Content.HeatTest, mix = system.Content.Tests.Find(test => test.Code == "tinbronze");
+            var recipe = sapi.World.GridRecipes.FirstOrDefault(r => r.Output.ResolvedItemStack?.Collectible.Code.ToString() == "research:lab-north");
+            Check("the bench has a recipe", recipe != null);
+
+            // Whatever the timing and luck, the range holds the true point; later calls give wider ones; repeating narrows
+            var random = new Random(1);
+            bool honest = true;
+            foreach (double melt in new double[] { 232, 600, 1084, 1200 })
+            {
+                for (int i = 0; i < 2000; i++)
+                {
+                    var (l, h) = LabRules.Judge(heat, melt + random.NextDouble() * 400 - 150, melt, 1 + random.Next(3), random.NextDouble());
+                    honest &= (l == null || l < melt) && (h == null || h > melt);
+                }
+            }
+            Check("a heat test never gives a wrong range", honest);
+            double Average(double late) => Enumerable.Range(0, 500).Average(_ => { var (l, h) = LabRules.Judge(heat, 1084 + late, 1084, 1, random.NextDouble()); return h.Value - l.Value; });
+            Check("sloppy timing gives a wide range", Average(5) < 40 && Average(100) > 200, Math.Round(Average(5)) + " and " + Math.Round(Average(100)) + " degrees");
+
+            BlockPos pos = origin.AddCopy(4, 0, 4);
+            sapi.World.BlockAccessor.SetBlock(BlockOf("research:lab-north").Id, pos);
+            var bench = sapi.World.BlockAccessor.GetBlockEntity(pos) as BlockEntityLab;
+            Check("the bench can be placed", bench != null);
+            const string copper = "item:game:nugget-nativecopper";
+            void Fill(string fuel, string one, string two = null)
+            {
+                bench.Inventory[0].Itemstack = fuel == null ? null : Item(fuel, 10);
+                bench.Inventory[1].Itemstack = one == null ? null : Item(one, 60);
+                bench.Inventory[2].Itemstack = two == null ? null : Item(two, 60);
+            }
+
+            Fill(null, "nugget-nativecopper");
+            string noFuel = bench.StartHeat(Uid).Text;
+            Fill("charcoal", "flint");
+            Check("no fire without fuel and something that melts", noFuel.EndsWith("need-fuel") && bench.StartHeat(Uid).Text.EndsWith("need-sample") && bench.Inventory[0].StackSize == 10);
+
+            // As a player with a slow, a cheating and a good hand would do it. The clock is moved instead of waiting.
+            LabReply Test(double calledAt, double seconds)
+            {
+                HeatRun run = bench.StartHeat(Uid).Run;
+                run.StartedMs -= (long)(seconds * 1000);
+                return bench.EndHeat(Uid, calledAt);
+            }
+            Fill("firewood", "nugget-nativecopper");
+            LabReply reply = Test(5000, 60);
+            Check("firewood can't melt copper, and that is a finding", reply.Text.EndsWith("heat-spent") && Book.Get(copper, "heat")?.Low == 700 && Book.Get(copper, "heat").High == null, LabRules.Text(reply.Text, reply.Args));
+            Fill("charcoal", "nugget-nativecopper");
+            Check("a call hotter than the fire can be yet is not believed", Test(1100, 0).Text.EndsWith("heat-early") && Book.Get(copper, "heat").High == null);
+            Test(900, 30);
+            Check("calling too early still raises the lower end", Book.Get(copper, "heat").Low == 900);
+            reply = Test(1180, 30);
+            Fact first = Book.Get(copper, "heat").Clone();
+            LabReply sharp = null;
+            for (int i = 0; i < 6; i++) sharp = Test(1086, 30);
+            Fact last = Book.Get(copper, "heat");
+            Check("repeating a test narrows it", first.High - first.Low > 50 && last.High - last.Low <= 25 && last.Low < 1084 && last.High > 1084, JournalText(first) + " Then: " + JournalText(last));
+            Check("the player is told how it went", reply.Text.EndsWith("heat-late") && sharp.Text.EndsWith("heat-sharp"), LabRules.Text(sharp.Text, sharp.Args));
+            Check("tests use up samples and fuel", bench.Inventory[1].StackSize == 60 - 9 && bench.Inventory[0].StackSize == 1, bench.Inventory[1].StackSize + " and " + bench.Inventory[0].StackSize);
+
+            // The bronze puzzle
+            AlloyRecipe bronze = LabRules.RecipeOf(sapi, mix);
+            var right = LabRules.Shares(bronze, mix);
+            Check("the right shares come from the game", right == (8, 12), right.ToString());
+            var good = Enumerable.Range(1, mix.MaxShare).Where(s => LabRules.Clues(mix, s, right) == (2, 1)).ToList();
+            Check("only the right shares are hard and bend well", good.SequenceEqual(new[] { 8, 9, 10, 11, 12 }), string.Join(",", good));
+            bool alone = Enumerable.Range(1, mix.MaxShare).Any(s => LabRules.Clues(mix, s, right).strike == 2 && !good.Contains(s)) && Enumerable.Range(1, mix.MaxShare).Any(s => LabRules.Clues(mix, s, right).bend == 1 && !good.Contains(s));
+            Check("neither clue is enough alone", alone);
+
+            Fill("charcoal", "nugget-nativecopper", "nugget-malachite");
+            string sameMetal = bench.PourBar(Uid, 10).Text;
+            Fill("firewood", "nugget-cassiterite", "nugget-nativecopper");
+            Check("a bar needs two metals and enough heat", sameMetal.EndsWith("need-metals") && bench.PourBar(Uid, 10).Text.EndsWith("fire-weak") && bench.Inventory[1].StackSize == 60);
+            Fill("charcoal", "nugget-cassiterite", "nugget-nativecopper");
+            reply = bench.PourBar(Uid, 25);
+            Check("too much tin snaps", reply.Strike == 4 && reply.Bend == 4, LabRules.Text(reply.Text, reply.Args));
+            string wrong = bench.MarkAnswer(Uid, 25).Text, guess = bench.MarkAnswer(Uid, 10).Text;
+            Check("a wrong or untried answer teaches nothing", wrong.EndsWith("mark-wrong") && guess.EndsWith("mark-unpoured") && !Book.Matches("*|share/*"));
+            bench.PourBar(Uid, 10);
+            reply = bench.MarkAnswer(Uid, 10);
+            Fact tin = Book.Get(mix.Alloy, "share/" + mix.Part);
+            Check("the right answer gives the real range", tin?.Low == 8 && tin.High == 12 && Book.Get(mix.Alloy, "share/item:game:ingot-copper")?.Low == 88, LabRules.Text(reply.Text, reply.Args));
+            ExperimentEntry note = Book.Experiments.Last();
+            Check("bars stay in the notes and cost metal", Book.Experiments.Count == 2 && bench.Inventory[1].StackSize == 58 && bench.Inventory[0].StackSize == 8, LabRules.Text(note.Outcome, note.Args));
+            var sent = SerializerUtil.Deserialize<LabReply>(SerializerUtil.Serialize(bench.StartHeat(Uid)));
+            Check("a lit fire reaches the player's screen", sent.Run?.MeltsAt > 0 && sent.Run.SoftensAt < sent.Run.MeltsAt);
+            Check("calls and shares reach the server", SerializerUtil.Deserialize<double>(SerializerUtil.Serialize(1084.5)) == 1084.5 && SerializerUtil.Deserialize<int>(SerializerUtil.Serialize(12)) == 12);
         }
 
         void PitKiln()

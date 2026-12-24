@@ -10,6 +10,10 @@ Vintage Story 1.22.7, needed on both server and client. Players learn how the wo
 - **Heat** is noted as a range. Something that didn't change at 930 °C is written down as "about 900 °C, it didn't change", with its glow. Melting it closes the range. Readings are rounded outward, so a note is never wrong.
 - Also noted: what blocks drop, what was crafted from what, food, fuel, smelting, alloy mixes, pit kilns and charcoal pits. Everyone within 12 blocks of a fire learns from it.
 
+- **Test bench** (first version of the lab): five planks, two loose stones and a fired crucible (stones either side of the crucible, planks below like a table). It holds fuel and two samples. Everyone within 12 blocks learns along.
+  - *Heat test:* pick a gentle, steady or fierce fire and call the moment the sample melts. A sharp call gives a range of about 30 degrees, each degree late adds two, and repeating narrows it. Uses one sample and one fuel. The fire gets no hotter than its fuel.
+  - *Mixing test:* choose the share of tin, pour a bar, and see how it takes a blow and a bend. Neither clue is enough alone. Mark a mix you have poured as the answer; if it is right, the journal gets the real range. Uses one fuel and a piece of each metal per bar.
+
 ## Settings
 
 World setting **Knowledge lost on death** (`researchDeathLoss`): `off` (default), `some` or `all`.
@@ -35,6 +39,7 @@ A **fact** is a subject (`item:game:flint`, `block:game:...`, `process:charcoalp
 
 - **Pages** go in `assets/<modid>/config/research/pages/*.json`. A section unlocks when any `when` pattern (`subject|property`, `*` allowed) and every `all` pattern matches a known fact. Its `hint` shows until then. `text`, `hint` and `title` are lang keys.
 - **Observations** (what Shift+H notices) go in `assets/<modid>/config/research/observations/*.json`.
+- **Tests for the bench** go in `assets/<modid>/config/research/tests/*.json`. A `mix` entry adds another two-metal alloy: `alloy`, `part` (the metal whose share is chosen), `partName`, `restName`, `cost`, `maxShare`, and `strike` and `bend`, the points where one clue gives way to the next (0 is the lowest right share, 1 the highest). The right shares come from the game's alloy recipe. The `heat` entry holds the fire speeds, burn time and how exact a perfect call is.
 - **Facts from code**, on the server:
 
 ```csharp

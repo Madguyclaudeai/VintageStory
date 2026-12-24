@@ -18,6 +18,8 @@ namespace Research
         JournalDialog journal;
 
         public KnowledgeBook Book { get; private set; } = new();
+        /// <summary>Goes up whenever the book changes.</summary>
+        public int Version { get; private set; }
 
         public ResearchClient(ICoreClientAPI capi, ResearchSystem system, IClientNetworkChannel channel)
         {
@@ -36,6 +38,7 @@ namespace Research
 
         void OnKnowledge(KnowledgePacket packet)
         {
+            Version++;
             if (packet.Config != null)
             {
                 system.Config = packet.Config;
@@ -56,7 +59,7 @@ namespace Research
             foreach (ExperimentEntry entry in packet.Experiments ?? new())
             {
                 Book.Record(entry);
-                news.Add(Lang.Get(entry.Outcome, (object[])entry.Args ?? Array.Empty<object>()));
+                news.Add(LabRules.Text(entry.Outcome, entry.Args));
             }
             foreach (JournalPageDef page in system.Content.Pages)
             {

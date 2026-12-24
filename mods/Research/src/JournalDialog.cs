@@ -130,7 +130,7 @@ namespace Research
             {
                 var attempts = book.Experiments.Where(entry => entry.Process == def.Process).Reverse().Take(20).ToList();
                 if (attempts.Count > 0) parts.Add("<strong>" + Lang.Get("research:log-title") + "</strong>");
-                parts.AddRange(attempts.Select(entry => Lang.Get("research:log-line", (int)entry.Day + 1, Lang.Get(entry.Outcome, (object[])entry.Args ?? Array.Empty<object>()))));
+                parts.AddRange(attempts.Select(entry => Lang.Get("research:log-line", (int)entry.Day + 1, LabRules.Text(entry.Outcome, entry.Args))));
             }
             return string.Join("\n\n", parts);
         }
@@ -257,6 +257,12 @@ namespace Research
                     CollectibleObject metal = Subjects.Resolve(capi.World, share[0]);
                     return share[1] + "% " + (metal == null ? "?" : new ItemStack(metal).GetName());
                 })));
+            }
+
+            foreach (Fact share in facts.Where(fact => fact.Property.StartsWith("share/", StringComparison.Ordinal)))
+            {
+                CollectibleObject metal = Subjects.Resolve(capi.World, share.Property.Substring("share/".Length));
+                if (metal != null) yield return Lang.Get("research:thing-share", share.Low, share.High, new ItemStack(metal).GetName());
             }
         }
 

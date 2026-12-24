@@ -41,7 +41,7 @@
     ]
   },
   {
-    "code": "metals", "title": "research:page-metals-title", "order": 50,
+    "code": "metals", "title": "research:page-metals-title", "order": 50, "process": "lab-tinbronze",
     "sections": [
       { "when": ["*|observed/metallic", "*|becomes/crucible"], "text": "research:page-metals-1" },
       { "when": ["*|becomes/crucible"], "hint": "research:page-metals-2-hint", "text": "research:page-metals-2" },
@@ -56,6 +56,14 @@
       { "when": ["process:charcoalpit|leaking"], "text": "research:page-charcoal-leaking" },
       { "when": ["process:charcoalpit|sealed", "process:charcoalpit|done"], "text": "research:page-charcoal-sealed" },
       { "when": ["process:charcoalpit|done"], "hint": "research:page-charcoal-3-hint", "text": "research:page-charcoal-3" }
+    ]
+  },
+  {
+    "code": "lab", "title": "research:page-lab-title", "order": 55,
+    "sections": [
+      { "when": ["item:game:plank-*|handled", "block:research:lab-*|handled"], "text": "research:page-lab-1" },
+      { "when": ["block:research:lab-*|handled"], "hint": "research:page-lab-2-hint", "text": "research:page-lab-2" },
+      { "when": ["*|share/*"], "hint": "research:page-lab-3-hint", "text": "research:page-lab-3" }
     ]
   }
 ]
