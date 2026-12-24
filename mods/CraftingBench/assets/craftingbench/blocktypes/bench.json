@@ -1,0 +1,57 @@
+{
+  "code": "bench",
+  "class": "CraftingBench.Bench",
+  "entityclass": "CraftingBench.Bench",
+  "attributes": {
+    "reinforcable": true,
+    "humanoidTraversalCost": 100,
+    "handbook": { "groupBy": ["bench-*"] }
+  },
+  "behaviors": [
+    { "name": "HorizontalOrientable" },
+    { "name": "Multiblock", "propertiesByType": {
+      "*-north": { "sizex": 2, "sizey": 2, "sizez": 1, "cposition": { "x": 0, "y": 0, "z": 0 } },
+      "*-east": { "sizex": 1, "sizey": 2, "sizez": 2, "cposition": { "x": 0, "y": 0, "z": 0 } },
+      "*-south": { "sizex": 2, "sizey": 2, "sizez": 1, "cposition": { "x": 1, "y": 0, "z": 0 } },
+      "*-west": { "sizex": 1, "sizey": 2, "sizez": 2, "cposition": { "x": 0, "y": 0, "z": 1 } }
+    } },
+    { "name": "Lockable" }
+  ],
+  "variantgroups": [
+    { "code": "side", "loadFromProperties": "game:abstract/horizontalorientation" }
+  ],
+  "creativeinventory": { "general": ["*-north"], "decorative": ["*-north"] },
+  "shapeInventory": { "base": "craftingbench:block/bench", "rotateY": 180 },
+  "shapeByType": {
+    "*-north": { "base": "craftingbench:block/bench", "rotateY": 0 },
+    "*-east": { "base": "craftingbench:block/bench", "rotateY": 270 },
+    "*-south": { "base": "craftingbench:block/bench", "rotateY": 180 },
+    "*-west": { "base": "craftingbench:block/bench", "rotateY": 90 }
+  },
+  "blockmaterial": "Wood",
+  "replaceable": 500,
+  "resistance": 3,
+  "maxStackSize": 1,
+  "lightAbsorption": 0,
+  "sideAo": { "all": false },
+  "sidesolid": { "all": false },
+  "sideopaque": { "all": false },
+  "combustibleProps": { "burnTemperature": 600, "burnDuration": 35 },
+  "sounds": {
+    "place": "game:block/planks",
+    "hit": "game:block/planks",
+    "break": "game:block/planks",
+    "walk": "game:walk/wood"
+  },
+  "materialDensity": 600,
+  "heldTpIdleAnimation": "holdunderarm",
+  "tpHandTransform": {
+    "translation": { "x": -0.7, "y": -0.6, "z": -0.9 },
+    "rotation": { "x": 80, "y": 0, "z": 0 },
+    "scale": 0.4
+  },
+  "guiTransform": {
+    "origin": { "x": 0, "y": 0.95, "z": 0.5 },
+    "scale": 0.85
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "block-bench-*": "Crafting bench",
+  "blockdesc-bench-*": "Furniture, machines and metalwork are made here. It keeps your materials, and refills the grid from them after each craft. Hang tools on the wall above it, and recipes use them from there.",
+  "blockhelp-open": "Work at the bench",
+  "needs-bench": "You need a crafting bench to make this.",
+  "made-at-bench": "* Made at a crafting bench",
+  "label-surface": "Work surface",
+  "label-tools": "Tools on the wall",
+  "label-storage": "Materials",
+  "note-uses": "Uses {0}",
+  "info-emptyspot": "Empty tool spot",
+  "info-notools": "No tools on the wall",
+  "info-tools": "On the wall: {0}"
+}
