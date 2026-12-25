@@ -1,3 +1,5 @@
+tab: wikitopic-food
+
 == spoilage | Keeping food fresh
 things: game:storagevessel-*, game:crock-*, game:shelf-*, game:rot
 Food first stays fresh for a while, then turns to rot bit by bit. Half rotten food fills you less. How fast it goes depends on where you keep it.
@@ -132,6 +134,7 @@ A big deer gives about 13 pieces of meat, a pig 9, a wolf 7, a bear 9 to 22. Wol
 Hides become [leather](craftinginfo-leathermaking). Salt them if you can't treat them soon. What each animal gives is on its own page.
 
 == trees | Trees, saplings and leaves
+tab: wikitopic-land
 things: game:sapling-*, game:treeseed-*, game:leaves-*, game:log-*, game:axe-*
 # Felling
 An axe takes down the whole tree when you cut the lowest log. The bigger the tree, the longer it takes. A stone axe is too weak for tropical hardwoods such as ebony.

@@ -32,14 +32,18 @@ namespace Research
         /// tab: wikistory
         /// Text. # starts a heading, - a list line, [words](page) is a link.
         /// </code>
+        /// A "tab" before the first page counts for all that don't name one.
         /// </summary>
         public static IEnumerable<WikiTopic> Read(string file)
         {
-            foreach (string part in Regex.Split(file.Replace("\r", ""), @"^== ", RegexOptions.Multiline).Skip(1))
+            string[] parts = Regex.Split(file.Replace("\r", ""), @"^== ", RegexOptions.Multiline);
+            string tab = parts[0].Split('\n').FirstOrDefault(line => line.StartsWith("tab:"))?.Substring("tab:".Length).Trim();
+            foreach (string part in parts.Skip(1))
             {
                 var lines = part.Split('\n').ToList();
                 string[] head = lines[0].Split('|', 2);
                 var topic = new WikiTopic { Code = head[0].Trim(), Title = head[^1].Trim() };
+                if (tab != null) topic.Tab = tab;
                 lines.RemoveAt(0);
                 for (; lines.Count > 0; lines.RemoveAt(0))
                 {
@@ -112,7 +116,7 @@ namespace Research
                 bool story = topic.Tab == WikiTopicPage.StoryTab;
                 pages.Add(new WikiTopicPage(topic.Code, topic.Title, story ? "" : topic.Text, () => (story ? Lang.Get("research:wiki-spoilers") + "\n\n" : "") + WithNote(topic.Text), topic.Tab));
             }
-            foreach (var (code, make) in WikiTables.All) pages.Add(new WikiTopicPage("table-" + code, Lang.Get("research:table-" + code), "", () => make(capi, this)));
+            foreach (var (code, make) in WikiTables.All) pages.Add(new WikiTopicPage("table-" + code, Lang.Get("research:table-" + code), "", () => make(capi, this), WikiTables.TabOf(code)));
             pages.AddRange(WikiTables.Traders(capi));
             pages.AddRange(WikiTables.Lore(capi));
             clothes = WikiClothesPage.All(capi);

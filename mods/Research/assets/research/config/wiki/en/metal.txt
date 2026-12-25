@@ -1,3 +1,5 @@
+tab: wikitopic-craft
+
 == metalages | The way through the metals
 things: game:anvil-*
 Each step makes the next one possible.

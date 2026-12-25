@@ -1,3 +1,5 @@
+tab: wikitopic-craft
+
 == firepit | Firepits and fuel
 things: game:firepit-*, game:firewood, game:firestarter, game:charcoal, game:coke, game:peatbrick
 # Building one

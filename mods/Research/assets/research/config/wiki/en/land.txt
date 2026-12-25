@@ -1,3 +1,5 @@
+tab: wikitopic-land
+
 == landmaking | How the land is made
 things: 
 The game makes the land when someone first comes near it. A world with the same seed and the same settings always gets the same land.

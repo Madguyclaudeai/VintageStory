@@ -1,3 +1,5 @@
+tab: wikitopic-land
+
 == climate | Climate and seasons
 things: 
 # Where you are
@@ -38,6 +40,7 @@ Thunderstorms only come at 12 °C or more. A strike does 6 damage to everything 
 A lightning rod draws strikes to itself from up to 40 blocks around. The higher it stands above its surroundings, the further it reaches. It has to be the top block of its column.
 
 == rooms | Rooms, cellars and greenhouses
+tab: wikitopic
 things: game:shelf-*, game:door-*, game:trapdoor-*
 The game looks at the space around you, or around a container, and decides whether it is a room.
 
@@ -60,6 +63,7 @@ A greenhouse is an enclosed room where more than half of the ceiling lets in sun
 On a shelf in an enclosed room, things dry twice as fast as normal, and outside half as fast. Cheese ripens well where food hardly spoils, so in a cool cellar.
 
 == spawning | Where animals and monsters appear
+tab: wikicreature
 things: 
 # Animals
 Most animals are placed when the land is first made. A few more come later, only near players, in the climate and vegetation they like. So a forest that you hunted empty fills up slowly. For steady meat, [keep animals](gamemechanicinfo-animalhusbandry).
@@ -74,6 +78,7 @@ New ones appear within about 100 blocks of you, where it is dark. What counts is
 Wolves and bears belong to forests in cool and mild climates.
 
 == monsters | Monsters and rifts
+tab: wikicreature
 things: game:gear-temporal, game:riftward
 # Rifts
 Rifts open on the surface around you, a short walk away, and close by themselves after 8 hours to two days. At night there are about twice as many as by day. Rift activity changes every day or so, from calm (none) to apocalyptic. The character window (C) shows it.
@@ -103,6 +108,7 @@ Metal insects in caves with nests on the walls. Break the nest to stop them comi
 Search a dead drifter with a knife, as you would an animal. It can hold flax fibre, a rusty gear and now and then a temporal gear. The strong ones hold more.
 
 == traders | Traders
+tab: wikitopic
 things: game:gear-rusty
 Traders live in camps and villages, each with their own trade: farming, crafts, building materials, clothing, goods, furniture, luxuries, survival goods and treasure.
 

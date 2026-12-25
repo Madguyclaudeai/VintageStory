@@ -20,6 +20,16 @@ namespace Research
             ("ores", Ores), ("plants", Plants), ("settings", (capi, _) => Settings(capi)), ("trees", Trees), ("weapons", (capi, _) => Weapons(capi))
         };
 
+        /// <summary>A table stands with the pages on the same subject.</summary>
+        public static string TabOf(string code) => code switch
+        {
+            "crops" or "food" => "wikitopic-food",
+            "ores" or "plants" or "trees" => "wikitopic-land",
+            "alloys" or "barrel" or "fuels" or "light" or "metals" or "tools" => "wikitopic-craft",
+            "creatures" or "fish" => "wikicreature",
+            _ => "wikitopic"
+        };
+
         static string Text(string key, params object[] args) => Lang.Get("research:table-" + key, args);
 
         static string Number(double value) => Math.Round(value, value < 0.1 ? 2 : value < 10 ? 1 : 0).ToString(GlobalConstants.DefaultCultureInfo);

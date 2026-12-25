@@ -19,8 +19,14 @@ namespace Research
         static readonly AccessTools.FieldRef<GuiDialogHandbook, List<GuiHandbookPage>> AllPages =
             AccessTools.FieldRefAccess<GuiDialogHandbook, List<GuiHandbookPage>>("allHandbookPages");
 
+        public const string NewCategory = "research-new";
         /// <summary>The tab that leads out of the journal. It has no pages of its own.</summary>
-        const string HandbookCategory = "research-handbook", ReadCategory = "research-read";
+        const string HandbookCategory = "research-handbook";
+        /// <summary>A longer list than this is split up by kind.</summary>
+        const int LongList = 20;
+
+        /// <summary>What was new when the journal was opened. It stays listed while it is being read.</summary>
+        HashSet<GuiHandbookPage> fresh;
 
         bool outdated;
 
@@ -81,27 +87,84 @@ namespace Research
             shownHandbookPages.Clear();
             LoadPages_Async();
             for (int i = 0; i < AllPages(this).Count; i++) if (AllPages(this)[i] is INewPage page) foreach (string code in page.Codes) pageNumberByPageCode.TryAdd(code, i);
+            fresh = AllPages(this).Where(page => page is INewPage { IsNew: true }).ToHashSet();
             initOverviewGui();
         }
 
+        // ---- Tabs ----
+
+        /// <summary>The kind of thing a page is about, as the wiki sorts them, or what kind of page it is among the new ones.</summary>
+        string PartOf(GuiHandbookPage page, string main) =>
+            main == NewCategory ? page.CategoryCode : page is ThingPage thing && ResearchSystem.Of(capi)?.Client?.Families?.Of(thing.Stack) is WikiFamily family ? WikiFamilies.GroupOf(WikiFamilies.CategoryPrefix + family.Category) : "other";
+
+        IEnumerable<GuiHandbookPage> PagesOf(string main) => AllPages(this).Where(page => !page.IsDuplicate && (main == NewCategory ? fresh?.Contains(page) == true : page.CategoryCode == main));
+
+        /// <summary>What a tab is split up into. Nothing if its list is short.</summary>
+        List<string> PartsOf(string main)
+        {
+            if (main == GuideCategory) return new();
+            var pages = PagesOf(main).ToList();
+            if (pages.Count <= LongList) return new();
+            var there = pages.Select(page => PartOf(page, main)).ToHashSet();
+            var order = main == NewCategory ? new[] { ThingCategory, GuideCategory, MakeCategory } : WikiFamilies.Groups.Select(group => group.Code).Append("other");
+            var parts = order.Where(there.Contains).ToList();
+            return parts.Count > 1 ? parts : new();
+        }
+
+        /// <summary>The tab to list for a code, which may have run out of pages or have been split up since.</summary>
+        protected virtual string Resolve(string code)
+        {
+            string[] split = (code ?? NewCategory).Split('/');
+            string main = split[0] is ThingCategory or MakeCategory or NewCategory ? split[0] : GuideCategory;
+            if (main == NewCategory && !(fresh?.Count > 0)) main = GuideCategory;
+            var parts = PartsOf(main);
+            return parts.Count == 0 ? main : main + "/" + (split.Length > 1 && parts.Contains(split[1]) ? split[1] : parts[0]);
+        }
+
+        protected virtual bool Belongs(GuiHandbookPage page, string code)
+        {
+            string[] split = code.Split('/');
+            return (split[0] == NewCategory ? fresh?.Contains(page) == true : page.CategoryCode == split[0]) && (split.Length == 1 || PartOf(page, split[0]) == split[1]);
+        }
+
+        /// <summary>Leaves only the pages of the open tab in the list.</summary>
+        internal void Narrow()
+        {
+            currentCatgoryCode = Resolve(currentCatgoryCode);
+            if (currentCatgoryCode != null) shownHandbookPages.RemoveAll(page => !Belongs((GuiHandbookPage)page, currentCatgoryCode));
+            GuiElementFlatList list = overviewGui.GetFlatList("stacklist");
+            list.CalcTotalHeight();
+            overviewGui.GetScrollbar("scrollbar").SetHeights((float)listHeight, (float)list.insideBounds.fixedHeight);
+        }
+
+        bool Searching => !string.IsNullOrWhiteSpace(currentSearchText);
+
         protected override GuiTab[] genTabs(out int curTab)
         {
-            // The number of new pages stands behind the name
-            string Name(string key, string category)
+            string code = Resolve(currentCatgoryCode), open = code.Split('/')[0];
+            var tabs = new List<GuiTab>();
+            void Add(string main, string name)
             {
-                int count = AllPages(this).Count(page => page is INewPage { IsNew: true } && (category == null || page.CategoryCode == category));
-                return count == 0 ? Lang.Get(key) : Lang.Get("research:tab-news", Lang.Get(key), count);
+                var parts = main == open ? PartsOf(main) : new();
+                tabs.Add(parts.Count > 0 ? new GroupTab { Name = name, CategoryCode = main, PaddingTop = tabs.Count == 0 ? 0 : 6 } : new HandbookTab { Name = name, CategoryCode = main, PaddingTop = tabs.Count == 0 ? 0 : 6 });
+                foreach (string part in parts)
+                {
+                    string key = part switch { GuideCategory => "new-guides", ThingCategory => "new-things", MakeCategory => "new-make", _ => "group-" + part };
+                    tabs.Add(new HandbookTab { Name = HandbookTabsPatch.Inside + Lang.Get("research:" + key), CategoryCode = main + "/" + part });
+                }
             }
-            var tabs = new List<GuiTab>
+            if (fresh?.Count > 0)
             {
-                new HandbookTab { DataInt = 0, Name = Name("research:tab-guides", GuideCategory), CategoryCode = GuideCategory },
-                new HandbookTab { DataInt = 1, Name = Name("research:tab-things", ThingCategory), CategoryCode = ThingCategory },
-                new HandbookTab { DataInt = 2, Name = Name("research:tab-make", MakeCategory), CategoryCode = MakeCategory },
-                new HandbookTab { DataInt = 3, Name = Name("research:tab-all", null), CategoryCode = null }
-            };
-            if (ResearchSystem.Of(capi).Config.HandbookInJournal) tabs.Add(new HandbookTab { DataInt = 4, Name = Lang.Get("research:tab-handbook"), CategoryCode = HandbookCategory, PaddingTop = 20 });
-            if (AllPages(this).Any(page => page is INewPage { IsNew: true })) tabs.Add(new HandbookTab { DataInt = 5, Name = Lang.Get("research:tab-read"), CategoryCode = ReadCategory, PaddingTop = 20 });
-            curTab = currentCatgoryCode switch { GuideCategory => 0, ThingCategory => 1, MakeCategory => 2, _ => 3 };
+                // Only here is it told how many are left to read
+                int count = fresh.Count(page => ((INewPage)page).IsNew);
+                Add(NewCategory, count == 0 ? Lang.Get("research:tab-new") : Lang.Get("research:tab-news", Lang.Get("research:tab-new"), count));
+            }
+            Add(GuideCategory, Lang.Get("research:tab-guides"));
+            Add(ThingCategory, Lang.Get("research:tab-things"));
+            Add(MakeCategory, Lang.Get("research:tab-make"));
+            if (ResearchSystem.Of(capi).Config.HandbookInJournal) tabs.Add(new HandbookTab { Name = Lang.Get("research:tab-handbook"), CategoryCode = HandbookCategory, PaddingTop = 26 });
+            for (int i = 0; i < tabs.Count; i++) tabs[i].DataInt = i;
+            curTab = HandbookTabsPatch.IndexOf(tabs.ToArray(), code);
             return tabs.ToArray();
         }
 
@@ -115,12 +178,16 @@ namespace Research
                 capi.Event.EnqueueMainThreadTask(OpenHandbook, "openhandbook");
                 return;
             }
-            if (category == ReadCategory)
-            {
-                capi.Event.EnqueueMainThreadTask(ReadAll, "readjournal");
-                return;
-            }
-            currentCatgoryCode = category;
+            ShowTab(category);
+        }
+
+        /// <summary>Lists a tab. That ends a search.</summary>
+        public void ShowTab(string category)
+        {
+            currentSearchText = null;
+            currentCatgoryCode = Resolve(category);
+            overviewGui.GetTextInput("searchField").OnFocusLost();
+            Compose();
             FilterItems();
             ScrollList(0);
         }
@@ -141,17 +208,19 @@ namespace Research
         {
             Refresh();
             Looked?.Invoke(null, false);
+            // What is new comes first, else where the player was last
+            if (fresh.Count > 0) currentCatgoryCode = Resolve(NewCategory);
             base.OnGuiOpened();
         }
 
-        /// <summary>Nothing is new any more. The pages stay in their order until the journal is opened again.</summary>
+        /// <summary>Nothing is new any more.</summary>
         public void ReadAll()
         {
             foreach (GuiHandbookPage page in AllPages(this)) if (page is INewPage { IsNew: true } marked) marked.IsNew = false;
             Looked?.Invoke(null, true);
             outdated = true;
-            initOverviewGui();
-            FilterItems();
+            fresh.Clear();
+            ShowTab(currentCatgoryCode);
         }
 
         // ---- The window ----
@@ -199,10 +268,12 @@ namespace Research
 
             ElementBounds inside = ElementBounds.Fill.WithFixedPadding(GuiStyle.ElementToDialogPadding);
             inside.BothSizing = ElementSizing.FitToChildren;
-            inside.WithChildren(searchBounds, listInset, listBar, pageInset, pageBar, backBounds, closeBounds);
+            ElementBounds readBounds = ElementBounds.Fixed(0, (int)under).WithFixedPadding(12, 4);
+            inside.WithChildren(searchBounds, listInset, listBar, pageInset, pageBar, readBounds, backBounds, closeBounds);
             // The tabs stand out on the left, so the window moves over by half their width
             ElementBounds window = ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.CenterFixed).WithFixedPosition(TabsWidth / 2, 50);
 
+            currentCatgoryCode = Resolve(currentCatgoryCode);
             tabs = genTabs(out int current);
             foreach (GuiHandbookPage page in AllPages(this)) if (page is INewPage entry) entry.IsOpen = page == Open;
 
@@ -226,6 +297,9 @@ namespace Research
                     .AddIf(capi.IsSinglePlayer && !capi.OpenedToLan)
                         .AddToggleButton(Lang.Get("Pause game"), CairoFont.WhiteDetailText(), onTogglePause, ElementBounds.Fixed(right - 170, -15, 100, 22), "pausegame")
                     .EndIf()
+                    .AddIf(AllPages(this).Any(page => page is INewPage { IsNew: true }))
+                        .AddSmallButton(Lang.Get("research:tab-read"), () => { capi.Event.EnqueueMainThreadTask(ReadAll, "readjournal"); return true; }, readBounds, EnumButtonStyle.Small, "readButton")
+                    .EndIf()
                     .AddSmallButton(Lang.Get("general-back"), Back, backBounds, EnumButtonStyle.Normal, "backButton")
                     .AddSmallButton(Lang.Get("general-close"), OnButtonClose, closeBounds)
                 .EndChildElements()
@@ -233,6 +307,8 @@ namespace Research
             overviewGui = detailViewGui = gui;
 
             gui.GetVerticalTab("verticalTabs").SetValue(current, false);
+            // A search goes through everything
+            if (Searching) foreach (GuiTab tab in tabs) tab.Active = false;
             gui.GetTextInput("searchField").SetPlaceHolderText(Lang.Get("Search..."));
             if (!string.IsNullOrEmpty(currentSearchText)) gui.GetTextInput("searchField").SetValue(currentSearchText);
             gui.GetToggleButton("pausegame")?.SetValue(!capi.Settings.Bool["noHandbookPause"]);
@@ -282,12 +358,17 @@ namespace Research
             if (shownHandbookPages.Count == 0) return;
             int at = shownHandbookPages.FindIndex(page => page == Open);
             int to = at < 0 ? (by > 0 ? 0 : shownHandbookPages.Count - 1) : GameMath.Clamp(at + by, 0, shownHandbookPages.Count - 1);
-            // The list follows
+            Reveal(to);
+            Go((GuiHandbookPage)shownHandbookPages[to]);
+        }
+
+        /// <summary>Scrolls the list so that a row of it can be seen.</summary>
+        void Reveal(int index)
+        {
             GuiElementFlatList list = overviewGui.GetFlatList("stacklist");
-            double row = list.unscaledCellHeight + list.unscaledCellSpacing, top = to * row, now = overviewGui.GetScrollbar("scrollbar").CurrentYPosition;
+            double row = list.unscaledCellHeight + list.unscaledCellSpacing, top = index * row, now = overviewGui.GetScrollbar("scrollbar").CurrentYPosition;
             if (top < now) ScrollList((float)top);
             else if (top + row + list.unscaledCellSpacing > now + listHeight) ScrollList((float)(top + row + list.unscaledCellSpacing - listHeight));
-            Go((GuiHandbookPage)shownHandbookPages[to]);
         }
 
         public override void OnKeyDown(KeyEvent args)
@@ -332,8 +413,20 @@ namespace Research
                 foreach (string code in page.Codes) Looked?.Invoke(code, false);
                 outdated = true;
             }
+            // A page opened from the world shows where it stands. A link on a page leaves the list as it is.
+            if (browseHistory.Count == 1 && !Open.IsDuplicate && !shownHandbookPages.Contains(Open))
+            {
+                currentSearchText = null;
+                currentCatgoryCode = Resolve(TabOf(Open));
+                Compose();
+                FilterItems();
+                Reveal(Math.Max(0, shownHandbookPages.IndexOf(Open)));
+                return;
+            }
             Compose();
         }
+
+        protected virtual string TabOf(GuiHandbookPage page) => page.CategoryCode + "/" + PartOf(page, page.CategoryCode);
 
         public override bool OpenDetailPageFor(string pageCode)
         {

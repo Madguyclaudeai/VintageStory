@@ -37,6 +37,11 @@ namespace Research
             this.study = study;
         }
 
+        // Its tabs are its own
+        protected override string Resolve(string code) => code;
+        protected override string TabOf(GuiHandbookPage page) => page.CategoryCode;
+        protected override bool Belongs(GuiHandbookPage page, string code) => page.CategoryCode == code;
+
         protected override GuiTab[] genTabs(out int curTab)
         {
             var tabs = new List<HandbookTab>

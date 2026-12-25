@@ -55,9 +55,26 @@ namespace Research
     /// <summary>Sorts the things of the handbook into pages, and the pages into categories.</summary>
     public class WikiFamilies
     {
-        /// <summary>In the order of the tabs.</summary>
-        public static readonly string[] Categories = { "tools", "combat", "clothing", "food", "plants", "animals", "ground", "materials", "storage", "machines", "building", "furniture", "ruins" };
         public const string CategoryPrefix = "wiki-";
+
+        /// <summary>The tabs beside the handbook, and what is one step inside each. Codes without the prefix are kinds of pages that aren't about a thing.</summary>
+        public static readonly (string Code, string[] Categories)[] Groups =
+        {
+            ("guides", new[] { "guide", "wikitopic", "tutorial" }),
+            ("food", new[] { "wikitopic-food", "wiki-food", "wiki-liquids", "wiki-farming" }),
+            ("animals", new[] { "wikicreature", "wiki-animals" }),
+            ("land", new[] { "wikitopic-land", "wiki-plants", "wiki-trees", "wiki-ground", "wiki-ores" }),
+            ("gear", new[] { "wiki-tools", "wiki-combat", "wiki-clothing" }),
+            ("crafting", new[] { "wikitopic-craft", "wiki-materials", "wiki-metal", "wiki-machines", "wiki-storage" }),
+            ("building", new[] { "wiki-building", "wiki-doors", "wiki-furniture" }),
+            ("ruins", new[] { "wiki-ruins", "wikistory" })
+        };
+
+        /// <summary>The kinds of things.</summary>
+        public static readonly string[] Categories = Groups.SelectMany(group => group.Categories).Where(code => code.StartsWith(CategoryPrefix)).Select(code => code.Substring(CategoryPrefix.Length)).ToArray();
+
+        /// <summary>The group of a category. What other mods add stands with the guides.</summary>
+        public static string GroupOf(string category) => Groups.FirstOrDefault(group => group.Categories.Contains(category)).Code ?? "guides";
 
         /// <summary>Variant groups that only say what a thing is made of, or how it stands in the world.</summary>
         static readonly HashSet<string> SameThing = new()
@@ -301,17 +318,38 @@ namespace Research
     [HarmonyPatch(typeof(GuiDialogHandbook), nameof(GuiDialogHandbook.FilterItems))]
     static class HandbookSearchPatch
     {
-        static void Prefix(string ___currentSearchText)
+        /// <summary>A search goes through everything, whatever tab is open.</summary>
+        static void Prefix(GuiDialogHandbook __instance, string ___currentSearchText, ref string ___currentCatgoryCode, out string __state)
         {
             string text = (___currentSearchText ?? "").ToSearchFriendly().ToLowerInvariant();
             WikiFamilyPage.SearchWords = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (__instance is GuiDialogSurvivalHandbook && WikiFamilyPage.SearchWords.Length == 0) ___currentCatgoryCode ??= HandbookTabsPatch.First;
+            __state = ___currentCatgoryCode;
+            if (WikiFamilyPage.SearchWords.Length > 0 || __instance is JournalDialog) ___currentCatgoryCode = null;
         }
 
         /// <summary>Marks the tab whose pages are listed. The game doesn't when the tab was clicked next to an open page, or when a link starts a search.</summary>
-        static void Postfix(GuiTab[] ___tabs, GuiComposer ___overviewGui, string ___currentCatgoryCode)
+        static void Postfix(GuiDialogHandbook __instance, GuiTab[] ___tabs, GuiComposer ___overviewGui, ref string ___currentCatgoryCode, string __state)
         {
+            ___currentCatgoryCode = __state;
+            bool searching = WikiFamilyPage.SearchWords.Length > 0;
+            if (!searching) (__instance as JournalDialog)?.Narrow();
             int index = HandbookTabsPatch.IndexOf(___tabs, ___currentCatgoryCode);
             if (index >= 0) ___overviewGui?.GetVerticalTab("verticalTabs")?.SetValue(index, false);
+            if (searching) foreach (GuiTab tab in ___tabs ?? Array.Empty<GuiTab>()) tab.Active = false;
+        }
+    }
+
+    [HarmonyPatch(typeof(GuiDialogHandbook), nameof(GuiDialogHandbook.selectTab))]
+    static class HandbookSelectPatch
+    {
+        /// <summary>A click on a tab ends a search, and opens the group that the tab is in.</summary>
+        static void Postfix(GuiDialogHandbook __instance, ref string ___currentSearchText)
+        {
+            if (__instance is not GuiDialogSurvivalHandbook) return;
+            ___currentSearchText = null;
+            __instance.initOverviewGui();
+            __instance.FilterItems();
         }
     }
 
@@ -334,25 +372,40 @@ namespace Research
     [HarmonyPatch(typeof(GuiDialogSurvivalHandbook), "genTabs")]
     public static class HandbookTabsPatch
     {
+        /// <summary>Where the handbook opens the first time.</summary>
+        public const string First = "guide";
+        public const string Inside = "•  ";
+
         static void Postfix(ref GuiTab[] __result, ref int curTab, List<string> ___categoryCodes, string ___currentCatgoryCode)
         {
-            __result = Tabs(___categoryCodes);
-            int index = IndexOf(__result, ___currentCatgoryCode);
-            curTab = index < 0 ? 1 : index;
+            __result = Tabs(___categoryCodes, ___currentCatgoryCode);
+            curTab = Math.Max(IndexOf(__result, ___currentCatgoryCode), IndexOf(__result, First));
         }
 
-        public static int IndexOf(GuiTab[] tabs, string category) => Array.FindIndex(tabs ?? Array.Empty<GuiTab>(), tab => (tab as HandbookTab)?.CategoryCode == category && tab is HandbookTab);
+        /// <summary>The tab that lists this category. Not the heading of a group, which only leads to one.</summary>
+        public static int IndexOf(GuiTab[] tabs, string category) => Array.FindIndex(tabs ?? Array.Empty<GuiTab>(), tab => tab is HandbookTab and not GroupTab && ((HandbookTab)tab).CategoryCode == category);
 
         /// <param name="codes">The categories of the game and of other mods.</param>
-        public static GuiTab[] Tabs(IEnumerable<string> codes)
+        /// <param name="open">The category that is listed. Only its group shows what is inside.</param>
+        public static GuiTab[] Tabs(IEnumerable<string> codes, string open)
         {
-            var own = new[] { "tutorial", null, "wikitopic", "wikicreature" }.Concat(WikiFamilies.Categories.Select(category => WikiFamilies.CategoryPrefix + category)).Append(WikiTopicPage.StoryTab).ToList();
-            return own.Concat(codes.Where(code => code != "stack" && !own.Contains(code))).Select((code, i) => (GuiTab)new HandbookTab
+            var others = codes.Where(code => code != "stack" && !WikiFamilies.Groups.Any(group => group.Categories.Contains(code))).ToList();
+            string openGroup = WikiFamilies.GroupOf(open);
+            var tabs = new List<GuiTab>();
+            foreach (var (group, categories) in WikiFamilies.Groups)
             {
-                DataInt = i, CategoryCode = code, PaddingTop = i == 1 ? 10 : 0, Name = Lang.Get("handbook-category-" + (code == "tutorial" ? "tutorials" : code ?? "everything"))
-            }).ToArray();
+                tabs.Add(new GroupTab { CategoryCode = categories[0], Name = Lang.Get("research:group-" + group), PaddingTop = tabs.Count == 0 ? 0 : 6 });
+                if (group != openGroup) continue;
+                foreach (string code in group == "guides" ? categories.Concat(others) : categories)
+                    tabs.Add(new HandbookTab { CategoryCode = code, Name = Inside + (Lang.GetIfExists("research:category-" + code) ?? Lang.Get("handbook-category-" + code)) });
+            }
+            for (int i = 0; i < tabs.Count; i++) tabs[i].DataInt = i;
+            return tabs.ToArray();
         }
     }
+
+    /// <summary>The name of a group of tabs. A click opens the group, at the first thing inside.</summary>
+    public class GroupTab : HandbookTab { }
 
     /// <summary>The game gives the tabs beside the handbook a fixed width, and cuts the first letters off when a name needs more.</summary>
     [HarmonyPatch(typeof(Vintagestory.API.Client.GuiComposerHelpers), nameof(Vintagestory.API.Client.GuiComposerHelpers.AddVerticalTabs))]
