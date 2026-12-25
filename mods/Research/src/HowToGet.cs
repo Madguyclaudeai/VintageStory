@@ -98,7 +98,9 @@ namespace Research
             bool Is(BlockDropItemStack drop) => drop?.ResolvedItemstack?.Collectible == stack.Collectible;
             bool Gives(Block block) => block.FirstCodePart() != stack.Block?.FirstCodePart() &&
                 (block.Drops?.Any(Is) == true || block.GetBehavior<BlockBehaviorHarvestable>()?.harvestedStacks?.Any(Is) == true || block.GetBehavior<BlockBehaviorFruitingBush>()?.harvestedStacks?.Any(Is) == true);
-            return capi.World.Blocks.Where(block => block?.Code != null && Gives(block)).Select(block => new ItemStack(block));
+            return capi.World.Blocks.Where(block => block?.Code != null && Gives(block)).Select(block => new ItemStack(block))
+                // The same thing in another form is no news
+                .Where(source => stack.Block == null || source.GetName() != stack.GetName());
         }
 
         /// <summary>The same as part of a page.</summary>

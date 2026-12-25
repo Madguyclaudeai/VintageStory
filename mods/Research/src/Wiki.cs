@@ -269,10 +269,10 @@ namespace Research
             if (recipes != null)
             {
                 bool canMake = family == null ? families.Of(stack) is WikiFamily only && recipes.Known().ContainsKey(only.Key) : recipes.Known().ContainsKey(family.Key);
-                string status = Lang.Get(held ? "research:wiki-held" : "research:wiki-unheld") + (canMake ? " " + Lang.Get("research:wiki-canmake") : !held && gettable ? " " + Lang.Get("research:wiki-unheld-get") : !held && drops && collect?.Whole == ToolFit.Useless ? " " + Lang.Get("research:wiki-unheld-never") : !held && drops ? " " + Lang.Get("research:wiki-unheld-break") : "");
+                string status = Lang.Get(held ? "research:wiki-held" : "research:wiki-unheld") + (canMake ? " " + Lang.Get("research:wiki-canmake") : !held && gettable ? " " + Lang.Get("research:wiki-unheld-get") : !held && drops ? " " + Lang.Get("research:wiki-unheld-break") : "");
                 if (held && MainUses(stack, recipes) is string main) status += "\n" + main;
                 result.Add(new ClearFloatTextComponent(capi, 7));
-                ThingPage.AddText(capi, result, "<font color=\"" + (held ? "#9edb8f" : "#f2c14e") + "\">" + status + "</font>");
+                if (held || canMake || gettable || collect?.Whole != ToolFit.Useless) ThingPage.AddText(capi, result, "<font color=\"" + (held ? "#9edb8f" : "#f2c14e") + "\">" + status + "</font>");
                 if (held) result.AddRange(Uses(capi, stack, recipes, Open));
             }
             result.AddRange(held ? use.Concat(get) : get.Concat(links).Concat(use));

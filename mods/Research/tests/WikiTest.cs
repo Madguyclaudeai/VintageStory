@@ -60,6 +60,9 @@ namespace ResearchTests
         static bool NoPicture(ref ImageSurface __result)
         {
             __result = new ImageSurface(Format.Argb32, 16, 16);
+            using var ctx = new Context(__result);
+            ctx.SetSourceRGB(0.27, 0.21, 0.17);
+            ctx.Paint();
             return false;
         }
 
@@ -78,22 +81,35 @@ namespace ResearchTests
         /// <param name="only">"window" or "journal" to skip the pages, which take most of the time.</param>
         void Run(string folder, string only)
         {
+            static double Number(object value) => Convert.ToDouble(value);
+            object Texture(object[] args)
+            {
+                if (args[0] is not int id) return null;
+                if (args[1] is ElementBounds at) screen.Texture(id, at.renderX, at.renderY, at.OuterWidth, at.OuterHeight);
+                else screen.Texture(id, Number(args[1]), Number(args[2]), Number(args[3]), Number(args[4]));
+                return null;
+            }
             object render = StandIn.Make(typeof(IRenderAPI), null, new()
             {
-                ["get_ScissorStack"] = new Stack<ElementBounds>(), ["get_FrameWidth"] = 1920, ["get_FrameHeight"] = 1080,
-                ["RenderItemstackToGui"] = new System.Func<object[], object>(args => { drawn.Add(((double)args[1], (double)args[2], (float)args[4] / 0.58, ((ItemSlot)args[0]).Itemstack.GetName() + ((bool)args[^1] && ((ItemSlot)args[0]).StackSize > 1 ? " x" + ((ItemSlot)args[0]).StackSize : ""), args.OfType<int>().First() == WikiCell.GreyTint)); return null; })
+                ["get_ScissorStack"] = new Stack<ElementBounds>(), ["get_FrameWidth"] = new System.Func<object[], object>(_ => screen.Width), ["get_FrameHeight"] = new System.Func<object[], object>(_ => screen.Height),
+                ["Render2DTexture"] = new System.Func<object[], object>(Texture), ["Render2DTexturePremultipliedAlpha"] = new System.Func<object[], object>(Texture),
+                ["Render2DLoadedTexture"] = new System.Func<object[], object>(args => { var texture = (LoadedTexture)args[0]; screen.Texture(texture.TextureId, Number(args[1]), Number(args[2]), texture.Width, texture.Height); return null; }),
+                ["RenderRectangle"] = new System.Func<object[], object>(args => { screen.Frame(Number(args[0]), Number(args[1]), Number(args[3]), Number(args[4]), (int)args[5]); return null; }),
+                ["PushScissor"] = new System.Func<object[], object>(args => { screen.PushClip((ElementBounds)args[0]); return null; }), ["PopScissor"] = new System.Func<object[], object>(_ => { screen.PopClip(); return null; }),
+                ["RenderItemstackToGui"] = new System.Func<object[], object>(args => { screen.Item((double)args[1], (double)args[2], (float)args[4] / 0.58, ((ItemSlot)args[0]).Itemstack.GetName(), args.OfType<int>().First() == WikiCell.GreyTint); drawn.Add(((double)args[1], (double)args[2], (float)args[4] / 0.58, ((ItemSlot)args[0]).Itemstack.GetName() + ((bool)args[^1] && ((ItemSlot)args[0]).StackSize > 1 ? " x" + ((ItemSlot)args[0]).StackSize : ""), args.OfType<int>().First() == WikiCell.GreyTint)); return null; })
             });
             // The names of keys come from the window library, which a server doesn't have
             new HarmonyLib.Harmony("researchtests").Patch(HarmonyLib.AccessTools.Method(typeof(GlKeyNames), "GetKeyName", new[] { typeof(GlKeys) }), new HarmonyLib.HarmonyMethod(typeof(WikiTestSystem), nameof(KeyName)));
             object player = Player();
-            object gui = StandIn.Make(typeof(IGuiAPI), null, new() { ["get_WindowBounds"] = ElementBounds.Fixed(0, 0, 1920, 1080).WithEmptyParent(), ["get_TextTexture"] = new System.Func<object[], object>(_ => new TextTextureUtil(capi)), ["get_Text"] = new TextDrawUtil(), ["get_Icons"] = new System.Func<object[], object>(_ => new IconUtil(capi)),
+            object gui = StandIn.Make(typeof(IGuiAPI), null, new() { ["get_WindowBounds"] = new System.Func<object[], object>(_ => screenBounds), ["get_TextTexture"] = new System.Func<object[], object>(_ => new TextTextureUtil(capi)), ["get_Text"] = new TextDrawUtil(), ["get_Icons"] = new System.Func<object[], object>(_ => new IconUtil(capi)),
                 ["CreateCompo"] = new System.Func<object[], object>(args =>
                 {
                     ((ElementBounds)args[1]).ParentBounds = capi.Gui.WindowBounds;
                     capi.Gui.WindowBounds.CalcWorldBounds();
                     return Activator.CreateInstance(typeof(GuiComposer), BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, new[] { capi, args[1], args[0] }, null);
                 }),
-                ["LoadOrUpdateCairoTexture"] = new System.Func<object[], object>(args => { if (picture != null && ((ImageSurface)args[0]).Height > 100) ((ImageSurface)args[0]).WriteToPng(picture); return null; }) });
+                ["LoadOrUpdateCairoTexture"] = new System.Func<object[], object>(args => { if (picture != null && ((ImageSurface)args[0]).Height > 100) ((ImageSurface)args[0]).WriteToPng(picture); if (screen.On) { var into = (LoadedTexture)args[2] ?? new LoadedTexture(capi); into.TextureId = screen.Keep((ImageSurface)args[0]); into.Width = ((ImageSurface)args[0]).Width; into.Height = ((ImageSurface)args[0]).Height; args[2] = into; } return null; }),
+                ["LoadCairoTexture"] = new System.Func<object[], object>(args => screen.Keep((ImageSurface)args[0])) });
             var keys = new Vintagestory.API.Datastructures.OrderedDictionary<string, HotKey> { ["jump"] = new HotKey { Code = "jump", Name = "Jump", KeyCombinationType = HotkeyType.MovementControls, CurrentMapping = new KeyCombination { KeyCode = (int)GlKeys.Space } }, ["map"] = new HotKey { Code = "map", Name = "Map", KeyCombinationType = HotkeyType.HelpAndOverlays, CurrentMapping = new KeyCombination { KeyCode = (int)GlKeys.M, Ctrl = true } } };
             capi = (ICoreClientAPI)StandIn.Make(typeof(ICoreClientAPI), sapi, new() { ["get_Logger"] = sapi.Logger, ["get_Input"] = StandIn.Make(typeof(IInputAPI), null, new() { ["get_HotKeys"] = keys }), ["get_World"] = StandIn.Make(typeof(IClientWorldAccessor), sapi.World, new() { ["get_Player"] = player, ["get_Calendar"] = StandIn.Make(typeof(IClientGameCalendar), sapi.World.Calendar) }), ["get_Render"] = render, ["get_Gui"] = gui });
 
@@ -297,19 +313,22 @@ namespace ResearchTests
                 try { sapi.Logger.Notification("[wikitest] tools for {0}: {1}", code, Rate(code)); } catch (Exception e) { sapi.Logger.Notification("[wikitest] tools for {0}: {1}", code, e.Message); }
             }
             ToolFit? Fit(string code, EnumTool? tool) => ToolRatings.For(capi, Thing(code).Block).Find(rating => rating.Tool == tool)?.Fit;
-            Check("soil wants a shovel, and other tools work", Fit("soil-medium-normal", EnumTool.Shovel) == ToolFit.Right && Fit("soil-medium-normal", EnumTool.Axe) == ToolFit.Works && Fit("soil-medium-normal", EnumTool.Pickaxe) == ToolFit.Works);
+            Check("soil wants a shovel, and other tools work", Fit("soil-medium-normal", EnumTool.Shovel) == ToolFit.Right && Fit("soil-medium-normal", EnumTool.Hoe) == ToolFit.Works && Fit("soil-medium-normal", null) == ToolFit.Works && Fit("soil-medium-normal", EnumTool.Axe) == null);
             Check("rock takes a pickaxe, and nothing else", Fit("rock-basalt", EnumTool.Pickaxe) == ToolFit.Right && ToolRatings.For(capi, Thing("rock-basalt").Block).All(rating => rating.Fit != ToolFit.Useless && rating.Tool is EnumTool.Pickaxe or EnumTool.Hammer or EnumTool.Wrench) && Fit("rock-basalt", null) == null);
             Check("every tool that is made for it is told, not only the usual ones", Fit("tallgrass-tall-free", EnumTool.Scythe) == ToolFit.Right && Fit("leaves-placed-oak", EnumTool.Shears) == ToolFit.Right && Fit("log-placed-oak-ud", EnumTool.Saw) == ToolFit.Works && Fit("soil-medium-normal", EnumTool.Hoe) != null && Fit("crop-carrot-7", EnumTool.Scythe) == ToolFit.Right);
-            Check("grass wants a knife", Fit("tallgrass-tall-free", EnumTool.Knife) == ToolFit.Right && Fit("tallgrass-tall-free", EnumTool.Axe) == ToolFit.Works);
+            Check("grass wants a knife", Fit("tallgrass-tall-free", EnumTool.Knife) == ToolFit.Right && Fit("tallgrass-tall-free", EnumTool.Axe) == null && Fit("tallgrass-tall-free", null) == ToolFit.Works);
 
-            string Gives(string code) => Collecting.For(capi, Thing(code)) is { } got ? got.Whole + ": " + got.Words + " | " + string.Join(" | ", got.Yields.Select(one => one.Stack.GetName() + ": " + one.How)) : "nothing to say";
+            string Gives(string code) => Collecting.For(capi, Thing(code)) is { } got ? got.Whole + ": " + got.Words + " | " + string.Join(" | ", got.Yields.Select(one => one.Words)) : "nothing to say";
             foreach (string code in new[] { "fruitingbush-wild-cranberry-free", "soil-medium-normal", "rock-basalt", "tallgrass-tall-free", "tallfern", "tallplant-coopersreed-land-normal-free", "log-placed-oak-ud", "loosestones-basalt-free", "flower-catmint-free", "mushroom-fieldmushroom-normal", "chest-east", "glass-plain", "clutter", "lootvessel-seed", "crop-carrot-7", "ore-lignite-claystone", "skep-reed-populated-east", "leaves-placed-oak", "water-still-7" })
             {
                 try { sapi.Logger.Notification("[wikitest] collecting {0}: {1}", code, Gives(code)); } catch (Exception e) { sapi.Logger.Notification("[wikitest] collecting {0}: {1}", code, e.Message); }
             }
             string bush = Gives("fruitingbush-wild-cranberry-free");
-            Check("breaking a berry bush isn't collecting it", bush.StartsWith("Useless") && bush.Contains("ripe") && bush.Contains("cutting") && Collecting.For(capi, Thing("fruitingbush-wild-cranberry-free")).Yields.Count == 3, bush);
+            Check("breaking a berry bush isn't collecting it", bush.StartsWith("Useless") && bush.Contains("ripe") && bush.Contains("cutting") && Collecting.For(capi, Thing("fruitingbush-wild-cranberry-free")).Yields.Count == 2 && !bush.Contains("debris"), bush);
             Check("soil comes along, rock breaks to pieces, a fern needs a knife", Gives("soil-medium-normal").StartsWith("Right") && Gives("rock-basalt").StartsWith("Works") && Gives("tallfern").StartsWith("Works"));
+            Collecting flax = Collecting.For(capi, Thing("crop-flax-6")), cassava = Collecting.For(capi, Thing("crop-cassava-3"));
+            string Stages(Collecting crop) => string.Join(" / ", crop.Stages.Select(stage => stage.First + "-" + stage.Last + ": " + string.Join(", ", stage.Yields.Select(one => one.Words))));
+            Check("a crop tells when it is ripe, and what it gives then or before", !flax.IsRipe && flax.Stages.Count == 2 && flax.Stages[0].First == 9 && flax.Stages[0].Yields.Count == 3 && flax.Stages[1].Yields.Count == 1 && cassava.Stages.Count == 3 && Collecting.For(capi, Thing("crop-flax-9")).IsRipe, Stages(flax) + " -- " + Stages(cassava));
             List<string> failed = new(), failedKinds = new();
             var counts = new Dictionary<string, int>();
             foreach (Block one in sapi.World.Blocks.Where(one => one?.Code != null && one.CreativeInventoryTabs?.Length > 0))
@@ -401,8 +420,8 @@ namespace ResearchTests
                 recipes.Hold(Thing("clay-blue").Collectible, 4);
                 recipes.Hold(Thing("flint").Collectible, 4);
                 recipes.Hold(Thing("knife-generic-chert").Collectible, 4);
-                foreach (string code in new[] { "stick", "firestarter", "axehead-flint", "fruitingbush-wild-cranberry-free", "soil-medium-normal", "flint", "bowl-blue-raw", "clutter", "tallgrass-tall-free", "leaves-placed-oak", "log-placed-oak-ud", "rock-basalt", "crop-carrot-7", "tallplant-coopersreed-land-normal-free" }) try { Picture(Own(Thing(code).Collectible), System.IO.Path.Combine(folder, "own-" + code + ".png")); } catch (Exception e) { sapi.Logger.Notification("[wikitest] own page of {0}: {1}", code, e.Message); }
-                Check("a known recipe that isn't for the grid is told too", Own(Thing("axehead-flint").Collectible).OfType<RichTextComponent>().Any(part => part.DisplayText.Contains("knapping")));
+                foreach (string code in new[] { "stick", "firestarter", "axehead-flint", "fruitingbush-wild-cranberry-free", "soil-medium-normal", "flint", "bowl-blue-raw", "clutter", "tallgrass-tall-free", "leaves-placed-oak", "log-placed-oak-ud", "rock-basalt", "crop-carrot-7", "crop-flax-6", "crop-flax-9", "crop-cassava-3", "loosestones-basalt-free", "flower-catmint-free", "sand-basalt", "tallfern", "planks-oak-ud", "tallplant-coopersreed-land-normal-free" }) try { Picture(Own(Thing(code).Collectible), System.IO.Path.Combine(folder, "own-" + code + ".png")); } catch (Exception e) { sapi.Logger.Notification("[wikitest] own page of {0}: {1}", code, e.Message); }
+                Check("a known recipe that isn't for the grid is told too", Own(Thing("axehead-flint").Collectible).OfType<RichTextComponent>().Any(part => part.DisplayText.Contains("Knapping")));
                 // Tools never held are grey, and their page tells how to get one
                 WikiToolsTile RockTools() => Own(Thing("rock-basalt").Collectible).OfType<WikiToolsTile>().Single();
                 List<WikiCell> CellsOf(WikiTile tile) => (List<WikiCell>)HarmonyLib.AccessTools.Field(typeof(WikiTile), "Cells").GetValue(tile);
@@ -422,6 +441,8 @@ namespace ResearchTests
                 var kinds = sapi.World.Blocks.Where(block => block?.Code != null && block.Id != 0).GroupBy(block => block.FirstCodePart()).Select(kind => kind.First()).Cast<CollectibleObject>().Concat(sapi.World.Items.Where(item => item?.Code != null).GroupBy(item => item.FirstCodePart()).Select(kind => kind.First())).ToList();
                 foreach (CollectibleObject kind in kinds) try { if (Own(kind) == null) broken.Add(kind.Code.Path); } catch (Exception e) { if (kind is not BlockMeal) broken.Add(kind.Code.Path + " " + e); }
                 Check("whatever a player looks at gets a page", broken.Count == 0, broken.Count + " of " + kinds.Count + ": " + string.Join(", ", broken.Take(15)));
+
+                JournalWindow(folder, system, families, recipes, topics, client, Thing);
 
                 // Opening one new page leaves the marks of the others
                 string Marked(string category) => string.Join(", ", List(category).Where(page => ((INewPage)page).IsNew).Select(page => page.PageCode));
@@ -461,8 +482,119 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
             surface.WriteToPng(System.IO.Path.Combine(folder, "symbol.png"));
         }
 
+        /// <summary>The list and the page side by side: clicks, arrow keys, Back, and pictures of it.</summary>
+        void JournalWindow(string folder, ResearchSystem system, WikiFamilies families, KnownRecipes recipes, WikiTopics topics, ResearchClient client, System.Func<string, ItemStack> thing)
+        {
+            var book = new KnowledgeBook { LastLooked = 1 };
+            foreach (var (code, day) in new[] { ("drygrass", 1d), ("crop-flax-3", 1.5), ("crop-flax-6", 2), ("leaves-grown-birch", 2.1), ("leaves-placed-birch", 2.2), ("flint", 2.3), ("stick", 2.4), ("rock-basalt", 2.5), ("sand-basalt", 2.6), ("flower-catmint-free", 2.7), ("fruitingbush-wild-cranberry-free", 2.8), ("tallplant-coopersreed-land-normal-free", 2.9), ("cattailtops", 3), ("knife-generic-flint", 3.1), ("knifeblade-flint", 3.2), ("firestarter", 3.3), ("firewood", 3.4), ("soil-medium-normal", 3.5), ("log-placed-oak-ud", 3.6) })
+            {
+                ItemStack stack;
+                try { stack = thing(code); } catch (Exception) { stack = null; }
+                if (stack == null) { sapi.Logger.Notification("[wikitest] the window test found no {0}", code); continue; }
+                book.Learn(new Fact(Subjects.Of(stack), stack.Class == EnumItemClass.Item ? "handled" : "examined") { Day = day });
+            }
+            KnowledgeBook before = client.Book;
+            var bookField = HarmonyLib.AccessTools.Field(typeof(ResearchClient), "<Book>k__BackingField");
+            bookField.SetValue(client, book);
+            var looked = new List<string>();
+            var journal = new JournalDialog(capi, system.Content, () => book) { Looked = (page, all) => { looked.Add(page); book.Look(new LookedPacket { Day = book.NewestDay, Page = page, All = all }); } };
+            object Get(string field) => HarmonyLib.AccessTools.Field(typeof(GuiDialogHandbook), field).GetValue(journal);
+            GuiComposer Gui() => (GuiComposer)Get("overviewGui");
+            List<GuiHandbookPage> List() => ((IEnumerable<IFlatListItem>)Get("shownHandbookPages")).Cast<GuiHandbookPage>().ToList();
+            string Open() => string.Join("+", List().Where(page => ((INewPage)page).IsOpen).Select(page => page.PageCode));
+            void Paint(string name) => screen.Paint(System.IO.Path.Combine(folder, name + ".png"), () => Gui().Render(0.1f));
+            void Click(int index) => HarmonyLib.AccessTools.Method(typeof(JournalDialog), "Pick").Invoke(journal, new object[] { index });
+            void Key(GlKeys key) => journal.OnKeyDown(new KeyEvent { KeyCode = (int)key });
+            bool on = screen.On;
+            screen.On = true;
+            try
+            {
+                journal.selectTab(JournalDialog.ThingCategory);
+                HarmonyLib.AccessTools.Method(typeof(JournalDialog), "Compose").Invoke(journal, null);
+                var list = List();
+                string names = string.Join(", ", list.Select(page => ((ThingPage)page).Title));
+                Check("each thing is listed once", list.Count > 10 && list.GroupBy(page => ((ThingPage)page).Title).All(same => same.Count() == 1) && journal.HasPage("block-leaves-grown-birch") == journal.HasPage("block-leaves-placed-birch"), names);
+                Check("list and page are one window", Get("overviewGui") == Get("detailViewGui") && Gui().GetFlatList("stacklist") != null && Gui().GetRichtext("richtext") != null && Open().Length == 0);
+                Paint("window-start");
+
+                Click(2);
+                string first = Open();
+                int news = List().Count(page => ((INewPage)page).IsNew);
+                Key(GlKeys.Down);
+                string second = Open();
+                int left = List().Count(page => ((INewPage)page).IsNew);
+                Paint("window-second");
+                Check("the open one has a frame in the list", screen.Frames.Count(frame => frame.H < 60 && frame.W > 150) >= 1, string.Join(", ", screen.Frames));
+                Key(GlKeys.Down); Key(GlKeys.Up); Key(GlKeys.Up);
+                Check("a click and the arrow keys go through the list, one mark at a time", first == list[2].PageCode && second == list[3].PageCode && Open() == first && left == news - 1 && looked.Count > 1, first + " then " + second + ", " + news + " then " + left + " new");
+                for (int i = 0; i < 40; i++) Key(GlKeys.Down);
+                GuiElementScrollbar bar = Gui().GetScrollbar("scrollbar");
+                GuiElementFlatList rows = Gui().GetFlatList("stacklist");
+                double lastRow = rows.insideBounds.absY + (list.Count - 1) * GuiElement.scaled(rows.unscaledCellHeight + rows.unscaledCellSpacing);
+                Check("the list follows to its end", Open() == list[^1].PageCode && lastRow < rows.Bounds.absY + rows.Bounds.InnerHeight, bar.CurrentYPosition);
+                Paint("window-last");
+
+                int flax = List().FindIndex(page => page.PageCode.Contains("flax"));
+                string stage = "";
+                foreach (string code in new[] { "block-crop-flax-3", "block-crop-flax-6" }) if (journal.OpenDetailPageFor(code)) stage += ((ThingPage)List()[flax]).Stack.Collectible.Code.Path + " ";
+                Check("a look at another stage of a crop opens the same entry at that stage", stage == "crop-flax-3 crop-flax-6 " && Open() == List()[flax].PageCode, stage);
+                Paint("window-flax");
+
+                Gui().GetTextInput("searchField").SetValue("flint");
+                HarmonyLib.AccessTools.Method(typeof(GuiDialogHandbook), "FilterItemsBySearchText").Invoke(journal, new object[] { "flint" });
+                int found = List().Count;
+                Click(0);
+                Check("a search stays while reading what it found", found is > 0 and < 8 && List().Count == found && Gui().GetTextInput("searchField").GetText() == "flint", found);
+                for (int i = 0; i < 80; i++) HarmonyLib.AccessTools.Method(typeof(JournalDialog), "Back").Invoke(journal, null);
+                Check("Back goes to the start and stops there", Open().Length == 0);
+                HarmonyLib.AccessTools.Method(typeof(GuiDialogHandbook), "FilterItemsBySearchText").Invoke(journal, new object[] { "" });
+
+                var over = new List<string>();
+                foreach (var (width, height, scale) in new[] { (1280, 720, 1f), (1920, 1080, 1.25f), (1366, 768, 1f), (2560, 1440, 1.5f) })
+                {
+                    (screen.Width, screen.Height, RuntimeEnv.GUIScale) = (width, height, scale);
+                    screenBounds = new WindowArea(width, height);
+                    HarmonyLib.AccessTools.Method(typeof(JournalDialog), "Compose").Invoke(journal, null);
+                    Paint("window-" + width + "-" + scale);
+                    ElementBounds all = Gui().Bounds;
+                    if (all.absX - GuiElement.scaled(200) < -1 || all.absX + all.OuterWidth > width || all.absY + all.OuterHeight > height) over.Add(width + "x" + height + " at " + scale + ": " + (int)(all.absX - GuiElement.scaled(200)) + " to " + (int)(all.absX + all.OuterWidth) + ", down to " + (int)(all.absY + all.OuterHeight));
+                }
+                Check("the window fits on small and large screens", over.Count == 0, string.Join("; ", over));
+
+                (screen.Width, screen.Height, RuntimeEnv.GUIScale) = (1920, 1080, 1);
+                screenBounds = new WindowArea(1920, 1080);
+                journal.selectTab(JournalDialog.GuideCategory);
+                foreach (JournalPageDef def in system.Content.Pages)
+                {
+                    // As far along as the first step
+                    string pattern = def.Sections[0].When.FirstOrDefault();
+                    if (pattern != null) { string[] key = pattern.Replace("*", "test").Split('|'); book.Learn(new Fact(key[0], key[1]) { Day = 4 }); }
+                }
+                journal.MarkOutdated();
+                journal.Refresh();
+                journal.selectTab(JournalDialog.GuideCategory);
+                foreach (GuiHandbookPage page in List()) { journal.OpenDetailPageFor(page.PageCode); Paint("guide-" + page.PageCode); }
+
+                var library = new LibraryDialog(capi, system.Content, _ => { });
+                HarmonyLib.AccessTools.Method(typeof(JournalDialog), "Compose").Invoke(library, null);
+                Check("the library has the same window", ((GuiComposer)HarmonyLib.AccessTools.Field(typeof(GuiDialogHandbook), "overviewGui").GetValue(library)).GetFlatList("stacklist") != null);
+                library.Dispose();
+                journal.Dispose();
+            }
+            catch (Exception e) { Check("the journal window works", false, e.ToString()); }
+            finally
+            {
+                screen.On = on;
+                (screen.Width, screen.Height, RuntimeEnv.GUIScale) = (1920, 1080, 1);
+                screenBounds = new WindowArea(1920, 1080);
+                bookField.SetValue(client, before);
+            }
+        }
+
         WikiFamilyPage WikiFamilyPageOf(WikiFamily family) => familyPages[WikiFamilyPage.Prefix + family.Key];
         Dictionary<string, WikiFamilyPage> familyPages;
+        readonly Screen screen = new();
+        ElementBounds screenBounds = new WindowArea(1920, 1080);
         /// <summary>Where the next picture that the game makes is saved.</summary>
         string picture;
 

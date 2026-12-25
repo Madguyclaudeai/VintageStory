@@ -67,15 +67,20 @@ namespace Research
                 "- **" + WikiTopics.Link(capi, alloy.Output.ResolvedItemstack) + ":** " + string.Join(", ", alloy.Ingredients.Where(part => part.ResolvedItemstack != null)
                     .Select(part => Text("alloys-part", Number(part.MinRatio * 100), Number(part.MaxRatio * 100), WikiTopics.Link(capi, part.ResolvedItemstack))))));
 
-        static string Crops(ICoreClientAPI capi)
+        /// <summary>In good conditions, with the length of a month in this world.</summary>
+        internal static string DaysToGrow(ICoreClientAPI capi, BlockCropProperties props)
         {
             int daysPerMonth = Math.Max(1, capi.World.Calendar?.DaysPerMonth ?? 9);
+            return Number(props.TotalGrowthDays > 0 ? props.TotalGrowthDays / 12.0 * daysPerMonth : props.TotalGrowthMonths * daysPerMonth);
+        }
+
+        static string Crops(ICoreClientAPI capi)
+        {
             var crops = capi.World.Blocks.Where(block => block?.Code != null && block.CropProps != null).GroupBy(block => block.Code.Domain + ":" + block.CodeWithoutParts(1)).Select(stages => stages.First());
             return Text("crops-intro") + "\n\n" + string.Join("\n", crops.Select(crop => (crop, name: new ItemStack(crop).GetName())).OrderBy(one => one.name, StringComparer.CurrentCulture).Select(one =>
             {
                 BlockCropProperties props = one.crop.CropProps;
-                double days = props.TotalGrowthDays > 0 ? props.TotalGrowthDays / 12.0 * daysPerMonth : props.TotalGrowthMonths * daysPerMonth;
-                return "- **" + one.name + ":** " + Text("crops-line", props.RequiredNutrient, Number(props.NutrientConsumption), Number(days), Number(props.ColdDamageBelow), Number(props.HeatDamageAbove));
+                return "- **" + one.name + ":** " + Text("crops-line", props.RequiredNutrient, Number(props.NutrientConsumption), DaysToGrow(capi, props), Number(props.ColdDamageBelow), Number(props.HeatDamageAbove));
             }));
         }
 

@@ -58,7 +58,7 @@ namespace Research
             return needed;
         }
 
-        /// <summary>Every kind of tool that breaks the block, the right ones first. Empty if nothing does.</summary>
+        /// <summary>The kinds of tool that are any use on the block, the right ones first, and the bare hand if that breaks it. Empty if nothing does.</summary>
         public static List<ToolRating> For(ICoreAPI api, Block block)
         {
             // Some blocks can't be broken at all
@@ -80,13 +80,15 @@ namespace Research
             foreach (var (tool, items) in tools)
             {
                 bool several = tier == 0 && items.Any(item => item is ItemShears shears && shears.CanMultiBreak(block));
-                // Anything breaks a soft block, a bow too. Only what is made for breaking blocks is worth telling
-                bool breaks = able[tool].Count > 0 || tier == 0 && (several || needed.Contains(tool) || items.Any(item => item.MiningSpeed?.Count > 0));
+                bool breaks = able[tool].Count > 0 || tier == 0 && (several || needed.Contains(tool));
                 if (!breaks) continue;
                 bool right = needed.Count > 0 ? needed.Contains(tool) : several || !isPlant && speeds[tool] >= WorthwhileSpeed && speeds[tool] >= best * NearBest;
+                // Where the bare hand does just as well, a tool isn't worth a word
+                bool faster = !isPlant && speeds[tool] > 1.05f;
+                if (!right && !faster && tier == 0) continue;
                 ratings.Add(new ToolRating
                 {
-                    Tool = tool, Fit = right ? ToolFit.Right : ToolFit.Works, Several = several, Faster = !isPlant && speeds[tool] > 1.05f,
+                    Tool = tool, Fit = right ? ToolFit.Right : ToolFit.Works, Several = several, Faster = faster,
                     Example = new ItemStack(able[tool].FirstOrDefault() ?? items[0]), Able = able[tool].Count > 0 ? able[tool] : items, Loses = right ? null : loses
                 });
             }
@@ -101,6 +103,7 @@ namespace Research
     }
 
     /// <summary>
+    /// How to get what a block is there for, under a title that fits it: harvest a crop, dig soil, mine rock.
     /// The tools for a block as pictures on a green or yellow ground, those that do equally well side by side, and what that means in words.
     /// Below that, apart from it, what a player gets and with which tool: breaking a berry bush by hand is easy, but doesn't give the bush.
     /// </summary>
@@ -132,51 +135,105 @@ namespace Research
             Collect = collect;
             Ratings = ratings;
             this.recipes = recipes;
-            double y = Heading;
-            texts.Add((Lang.Get("research:tools-break"), 0, 0, Width, HeadingFont));
-            foreach (var group in ratings.GroupBy(rating => (rating.Fit, Words: WordsFor(rating, tier))))
+            double y = 0;
+            Purpose purpose = collect?.Purpose ?? Purpose.Take;
+            Head("purpose-" + purpose.ToString().ToLowerInvariant());
+            if (purpose == Purpose.Crop) Harvest();
+            else if (purpose == Purpose.Pick)
             {
-                // What the player can take up right away comes first
-                var alike = group.OrderByDescending(rating => rating.Tool == null || recipes?.FirstHeld(rating.Able) != null).ToList();
-                for (int i = 0; i < alike.Count; i++)
+                Yields();
+                // By hand it may come off and still give nothing. A tool that takes several is worth knowing, unless it is listed already
+                Groups(ratings.Where(rating => rating.Tool == null ? rating.Loses != null : rating.Several && !collect.Yields.Any(yield => yield.Tools.Contains(rating.Tool))));
+                Whole();
+            }
+            else
+            {
+                Groups(ratings);
+                if (collect != null)
                 {
-                    double x = i % PerRow * Step, top = y + i / PerRow * (Icon + NameHeight + 4);
-                    bool grey = PictureTool(alike[i].Able, x + (Step - Icon) / 2 - 4, top, Icon, group.Key.Fit);
-                    texts.Add((alike[i].Name, x - 4, top + Icon + 1, Step, grey ? NameFont.WithColor(GreyText) : NameFont));
+                    y += 2;
+                    Head("tools-collect");
+                    Whole();
+                    Yields();
                 }
-                double left = Math.Min(alike.Count, PerRow) * Step + 4, height = HeightOf(group.Key.Words, Width - left);
-                texts.Add((group.Key.Words, left, y + Math.Max(0, (Icon - height) / 2), Width - left, Font));
-                y += Math.Max((alike.Count + PerRow - 1) / PerRow * (Icon + NameHeight + 4), height) + 4;
             }
             if (anyGrey)
             {
                 texts.Add((Lang.Get("research:tools-grey"), 0, y, Width, Font.WithColor(GreyText)));
                 y += HeightOf(Lang.Get("research:tools-grey"), Width) + 4;
             }
-            if (collect != null)
+            BoundsPerLine[0].Height = S(y + 4);
+
+            void Head(string key, params object[] args)
             {
-                y += 4;
-                texts.Add((Lang.Get("research:tools-collect"), 0, y, Width, HeadingFont));
-                y += Heading;
+                texts.Add((Lang.Get("research:" + key, args), 0, y, Width, HeadingFont));
+                y += Math.Max(Heading, HeightOf(Lang.Get("research:" + key, args), Width) + 5);
+            }
+
+            // Leads with when, then how, then what for
+            void Harvest()
+            {
+                CropStage ripe = collect.Stages[0];
+                string when = collect.IsRipe ? Lang.Get("research:crop-ripe") : Lang.Get("research:crop-wait", ripe.First, collect.Stage);
+                ItemStack grown = new(capi.World.GetBlock(collect.Block.Block.CodeWithParts(ripe.Last.ToString())) ?? collect.Block.Block);
+                y += Line(when, Small + 6, () => Picture(grown, 0, y, Small, collect.IsRipe ? ToolFit.Right : ToolFit.Works));
+                Groups(ratings.Where(rating => rating.Tool == null || rating.Several), "crop-break");
+                foreach (CropStage stage in collect.Stages)
+                {
+                    y += 2;
+                    Head(stage == ripe ? "crop-gives-ripe" : stage.First == stage.Last ? "crop-gives-stage" : "crop-gives-early", stage.First, stage.Last);
+                    if (stage.Yields.Count == 0) y += Line(Lang.Get("research:crop-gives-nothing"), 0, () => { });
+                    foreach (Yield yield in stage.Yields) y += Line(yield.Words, Small + 6, () => Add(new WikiCell { X = 0, Y = S(y), Size = S(Small), Stack = yield.Stack }));
+                }
+                BlockCropProperties props = collect.Block.Block.CropProps;
+                y += 2;
+                y += Line(Lang.Get("research:crop-wild"), 0, () => { });
+                y += Line(Lang.Get("research:crop-grows", WikiTables.DaysToGrow(capi, props), Lang.Get("research:nutrient-" + props.RequiredNutrient.ToString().ToLowerInvariant())), 0, () => { });
+            }
+
+            void Whole()
+            {
                 if (collect.Words != null) y += Line(collect.Words, collect.Whole == null ? 0 : Small + 6, () => { if (collect.Whole != null) Picture(collect.Block, 0, y, Small, collect.Whole.Value); });
+            }
+
+            void Yields()
+            {
                 foreach (Yield yield in collect.Yields.Take(MaxYields))
                 {
-                    y += Line(Lang.Get("research:get-line", yield.Stack.GetName(), yield.How), (1 + yield.Tools.Count) * (Small + 4) + 4, () =>
+                    y += Line(yield.Words, (1 + yield.Tools.Count) * (Small + 4) + 4, () =>
                     {
                         Add(new WikiCell { X = 0, Y = S(y), Size = S(Small), Stack = yield.Stack });
-                        for (int i = 0; i < yield.Tools.Count; i++) PictureTool(ToolRatings.AllOf(capi, yield.Tools[i]), (i + 1) * (Small + 4), y, Small, yield.Always ? ToolFit.Right : ToolFit.Works);
+                        for (int i = 0; i < yield.Tools.Count; i++) PictureTool(ToolRatings.AllOf(capi, yield.Tools[i]), (i + 1) * (Small + 4), y, Small, yield.Chance >= 1 ? ToolFit.Right : ToolFit.Works);
                     });
                 }
                 if (collect.Yields.Count > MaxYields) y += Line(Lang.Get("research:get-more", collect.Yields.Count - MaxYields), Small + 6, () => { });
             }
-            BoundsPerLine[0].Height = S(y + 4);
 
+            void Groups(IEnumerable<ToolRating> some, string handWords = null)
+            {
+                foreach (var group in some.GroupBy(rating => (rating.Fit, Words: handWords != null && rating.Tool == null ? Lang.Get("research:" + handWords) : WordsFor(rating, tier))))
+                {
+                    // What the player can take up right away comes first
+                    var alike = group.OrderByDescending(rating => rating.Tool == null || recipes?.FirstHeld(rating.Able) != null).ToList();
+                    for (int i = 0; i < alike.Count; i++)
+                    {
+                        double x = i % PerRow * Step, top = y + i / PerRow * (Icon + NameHeight + 4);
+                        bool grey = PictureTool(alike[i].Able, x + (Step - Icon) / 2 - 4, top, Icon, group.Key.Fit);
+                        texts.Add((alike[i].Name, x - 4, top + Icon + 1, Step, grey ? NameFont.WithColor(GreyText) : NameFont));
+                    }
+                    double left = Math.Min(alike.Count, PerRow) * Step + 4, height = HeightOf(group.Key.Words, Width - left);
+                    texts.Add((group.Key.Words, left, y + Math.Max(0, (Icon - height) / 2), Width - left, Font));
+                    y += Math.Max((alike.Count + PerRow - 1) / PerRow * (Icon + NameHeight + 4), height) + 4;
+                }
+            }
+
+            // Returns the height, for the caller to move on by
             double Line(string words, double x, Action pictures)
             {
                 pictures();
                 double height = HeightOf(words, Width - x);
-                texts.Add((words, x, y + Math.Max(0, (Small - height) / 2), Width - x, Font));
-                return Math.Max(Small, height) + 5;
+                texts.Add((words, x, y + (x == 0 ? 0 : Math.Max(0, (Small - height) / 2)), Width - x, Font));
+                return (x == 0 ? height : Math.Max(Small, height)) + 5;
             }
         }
 
@@ -204,7 +261,7 @@ namespace Research
         {
             if (rating.Loses != null) return Lang.Get("research:fit-loses", rating.Loses);
             if (rating.Fit == ToolFit.Right && rating.Several) return Lang.Get("research:fit-several");
-            if (rating.HandWillDo) return Lang.Get(rating.Tool == null ? "research:fit-hand" : "research:fit-same");
+            if (rating.HandWillDo && rating.Tool == null) return Lang.Get("research:fit-hand");
             if (rating.Fit == ToolFit.Works) return Lang.Get(rating.Faster ? "research:fit-faster" : "research:fit-works");
             return tier > 1 ? Lang.Get("research:fit-right-tier", tier) : Lang.Get("research:fit-right");
         }

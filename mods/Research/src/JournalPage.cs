@@ -57,13 +57,14 @@ namespace Research
         {
             var parts = intro;
             Collecting collect = Wiki.AddTools(capi, parts, stack, recipes, Open);
+            if (collect?.ForHarvest == true) DropMaterialFacts(parts);
             bool held = recipes.HasHeld(stack);
             var ways = recipes.WaysTo(stack);
             string status = Lang.Get(held ? "research:wiki-held" : "research:wiki-unheld");
             if (ways.Count > 0) status += " " + Lang.Get("research:wiki-canmake");
-            else if (!held && collect?.Whole == ToolFit.Useless && collect.Yields.Count > 0) status += " " + Lang.Get("research:wiki-unheld-never");
             parts.Add(new ClearFloatTextComponent(capi, 7));
-            ThingPage.AddText(capi, parts, "<font color=\"" + (held ? "#9edb8f" : "#f2c14e") + "\">" + status + "</font>");
+            // Nobody ever holds a growing crop
+            if (held || ways.Count > 0 || collect?.Whole != ToolFit.Useless) ThingPage.AddText(capi, parts, "<font color=\"" + (held ? "#9edb8f" : "#f2c14e") + "\">" + status + "</font>");
             string notes = string.Join("\n", lines);
             if (notes.Length > 0) ThingPage.AddText(capi, parts, notes);
 
@@ -81,6 +82,22 @@ namespace Research
                 parts.Add(new LinkTextComponent(capi, Lang.Get("research:journal-wiki") + "\n", CairoFont.WhiteSmallText(), _ => wiki()));
             }
             return parts.ToArray();
+        }
+
+        /// <summary>That a plant is made of plant and burns is no help to someone who wants to pick it. The stage is told with the harvest.</summary>
+        void DropMaterialFacts(List<RichTextComponentBase> intro)
+        {
+            var starts = new[] { "Material: ", "Burn temperature: {0}°C", "Burn duration: {0}s", "Stage: {0}/{1}" }.Select(key => Lang.GetUnformatted(key).Split('{')[0].Trim()).Where(start => start.Length > 0).ToList();
+            for (int i = intro.Count - 1; i >= 0; i--)
+            {
+                if (intro[i].GetType() != typeof(RichTextComponent)) continue;
+                var text = (RichTextComponent)intro[i];
+                var lines = text.DisplayText.Split('\n');
+                var kept = lines.Where(line => !starts.Any(line.TrimStart().StartsWith)).ToArray();
+                if (kept.Length == lines.Length) continue;
+                if (kept.All(string.IsNullOrWhiteSpace)) intro.RemoveAt(i);
+                else intro[i] = new RichTextComponent(capi, string.Join("\n", kept), text.Font);
+            }
         }
 
         // ---- Recipes ----

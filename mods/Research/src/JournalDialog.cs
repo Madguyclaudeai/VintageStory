@@ -5,6 +5,7 @@ using HarmonyLib;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
+using Vintagestory.API.MathTools;
 using Vintagestory.API.Util;
 using Vintagestory.GameContent;
 
@@ -47,13 +48,19 @@ namespace Research
                 .GroupBy(fact => fact.Subject)
                 .Select(facts => (facts, collectible: Subjects.Resolve(capi.World, facts.Key)))
                 .Where(entry => entry.collectible != null)
-                .Select(entry => ThingPage.TryMake(capi, entry.collectible, entry.facts.ToList(), book))
+                // Leaves that grew and leaves that were placed, or the stages of a crop, are one thing to a player. What was found last stands for all.
+                .GroupBy(entry => (entry.collectible.ItemClass, entry.collectible.Code.Domain, entry.collectible.FirstCodePart(), new ItemStack(entry.collectible).GetName()))
+                .Select(same => same.OrderByDescending(entry => entry.facts.Max(fact => fact.Day)).ToList())
+                .Select(same => ThingPage.TryMake(capi, same[0].collectible, same.SelectMany(entry => entry.facts).DistinctBy(fact => fact.Property).ToList(), book, same.Select(entry => entry.collectible).ToList()))
                 .Where(page => page != null)
-                .OrderBy(page => page.TextCacheTitle, StringComparer.CurrentCulture);
-            pages.AddRange(things);
+                .ToList();
+            // Cattails in the bag and cattails by the water are two things with one name
+            foreach (var same in things.GroupBy(page => page.Title).Where(same => same.Count() > 1).ToList())
+                foreach (ThingPage page in same.Where(page => page.Stack.Block != null)) page.Specify();
+            pages.AddRange(things.OrderBy(page => page.TextCacheTitle, StringComparer.CurrentCulture));
 
             var news = JournalNews.Of(capi.World, book, content, recipes);
-            foreach (INewPage page in pages) page.IsNew = news.ContainsKey(((GuiHandbookPage)page).PageCode);
+            foreach (INewPage page in pages) page.IsNew = page.Codes.Any(news.ContainsKey);
             return pages.OrderByDescending(page => ((INewPage)page).IsNew).ToList();
         }
 
@@ -73,6 +80,7 @@ namespace Research
             pageNumberByPageCode.Clear();
             shownHandbookPages.Clear();
             LoadPages_Async();
+            for (int i = 0; i < AllPages(this).Count; i++) if (AllPages(this)[i] is INewPage page) foreach (string code in page.Codes) pageNumberByPageCode.TryAdd(code, i);
             initOverviewGui();
         }
 
@@ -114,6 +122,7 @@ namespace Research
             }
             currentCatgoryCode = category;
             FilterItems();
+            ScrollList(0);
         }
 
         public bool HasPage(string pageCode) => pageNumberByPageCode.ContainsKey(pageCode);
@@ -145,28 +154,201 @@ namespace Research
             FilterItems();
         }
 
+        // ---- The window ----
+
+        const double PageWidth = 500, TabsWidth = 200, SearchHeight = 30, Gap = 10, Bar = 20, Top = 18;
+
+        /// <summary>The game's handbook has one window for the list and one for a page. The journal has both side by side, so this stands in for the first.</summary>
+        [HarmonyPatch(typeof(GuiDialogHandbook), nameof(initOverviewGui))]
+        static class OneWindowPatch
+        {
+            static bool Prefix(GuiDialogHandbook __instance)
+            {
+                if (__instance is not JournalDialog journal) return true;
+                journal.Compose();
+                return false;
+            }
+        }
+
+        GuiHandbookPage Open => browseHistory.Count == 0 ? null : browseHistory.Peek().Page;
+
+        /// <summary>Tabs, search and list on the left, and the page that was picked on the right.</summary>
+        void Compose()
+        {
+            var search = overviewGui?.GetTextInput("searchField");
+            bool typing = search == null || search.HasFocus;
+            float scrolled = overviewGui?.GetScrollbar("scrollbar")?.CurrentYPosition ?? 0;
+
+            // As much as the screen has room for
+            double screenWidth = capi.Render.FrameWidth / RuntimeEnv.GUIScale, screenHeight = capi.Render.FrameHeight / RuntimeEnv.GUIScale;
+            double width = GameMath.Clamp(screenWidth - TabsWidth - PageWidth - 130, 180, 270);
+            listHeight = GameMath.Clamp(screenHeight - 70 - 170, 460, 640);
+            double listTop = Top + SearchHeight + Gap, pageLeft = width + Bar + 3 * Gap, pageHeight = listHeight + SearchHeight + Gap;
+
+            ElementBounds searchBounds = ElementBounds.Fixed(0, Top, width + Bar + Gap, SearchHeight);
+            ElementBounds listBounds = ElementBounds.Fixed(3, listTop + 3, width, listHeight);
+            ElementBounds listClip = listBounds.ForkBoundingParent(), listInset = ElementBounds.Fixed(0, listTop, width + 6, listHeight + 6);
+            ElementBounds listBar = ElementBounds.Fixed(width + Gap, listTop, Bar, listHeight + 6);
+            ElementBounds pageInset = ElementBounds.Fixed(pageLeft, Top, PageWidth + 12, pageHeight + 6);
+            ElementBounds textBounds = ElementBounds.Fixed(pageLeft + 8, Top + 3, PageWidth, pageHeight);
+            ElementBounds pageClip = textBounds.ForkBoundingParent();
+            ElementBounds pageBar = ElementBounds.Fixed(pageLeft + PageWidth + 12 + 4, Top, Bar, pageHeight + 6);
+            double right = pageLeft + PageWidth + 12 + 4 + Bar, under = Top + pageHeight + 6 + Gap;
+            ElementBounds backBounds = ElementBounds.Fixed((int)pageLeft, (int)under).WithFixedPadding(20, 4);
+            ElementBounds closeBounds = ElementBounds.Fixed(right - 110, under, 70, 21).WithFixedPadding(20, 4);
+
+            ElementBounds inside = ElementBounds.Fill.WithFixedPadding(GuiStyle.ElementToDialogPadding);
+            inside.BothSizing = ElementSizing.FitToChildren;
+            inside.WithChildren(searchBounds, listInset, listBar, pageInset, pageBar, backBounds, closeBounds);
+            // The tabs stand out on the left, so the window moves over by half their width
+            ElementBounds window = ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.CenterFixed).WithFixedPosition(TabsWidth / 2, 50);
+
+            tabs = genTabs(out int current);
+            foreach (GuiHandbookPage page in AllPages(this)) if (page is INewPage entry) entry.IsOpen = page == Open;
+
+            GuiComposer gui = capi.Gui.CreateCompo("research-" + GetType().Name.ToLowerInvariant(), window)
+                .AddShadedDialogBG(inside, true)
+                .AddDialogTitleBar(DialogTitle, OnTitleBarClose)
+                .AddVerticalTabs(tabs, ElementBounds.Fixed(-TabsWidth, 35, TabsWidth, listHeight), OnTabClicked, "verticalTabs")
+                .BeginChildElements(inside)
+                    .AddTextInput(searchBounds, FilterItemsBySearchText, CairoFont.WhiteSmallishText(), "searchField")
+                    .AddInset(listInset, 3)
+                    .BeginClip(listClip)
+                        .AddFlatList(listBounds, Pick, shownHandbookPages, "stacklist")
+                    .EndClip()
+                    .AddVerticalScrollbar(OnNewScrollbarvalueOverviewPage, listBar, "scrollbar")
+                    .AddInset(pageInset, 3)
+                    .BeginClip(pageClip);
+            if (Open != null) ComposePage(Open, gui, textBounds, OpenDetailPageFor);
+            else gui.AddRichtext(Lang.Get("research:journal-pick"), CairoFont.WhiteSmallText().WithLineHeightMultiplier(1.2), textBounds, "richtext");
+            gui.EndClip()
+                    .AddVerticalScrollbar(ScrollPage, pageBar, "pagescrollbar")
+                    .AddIf(capi.IsSinglePlayer && !capi.OpenedToLan)
+                        .AddToggleButton(Lang.Get("Pause game"), CairoFont.WhiteDetailText(), onTogglePause, ElementBounds.Fixed(right - 170, -15, 100, 22), "pausegame")
+                    .EndIf()
+                    .AddSmallButton(Lang.Get("general-back"), Back, backBounds, EnumButtonStyle.Normal, "backButton")
+                    .AddSmallButton(Lang.Get("general-close"), OnButtonClose, closeBounds)
+                .EndChildElements()
+                .Compose();
+            overviewGui = detailViewGui = gui;
+
+            gui.GetVerticalTab("verticalTabs").SetValue(current, false);
+            gui.GetTextInput("searchField").SetPlaceHolderText(Lang.Get("Search..."));
+            if (!string.IsNullOrEmpty(currentSearchText)) gui.GetTextInput("searchField").SetValue(currentSearchText);
+            gui.GetToggleButton("pausegame")?.SetValue(!capi.Settings.Bool["noHandbookPause"]);
+            if (typing) gui.FocusElement(gui.GetTextInput("searchField").TabIndex);
+
+            gui.GetScrollbar("scrollbar").SetHeights((float)listHeight, (float)gui.GetFlatList("stacklist").insideBounds.fixedHeight);
+            ScrollList(scrolled);
+            gui.GetScrollbar("pagescrollbar").SetHeights((float)pageHeight, (float)gui.GetRichtext("richtext").Bounds.fixedHeight);
+            float at = Open == null ? 0 : browseHistory.Peek().PosY;
+            gui.GetScrollbar("pagescrollbar").CurrentYPosition = at;
+            ScrollPage(gui.GetScrollbar("pagescrollbar").CurrentYPosition);
+        }
+
+        void ScrollList(float to)
+        {
+            GuiElementScrollbar bar = overviewGui.GetScrollbar("scrollbar");
+            bar.CurrentYPosition = to;
+            OnNewScrollbarvalueOverviewPage(bar.CurrentYPosition);
+        }
+
+        void ScrollPage(float to)
+        {
+            GuiElementRichtext text = overviewGui.GetRichtext("richtext");
+            text.Bounds.fixedY = 3 - to;
+            text.Bounds.CalcWorldBounds();
+            if (browseHistory.Count > 0) browseHistory.Peek().PosY = to;
+        }
+
+        /// <summary>A click in the list.</summary>
+        void Pick(int index)
+        {
+            // Not typing any more, so that the journal's key closes it again
+            overviewGui.GetTextInput("searchField").OnFocusLost();
+            Go((GuiHandbookPage)shownHandbookPages[index]);
+        }
+
+        void Go(GuiHandbookPage page)
+        {
+            if (page == Open) return;
+            browseHistory.Push(new BrowseHistoryElement { Page = page });
+            initDetailGui();
+        }
+
+        /// <summary>Goes up or down the list from the page that is open.</summary>
+        public void Step(int by)
+        {
+            if (shownHandbookPages.Count == 0) return;
+            int at = shownHandbookPages.FindIndex(page => page == Open);
+            int to = at < 0 ? (by > 0 ? 0 : shownHandbookPages.Count - 1) : GameMath.Clamp(at + by, 0, shownHandbookPages.Count - 1);
+            // The list follows
+            GuiElementFlatList list = overviewGui.GetFlatList("stacklist");
+            double row = list.unscaledCellHeight + list.unscaledCellSpacing, top = to * row, now = overviewGui.GetScrollbar("scrollbar").CurrentYPosition;
+            if (top < now) ScrollList((float)top);
+            else if (top + row + list.unscaledCellSpacing > now + listHeight) ScrollList((float)(top + row + list.unscaledCellSpacing - listHeight));
+            Go((GuiHandbookPage)shownHandbookPages[to]);
+        }
+
+        public override void OnKeyDown(KeyEvent args)
+        {
+            if (args.KeyCode is (int)GlKeys.Up or (int)GlKeys.Down)
+            {
+                Step(args.KeyCode == (int)GlKeys.Down ? 1 : -1);
+                args.Handled = true;
+                return;
+            }
+            base.OnKeyDown(args);
+        }
+
+        bool Back()
+        {
+            if (browseHistory.Count == 0) return true;
+            browseHistory.Pop();
+            if (browseHistory.Count > 0) initDetailGui();
+            else Compose();
+            return true;
+        }
+
+        public override void OnGuiClosed()
+        {
+            base.OnGuiClosed();
+            currentSearchText = null;
+        }
+
+        public override void Dispose()
+        {
+            // The same window under two names
+            detailViewGui = null;
+            base.Dispose();
+        }
+
         protected override void initDetailGui()
         {
             // Every way to a page comes through here. Only this one loses its mark.
-            if (browseHistory.Peek().Page is INewPage { IsNew: true } page)
+            if (Open is INewPage { IsNew: true } page)
             {
                 page.IsNew = false;
-                Looked?.Invoke(((GuiHandbookPage)page).PageCode, false);
+                foreach (string code in page.Codes) Looked?.Invoke(code, false);
                 outdated = true;
-                // The numbers behind the names of the tabs
-                GuiTab[] now = genTabs(out _);
-                for (int i = 0; i < tabs.Length; i++) tabs[i].Name = Array.Find(now, tab => tab.DataInt == tabs[i].DataInt)?.Name ?? tabs[i].Name;
-                overviewGui.ReCompose();
             }
-            base.initDetailGui();
+            Compose();
         }
 
         public override bool OpenDetailPageFor(string pageCode)
         {
-            if (HasPage(pageCode)) return base.OpenDetailPageFor(pageCode);
-            // The full wiki is a thing of its own, and a click here doesn't lead there
-            capi.TriggerIngameError(this, "research-unknown", Lang.Get("research:page-unknown"));
-            return false;
+            if (!HasPage(pageCode))
+            {
+                // The full wiki is a thing of its own, and a click here doesn't lead there
+                capi.TriggerIngameError(this, "research-unknown", Lang.Get("research:page-unknown"));
+                return false;
+            }
+            capi.Gui.PlaySound("menubutton_press");
+            GuiHandbookPage page = AllPages(this)[pageNumberByPageCode[pageCode]];
+            bool other = page is ThingPage thing && thing.Show(pageCode);
+            if (page == Open && other) initDetailGui();
+            else Go(page);
+            return true;
         }
 
         /// <summary>Makes a page for something the player hasn't found. It can be opened, but isn't listed, and is gone when the journal is made anew.</summary>
@@ -188,7 +370,9 @@ namespace Research
         public void OpenSearch(string text)
         {
             if (!IsOpened()) TryOpen();
-            Search(text);
+            currentCatgoryCode = null;
+            Compose();
+            overviewGui.GetTextInput("searchField").SetValue(text);
         }
     }
 
@@ -196,6 +380,10 @@ namespace Research
     public interface INewPage
     {
         bool IsNew { get; set; }
+        /// <summary>Shown beside the list right now.</summary>
+        bool IsOpen { get; set; }
+        /// <summary>Every code that leads here.</summary>
+        IEnumerable<string> Codes { get; }
     }
 
     /// <summary>A page of text.</summary>
@@ -232,6 +420,8 @@ namespace Research
             }
         }
         bool isNew;
+        public bool IsOpen { get; set; }
+        public IEnumerable<string> Codes => new[] { PageCode };
 
         /// <summary>What follows the text.</summary>
         protected virtual IEnumerable<RichTextComponentBase> More(ICoreClientAPI capi, ActionConsumable<string> openPage) => Array.Empty<RichTextComponentBase>();
@@ -247,8 +437,7 @@ namespace Research
 
         public override void RenderListEntryTo(ICoreClientAPI capi, float dt, double x, double y, double cellWidth, double cellHeight)
         {
-            texture ??= IsNew ? NewMark.Title(capi, title) : new TextTextureUtil(capi).GenTextTexture(title, CairoFont.WhiteSmallText());
-            capi.Render.Render2DTexturePremultipliedAlpha(texture.TextureId, x + GuiElement.scaled(10), y + GuiElement.scaled(25) / 4 - GuiElement.scaled(3), texture.Width, texture.Height, 50);
+            ListEntry.Draw(capi, this, ref texture, title, 10, x, y, cellWidth, cellHeight);
         }
 
         public override void Dispose()
@@ -258,7 +447,7 @@ namespace Research
         }
     }
 
-    /// <summary>A written page about a topic. Sections still to be found out show as a question.</summary>
+    /// <summary>A written page about a topic. A page tells every step as soon as it is there. A hint that differs from the text is blue.</summary>
     public class GuidePage : TextPage
     {
         /// <param name="links">Whether links to the handbook lead anywhere.</param>
@@ -270,7 +459,8 @@ namespace Research
             foreach (JournalSection section in def.Sections)
             {
                 if (section.IsUnlocked(book)) parts.Add(Lang.Get(section.Text));
-                else if (section.Hint != null) parts.Add("<font color=\"#99c9f9\"><i>? " + Lang.Get(section.Hint) + "</i></font>");
+                else if (section.Hint == section.Text) parts.Add(Lang.Get(section.Text));
+                else if (section.Hint != null) parts.Add("<font color=\"#99c9f9\">" + Lang.Get(section.Hint) + "</font>");
             }
 
             if (links && def.Links.Count > 0) parts.Add("<strong>" + Lang.Get("research:page-links") + "</strong>\n" + string.Join("\n", def.Links.Select(link => "• " + WikiTopics.Link(link.Key, Lang.Get(link.Value)))));
@@ -285,11 +475,31 @@ namespace Research
         }
     }
 
-    static class NewMark
+    /// <summary>A row of the list.</summary>
+    static class ListEntry
     {
         static readonly double[] Gold = { 0.98, 0.78, 0.3, 1 };
-        /// <summary>The name of something new, so that it stands out by colour and by word.</summary>
-        public static LoadedTexture Title(ICoreClientAPI capi, string title) => new TextTextureUtil(capi).GenTextTexture(Lang.Get("research:list-new", title), CairoFont.WhiteSmallText().WithWeight(Cairo.FontWeight.Bold).WithColor(Gold));
+        static readonly int Yellow = ColorUtil.ToRgba(255, 255, 215, 40);
+
+        /// <summary>The name, in gold if it is new, on two lines if it is long. What is open has a yellow frame.</summary>
+        /// <param name="left">How far in the name starts.</param>
+        public static void Draw(ICoreClientAPI capi, INewPage page, ref LoadedTexture texture, string title, double left, double x, double y, double width, double height)
+        {
+            if (texture == null)
+            {
+                CairoFont font = CairoFont.WhiteSmallText().WithFontSize(15);
+                if (page.IsNew) font = font.WithWeight(Cairo.FontWeight.Bold).WithColor(Gold);
+                string words = page.IsNew ? Lang.Get("research:list-new", title) : title;
+                int room = (int)(width - GuiElement.scaled(left + 6));
+                double lines = Math.Min(2, new TextDrawUtil().GetQuantityTextLines(font, words, room)) * font.GetFontExtents().Height;
+                texture = new TextTextureUtil(capi).GenTextTexture(words, font, room, (int)Math.Min(height, lines + 2), null, EnumTextOrientation.Left);
+            }
+            // The list counts from a little below the top of the row
+            double top = y - GuiElement.scaled(8);
+            capi.Render.Render2DTexturePremultipliedAlpha(texture.TextureId, x + GuiElement.scaled(left), top + Math.Max(0, (height - texture.Height) / 2), texture.Width, texture.Height, 50);
+            if (!page.IsOpen) return;
+            for (int i = 0; i < 3; i++) capi.Render.RenderRectangle((float)x + 1 + i, (float)top + i, 60, (float)width - 2 - 2 * i, (float)height - 2 * i, Yellow);
+        }
     }
 
     /// <summary>What the player knows about one item or block.</summary>
@@ -315,6 +525,20 @@ namespace Research
             }
         }
         bool isNew;
+        public bool IsOpen { get; set; }
+        /// <summary>All things that go by this name here, such as the stages of a crop.</summary>
+        IReadOnlyList<CollectibleObject> kinds = Array.Empty<CollectibleObject>();
+        public virtual IEnumerable<string> Codes => kinds.Select(JournalNews.PageOf).Prepend(PageCode).Distinct();
+
+        /// <summary>Turns to the very thing a link or a look was about. Returns whether that is another than before.</summary>
+        public bool Show(string code)
+        {
+            if (kinds.FirstOrDefault(kind => JournalNews.PageOf(kind) == code) is not CollectibleObject wanted || wanted == Stack.Collectible) return false;
+            Stack = new ItemStack(wanted);
+            dummySlot.Itemstack = Stack;
+            return true;
+        }
+
         /// <summary>The page is laid out in full, rather than as a plain list of findings.</summary>
         public bool IsWhole { get; private set; }
         /// <summary>Only looked up, not found.</summary>
@@ -322,11 +546,11 @@ namespace Research
         public override bool IsDuplicate => Unlisted || base.IsDuplicate;
 
         /// <summary>Null for the few things, such as a bowl with a meal, that the game can't describe without what is in them.</summary>
-        public static ThingPage TryMake(ICoreClientAPI capi, CollectibleObject thing, List<Fact> facts, KnowledgeBook book)
+        public static ThingPage TryMake(ICoreClientAPI capi, CollectibleObject thing, List<Fact> facts, KnowledgeBook book, List<CollectibleObject> kinds = null)
         {
             try
             {
-                return new ThingPage(capi, new ItemStack(thing), facts, book);
+                return new ThingPage(capi, new ItemStack(thing), facts, book) { kinds = (IReadOnlyList<CollectibleObject>)kinds ?? Array.Empty<CollectibleObject>() };
             }
             catch (Exception e)
             {
@@ -337,6 +561,9 @@ namespace Research
 
         public virtual string Title => title ??= Name();
         string title;
+
+        /// <summary>Says that this is the block, where an item goes by the same name.</summary>
+        public void Specify() => title = Lang.Get(Stack.Block.BlockMaterial == EnumBlockMaterial.Plant ? "research:list-growing" : "research:list-placed", Title);
 
         /// <summary>Some things, such as clutter, only have a name together with details that a find doesn't note.</summary>
         string Name()
@@ -349,14 +576,9 @@ namespace Research
 
         public override void RenderListEntryTo(ICoreClientAPI capi, float dt, double x, double y, double cellWidth, double cellHeight)
         {
-            if (Texture == null)
-            {
-                // This writes the plain name, and sets up what drawing the picture needs
-                Recompose(capi);
-                Texture.Dispose();
-                Texture = IsNew ? NewMark.Title(capi, Title) : new TextTextureUtil(capi).GenTextTexture(Title, CairoFont.WhiteSmallText());
-            }
-            base.RenderListEntryTo(capi, dt, x, y, cellWidth, cellHeight);
+            double size = GuiElement.scaled(25), middle = y - GuiElement.scaled(8) + cellHeight / 2;
+            capi.Render.RenderItemstackToGui(dummySlot, x + GuiElement.scaled(24), middle, 100, (float)size, ColorUtil.WhiteArgb, true, false, false);
+            ListEntry.Draw(capi, this, ref Texture, Title, 48, x, y, cellWidth, cellHeight);
         }
 
         /// <summary>The journal's page of this thing, or null for the plain list of findings that a library shows.</summary>
