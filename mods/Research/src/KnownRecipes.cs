@@ -15,6 +15,10 @@ namespace Research
         public int[] Needs;
         /// <summary>How much of all that is used up falls to each of them. Tools aren't used up.</summary>
         public float[] Shares;
+        /// <summary>What it is made with: the grid, stone, clay, an anvil or a barrel.</summary>
+        public string Kind;
+        public IRecipeBase Recipe;
+        public CraftingRecipeIngredient[] Ingredients;
     }
 
     /// <summary>Something the player can make, because they have held everything it takes.</summary>
@@ -50,6 +54,7 @@ namespace Research
             this.families = families;
         }
 
+        public const string Grid = "grid";
         public int WayCount => Ways.Count;
         List<KnownWay> Ways => ways ?? Collect();
 
@@ -77,7 +82,7 @@ namespace Research
                 open.Add(place);
                 return place;
             }
-            void Add(ItemStack output, IEnumerable<CraftingRecipeIngredient> needs, params string[] workplaces)
+            void Add(string kind, IRecipeBase recipe, ItemStack output, CraftingRecipeIngredient[] needs, params string[] workplaces)
             {
                 if (output?.Collectible?.Code == null) return;
                 var amounts = new Dictionary<int, float>();
@@ -97,17 +102,17 @@ namespace Research
                 if (amounts.Count == 0) return;
                 float total = Math.Max(1, amounts.Values.Sum());
                 foreach (string workplace in workplaces) amounts.TryAdd(PlaceOf(new CraftingRecipeIngredient { Type = workplace == "hammer-*" ? EnumItemClass.Item : EnumItemClass.Block, Code = new AssetLocation(workplace), MatchingType = EnumRecipeMatchType.Wildcard }), 0);
-                ways.Add(new KnownWay { Output = output, Needs = amounts.Keys.ToArray(), Shares = amounts.Values.Select(amount => amount / total).ToArray() });
+                ways.Add(new KnownWay { Output = output, Needs = amounts.Keys.ToArray(), Shares = amounts.Values.Select(amount => amount / total).ToArray(), Kind = kind, Recipe = recipe, Ingredients = needs });
             }
 
             foreach (GridRecipe recipe in api.World.GridRecipes)
             {
-                if (recipe.Enabled && recipe.ShowInCreatedBy && recipe.ResolvedIngredients != null) Add(recipe.Output?.ResolvedItemStack, recipe.ResolvedIngredients);
+                if (recipe.Enabled && recipe.ShowInCreatedBy && recipe.ResolvedIngredients != null) Add(Grid, recipe, recipe.Output?.ResolvedItemStack, recipe.ResolvedIngredients);
             }
-            foreach (KnappingRecipe recipe in api.GetKnappingRecipes()) Add(recipe.Output?.ResolvedItemStack, recipe.Ingredients);
-            foreach (ClayFormingRecipe recipe in api.GetClayformingRecipes()) Add(recipe.Output?.ResolvedItemStack, recipe.Ingredients);
-            foreach (SmithingRecipe recipe in api.GetSmithingRecipes()) Add(recipe.Output?.ResolvedItemStack, recipe.Ingredients, "anvil-*", "hammer-*");
-            foreach (BarrelRecipe recipe in api.GetBarrelRecipes()) Add(recipe.Output?.ResolvedItemStack, recipe.Ingredients, "barrel");
+            foreach (KnappingRecipe recipe in api.GetKnappingRecipes()) Add("knapping", recipe, recipe.Output?.ResolvedItemStack, recipe.Ingredients);
+            foreach (ClayFormingRecipe recipe in api.GetClayformingRecipes()) Add("clayforming", recipe, recipe.Output?.ResolvedItemStack, recipe.Ingredients);
+            foreach (SmithingRecipe recipe in api.GetSmithingRecipes()) Add("smithing", recipe, recipe.Output?.ResolvedItemStack, recipe.Ingredients, "anvil-*", "hammer-*");
+            foreach (BarrelRecipe recipe in api.GetBarrelRecipes()) Add("barrel", recipe, recipe.Output?.ResolvedItemStack, recipe.Ingredients, "barrel");
 
             since = Enumerable.Repeat(double.PositiveInfinity, ingredients.Count).ToArray();
             return ways;
@@ -179,6 +184,38 @@ namespace Research
             // Grass makes many clothes, but that isn't what it is mostly picked for
             bool Lesser(ItemStack output) => families.Of(output) is WikiFamily family && (family.Key.StartsWith("page|clothes|") || family.Category == "ruins");
             return best.Values.OrderBy(entry => Lesser(entry.Output)).ThenByDescending(entry => entry.Share).ThenBy(entry => entry.Needs).Select(entry => entry.Output).ToList();
+        }
+
+        /// <summary>The ways to make any version of a thing that the player has held everything for.</summary>
+        public List<KnownWay> WaysTo(ItemStack stack)
+        {
+            WikiFamily family = families.Of(stack);
+            return Ways.Where(way => IsKnown(way) && (family == null ? way.Output.Collectible == stack.Collectible : families.Of(way.Output) == family)).ToList();
+        }
+
+        /// <summary>Every way to make exactly this thing, whether the player has what it takes or not.</summary>
+        public List<KnownWay> AllWaysTo(ItemStack stack) => Ways.Where(way => way.Output.Collectible == stack.Collectible).ToList();
+
+        /// <summary>How many of the ingredients the player has never held.</summary>
+        public int Lacks(KnownWay way) => way.Needs.Count(place => double.IsPositiveInfinity(since[place]));
+
+        /// <summary>Something that does for an ingredient, if possible something the player has held.</summary>
+        public ItemStack PictureOf(CraftingRecipeIngredient ingredient)
+        {
+            if (HeldFor(ingredient).FirstOrDefault() is ItemStack stack) return stack;
+            var fits = new FastSearchCraftingRecipeIngredient(ingredient);
+            return api.World.Collectibles.Where(thing => thing?.Code != null && thing.CreativeInventoryTabs?.Length > 0).Select(thing => new ItemStack(thing)).FirstOrDefault(one => fits.SatisfiesAsIngredient(one));
+        }
+
+        /// <summary>The first of these that the player has held, or null.</summary>
+        public ItemStack FirstHeld(IEnumerable<Item> things) => things.FirstOrDefault(held.ContainsKey) is Item thing ? new ItemStack(thing) : null;
+
+        /// <summary>What the player has held that does for an ingredient.</summary>
+        public ItemStack[] HeldFor(CraftingRecipeIngredient ingredient)
+        {
+            if (ingredient.MatchingType == EnumRecipeMatchType.Exact) return ingredient.ResolvedItemStack == null ? Array.Empty<ItemStack>() : new[] { ingredient.ResolvedItemStack };
+            var fits = new FastSearchCraftingRecipeIngredient(ingredient);
+            return held.Keys.Select(thing => new ItemStack(thing, Math.Max(1, ingredient.Quantity))).Where(stack => fits.SatisfiesAsIngredient(stack)).ToArray();
         }
 
         public string TitleOf(ItemStack stack) => families.Of(stack)?.Title ?? stack.GetName();

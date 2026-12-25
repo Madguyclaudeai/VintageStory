@@ -25,8 +25,6 @@ namespace Research
 
         /// <summary>Leaves the journal for the handbook.</summary>
         public Action OpenHandbook;
-        /// <summary>Opens a page that only the handbook has. Null keeps links within this window.</summary>
-        public Action<string> OpenInHandbook;
         /// <summary>Called when the player opens the journal, or a page of it (with its code), or marks everything as read (with true).</summary>
         public Action<string, bool> Looked;
 
@@ -42,14 +40,15 @@ namespace Research
             pages.AddRange(content.Pages.Where(page => page.IsUnlocked(book)).Select(page => new GuidePage(capi, page, book, true)));
 
             var recipes = ResearchSystem.Of(capi)?.Client?.Recipes;
-            if (recipes != null) pages.AddRange(recipes.Known().Values.Select(makeable => new MakeablePage(capi, makeable, book)).OrderBy(page => page.Title, StringComparer.CurrentCulture));
+            if (recipes != null) pages.AddRange(recipes.Known().Values.Select(makeable => new MakeablePage(capi, makeable, book.About(makeable.Example), book)).OrderBy(page => page.Title, StringComparer.CurrentCulture));
 
             // Everything the player has a fact about gets a page
             var things = book.Facts.Values
                 .GroupBy(fact => fact.Subject)
                 .Select(facts => (facts, collectible: Subjects.Resolve(capi.World, facts.Key)))
                 .Where(entry => entry.collectible != null)
-                .Select(entry => new ThingPage(capi, new ItemStack(entry.collectible), entry.facts.ToList(), book))
+                .Select(entry => ThingPage.TryMake(capi, entry.collectible, entry.facts.ToList(), book))
+                .Where(page => page != null)
                 .OrderBy(page => page.TextCacheTitle, StringComparer.CurrentCulture);
             pages.AddRange(things);
 
@@ -164,16 +163,26 @@ namespace Research
 
         public override bool OpenDetailPageFor(string pageCode)
         {
-            if (HasPage(pageCode) || OpenInHandbook == null) return base.OpenDetailPageFor(pageCode);
-            // Not from within the click, which this window is still working through
-            capi.Event.EnqueueMainThreadTask(() => OpenInHandbook(pageCode), "openhandbook");
+            if (HasPage(pageCode)) return base.OpenDetailPageFor(pageCode);
+            // The full wiki is a thing of its own, and a click here doesn't lead there
+            capi.TriggerIngameError(this, "research-unknown", Lang.Get("research:page-unknown"));
+            return false;
+        }
+
+        /// <summary>Makes a page for something the player hasn't found. It can be opened, but isn't listed, and is gone when the journal is made anew.</summary>
+        public bool Visit(ItemStack stack)
+        {
+            if (ThingPage.TryMake(capi, stack.Collectible, new(), new KnowledgeBook()) is not ThingPage page) return false;
+            page.Unlisted = true;
+            AllPages(this).Add(page);
+            pageNumberByPageCode[page.PageCode] = AllPages(this).Count - 1;
             return true;
         }
 
         public void OpenPage(string pageCode)
         {
             if (!IsOpened()) TryOpen();
-            if (!OpenDetailPageFor(pageCode)) capi.TriggerIngameError(this, "research-unknown", Lang.Get("research:page-unknown"));
+            OpenDetailPageFor(pageCode);
         }
 
         public void OpenSearch(string text)
@@ -306,9 +315,37 @@ namespace Research
             }
         }
         bool isNew;
-        /// <summary>The page is the handbook's, with everything there is to know, rather than only the player's own findings.</summary>
+        /// <summary>The page is laid out in full, rather than as a plain list of findings.</summary>
         public bool IsWhole { get; private set; }
-        public virtual string Title => Stack.GetName();
+        /// <summary>Only looked up, not found.</summary>
+        public bool Unlisted;
+        public override bool IsDuplicate => Unlisted || base.IsDuplicate;
+
+        /// <summary>Null for the few things, such as a bowl with a meal, that the game can't describe without what is in them.</summary>
+        public static ThingPage TryMake(ICoreClientAPI capi, CollectibleObject thing, List<Fact> facts, KnowledgeBook book)
+        {
+            try
+            {
+                return new ThingPage(capi, new ItemStack(thing), facts, book);
+            }
+            catch (Exception e)
+            {
+                capi.Logger.Debug("[research] No journal page for {0}: {1}", thing.Code, e.Message);
+                return null;
+            }
+        }
+
+        public virtual string Title => title ??= Name();
+        string title;
+
+        /// <summary>Some things, such as clutter, only have a name together with details that a find doesn't note.</summary>
+        string Name()
+        {
+            string name = Stack.GetName();
+            return name.Contains(':') && ResearchSystem.Of(Api)?.Client?.Families?.Of(Stack)?.Title is string family ? family : name;
+        }
+
+        ICoreAPI Api { get; }
 
         public override void RenderListEntryTo(ICoreClientAPI capi, float dt, double x, double y, double cellWidth, double cellHeight)
         {
@@ -322,18 +359,41 @@ namespace Research
             base.RenderListEntryTo(capi, dt, x, y, cellWidth, cellHeight);
         }
 
-        /// <summary>The handbook's page of this thing, or null where that isn't wanted or not loaded yet.</summary>
+        /// <summary>The journal's page of this thing, or null for the plain list of findings that a library shows.</summary>
         protected virtual RichTextComponentBase[] WholePage(ICoreClientAPI capi, ActionConsumable<string> openPage)
         {
-            ResearchSystem system = ResearchSystem.Of(capi);
+            ResearchClient client = ResearchSystem.Of(capi)?.Client;
+            if (client == null) return null;
+            try
+            {
+                var findings = new List<RichTextComponentBase>();
+                AddFindings(capi, findings, openPage, client.Recipes.WaysTo(Stack).Count > 0);
+                Action wiki = client.WikiPageOf(Stack);
+                return new JournalPage(capi, client.Recipes, client.Families, client.InJournal, openPage, client.Visit, new HowToGet(capi, client.Recipes, client.Families, client.Topics.Creatures)).Compose(Stack, Intro(capi, openPage), FactLines(capi, Stack.Block == null), findings, wiki);
+            }
+            catch (Exception e)
+            {
+                capi.Logger.Error("[research] Could not make the journal page of {0}: {1}", Stack.Collectible.Code, e);
+                return null;
+            }
+        }
+
+        /// <summary>Picture, name and description, as the game writes them.</summary>
+        List<RichTextComponentBase> Intro(ICoreClientAPI capi, ActionConsumable<string> openPage)
+        {
             ItemStack[] all = ObjectCacheUtil.TryGet<ItemStack[]>(capi, "handbookallstacks");
-            if (system?.Client == null || !system.Config.HandbookInJournal || all == null) return null;
-            var parts = base.GetPageText(capi, all, openPage);
-            return parts.Length == 0 ? null : Wiki.Improve(capi, this, parts, system.Client.Book, system.Client.Topics, system.Client.Families, openPage, system.Client.Recipes);
+            var intro = all == null ? new() : Wiki.TakeApart(base.GetPageText(capi, all, openPage)).Intro;
+            if (intro.Count > 0 && !Title.Contains(':')) return intro;
+            return new()
+            {
+                new ItemstackTextComponent(capi, Stack, 100, 10, EnumFloat.Left),
+                new RichTextComponent(capi, Title + "\n", CairoFont.WhiteSmallishText())
+            };
         }
 
         public ThingPage(ICoreClientAPI capi, ItemStack stack, List<Fact> facts, KnowledgeBook book) : base(capi, stack)
         {
+            Api = capi;
             this.facts = facts;
             this.book = book;
             // The vanilla page is searchable by its full description, which would give away what isn't known yet
@@ -356,26 +416,32 @@ namespace Research
             AddText(capi, parts, lines.Count > 0 ? string.Join("\n", lines) : Lang.Get("research:thing-nothing"));
             parts.Add(new ClearFloatTextComponent(capi, 14));
 
+            AddFindings(capi, parts, openPage);
+            AddMore(capi, parts, openPage);
+            return parts.ToArray();
+        }
+
+        /// <param name="recipesShown">Whether the page has the recipes already. Null on a page without recipes and uses.</param>
+        void AddFindings(ICoreClientAPI capi, List<RichTextComponentBase> parts, ActionConsumable<string> openPage, bool? recipesShown = null)
+        {
             string subject = Subjects.Of(Stack);
             foreach (Fact fact in facts.OrderBy(fact => fact.Property, StringComparer.Ordinal))
             {
                 string group = fact.Property.Split('/')[0], variant = fact.Property.Substring(group.Length).TrimStart('/');
                 switch (group)
                 {
-                    case "crafted": AddThings(capi, parts, Lang.Get("research:thing-crafted"), Split(fact.Value), openPage); break;
+                    case "crafted": if (recipesShown != true) AddThings(capi, parts, Lang.Get("research:thing-crafted"), Split(fact.Value), openPage); break;
                     case "madefrom": AddThings(capi, parts, Lang.Get("research:thing-madefrom-" + variant), Split(fact.Value), openPage); break;
                     case "becomes": AddThings(capi, parts, Lang.Get("research:thing-becomes-" + variant), Split(fact.Value), openPage); break;
-                    case "drops": AddThings(capi, parts, Lang.Get(variant.Length == 0 ? "research:thing-drops" : "research:thing-drops-tool", Lang.Get("research:tool-" + variant)), Split(fact.Value), openPage); break;
+                    case "drops": if (recipesShown == null || Stack.Block == null || Collecting.For(capi, Stack) == null) AddThings(capi, parts, Lang.Get(variant.Length == 0 ? "research:thing-drops" : "research:thing-drops-tool", Lang.Get("research:tool-" + variant)), Split(fact.Value), openPage); break;
                     case "alloyed": AddThings(capi, parts, Lang.Get("research:thing-alloyed"), Split(fact.Value).Select(part => part.Split('=')[0]), openPage); break;
                 }
             }
 
             var uses = book.Facts.Values.Where(fact => fact.Property.StartsWith("crafted/", StringComparison.Ordinal) && Split(fact.Value).Contains(subject)).Select(fact => fact.Subject);
-            AddThings(capi, parts, Lang.Get("research:thing-usedfor"), uses, openPage);
+            if (recipesShown == null) AddThings(capi, parts, Lang.Get("research:thing-usedfor"), uses, openPage);
             var sources = book.Facts.Values.Where(fact => (fact.Property == "drops" || fact.Property.StartsWith("drops/", StringComparison.Ordinal)) && Split(fact.Value).Contains(subject)).Select(fact => fact.Subject);
             AddThings(capi, parts, Lang.Get("research:thing-foundin"), sources, openPage);
-            AddMore(capi, parts, openPage);
-            return parts.ToArray();
         }
 
         /// <summary>What a library adds.</summary>
@@ -400,7 +466,7 @@ namespace Research
         }
 
         /// <summary>The facts that read as a sentence.</summary>
-        internal IEnumerable<string> FactLines(ICoreClientAPI capi)
+        internal IEnumerable<string> FactLines(ICoreClientAPI capi, bool tools = true)
         {
             var observations = ResearchSystem.Of(capi)?.Content.Observations ?? new();
             foreach (Fact fact in facts)
@@ -412,7 +478,7 @@ namespace Research
             }
 
             Fact suits = facts.Find(fact => fact.Property == "suits");
-            if (suits != null) yield return DescribeTools(suits);
+            if (suits != null && tools) yield return DescribeTools(suits);
 
             Fact heat = facts.Find(fact => fact.Property == "heat");
             if (heat != null) yield return DescribeHeat(heat);
@@ -473,7 +539,7 @@ namespace Research
         public override string CategoryCode => JournalDialog.MakeCategory;
         public override string Title => title;
 
-        public MakeablePage(ICoreClientAPI capi, Makeable makeable, KnowledgeBook book) : base(capi, makeable.Example, new(), book)
+        public MakeablePage(ICoreClientAPI capi, Makeable makeable, List<Fact> facts, KnowledgeBook book) : base(capi, makeable.Example, facts, book)
         {
             code = JournalNews.MakePrefix + makeable.Family.Key;
             title = makeable.Family.Title;

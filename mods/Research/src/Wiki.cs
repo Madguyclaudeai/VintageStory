@@ -70,23 +70,27 @@ namespace Research
                 else result.Add(parts[i]);
             }
 
-            void List(string title, IEnumerable<WikiCategory> some)
-            {
-                if (!some.Any()) return;
-                result.Add(new ClearFloatTextComponent(capi, 14));
-                result.Add(new RichTextComponent(capi, Lang.Get(title) + "\n", CairoFont.WhiteSmallText().WithWeight(FontWeight.Bold)));
-                foreach (WikiCategory category in some)
-                {
-                    result.Add(new ClearFloatTextComponent(capi, 7));
-                    result.Add(new RichTextComponent(capi, category.Letter + ": " + category.Name + " (" + category.Stacks.Count + ")\n", CairoFont.WhiteSmallText()));
-                    result.Add(new WikiListTile(capi, category.Stacks, Open));
-                }
-                result.Add(new ClearFloatTextComponent(capi, 7));
-            }
-            List("research:wiki-fits", categories.All.Take(fitting));
-            List("research:wiki-versions", categories.All.Skip(fitting));
+            result.AddRange(Lists(capi, "research:wiki-fits", categories.All.Take(fitting), Open));
+            result.AddRange(Lists(capi, "research:wiki-versions", categories.All.Skip(fitting), Open));
             foreach (RichTextComponentBase part in replaced) part.Dispose();
             return result.ToArray();
+        }
+
+        /// <summary>What the letters on a page stand for.</summary>
+        public static List<RichTextComponentBase> Lists(ICoreClientAPI capi, string title, IEnumerable<WikiCategory> some, Action<ItemStack> open)
+        {
+            var result = new List<RichTextComponentBase>();
+            if (!some.Any()) return result;
+            result.Add(new ClearFloatTextComponent(capi, 14));
+            result.Add(new RichTextComponent(capi, Lang.Get(title) + "\n", CairoFont.WhiteSmallText().WithWeight(FontWeight.Bold)));
+            foreach (WikiCategory category in some)
+            {
+                result.Add(new ClearFloatTextComponent(capi, 7));
+                result.Add(new RichTextComponent(capi, category.Letter + ": " + category.Name + " (" + category.Stacks.Count + ")\n", CairoFont.WhiteSmallText()));
+                result.Add(new WikiListTile(capi, MaterialOrder.SortList(category.Stacks), open));
+            }
+            result.Add(new ClearFloatTextComponent(capi, 7));
+            return result;
         }
 
         /// <summary>More recipes than this for all versions together would bury the ones for the version the page is about.</summary>
@@ -161,7 +165,7 @@ namespace Research
         static readonly string[] UseTitles = { "Ingredient for", "Alloy for" };
 
         /// <summary>Takes a page apart at its headings. What comes before the first one is the description.</summary>
-        static (List<RichTextComponentBase> Intro, List<(string Title, List<RichTextComponentBase> Parts)> Sections) TakeApart(RichTextComponentBase[] parts)
+        internal static (List<RichTextComponentBase> Intro, List<(string Title, List<RichTextComponentBase> Parts)> Sections) TakeApart(RichTextComponentBase[] parts)
         {
             var known = GetTitles.Concat(UseTitles).Select(title => Lang.Get(title)).ToHashSet();
             var intro = new List<RichTextComponentBase>();
@@ -186,7 +190,7 @@ namespace Research
             api.World.Blocks.Where(block => block?.Code != null && block.CreativeInventoryTabs?.Any(tab => tab is "flora" or "terrain") == true).SelectMany(block => block.Drops ?? Array.Empty<BlockDropItemStack>())
                 .Select(drop => drop?.ResolvedItemstack?.Collectible).Where(one => one != null).ToHashSet()).Contains(thing);
 
-        static List<RichTextComponentBase> Section(ICoreClientAPI capi, string title, string text)
+        internal static List<RichTextComponentBase> Section(ICoreClientAPI capi, string title, string text)
         {
             var parts = new List<RichTextComponentBase> { new ClearFloatTextComponent(capi, 14) };
             ThingPage.AddText(capi, parts, "<strong>" + Lang.Get(title) + "</strong>" + (text == null ? "" : "\n" + text));
@@ -197,7 +201,7 @@ namespace Research
         const int MaxPictured = 22, MaxNamed = 3;
 
         /// <summary>What someone who has a thing can do with it.</summary>
-        static List<RichTextComponentBase> Uses(ICoreClientAPI capi, ItemStack stack, KnownRecipes recipes, Action<ItemStack> open)
+        internal static List<RichTextComponentBase> Uses(ICoreClientAPI capi, ItemStack stack, KnownRecipes recipes, Action<ItemStack> open)
         {
             var parts = new List<RichTextComponentBase>();
             var now = recipes.MadeWith(stack.Collectible, true);
@@ -219,6 +223,17 @@ namespace Research
             return lines.Count == 0 ? null : string.Join("\n", lines);
         }
 
+        /// <summary>Puts the tools for a block beside its picture, right below the name.</summary>
+        internal static Collecting AddTools(ICoreClientAPI capi, List<RichTextComponentBase> intro, ItemStack stack, KnownRecipes recipes, Action<ItemStack> open)
+        {
+            if (stack.Block == null) return null;
+            Collecting collect = Collecting.For(capi, stack);
+            if (ToolRatings.For(capi, stack.Block) is not { Count: > 0 } tools) return collect;
+            int name = intro.FindIndex(part => part is RichTextComponent text && text.DisplayText.Contains('\n'));
+            intro.InsertRange(name + 1, new RichTextComponentBase[] { new WikiToolsTile(capi, tools, collect, stack.Block.RequiredMiningTier, recipes, open), new RichTextComponent(capi, "\n", CairoFont.WhiteDetailText()) });
+            return collect;
+        }
+
         public static RichTextComponentBase[] Improve(ICoreClientAPI capi, GuiHandbookPage page, RichTextComponentBase[] parts, KnowledgeBook book, WikiTopics topics, WikiFamilies families, ActionConsumable<string> openPage, KnownRecipes recipes = null)
         {
             ItemStack stack = (page as GuiHandbookItemStackPage)?.Stack;
@@ -231,13 +246,7 @@ namespace Research
             var result = new List<RichTextComponentBase>();
             var (title, table) = family == null ? (new(), new()) : Versions(capi, family, stack, openPage);
 
-            // The tools stand beside the picture, right below the name
-            Collecting collect = stack.Block == null ? null : Collecting.For(capi, stack);
-            if (stack.Block != null && ToolRatings.For(capi, stack.Block) is { Count: > 0 } tools)
-            {
-                int name = intro.FindIndex(part => part is RichTextComponent text && text.DisplayText.Contains('\n'));
-                intro.InsertRange(name + 1, new RichTextComponentBase[] { new WikiToolsTile(capi, tools, collect, stack.Block.RequiredMiningTier, Open), new RichTextComponent(capi, "\n", CairoFont.WhiteDetailText()) });
-            }
+            Collecting collect = AddTools(capi, intro, stack, recipes, Open);
 
             // The game's own order of the titles is by how it works them out; this is by what helps most
             List<RichTextComponentBase> Take(string[] titles)

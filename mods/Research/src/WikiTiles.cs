@@ -20,7 +20,11 @@ namespace Research
         public bool Stands;
         public GridRecipe Recipe;
         public int RecipeIndex;
+        /// <summary>The player has never held it.</summary>
+        public bool Grey;
         internal ItemSlot Slot;
+        /// <summary>Keeps the shape and takes most of the colour and light.</summary>
+        public static readonly int GreyTint = ColorUtil.ToRgba(150, 95, 95, 95);
     }
 
     /// <summary>The parts of a tile that don't move. Only uses Cairo, so that they can be drawn without the game.</summary>
@@ -223,7 +227,7 @@ namespace Research
             }
             else
             {
-                capi.Render.RenderItemstackToGui(cell.Slot, x, y, 100, (float)cell.Size * 0.58f, ColorUtil.WhiteArgb, true, false, cell.ShowAmount);
+                capi.Render.RenderItemstackToGui(cell.Slot, x, y, 100, (float)cell.Size * 0.58f, cell.Grey ? WikiCell.GreyTint : ColorUtil.WhiteArgb, true, false, cell.ShowAmount);
             }
         }
 
@@ -298,12 +302,12 @@ namespace Research
         const int PerRow = 11;
         const double Size = 40, Step = 43;
 
-        public WikiListTile(ICoreClientAPI capi, List<ItemStack> stacks, Action<ItemStack> onClick)
+        public WikiListTile(ICoreClientAPI capi, List<ItemStack> stacks, Action<ItemStack> onClick, System.Func<ItemStack, bool> grey = null)
             : base(capi, GuiElement.scaled(PerRow * Step), GuiElement.scaled((stacks.Count + PerRow - 1) / PerRow * Step), onClick)
         {
             for (int i = 0; i < stacks.Count; i++)
             {
-                Add(new WikiCell { X = GuiElement.scaled(i % PerRow * Step), Y = GuiElement.scaled(i / PerRow * Step), Size = GuiElement.scaled(Size), Stack = stacks[i] });
+                Add(new WikiCell { X = GuiElement.scaled(i % PerRow * Step), Y = GuiElement.scaled(i / PerRow * Step), Size = GuiElement.scaled(Size), Stack = stacks[i], Grey = grey?.Invoke(stacks[i]) == true });
             }
         }
     }

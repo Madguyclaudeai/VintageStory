@@ -135,7 +135,7 @@ namespace Research
             All = All.OrderBy(family => family.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
             foreach (WikiFamily family in All)
             {
-                family.Versions = family.Versions.OrderBy(stack => stack.Collectible.GetToolTier(new DummySlot(stack))).ThenBy(stack => stack.GetName(), StringComparer.CurrentCultureIgnoreCase).ToList();
+                family.Versions = MaterialOrder.Sort(family.Versions).ToList();
                 foreach (ItemStack stack in family.Versions)
                 {
                     byPage[GuiHandbookItemStackPage.PageCodeForStack(stack)] = family;

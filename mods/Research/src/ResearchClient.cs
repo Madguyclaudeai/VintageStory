@@ -123,7 +123,6 @@ namespace Research
             library = new LibraryDialog(capi, system.Content, channel.SendPacket);
             capi.Gui.RegisterDialog(journal, library);
             journal.OpenHandbook = () => OpenHandbook(null);
-            if (system.Config.HandbookInJournal) journal.OpenInHandbook = OpenPage;
             journal.Looked = (page, all) => Look(page, all);
             symbol = new JournalSymbol(capi, () => JournalActive, () => HasNews, () => JournalKey, () => system.Config.JournalSymbol, () => { if (!journal.TryClose()) journal.TryOpen(); });
             symbol.TryOpen();
@@ -211,46 +210,44 @@ namespace Research
                 return true;
             }
 
+            // A bowl with a meal has no page of its own without the meal
+            if (target is BlockMeal && target.Attributes?["eatenBlock"].AsString() is string bowl) target = capi.World.GetBlock(AssetLocation.Create(bowl, target.Code.Domain)) ?? target;
             channel.SendPacket(new ExaminePacket { Block = pos?.Copy(), Subject = Subjects.Of(target) });
-            if (system.Config.HandbookInJournal && OpenPageOf(target, pos, stack)) return true;
-
-            string name = pos != null ? target is Block block ? block.GetPlacedBlockName(capi.World, pos) : "" : new ItemStack(target).GetName();
-            var seen = system.Content.Observations.Where(observation => observation.Fits(target)).Select(observation => Lang.Get(observation.Text)).ToList();
-            if (target is Block examined && ToolRatings.For(capi, examined).Where(rating => rating.Fit == ToolFit.Right && rating.Tool != null).Select(rating => rating.Name).ToList() is { Count: > 0 } right) seen.Add(Lang.Get("research:thing-suits", string.Join(", ", right)));
-            capi.TriggerIngameDiscovery(this, "research-examine", name + ": " + (seen.Count == 0 ? Lang.Get("research:examine-plain") : string.Join(" ", seen)));
+            if (journal.IsOpened()) journal.TryClose();
+            NoteAtOnce(target);
+            string page = JournalNews.PageOf(target);
+            if (!Book.Opened.ContainsKey(page)) Look(page);
+            journal.Refresh();
+            journal.OpenPage(page);
+            journal.ignoreNextKeyPress = true;
             return true;
         }
 
-        /// <summary>Opens the handbook at what the player looks at. A block in the world often is a version without a page of its own, such as grown grass or a log on its side.</summary>
-        bool OpenPageOf(CollectibleObject target, BlockPos pos, ItemStack stack)
+        /// <summary>Writes down what the server is about to, so that the page can open right away. The journal may pause the game, and the server with it.</summary>
+        void NoteAtOnce(CollectibleObject target)
         {
-            GuiDialogHandbook handbook = Wiki.Handbook(capi);
-            if (handbook == null) return false;
-            ItemStack page = PageCandidates(capi, Families, target, pos, stack).FirstOrDefault(one => WikiTopics.HasPage(capi, one) || Topics.HasCreature(one));
-            if (page == null) return false;
-            if (!handbook.IsOpened()) OpenHandbook(null);
-            handbook.ignoreNextKeyPress = true;
-            // Whoever looks a thing up here doesn't need to be told of it in the journal
-            string code = JournalNews.PageOf(target);
-            if (!Book.Opened.ContainsKey(code)) Look(code);
-            journal.MarkOutdated();
-            return handbook.OpenDetailPageFor(Wiki.PageOf(capi, page));
+            string subject = Subjects.Of(target);
+            double day = Math.Max(Book.NewestDay, capi.World.Calendar?.TotalDays ?? 0);
+            void Note(string property, string value = null)
+            {
+                if (!Book.Knows(subject, property)) Book.Learn(new Fact(subject, property, value) { Day = day });
+            }
+            Note("examined");
+            foreach (ObservationDef observation in system.Content.Observations.Where(observation => observation.Fits(target))) Note("observed/" + observation.Code, observation.Text);
+            Outdate();
         }
 
-        /// <summary>The page to show for a thing, the most fitting first.</summary>
-        public static IEnumerable<ItemStack> PageCandidates(ICoreClientAPI capi, WikiFamilies families, CollectibleObject target, BlockPos pos, ItemStack stack)
+        public bool InJournal(string page) => journal?.HasPage(page) == true;
+
+        /// <summary>Makes a page for something the player hasn't found, so that they can look up how to get it.</summary>
+        public bool Visit(ItemStack stack) => journal?.Visit(stack) == true;
+
+        /// <summary>Opens a thing's page in the full wiki. Null if that is switched off or has no such page.</summary>
+        public Action WikiPageOf(ItemStack stack)
         {
-            if (stack != null) yield return stack;
-            if (pos != null && target is Block picked && picked.OnPickBlock(capi.World, pos) is { Collectible.Code: not null } pick) yield return pick;
-            yield return new ItemStack(target);
-            if (families.Of(target) is WikiFamily family) yield return family.Versions[0];
-            if (target is not Block block) yield break;
-            // The version most like it, by the parts of its code
-            string[] parts = block.Code.Path.Split('-');
-            WikiFamily alike = families.All.Where(one => one.Versions[0].Block is Block other && other.Code.Domain == block.Code.Domain && (other.FirstCodePart() == parts[0] || parts[0].StartsWith(other.FirstCodePart()) && other.FirstCodePart().Length > 6))
-                .MaxBy(one => one.Versions.Max(version => version.Collectible.Code.Path.Split('-').Intersect(parts).Count()));
-            if (alike != null) yield return alike.Versions.MaxBy(version => version.Collectible.Code.Path.Split('-').Intersect(parts).Count());
-            foreach (BlockDropItemStack drop in block.Drops ?? Array.Empty<BlockDropItemStack>()) if (drop?.ResolvedItemstack != null) yield return drop.ResolvedItemstack;
+            if (!system.Config.HandbookInJournal || Wiki.Handbook(capi) == null || !WikiTopics.HasPage(capi, stack)) return null;
+            // Not from within the click, which the journal is still working through
+            return () => capi.Event.EnqueueMainThreadTask(() => OpenHandbook(stack), "openhandbook");
         }
 
         public void Dispose()

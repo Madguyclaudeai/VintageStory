@@ -9,6 +9,34 @@ using Vintagestory.GameContent;
 
 namespace Research
 {
+    /// <summary>One order of materials for every page, so that the same metal is always found in the same place.</summary>
+    public static class MaterialOrder
+    {
+        /// <summary>From the first tools to the last ones. What isn't here, such as the metals of other mods, comes after it.</summary>
+        static readonly string[] Materials =
+        {
+            "crude", "wood", "bamboo", "bone", "chert", "granite", "andesite", "basalt", "peridotite", "flint", "obsidian",
+            "scrap", "ruined", "copper", "silver", "ornatesilver", "gold", "ornategold", "bismuthbronze", "tinbronze", "blackbronze", "iron", "meteoriciron", "steel"
+        };
+
+        /// <summary>Tools, their heads and other things of metal are told apart by what they are made of.</summary>
+        static string MaterialOf(CollectibleObject thing) => thing.Variant["metal"] ?? thing.Variant["material"];
+
+        static int PlaceOf(ItemStack stack)
+        {
+            if (MaterialOf(stack.Collectible) is not string material) return 0;
+            int place = Array.IndexOf(Materials, material);
+            return place < 0 ? Materials.Length : place;
+        }
+
+        /// <summary>The same for a list of what fits, if that is one of metals or stones.</summary>
+        public static List<ItemStack> SortList(List<ItemStack> stacks) => stacks.All(stack => MaterialOf(stack.Collectible) != null) ? Sort(stacks).ToList() : stacks;
+
+        /// <summary>The lowest tier first, and one order within a tier. Knives and some others have no tier, and go by the material alone.</summary>
+        public static IOrderedEnumerable<ItemStack> Sort(IEnumerable<ItemStack> stacks) => stacks
+            .OrderBy(stack => stack.Collectible.GetToolTier(new DummySlot(stack))).ThenBy(PlaceOf).ThenBy(stack => stack.GetName(), StringComparer.CurrentCultureIgnoreCase);
+    }
+
     /// <summary>The numbers in which versions of a thing can differ, the most useful first.</summary>
     public static class WikiStats
     {
@@ -39,14 +67,19 @@ namespace Research
             var values = versions.Select(stack => All.Select(stat => Math.Round(stat.Of(capi, stack), 1, MidpointRounding.AwayFromZero)).ToArray()).ToList();
             var differ = Enumerable.Range(0, All.Length).Where(i => values.Any(value => value[i] != values[0][i])).Take(MaxColumns).ToList();
             var rows = new Dictionary<string, WikiVersionRow>();
+            var all = new List<WikiVersionRow>();
+            // Tools with the same numbers only share a row if they are neighbours, so that the order of the materials stays
+            bool tools = versions.Any(stack => stack.Collectible.Tool != null);
+            string last = null;
             for (int i = 0; i < versions.Count; i++)
             {
                 var texts = differ.Select(column => values[i][column] == 0 ? "-" : values[i][column].ToString(GlobalConstants.DefaultCultureInfo)).ToArray();
                 string key = string.Join("|", texts);
-                if (!rows.TryGetValue(key, out WikiVersionRow row)) row = rows[key] = new WikiVersionRow { Values = texts };
+                if (!rows.TryGetValue(key, out WikiVersionRow row) || tools && key != last) all.Add(row = rows[key] = new WikiVersionRow { Values = texts });
+                last = key;
                 row.Versions.Add(versions[i]);
             }
-            return (differ.Select(column => All[column].Code).ToList(), rows.Values.ToList());
+            return (differ.Select(column => All[column].Code).ToList(), all);
         }
     }
 

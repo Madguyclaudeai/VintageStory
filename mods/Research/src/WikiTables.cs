@@ -83,9 +83,9 @@ namespace Research
         {
             var tools = Things(capi).Where(stack => stack.Collectible.Tool != null && stack.Collectible.Durability > 1);
             return Text("tools-intro") + string.Concat(tools.GroupBy(stack => stack.Collectible.Tool.Value).OrderBy(group => group.Key.ToString(), StringComparer.Ordinal).Select(group =>
-                "\n\n# " + (Lang.GetIfExists("research:tool-" + group.Key.ToString().ToLowerInvariant()) ?? group.Key.ToString()) + "\n" + string.Join("\n", group
+                "\n\n# " + (Lang.GetIfExists("research:tool-" + group.Key.ToString().ToLowerInvariant()) ?? group.Key.ToString()) + "\n" + string.Join("\n", MaterialOrder.Sort(group)
                     .GroupBy(stack => (stack.Collectible.ToolTier, stack.Collectible.GetMaxDurability(stack), Speed: stack.Collectible.MiningSpeed?.Count > 0 ? stack.Collectible.MiningSpeed.Values.Max() : 0))
-                    .OrderBy(same => same.Key.ToolTier).ThenBy(same => same.Key.Item2)
+                    .OrderBy(same => same.Key.ToolTier)
                     .Select(same => "- " + string.Join(", ", same.DistinctBy(stack => stack.GetName()).Take(6).Select(stack => WikiTopics.Link(capi, stack))) + ": "
                         + (same.Key.ToolTier > 0 ? Text("tools-tier", same.Key.ToolTier) + ", " : "") + Text("tools-durability", same.Key.Item2) + (same.Key.Speed > 0 ? ", " + Text("tools-speed", Number(same.Key.Speed)) : "")))));
         }

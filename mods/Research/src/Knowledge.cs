@@ -111,6 +111,12 @@ namespace Research
             Dirty = true;
         }
 
+        public List<Fact> About(ItemStack stack)
+        {
+            string subject = Subjects.Of(stack);
+            return Facts.Values.Where(fact => fact.Subject == subject).ToList();
+        }
+
         public Fact Get(string subject, string property) => Facts.Get(Fact.KeyOf(subject, property));
         public bool Knows(string subject, string property) => Facts.ContainsKey(Fact.KeyOf(subject, property));
 

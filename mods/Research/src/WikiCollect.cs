@@ -11,7 +11,9 @@ using Vintagestory.GameContent;
 namespace Research
 {
     /// <summary>One thing a block gives, and what to do for it.</summary>
-    public record Yield(ItemStack Stack, string How);
+    /// <param name="Tools">What to have in hand, null being nothing.</param>
+    /// <param name="Always">False if it takes luck.</param>
+    public record Yield(ItemStack Stack, string How, List<EnumTool?> Tools, bool Always = true);
 
     /// <summary>
     /// What a player gets from a block, apart from which tools break it: whether the block itself comes along, and what else it gives.
@@ -24,6 +26,7 @@ namespace Research
         /// <summary>The same in words, or null.</summary>
         public string Words;
         public List<Yield> Yields = new();
+        public ItemStack Block;
 
         /// <summary>These don't change what falls, or are read here.</summary>
         static readonly Type[] Plain = { typeof(Block), typeof(BlockPlant), typeof(BlockCrop), typeof(BlockReeds), typeof(BlockBehavior), typeof(StrongBlockBehavior), typeof(BlockBehaviorReinforcable), typeof(BlockBehaviorCuttableTallGrass), typeof(BlockBehaviorFruitingBush), typeof(BlockBehaviorBreakIfFloating) };
@@ -41,9 +44,9 @@ namespace Research
 
         static string HowToBreak(List<ToolRating> ratings, IEnumerable<EnumTool> only, bool always)
         {
-            var tools = only.Select(tool => new ToolRating { Tool = tool }.Name).ToList();
-            // Where only some tools get through, name them
-            if (tools.Count == 0 && ratings.Any(rating => rating.Fit == ToolFit.Useless)) tools = ratings.Where(rating => rating.Fit != ToolFit.Useless).Select(rating => rating.Name).ToList();
+            var tools = only.Select(tool => ToolRatings.NameOf(tool)).ToList();
+            // Where the bare hand won't do, name the tools
+            if (tools.Count == 0 && ratings.All(rating => rating.Tool != null)) tools = ratings.Select(rating => rating.Name).ToList();
             string how = tools.Count == 0 ? Lang.Get("research:get-break") : Lang.Get("research:get-break-with", string.Join(", ", tools));
             return always ? how : Lang.Get("research:get-sometimes", how);
         }
@@ -54,10 +57,12 @@ namespace Research
             Block block = stack.Block;
             var ratings = ToolRatings.For(capi, block);
             if (ratings.Count == 0 || block.HasBehavior<BlockBehaviorUnplaceable>()) return null;
-            var result = new Collecting();
-            void Add(ItemStack what, string how)
+            var result = new Collecting { Block = stack };
+            void Add(ItemStack what, string how, bool sure = true, params EnumTool?[] tools)
             {
-                if (!result.Yields.Any(yield => yield.Stack.Collectible == what.Collectible)) result.Yields.Add(new Yield(what, how));
+                // Clutter has no name without its details
+                if (what.GetName().Contains(':')) return;
+                if (!result.Yields.Any(yield => yield.Stack.Collectible == what.Collectible)) result.Yields.Add(new Yield(what, how, tools.Length == 0 ? new() { null } : tools.ToList(), sure));
             }
 
             bool reeds = block is BlockReeds && block.Variant["state"] == "normal";
@@ -73,23 +78,24 @@ namespace Research
             foreach (var same in drops.GroupBy(drop => drop.ResolvedItemstack.Collectible))
             {
                 // A drop that needs no tool comes with every tool
-                var tools = same.Any(drop => drop.Tool == null) ? Enumerable.Empty<EnumTool>() : same.Select(drop => drop.Tool.Value).Distinct();
-                Add(same.First().ResolvedItemstack, HowToBreak(ratings, tools, same.Any(drop => drop.Quantity == null || drop.Quantity.avg >= 1)));
+                var tools = same.Any(drop => drop.Tool == null) ? Enumerable.Empty<EnumTool>() : same.Select(drop => drop.Tool.Value).Distinct().ToList();
+                bool sure = same.Any(drop => drop.Quantity == null || drop.Quantity.avg >= 1);
+                Add(same.First().ResolvedItemstack, HowToBreak(ratings, tools, sure), sure, tools.Any() ? tools.Select(tool => (EnumTool?)tool).ToArray() : new[] { ratings.Any(rating => rating.Tool == null) ? null : ratings[0].Tool });
             }
             bool always = drops.Any(drop => drop.Tool == null && (drop.Quantity == null || drop.Quantity.avg >= 1) && IsPartOf(block, drop.ResolvedItemstack));
 
             if (block.GetBehavior<BlockBehaviorHarvestable>() is { } harvest)
             {
-                foreach (var drop in Sound(harvest.harvestedStacks)) Add(drop.ResolvedItemstack, harvest.Tool == null ? Lang.Get("research:get-harvest") : Lang.Get("research:get-harvest-with", new ToolRating { Tool = harvest.Tool }.Name));
+                foreach (var drop in Sound(harvest.harvestedStacks)) Add(drop.ResolvedItemstack, harvest.Tool == null ? Lang.Get("research:get-harvest") : Lang.Get("research:get-harvest-with", ToolRatings.NameOf(harvest.Tool)), true, harvest.Tool);
             }
             if (block.GetBehavior<BlockBehaviorFruitingBush>() is { } bush)
             {
                 foreach (var drop in Sound(bush.harvestedStacks)) Add(drop.ResolvedItemstack, Lang.Get("research:get-ripe"));
-                if (block.Attributes?["cuttingBlockCode"].AsString() is string code && capi.World.GetBlock(AssetLocation.Create(code, block.Code.Domain)) is Block cutting) Add(new ItemStack(cutting), Lang.Get("research:get-cutting"));
+                if (block.Attributes?["cuttingBlockCode"].AsString() is string code && capi.World.GetBlock(AssetLocation.Create(code, block.Code.Domain)) is Block cutting) Add(new ItemStack(cutting), Lang.Get("research:get-cutting"), true, EnumTool.Knife);
             }
             if (reeds)
             {
-                foreach (var drop in Sound(capi.World.GetBlock(block.CodeWithVariant("state", "harvested"))?.Drops)) Add(drop.ResolvedItemstack, Lang.Get("research:get-root"));
+                foreach (var drop in Sound(capi.World.GetBlock(block.CodeWithVariant("state", "harvested"))?.Drops)) Add(drop.ResolvedItemstack, Lang.Get("research:get-root"), true, EnumTool.Knife, EnumTool.Shovel);
             }
 
             bool some = result.Yields.Any(yield => IsPartOf(block, yield.Stack));

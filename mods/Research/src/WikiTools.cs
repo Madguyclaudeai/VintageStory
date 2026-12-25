@@ -18,38 +18,47 @@ namespace Research
         /// <summary>Null for the bare hand.</summary>
         public EnumTool? Tool;
         public ToolFit Fit;
-        /// <summary>The simplest tool of its kind that breaks the block, or that there is if none does.</summary>
+        /// <summary>The simplest tool of its kind that breaks the block.</summary>
         public ItemStack Example;
+        /// <summary>All tools of its kind that break it.</summary>
+        public List<Item> Able = new();
         /// <summary>What only comes loose with another tool.</summary>
         public string Loses;
         /// <summary>Set where no tool does better than the bare hand.</summary>
         public bool HandWillDo;
+        /// <summary>Whether it takes several blocks at once, like a scythe in the grass.</summary>
+        public bool Several;
+        /// <summary>Quicker than the bare hand, without being the right tool.</summary>
+        public bool Faster;
 
-        public string Name => Lang.Get(Tool == null ? "research:tool-hand" : "research:tool-" + Tool.ToString().ToLowerInvariant());
+        public string Name => ToolRatings.NameOf(Tool);
     }
 
-    /// <summary>Works out which tools suit a block, by the same numbers the game breaks blocks with (see CollectibleObject.OnBlockBreaking).</summary>
+    /// <summary>Works out which tools break a block and which suit it, by the same numbers the game breaks blocks with (see CollectibleObject.OnBlockBreaking).</summary>
     public static class ToolRatings
     {
         /// <summary>A tool has to be at least this fast, and about as fast as the best, to be the right one.</summary>
         const float WorthwhileSpeed = 1.5f, NearBest = 0.8f;
-        /// <summary>These are always rated, so that there is something to compare with.</summary>
-        static readonly EnumTool[] Usual = { EnumTool.Pickaxe, EnumTool.Axe, EnumTool.Shovel };
 
         static Dictionary<EnumTool, List<Item>> ToolsOf(ICoreAPI api) => ObjectCacheUtil.GetOrCreate(api, "research-tools", () =>
             api.World.Items.Where(item => item?.Code != null && item.Tool != null && item.CreativeInventoryTabs?.Length > 0).GroupBy(item => item.Tool.Value).ToDictionary(items => items.Key, // A prospecting pick counts as a pickaxe too, but isn't the first that comes to mind
                 items => items.OrderBy(item => item.FirstCodePart() != items.Key.ToString().ToLowerInvariant()).ThenBy(item => item.ToolTier).ToList()));
 
+        public static string NameOf(EnumTool? tool) => Lang.Get(tool == null ? "research:tool-hand" : "research:tool-" + tool.ToString().ToLowerInvariant());
+
+        /// <summary>All tools of a kind, the simplest first. None for the bare hand.</summary>
+        public static List<Item> AllOf(ICoreAPI api, EnumTool? tool) => tool == null ? new() : ToolsOf(api).GetValueOrDefault(tool.Value) ?? new();
+
         /// <summary>The tools without which something is lost.</summary>
         static HashSet<EnumTool> Needed(Block block)
         {
             var needed = (block.Drops ?? Array.Empty<BlockDropItemStack>()).Where(drop => drop?.Tool != null).Select(drop => drop.Tool.Value).ToHashSet();
-            // Cut with a knife, reeds grow back
-            if (block is BlockReeds) needed.Add(EnumTool.Knife);
+            // Cut with one of these, reeds grow back
+            if (block is BlockReeds) needed.UnionWith(new[] { EnumTool.Knife, EnumTool.Scythe, EnumTool.Sickle });
             return needed;
         }
 
-        /// <summary>The right tools first, the useless ones last.</summary>
+        /// <summary>Every kind of tool that breaks the block, the right ones first. Empty if nothing does.</summary>
         public static List<ToolRating> For(ICoreAPI api, Block block)
         {
             // Some blocks can't be broken at all
@@ -57,91 +66,146 @@ namespace Research
             EnumBlockMaterial material = block.BlockMaterial;
             int tier = block.RequiredMiningTier;
             var needed = Needed(block);
+            string loses = string.Join(", ", (block.Drops ?? Array.Empty<BlockDropItemStack>()).Where(drop => drop?.Tool != null && drop.ResolvedItemstack != null).Select(drop => drop.ResolvedItemstack.GetName()).Distinct());
+            if (loses.Length == 0) loses = null;
+
             var tools = ToolsOf(api);
             var able = tools.ToDictionary(kind => kind.Key, kind => kind.Value.Where(item => item.ToolTier >= tier && item.MiningSpeed?.ContainsKey(material) == true).ToList());
             var speeds = able.ToDictionary(kind => kind.Key, kind => kind.Value.Count == 0 ? 0 : kind.Value.Max(item => item.MiningSpeed[material]));
             float best = speeds.Values.DefaultIfEmpty().Max();
-            string loses = string.Join(", ", (block.Drops ?? Array.Empty<BlockDropItemStack>()).Where(drop => drop?.Tool != null && drop.ResolvedItemstack != null).Select(drop => drop.ResolvedItemstack.GetName()).Distinct());
-
             // Plants come off as fast by hand, whatever the numbers of a tool say
-            bool IsRight(EnumTool tool) => needed.Count > 0 ? needed.Contains(tool) : material != EnumBlockMaterial.Plant && speeds[tool] >= WorthwhileSpeed && speeds[tool] >= best * NearBest;
+            bool isPlant = material == EnumBlockMaterial.Plant;
+
             var ratings = new List<ToolRating>();
-            foreach (EnumTool tool in Usual.Concat(tools.Keys.Where(IsRight)).Distinct().Where(tools.ContainsKey))
+            foreach (var (tool, items) in tools)
             {
-                bool right = IsRight(tool), breaks = tier == 0 || able[tool].Count > 0;
+                bool several = tier == 0 && items.Any(item => item is ItemShears shears && shears.CanMultiBreak(block));
+                // Anything breaks a soft block, a bow too. Only what is made for breaking blocks is worth telling
+                bool breaks = able[tool].Count > 0 || tier == 0 && (several || needed.Contains(tool) || items.Any(item => item.MiningSpeed?.Count > 0));
+                if (!breaks) continue;
+                bool right = needed.Count > 0 ? needed.Contains(tool) : several || !isPlant && speeds[tool] >= WorthwhileSpeed && speeds[tool] >= best * NearBest;
                 ratings.Add(new ToolRating
                 {
-                    Tool = tool, Fit = !breaks ? ToolFit.Useless : right ? ToolFit.Right : ToolFit.Works,
-                    Example = new ItemStack(able[tool].FirstOrDefault() ?? tools[tool][0]), Loses = breaks && !right && loses.Length > 0 ? loses : null
+                    Tool = tool, Fit = right ? ToolFit.Right : ToolFit.Works, Several = several, Faster = !isPlant && speeds[tool] > 1.05f,
+                    Example = new ItemStack(able[tool].FirstOrDefault() ?? items[0]), Able = able[tool].Count > 0 ? able[tool] : items, Loses = right ? null : loses
                 });
             }
-            bool anyRight = ratings.Any(rating => rating.Fit == ToolFit.Right);
-            ratings.Add(new ToolRating { Fit = tier > 0 ? ToolFit.Useless : anyRight ? ToolFit.Works : ToolFit.Right, Loses = tier == 0 && loses.Length > 0 ? loses : null });
-            if (tier == 0 && !anyRight) ratings.ForEach(rating => rating.HandWillDo = true);
-            return ratings.OrderBy(rating => rating.Fit).ToList();
+            if (tier == 0)
+            {
+                bool handWillDo = !ratings.Any(rating => rating.Fit == ToolFit.Right && !rating.Several);
+                ratings.Add(new ToolRating { Fit = handWillDo ? ToolFit.Right : ToolFit.Works, Loses = loses });
+                if (handWillDo) ratings.ForEach(rating => rating.HandWillDo = true);
+            }
+            return ratings.OrderBy(rating => rating.Fit).ThenBy(rating => rating.Several).ThenByDescending(rating => rating.Tool == null ? 0 : speeds[rating.Tool.Value]).ToList();
         }
     }
 
     /// <summary>
-    /// The tools for a block with a green, yellow or red mark each, and the same in words. Below that, apart from it, what a player gets:
-    /// breaking a berry bush by hand is easy, but doesn't give the bush.
+    /// The tools for a block as pictures on a green or yellow ground, those that do equally well side by side, and what that means in words.
+    /// Below that, apart from it, what a player gets and with which tool: breaking a berry bush by hand is easy, but doesn't give the bush.
     /// </summary>
     public class WikiToolsTile : WikiTile
     {
-        const double Width = 350, Row = 28, Size = 26, MarkX = 104, Mark = 16, WordsX = 128, Heading = 22, WholeX = 24;
+        const double Width = 350, Icon = 34, Step = 52, NameHeight = 15, Small = 28, Heading = 22;
+        const int PerRow = 4;
         /// <summary>A looted vessel can give dozens of things. They are all listed further down the page.</summary>
         const int MaxYields = 5;
-        static readonly double[][] Colors = { new[] { 0.13, 0.69, 0.3, 1 }, new[] { 0.95, 0.82, 0.1, 1 }, new[] { 0.88, 0.16, 0.16, 1 } };
+        static readonly double[][] Colors = { new[] { 0.13, 0.6, 0.27, 1 }, new[] { 0.85, 0.68, 0.08, 1 }, new[] { 0.78, 0.16, 0.16, 1 } };
+        static readonly double[] GreyGround = { 0.33, 0.33, 0.33, 1 }, GreyText = { 0.62, 0.62, 0.62, 1 };
         static readonly TextDrawUtil Text = new();
         static CairoFont Font => CairoFont.WhiteDetailText();
         static CairoFont HeadingFont => CairoFont.WhiteDetailText().WithWeight(FontWeight.Bold);
+        static CairoFont NameFont => CairoFont.WhiteDetailText().WithFontSize(11.5f).WithOrientation(EnumTextOrientation.Center);
         static double S(double value) => GuiElement.scaled(value);
 
-        readonly List<(ToolRating Rating, string Words, double Y, double Height)> lines = new();
-        /// <summary>Words that stand apart from the tools, with a mark or not.</summary>
-        readonly List<(string Words, double X, double Y, bool Bold, ToolFit? Fit)> notes = new();
+        /// <summary>The coloured ground of a picture. The fist has no item to show, so it is drawn along with it.</summary>
+        readonly List<(double X, double Y, double Size, ToolFit Fit, bool Fist, bool Grey)> grounds = new();
+        readonly List<(string Words, double X, double Y, double Width, CairoFont Font)> texts = new();
+        /// <summary>What the player has held. Null if that isn't known, and then nothing is grey.</summary>
+        readonly KnownRecipes recipes;
+        bool anyGrey;
         public Collecting Collect { get; }
-        public IEnumerable<ToolRating> Ratings => lines.Select(line => line.Rating);
+        public List<ToolRating> Ratings { get; }
 
-        public WikiToolsTile(ICoreClientAPI capi, List<ToolRating> ratings, Collecting collect, int tier, Action<ItemStack> onClick) : base(capi, S(Width), 0, onClick)
+        public WikiToolsTile(ICoreClientAPI capi, List<ToolRating> ratings, Collecting collect, int tier, KnownRecipes recipes, Action<ItemStack> onClick) : base(capi, S(Width), 0, onClick)
         {
             Collect = collect;
-            double y = 0;
-            double Note(string words, double x, bool bold = false, ToolFit? fit = null, double least = 0)
+            Ratings = ratings;
+            this.recipes = recipes;
+            double y = Heading;
+            texts.Add((Lang.Get("research:tools-break"), 0, 0, Width, HeadingFont));
+            foreach (var group in ratings.GroupBy(rating => (rating.Fit, Words: WordsFor(rating, tier))))
             {
-                notes.Add((words, x, y, bold, fit));
-                return Math.Max(least, Text.GetMultilineTextHeight(bold ? HeadingFont : Font, words, S(Width - x)) / RuntimeEnv.GUIScale + 6);
+                // What the player can take up right away comes first
+                var alike = group.OrderByDescending(rating => rating.Tool == null || recipes?.FirstHeld(rating.Able) != null).ToList();
+                for (int i = 0; i < alike.Count; i++)
+                {
+                    double x = i % PerRow * Step, top = y + i / PerRow * (Icon + NameHeight + 4);
+                    bool grey = PictureTool(alike[i].Able, x + (Step - Icon) / 2 - 4, top, Icon, group.Key.Fit);
+                    texts.Add((alike[i].Name, x - 4, top + Icon + 1, Step, grey ? NameFont.WithColor(GreyText) : NameFont));
+                }
+                double left = Math.Min(alike.Count, PerRow) * Step + 4, height = HeightOf(group.Key.Words, Width - left);
+                texts.Add((group.Key.Words, left, y + Math.Max(0, (Icon - height) / 2), Width - left, Font));
+                y += Math.Max((alike.Count + PerRow - 1) / PerRow * (Icon + NameHeight + 4), height) + 4;
             }
-            y += Note(Lang.Get("research:tools-break"), 0, true, null, Heading);
-            foreach (ToolRating rating in ratings)
+            if (anyGrey)
             {
-                string words = WordsFor(rating, tier);
-                double height = Math.Max(Row, Text.GetMultilineTextHeight(Font, words, S(Width - WordsX)) / RuntimeEnv.GUIScale + 6);
-                if (rating.Example != null) Add(new WikiCell { X = 0, Y = S(y), Size = S(Size), Stack = rating.Example });
-                lines.Add((rating, words, y, height));
-                y += height;
+                texts.Add((Lang.Get("research:tools-grey"), 0, y, Width, Font.WithColor(GreyText)));
+                y += HeightOf(Lang.Get("research:tools-grey"), Width) + 4;
             }
             if (collect != null)
             {
-                y += 6;
-                y += Note(Lang.Get("research:tools-collect"), 0, true, null, Heading);
-                if (collect.Words != null) y += Note(collect.Words, WholeX, false, collect.Whole, Heading);
+                y += 4;
+                texts.Add((Lang.Get("research:tools-collect"), 0, y, Width, HeadingFont));
+                y += Heading;
+                if (collect.Words != null) y += Line(collect.Words, collect.Whole == null ? 0 : Small + 6, () => { if (collect.Whole != null) Picture(collect.Block, 0, y, Small, collect.Whole.Value); });
                 foreach (Yield yield in collect.Yields.Take(MaxYields))
                 {
-                    Add(new WikiCell { X = 0, Y = S(y), Size = S(Size), Stack = yield.Stack });
-                    y += Note(Lang.Get("research:get-line", yield.Stack.GetName(), yield.How), Size + 6, false, null, Row);
+                    y += Line(Lang.Get("research:get-line", yield.Stack.GetName(), yield.How), (1 + yield.Tools.Count) * (Small + 4) + 4, () =>
+                    {
+                        Add(new WikiCell { X = 0, Y = S(y), Size = S(Small), Stack = yield.Stack });
+                        for (int i = 0; i < yield.Tools.Count; i++) PictureTool(ToolRatings.AllOf(capi, yield.Tools[i]), (i + 1) * (Small + 4), y, Small, yield.Always ? ToolFit.Right : ToolFit.Works);
+                    });
                 }
-                if (collect.Yields.Count > MaxYields) y += Note(Lang.Get("research:get-more", collect.Yields.Count - MaxYields), Size + 6);
+                if (collect.Yields.Count > MaxYields) y += Line(Lang.Get("research:get-more", collect.Yields.Count - MaxYields), Small + 6, () => { });
             }
             BoundsPerLine[0].Height = S(y + 4);
+
+            double Line(string words, double x, Action pictures)
+            {
+                pictures();
+                double height = HeightOf(words, Width - x);
+                texts.Add((words, x, y + Math.Max(0, (Small - height) / 2), Width - x, Font));
+                return Math.Max(Small, height) + 5;
+            }
+        }
+
+        static double HeightOf(string words, double width) => Text.GetMultilineTextHeight(Font, words, S(width)) / RuntimeEnv.GUIScale;
+
+        /// <param name="stack">Null for the fist.</param>
+        void Picture(ItemStack stack, double x, double y, double size, ToolFit fit, bool grey = false)
+        {
+            grounds.Add((x, y, size, fit, stack == null, grey));
+            if (stack != null) Add(new WikiCell { X = S(x), Y = S(y), Size = S(size), Stack = stack, Grey = grey });
+        }
+
+        /// <summary>Shows the tool of its kind that the player has held, or the simplest one greyed out. Returns whether it is grey.</summary>
+        /// <param name="kind">Empty for the bare hand.</param>
+        bool PictureTool(List<Item> kind, double x, double y, double size, ToolFit fit)
+        {
+            ItemStack held = recipes?.FirstHeld(kind);
+            bool grey = recipes != null && kind.Count > 0 && held == null;
+            anyGrey |= grey;
+            Picture(held ?? (kind.Count == 0 ? null : new ItemStack(kind[0])), x, y, size, fit, grey);
+            return grey;
         }
 
         public static string WordsFor(ToolRating rating, int tier)
         {
-            if (rating.Fit == ToolFit.Useless) return Lang.Get("research:fit-useless");
             if (rating.Loses != null) return Lang.Get("research:fit-loses", rating.Loses);
+            if (rating.Fit == ToolFit.Right && rating.Several) return Lang.Get("research:fit-several");
             if (rating.HandWillDo) return Lang.Get(rating.Tool == null ? "research:fit-hand" : "research:fit-same");
-            if (rating.Fit == ToolFit.Works) return Lang.Get("research:fit-works");
+            if (rating.Fit == ToolFit.Works) return Lang.Get(rating.Faster ? "research:fit-faster" : "research:fit-works");
             return tier > 1 ? Lang.Get("research:fit-right-tier", tier) : Lang.Get("research:fit-right");
         }
 
@@ -175,30 +239,17 @@ namespace Research
         public override void ComposeElements(Context ctx, ImageSurface surface)
         {
             double left = BoundsPerLine[0].X, top = BoundsPerLine[0].Y;
-            foreach (var (rating, words, y, height) in lines)
+            foreach (var (x, y, size, fit, fist, grey) in grounds)
             {
-                if (rating.Tool == null) DrawFist(ctx, left, top + S(y), S(Size));
-                double line = top + S(y) + (S(Size) - Font.GetFontExtents().Height) / 2;
-                Text.AutobreakAndDrawMultilineTextAt(ctx, Font, rating.Name, left + S(Size + 6), line, S(MarkX - Size - 6));
-                Text.AutobreakAndDrawMultilineTextAt(ctx, Font, words, left + S(WordsX), line, S(Width - WordsX));
-                DrawMark(ctx, rating.Fit, left + S(MarkX), top + S(y + (Size - Mark) / 2));
+                GuiElement.RoundRectangle(ctx, left + S(x), top + S(y), S(size), S(size), S(3));
+                ctx.SetSourceRGBA(grey ? GreyGround : Colors[(int)fit]);
+                ctx.FillPreserve();
+                ctx.SetSourceRGBA(0, 0, 0, 0.6);
+                ctx.LineWidth = S(1);
+                ctx.Stroke();
+                if (fist) DrawFist(ctx, left + S(x + size * 0.1), top + S(y + size * 0.1), S(size * 0.8));
             }
-            foreach (var (words, x, y, bold, fit) in notes)
-            {
-                CairoFont font = bold ? HeadingFont : Font;
-                Text.AutobreakAndDrawMultilineTextAt(ctx, font, words, left + S(x), top + S(y) + (bold ? 0 : S(3)), S(Width - x));
-                if (fit != null) DrawMark(ctx, fit.Value, left, top + S(y + 3));
-            }
-        }
-
-        static void DrawMark(Context ctx, ToolFit fit, double x, double y)
-        {
-            ctx.SetSourceRGBA(Colors[(int)fit]);
-            ctx.Rectangle(x, y, S(Mark), S(Mark));
-            ctx.FillPreserve();
-            ctx.SetSourceRGBA(0, 0, 0, 0.6);
-            ctx.LineWidth = S(1);
-            ctx.Stroke();
+            foreach (var (words, x, y, width, font) in texts) Text.AutobreakAndDrawMultilineTextAt(ctx, font, words, left + S(x), top + S(y), S(width), font.Orientation);
         }
     }
 }
