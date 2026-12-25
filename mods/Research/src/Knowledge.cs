@@ -60,8 +60,13 @@ namespace Research
         [ProtoMember(1)] public List<Fact> StoredFacts = new();
         [ProtoMember(2)] public List<ExperimentEntry> Experiments = new();
 
-        /// <summary>The day of the newest finding when the player last looked through their journal. What came later is marked as new.</summary>
+        /// <summary>Everything up to this day counts as seen. What came later is marked as new until its page is opened.</summary>
         [ProtoMember(3)] public double? LastLooked;
+        /// <summary>The journal's pages that were opened since then, with the day of the newest finding at that time.</summary>
+        [ProtoMember(4)] public Dictionary<string, double> Opened = new();
+        /// <summary>The day of the newest finding when the journal was last open. The symbol on the screen shows what came later.</summary>
+        [ProtoMember(5)] public double? LastVisit;
+        const int MaxOpened = 20000, MaxCodeLength = 300;
 
         public readonly Dictionary<string, Fact> Facts = new();
         public bool Dirty;
@@ -78,17 +83,32 @@ namespace Research
             StoredFacts.Clear();
             // Books from before there was a mark: everything in them has been seen
             LastLooked ??= NewestDay;
+            LastVisit ??= NewestDay;
+            Opened ??= new();
         }
 
-        public double NewestDay => Facts.Count == 0 ? -1 : Facts.Values.Max(fact => fact.Day);
+        public double NewestDay => Math.Max(Facts.Values.Select(fact => fact.Day).DefaultIfEmpty(-1).Max(), Experiments.Select(entry => entry.Day).DefaultIfEmpty(-1).Max());
         public bool IsNew(double day) => day > (LastLooked ?? -1);
 
-        /// <summary>What was in the book when the player last looked.</summary>
-        public KnowledgeBook AsLastSeen()
+        /// <summary>The facts that were in the book by a certain day.</summary>
+        public KnowledgeBook AsOf(double day)
         {
-            var before = new KnowledgeBook { LastLooked = LastLooked };
-            foreach (Fact fact in Facts.Values.Where(fact => !IsNew(fact.Day))) before.Facts[fact.Key] = fact;
+            var before = new KnowledgeBook();
+            foreach (Fact fact in Facts.Values.Where(fact => fact.Day <= day)) before.Facts[fact.Key] = fact;
             return before;
+        }
+
+        /// <summary>Takes in that the player opened the journal, opened a page, or is done with all that is new.</summary>
+        public void Look(LookedPacket look)
+        {
+            if (look.Page == null) LastVisit = Math.Max(LastVisit ?? -1, look.Day);
+            if (look.All)
+            {
+                LastLooked = Math.Max(LastLooked ?? -1, look.Day);
+                Opened.Clear();
+            }
+            else if (look.Page != null && look.Page.Length <= MaxCodeLength && (Opened.Count < MaxOpened || Opened.ContainsKey(look.Page))) Opened[look.Page] = look.Day;
+            Dirty = true;
         }
 
         public Fact Get(string subject, string property) => Facts.Get(Fact.KeyOf(subject, property));

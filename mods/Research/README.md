@@ -4,11 +4,11 @@ Vintage Story 1.22.7, needed on both server and client. Players learn how the wo
 
 ## In game
 
-- **H** opens the journal. In creative and spectator mode it still opens the vanilla handbook. This is not the vanilla lore journal, which stays on J. When something new is written in, a short message says so and names the key.
+- **H** opens the journal. In creative and spectator mode it still opens the vanilla handbook. This is not the vanilla lore journal, which stays on J. A small journal in the corner of the screen shows that key; a red exclamation point on it means that something new was written in since you last opened it. With the mouse free you can also click it.
 - **Things you have held and things you haven't**: the page of something you have held leads with what you can do with it. The page of something you have never held leads with how to get it. Both can always be read in full, and held things are green in the lists.
 - **Tools**: a block's page shows which tools break it. Green is the right tool, yellow works but is slower or loses the drops, red won't work. The bare hand is shown as a fist. Below that, apart from it, stands what you can collect: whether you get the block itself, and what else it gives and how. A berry bush breaks easily by hand, but only gives plant debris; its berries and cuttings are taken with a right-click. It is worked out from the loaded game data.
-- **You can make** tab: once you have held every ingredient of a recipe, at any time, a message says that you know how to make it and it is listed here. Covers the crafting grid, knapping, clay forming, smithing and barrels, not meals or smelting in a fire. Nothing is hidden or locked before that.
-- **New** entries stand at the top of the journal's lists and are marked until you have looked through them.
+- **You can make** tab: once you have held every ingredient of a recipe, at any time, it is listed here as something you know how to make. Covers the crafting grid, knapping, clay forming, smithing and barrels, not meals or smelting in a fire. Nothing is hidden or locked before that.
+- **New** entries stand at the top of the journal's lists and are marked. A mark goes away when you open that entry, and the others stay. "Mark all as read" clears them all at once. The number behind a tab's name says how many are new.
 - **Handbook tab** (in the journal): the game's handbook, reworked to stand still. A recipe shows each category of ingredient once, with a letter; everything that fits is listed lower on the same page. Up to four options share a split slot instead, like the stick or bone handle of an axe. Pages are made from the loaded game data, so items from other mods have them too. What your journal knows about a thing stands at the end of its page. H over an item without a journal page opens its handbook page.
 - **One page per thing**: the hammers of every metal share a page, and so do woods, stones and colours. A table shows the numbers in which the versions differ, and the rest of the page is about the one that is framed. Links, H and a search for "iron hammer" open the page with that version framed; clicking another one switches to it. Recipes for all versions are shown together where they have the same layout. What works differently, such as an ingot of each metal or a kind of vegetable, keeps a page of its own.
 - **Categories**: the pages are sorted into 13 tabs, from tools to ruins. Other mods' items are sorted by what the game knows about them.
@@ -41,6 +41,7 @@ World setting **Knowledge lost on death** (`researchDeathLoss`): `off` (default)
 |---|---|---|
 | `ReplaceHandbook` | `true` | Journal instead of handbook in survival |
 | `HandbookInJournal` | `true` | The handbook can be opened from the journal. `false` hides it, leaving only what players found out |
+| `JournalSymbol` | `"bottomright"` | Where the journal's symbol is: `bottomright`, `bottomleft`, `topright`, `topleft` or `off` |
 | `ObserveRange` | `12` | Blocks from a fire, forge or kiln within which players learn |
 | `HeatStep` | `50` | Heat readings are rounded outward to this many degrees |
 | `LibraryNeedsRoom` | `true` | The library desk needs an enclosed room with bookshelves |

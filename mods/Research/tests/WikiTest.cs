@@ -360,8 +360,8 @@ namespace ResearchTests
             HarmonyLib.AccessTools.Field(typeof(ResearchSystem), "<Client>k__BackingField").SetValue(system, client);
             try
             {
-                double looked = -1;
-                var journal = new JournalDialog(capi, system.Content, () => book) { NewestDay = () => book.NewestDay, Looked = day => looked = day };
+                var looked = new List<string>();
+                var journal = new JournalDialog(capi, system.Content, () => book) { Looked = (page, all) => { looked.Add(all ? "all" : page ?? "journal"); book.Look(new LookedPacket { Day = book.NewestDay, Page = page, All = all }); } };
                 object Get(string field) => HarmonyLib.AccessTools.Field(typeof(GuiDialogHandbook), field).GetValue(journal);
                 List<GuiHandbookPage> List(string category) { journal.selectTab(category); return ((IEnumerable<IFlatListItem>)Get("shownHandbookPages")).Cast<GuiHandbookPage>().ToList(); }
                 var things = List(JournalDialog.ThingCategory).Cast<ThingPage>().ToList();
@@ -376,10 +376,40 @@ namespace ResearchTests
                 bool opened = journal.OpenDetailPageFor(make.First(page => page.Title == "Firestarter").PageCode);
                 var shown = ((GuiComposer)Get("detailViewGui")).GetRichtext("richtext").Components;
                 Check("a journal page is the whole page, with the recipe", opened && shown.OfType<WikiRecipeTile>().Any(), shown.OfType<WikiRecipeTile>().Count() + " recipes");
+                // Opening one new page leaves the marks of the others
+                string Marked(string category) => string.Join(", ", List(category).Where(page => ((INewPage)page).IsNew).Select(page => page.PageCode));
+                string makeNew = Marked(JournalDialog.MakeCategory), thingsNew = Marked(JournalDialog.ThingCategory);
+                Check("opening a new page takes the mark off that page alone", looked.Count == 1 && looked[0].Contains("firestarter") && makeNew.Length > 0 && !makeNew.Contains("firestarter") && thingsNew.Contains("stick"), makeNew.Split(", ").Length + " of " + make.Count + " recipes and " + thingsNew + " are still new; told of " + string.Join(", ", looked));
+                journal.MarkOutdated();
+                journal.Refresh();
+                Check("the marks are the same after the journal is made anew", Marked(JournalDialog.MakeCategory) == makeNew && Marked(JournalDialog.ThingCategory) == thingsNew);
+                string Tabs() => string.Join(" / ", ((GuiTab[])Get("tabs")).Select(tab => tab.Name));
+                string tabsBefore = Tabs();
+                journal.ReadAll();
+                Check("everything can be marked as read at once", Marked(null).Length == 0 && tabsBefore.Contains("Mark all as read") && tabsBefore.Contains("You can make (") && !Tabs().Contains('('), tabsBefore + " then " + Tabs());
+                book.Learn(new Fact("item:game:feather", "handled") { Day = 5 });
+                journal.MarkOutdated();
+                journal.Refresh();
+                Check("what comes later is new again", Marked(JournalDialog.ThingCategory) == "item-feather", Marked(null));
                 foreach (var page in List(JournalDialog.GuideCategory)) sapi.Logger.Notification("[wikitest] journal page {0}: {1}", page.PageCode, string.Join(", ", System.Text.RegularExpressions.Regex.Matches(((TextPage)page).GetPageText().Text, "handbook://[^\"]+").Select(match => match.Value)));
             }
             finally { HarmonyLib.AccessTools.Field(typeof(ResearchSystem), "<Client>k__BackingField").SetValue(system, null); }
-            Check("many new recipes make one message", ResearchClient.RecipeNews(new() { "A", "B", "C", "D", "E" }, "H") == "You now know how to make: A, B, C and 2 more (H)" && ResearchClient.RecipeNews(new() { "Firestarter" }, "H") == "You now know how to make: Firestarter (H)");
+Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 1920, 1080, 1) is (1862, 1022) && JournalSymbol.PlaceFor("topleft", 1920, 1080, 2) is (28, 28) && JournalSymbol.PlaceFor("off", 1920, 1080, 1) == null);
+            using var surface = new ImageSurface(Format.Argb32, 420, 220);
+            using var ctx = new Context(surface);
+            ctx.SetSourceRGB(0.35, 0.45, 0.3);
+            ctx.Paint();
+            foreach (var (x, y, scale, letter, mark) in new[] { (10d, 20d, 1d, "H", false), (70, 20, 1, "H", true), (140, 30, 4, "H", true), (10, 90, 1.5, "Ctrl+H", true) })
+            {
+                ctx.Save();
+                ctx.Translate(x, y);
+                ctx.Scale(scale, scale);
+                JournalSymbol.DrawBook(ctx, letter);
+                ctx.Translate(30, -8);
+                if (mark) JournalSymbol.DrawMark(ctx);
+                ctx.Restore();
+            }
+            surface.WriteToPng(System.IO.Path.Combine(folder, "symbol.png"));
         }
 
         WikiFamilyPage WikiFamilyPageOf(WikiFamily family) => familyPages[WikiFamilyPage.Prefix + family.Key];

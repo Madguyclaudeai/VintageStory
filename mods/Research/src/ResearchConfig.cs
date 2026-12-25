@@ -22,5 +22,7 @@ namespace Research
         [ProtoMember(8, IsRequired = true)] public bool LibraryNeedsRoom = true;
         /// <summary>How many bookshelves or scroll racks that room needs.</summary>
         [ProtoMember(9, IsRequired = true)] public int LibraryShelves = 1;
+        /// <summary>Where the journal's symbol is on the screen: bottomright, bottomleft, topright, topleft or off.</summary>
+        [ProtoMember(11)] public string JournalSymbol = "bottomright";
     }
 }

@@ -9,7 +9,7 @@ using Vintagestory.GameContent;
 
 namespace Research
 {
-    /// <summary>The local player's copy of their knowledge, the journal keys and the "you learned something" messages.</summary>
+    /// <summary>The local player's copy of their knowledge, the journal keys and the symbol that shows there is something new.</summary>
     public class ResearchClient
     {
         readonly ICoreClientAPI capi;
@@ -20,10 +20,9 @@ namespace Research
         public WikiTopics Topics { get; }
         public WikiFamilies Families { get; }
         public KnownRecipes Recipes { get; }
-        /// <summary>A message stays on screen for 6 seconds and further ones queue up behind it.</summary>
-        const long UpdateMessagePause = 10000;
-        long nextUpdateMessage;
-        bool messageWaits;
+        JournalSymbol symbol;
+        /// <summary>What <see cref="JournalNews"/> found, or null to look again.</summary>
+        Dictionary<string, double> news;
 
         public KnowledgeBook Book { get; private set; } = new();
         /// <summary>Goes up whenever the book changes.</summary>
@@ -40,7 +39,7 @@ namespace Research
             Topics = new WikiTopics(capi);
             Families = new WikiFamilies(capi);
             Recipes = new KnownRecipes(capi, Families);
-            Families.Sorted += () => journal?.MarkOutdated();
+            Families.Sorted += Outdate;
             channel.SetMessageHandler<CreaturePacket>(packet => Topics.SetNature(packet));
             capi.ModLoader.GetModSystem<ModSystemSurvivalHandbook>().OnInitCustomPages += Topics.AddPages;
 
@@ -59,80 +58,47 @@ namespace Research
             if (packet.Config != null)
             {
                 system.Config = packet.Config;
-                Book = new KnowledgeBook { Experiments = packet.Experiments ?? new(), LastLooked = packet.LastLooked };
+                Book = new KnowledgeBook { Experiments = packet.Experiments ?? new(), LastLooked = packet.LastLooked, Opened = packet.Opened ?? new(), LastVisit = packet.LastVisit };
                 foreach (Fact fact in packet.Facts ?? new()) Book.Facts[fact.Key] = fact;
                 Recipes.Clear();
                 foreach (Fact fact in Book.Facts.Values) Hold(fact);
-                journal?.MarkOutdated();
+                Outdate();
                 return;
             }
 
-            var sectionsBefore = system.Content.Pages.ToDictionary(page => page, page => page.UnlockedSections(Book));
-            var news = new List<string>();
-            bool updated = false;
-            var recipesBefore = Recipes.Known();
             foreach (Fact fact in packet.Facts ?? new())
             {
-                bool isNew = !Book.Facts.ContainsKey(fact.Key);
                 Book.Facts[fact.Key] = fact;
-                updated |= isNew && library?.IsOpened() != true;
                 Hold(fact);
             }
-            var recipesNow = Recipes.Known();
-            if (Families.Ready) newRecipes.AddRange(recipesNow.Where(recipe => !recipesBefore.ContainsKey(recipe.Key)).Select(recipe => recipe.Value.Family.Title));
-            foreach (ExperimentEntry entry in packet.Experiments ?? new())
-            {
-                Book.Record(entry);
-                news.Add(LabRules.Text(entry.Outcome, entry.Args));
-            }
-            foreach (JournalPageDef page in system.Content.Pages)
-            {
-                updated |= page.UnlockedSections(Book) > sectionsBefore[page];
-            }
-
-            journal?.MarkOutdated();
-            if (news.Count > 0) capi.TriggerIngameDiscovery(this, "research-news", string.Join("\n", news.Take(3)));
-            else if (updated || newRecipes.Count > 0) TellJournalUpdated();
+            foreach (ExperimentEntry entry in packet.Experiments ?? new()) Book.Record(entry);
+            Outdate();
         }
 
-        /// <summary>What the player has learned to make since the last message.</summary>
-        readonly List<string> newRecipes = new();
-        const int MaxNamed = 3;
+        void Outdate()
+        {
+            news = null;
+            journal?.MarkOutdated();
+        }
+
+        /// <summary>The journal's pages with something new on them.</summary>
+        public Dictionary<string, double> News => news ??= JournalNews.Of(capi.World, Book, system.Content, Recipes);
+
+        /// <summary>Whether something new was written in since the journal was last open.</summary>
+        bool HasNews => News.Values.Any(day => day > (Book.LastVisit ?? -1));
+
+        /// <param name="page">The page that was opened, or null for the journal as such.</param>
+        void Look(string page, bool all = false)
+        {
+            var look = new LookedPacket { Day = Book.NewestDay, Page = page, All = all };
+            Book.Look(look);
+            channel.SendPacket(look);
+            news = null;
+        }
 
         void Hold(Fact fact)
         {
             if (fact.Property == "handled" && Subjects.Resolve(capi.World, fact.Subject) is CollectibleObject thing) Recipes.Hold(thing, fact.Day);
-        }
-
-        /// <summary>"You now know how to make: Firestarter", or the first few of many.</summary>
-        public static string RecipeNews(List<string> titles, string key)
-        {
-            string names = string.Join(", ", titles.Take(MaxNamed));
-            return titles.Count > MaxNamed ? Lang.Get("research:news-recipes-more", names, titles.Count - MaxNamed, key) : Lang.Get("research:news-recipes", names, key);
-        }
-
-        /// <summary>Says that there is something new to read, without saying what. Findings that come in quick succession share one message.</summary>
-        void TellJournalUpdated()
-        {
-            long now = capi.ElapsedMilliseconds;
-            if (now < nextUpdateMessage)
-            {
-                // A recipe has to be told, so it waits its turn
-                if (newRecipes.Count > 0 && !messageWaits)
-                {
-                    messageWaits = true;
-                    capi.Event.RegisterCallback(_ => { messageWaits = false; if (newRecipes.Count > 0) TellJournalUpdated(); }, (int)(nextUpdateMessage - now) + 50);
-                }
-                return;
-            }
-            nextUpdateMessage = now + UpdateMessagePause;
-            if (newRecipes.Count > 0)
-            {
-                capi.TriggerIngameDiscovery(this, "research-recipes", RecipeNews(newRecipes, JournalKey));
-                newRecipes.Clear();
-                return;
-            }
-            capi.TriggerIngameDiscovery(this, "research-updated", Lang.Get("research:news-updated", JournalKey));
         }
 
         /// <summary>The key as the player has it set.</summary>
@@ -158,14 +124,9 @@ namespace Research
             capi.Gui.RegisterDialog(journal, library);
             journal.OpenHandbook = () => OpenHandbook(null);
             if (system.Config.HandbookInJournal) journal.OpenInHandbook = OpenPage;
-            journal.NewestDay = () => Book.NewestDay;
-            journal.Looked = day =>
-            {
-                if (!Book.IsNew(day)) return;
-                Book.LastLooked = day;
-                journal.MarkOutdated();
-                channel.SendPacket(new LookedPacket { Day = day });
-            };
+            journal.Looked = (page, all) => Look(page, all);
+            symbol = new JournalSymbol(capi, () => JournalActive, () => HasNews, () => JournalKey, () => system.Config.JournalSymbol, () => { if (!journal.TryClose()) journal.TryOpen(); });
+            symbol.TryOpen();
             journal.MarkOutdated();
 
             Override("handbook", "research:key-journal", OnJournalKey);
@@ -269,6 +230,10 @@ namespace Research
             if (page == null) return false;
             if (!handbook.IsOpened()) OpenHandbook(null);
             handbook.ignoreNextKeyPress = true;
+            // Whoever looks a thing up here doesn't need to be told of it in the journal
+            string code = JournalNews.PageOf(target);
+            if (!Book.Opened.ContainsKey(code)) Look(code);
+            journal.MarkOutdated();
             return handbook.OpenDetailPageFor(Wiki.PageOf(capi, page));
         }
 
@@ -292,6 +257,7 @@ namespace Research
         {
             journal?.Dispose();
             library?.Dispose();
+            symbol?.Dispose();
         }
     }
 }

@@ -19,18 +19,16 @@ namespace Research
             AccessTools.FieldRefAccess<GuiDialogHandbook, List<GuiHandbookPage>>("allHandbookPages");
 
         /// <summary>The tab that leads out of the journal. It has no pages of its own.</summary>
-        const string HandbookCategory = "research-handbook";
+        const string HandbookCategory = "research-handbook", ReadCategory = "research-read";
 
         bool outdated;
-        double newest = -1;
-        public Func<double> NewestDay;
 
         /// <summary>Leaves the journal for the handbook.</summary>
         public Action OpenHandbook;
         /// <summary>Opens a page that only the handbook has. Null keeps links within this window.</summary>
         public Action<string> OpenInHandbook;
-        /// <summary>Called when the player has looked through the list, with the day of the newest finding on it.</summary>
-        public Action<double> Looked;
+        /// <summary>Called when the player opens the journal, or a page of it (with its code), or marks everything as read (with true).</summary>
+        public Action<string, bool> Looked;
 
         public override string DialogTitle => Lang.Get("research:journal-title");
 
@@ -41,22 +39,23 @@ namespace Research
         static List<GuiHandbookPage> CreatePages(ICoreClientAPI capi, ResearchContent content, KnowledgeBook book)
         {
             var pages = new List<GuiHandbookPage>();
-            KnowledgeBook before = book.AsLastSeen();
-            pages.AddRange(content.Pages.Where(page => page.IsUnlocked(book)).OrderByDescending(page => page.UnlockedSections(book) > page.UnlockedSections(before)).Select(page =>
-                new GuidePage(capi, page, book, true) { IsNew = page.UnlockedSections(book) > page.UnlockedSections(before) }));
+            pages.AddRange(content.Pages.Where(page => page.IsUnlocked(book)).Select(page => new GuidePage(capi, page, book, true)));
 
             var recipes = ResearchSystem.Of(capi)?.Client?.Recipes;
-            if (recipes != null) pages.AddRange(recipes.Known().Values.Select(makeable => new MakeablePage(capi, makeable, book)).OrderByDescending(page => page.IsNew).ThenBy(page => page.Title, StringComparer.CurrentCulture));
+            if (recipes != null) pages.AddRange(recipes.Known().Values.Select(makeable => new MakeablePage(capi, makeable, book)).OrderBy(page => page.Title, StringComparer.CurrentCulture));
 
             // Everything the player has a fact about gets a page
             var things = book.Facts.Values
                 .GroupBy(fact => fact.Subject)
                 .Select(facts => (facts, collectible: Subjects.Resolve(capi.World, facts.Key)))
                 .Where(entry => entry.collectible != null)
-                .Select(entry => new ThingPage(capi, new ItemStack(entry.collectible), entry.facts.ToList(), book) { IsNew = book.IsNew(entry.facts.Min(fact => fact.Day)) })
-                .OrderByDescending(page => page.IsNew).ThenBy(page => page.TextCacheTitle, StringComparer.CurrentCulture);
+                .Select(entry => new ThingPage(capi, new ItemStack(entry.collectible), entry.facts.ToList(), book))
+                .OrderBy(page => page.TextCacheTitle, StringComparer.CurrentCulture);
             pages.AddRange(things);
-            return pages;
+
+            var news = JournalNews.Of(capi.World, book, content, recipes);
+            foreach (INewPage page in pages) page.IsNew = news.ContainsKey(((GuiHandbookPage)page).PageCode);
+            return pages.OrderByDescending(page => ((INewPage)page).IsNew).ToList();
         }
 
         static void ComposePage(GuiHandbookPage page, GuiComposer composer, ElementBounds textBounds, ActionConsumable<string> openPage)
@@ -74,21 +73,27 @@ namespace Research
             AllPages(this).Clear();
             pageNumberByPageCode.Clear();
             shownHandbookPages.Clear();
-            newest = NewestDay?.Invoke() ?? -1;
             LoadPages_Async();
             initOverviewGui();
         }
 
         protected override GuiTab[] genTabs(out int curTab)
         {
+            // The number of new pages stands behind the name
+            string Name(string key, string category)
+            {
+                int count = AllPages(this).Count(page => page is INewPage { IsNew: true } && (category == null || page.CategoryCode == category));
+                return count == 0 ? Lang.Get(key) : Lang.Get("research:tab-news", Lang.Get(key), count);
+            }
             var tabs = new List<GuiTab>
             {
-                new HandbookTab { DataInt = 0, Name = Lang.Get("research:tab-guides"), CategoryCode = GuideCategory },
-                new HandbookTab { DataInt = 1, Name = Lang.Get("research:tab-things"), CategoryCode = ThingCategory },
-                new HandbookTab { DataInt = 2, Name = Lang.Get("research:tab-make"), CategoryCode = MakeCategory },
-                new HandbookTab { DataInt = 3, Name = Lang.Get("research:tab-all"), CategoryCode = null }
+                new HandbookTab { DataInt = 0, Name = Name("research:tab-guides", GuideCategory), CategoryCode = GuideCategory },
+                new HandbookTab { DataInt = 1, Name = Name("research:tab-things", ThingCategory), CategoryCode = ThingCategory },
+                new HandbookTab { DataInt = 2, Name = Name("research:tab-make", MakeCategory), CategoryCode = MakeCategory },
+                new HandbookTab { DataInt = 3, Name = Name("research:tab-all", null), CategoryCode = null }
             };
             if (ResearchSystem.Of(capi).Config.HandbookInJournal) tabs.Add(new HandbookTab { DataInt = 4, Name = Lang.Get("research:tab-handbook"), CategoryCode = HandbookCategory, PaddingTop = 20 });
+            if (AllPages(this).Any(page => page is INewPage { IsNew: true })) tabs.Add(new HandbookTab { DataInt = 5, Name = Lang.Get("research:tab-read"), CategoryCode = ReadCategory, PaddingTop = 20 });
             curTab = currentCatgoryCode switch { GuideCategory => 0, ThingCategory => 1, MakeCategory => 2, _ => 3 };
             return tabs.ToArray();
         }
@@ -101,6 +106,11 @@ namespace Research
             {
                 // Not from within the click, which this window is still working through
                 capi.Event.EnqueueMainThreadTask(OpenHandbook, "openhandbook");
+                return;
+            }
+            if (category == ReadCategory)
+            {
+                capi.Event.EnqueueMainThreadTask(ReadAll, "readjournal");
                 return;
             }
             currentCatgoryCode = category;
@@ -122,24 +132,34 @@ namespace Research
         public override void OnGuiOpened()
         {
             Refresh();
+            Looked?.Invoke(null, false);
             base.OnGuiOpened();
         }
 
-        public override void OnGuiClosed()
+        /// <summary>Nothing is new any more. The pages stay in their order until the journal is opened again.</summary>
+        public void ReadAll()
         {
-            // Whoever came for one page, or left at once, hasn't seen the list
-            if (seconds > 1) Looked?.Invoke(newest);
-            seconds = 0;
-            base.OnGuiClosed();
+            foreach (GuiHandbookPage page in AllPages(this)) if (page is INewPage { IsNew: true } marked) marked.IsNew = false;
+            Looked?.Invoke(null, true);
+            outdated = true;
+            initOverviewGui();
+            FilterItems();
         }
 
-        /// <summary>How long the list has been in view since the window opened.</summary>
-        float seconds;
-
-        public override void OnRenderGUI(float deltaTime)
+        protected override void initDetailGui()
         {
-            base.OnRenderGUI(deltaTime);
-            if (SingleComposer == overviewGui) seconds += deltaTime;
+            // Every way to a page comes through here. Only this one loses its mark.
+            if (browseHistory.Peek().Page is INewPage { IsNew: true } page)
+            {
+                page.IsNew = false;
+                Looked?.Invoke(((GuiHandbookPage)page).PageCode, false);
+                outdated = true;
+                // The numbers behind the names of the tabs
+                GuiTab[] now = genTabs(out _);
+                for (int i = 0; i < tabs.Length; i++) tabs[i].Name = Array.Find(now, tab => tab.DataInt == tabs[i].DataInt)?.Name ?? tabs[i].Name;
+                overviewGui.ReCompose();
+            }
+            base.initDetailGui();
         }
 
         public override bool OpenDetailPageFor(string pageCode)
@@ -163,8 +183,14 @@ namespace Research
         }
     }
 
+    /// <summary>A page that can be marked as new in the list.</summary>
+    public interface INewPage
+    {
+        bool IsNew { get; set; }
+    }
+
     /// <summary>A page of text.</summary>
-    public class TextPage : GuiHandbookPage
+    public class TextPage : GuiHandbookPage, INewPage
     {
         readonly ICoreClientAPI capi;
         readonly string code, category, title, text;
@@ -185,7 +211,18 @@ namespace Research
         }
 
         /// <summary>Marked in the list.</summary>
-        public bool IsNew;
+        public bool IsNew
+        {
+            get => isNew;
+            set
+            {
+                if (isNew == value) return;
+                isNew = value;
+                // Written anew the next time it is drawn
+                Dispose();
+            }
+        }
+        bool isNew;
 
         /// <summary>What follows the text.</summary>
         protected virtual IEnumerable<RichTextComponentBase> More(ICoreClientAPI capi, ActionConsumable<string> openPage) => Array.Empty<RichTextComponentBase>();
@@ -247,7 +284,7 @@ namespace Research
     }
 
     /// <summary>What the player knows about one item or block.</summary>
-    public class ThingPage : GuiHandbookItemStackPage
+    public class ThingPage : GuiHandbookItemStackPage, INewPage
     {
         const double IconSize = 40;
         const int MaxUses = 24;
@@ -256,7 +293,19 @@ namespace Research
         readonly KnowledgeBook book;
 
         /// <summary>Marked in the list.</summary>
-        public bool IsNew { get; init; }
+        public bool IsNew
+        {
+            get => isNew;
+            set
+            {
+                if (isNew == value) return;
+                isNew = value;
+                // Written anew the next time it is drawn
+                Texture?.Dispose();
+                Texture = null;
+            }
+        }
+        bool isNew;
         /// <summary>The page is the handbook's, with everything there is to know, rather than only the player's own findings.</summary>
         public bool IsWhole { get; private set; }
         public virtual string Title => Stack.GetName();
@@ -426,10 +475,9 @@ namespace Research
 
         public MakeablePage(ICoreClientAPI capi, Makeable makeable, KnowledgeBook book) : base(capi, makeable.Example, new(), book)
         {
-            code = "research-make-" + makeable.Family.Key;
+            code = JournalNews.MakePrefix + makeable.Family.Key;
             title = makeable.Family.Title;
             TextCacheTitle = title.ToSearchFriendly();
-            IsNew = book.IsNew(makeable.Day);
         }
     }
 }

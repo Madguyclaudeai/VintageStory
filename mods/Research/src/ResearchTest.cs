@@ -98,7 +98,7 @@ namespace Research
                 .Concat(system.Content.Tests.SelectMany(test => new[] { test.PartName, test.RestName }))
                 .Concat(LabTexts)
                 .Concat(system.Content.Pages.SelectMany(page => page.Links.Values))
-                .Concat(new[] { "tab-guides", "tab-things", "tab-make", "tab-all", "tab-handbook", "list-new", "news-recipes", "news-recipes-more", "page-links", "wiki-held", "wiki-unheld", "wiki-unheld-get", "wiki-unheld-break", "wiki-canmake", "wiki-mainuse", "wiki-mainuse-more", "wiki-mainuse-fire", "wiki-now", "wiki-now-1", "fit-hand", "fit-same", "tools-break", "tools-collect", "whole-yes", "whole-some", "whole-pickup", "whole-loose", "whole-repaired", "whole-shatters", "whole-reeds", "whole-no", "whole-nothing", "get-line", "get-more", "get-break", "get-break-with", "get-sometimes", "get-pickup", "get-harvest", "get-harvest-with", "get-ripe", "get-cutting", "get-root", "wiki-unheld-never", "fit-right", "fit-right-tier", "fit-works", "fit-loses", "fit-useless", "tool-hand" }.Select(key => "research:" + key))
+                .Concat(new[] { "tab-guides", "tab-things", "tab-make", "tab-all", "tab-handbook", "list-new", "tab-news", "tab-read", "page-links", "wiki-held", "wiki-unheld", "wiki-unheld-get", "wiki-unheld-break", "wiki-canmake", "wiki-mainuse", "wiki-mainuse-more", "wiki-mainuse-fire", "wiki-now", "wiki-now-1", "fit-hand", "fit-same", "tools-break", "tools-collect", "whole-yes", "whole-some", "whole-pickup", "whole-loose", "whole-repaired", "whole-shatters", "whole-reeds", "whole-no", "whole-nothing", "get-line", "get-more", "get-break", "get-break-with", "get-sometimes", "get-pickup", "get-harvest", "get-harvest-with", "get-ripe", "get-cutting", "get-root", "wiki-unheld-never", "fit-right", "fit-right-tier", "fit-works", "fit-loses", "fit-useless", "tool-hand" }.Select(key => "research:" + key))
                 .Concat(system.Content.Categories.Select(category => category.Title)).Concat(system.Content.Questions.Select(question => question.Text))
                 .Concat(new[] { "title", "tab-topics", "no-room", "no-shelves", "packed", "added", "about-title", "about-1", "about-count", "about-authors", "about-author", "questions-title", "questions-1", "questions-none", "things", "layout", "alloys", "bars", "open", "topics", "siblings", "written" }.Select(key => "research:library-" + key))
                 .Concat(Enum.GetNames<EnumTool>().Select(tool => "research:tool-" + tool.ToLowerInvariant()));
@@ -143,7 +143,12 @@ namespace Research
             var fresh = new KnowledgeBook { LastLooked = -1 };
             fresh.Learn(new Fact("a", "handled") { Day = 3 });
             var freshCopy = SerializerUtil.Deserialize<KnowledgeBook>(SerializerUtil.Serialize(fresh));
-            Check("what nobody has looked at stays new", freshCopy.IsNew(3) && freshCopy.AsLastSeen().Facts.Count == 0, freshCopy.LastLooked);
+            Check("what nobody has looked at stays new", freshCopy.IsNew(3) && freshCopy.AsOf(2).Facts.Count == 0, freshCopy.LastLooked);
+            fresh.Look(new LookedPacket { Day = 3, Page = "item-a" });
+            var openedCopy = SerializerUtil.Deserialize<KnowledgeBook>(SerializerUtil.Serialize(fresh));
+            bool one = openedCopy.Opened.ContainsKey("item-a") && openedCopy.IsNew(3);
+            openedCopy.Look(new LookedPacket { Day = 3, All = true });
+            Check("opening a page marks only that page as read", one && !openedCopy.IsNew(3) && openedCopy.Opened.Count == 0);
             Check("a book survives saving", copy.Facts.Count == 1 && copy.Get("item:game:ingot-tin", "heat").High == 300 && copy.Experiments.Count == 1);
 
             var config = SerializerUtil.Deserialize<ResearchConfig>(SerializerUtil.Serialize(new ResearchConfig { LibraryNeedsRoom = false, LibraryShelves = 3 }));
