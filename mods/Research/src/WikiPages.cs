@@ -119,11 +119,25 @@ namespace Research
                 WikiFamily family = same.First();
                 foreach (WikiFamily other in same.Skip(1)) family.Versions.AddRange(other.Versions);
                 return family;
-            }).OrderBy(family => family.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
+            }).ToList();
+            foreach (var same in All.GroupBy(family => family.Title.ToLowerInvariant()).Where(same => same.Count() > 1)) TellApart(same.ToList());
+            All = All.OrderBy(family => family.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
             foreach (WikiFamily family in All)
             {
                 family.Versions = family.Versions.OrderBy(stack => stack.Collectible.GetToolTier(new DummySlot(stack))).ThenBy(stack => stack.GetName(), StringComparer.CurrentCultureIgnoreCase).ToList();
                 foreach (ItemStack stack in family.Versions) byPage[GuiHandbookItemStackPage.PageCodeForStack(stack)] = family;
+            }
+        }
+
+        /// <summary>An item and a block can go by one name, such as a piece of anthracite and the rock it's found in. The block then says which it is.</summary>
+        static void TellApart(List<WikiFamily> same)
+        {
+            if (same.All(family => family.Versions[0].Class == EnumItemClass.Block)) return;
+            foreach (WikiFamily family in same)
+            {
+                if (family.Versions[0].Block is not Block block) continue;
+                string kind = block.BlockMaterial switch { EnumBlockMaterial.Ore => "ore", EnumBlockMaterial.Plant => "plant", _ => "block" };
+                family.Title = Lang.Get("research:page-title-" + kind, family.Title);
             }
         }
 
@@ -269,6 +283,13 @@ namespace Research
             string text = (___currentSearchText ?? "").ToSearchFriendly().ToLowerInvariant();
             WikiFamilyPage.SearchWords = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         }
+
+        /// <summary>Marks the tab whose pages are listed. The game doesn't when the tab was clicked next to an open page, or when a link starts a search.</summary>
+        static void Postfix(GuiTab[] ___tabs, GuiComposer ___overviewGui, string ___currentCatgoryCode)
+        {
+            int index = HandbookTabsPatch.IndexOf(___tabs, ___currentCatgoryCode);
+            if (index >= 0) ___overviewGui?.GetVerticalTab("verticalTabs")?.SetValue(index, false);
+        }
     }
 
     [HarmonyPatch(typeof(GuiDialogHandbook), nameof(GuiDialogHandbook.OpenDetailPageFor))]
@@ -293,9 +314,11 @@ namespace Research
         static void Postfix(ref GuiTab[] __result, ref int curTab, List<string> ___categoryCodes, string ___currentCatgoryCode)
         {
             __result = Tabs(___categoryCodes);
-            curTab = Math.Max(1, Array.FindIndex(__result, tab => ((HandbookTab)tab).CategoryCode == ___currentCatgoryCode));
-            if (___currentCatgoryCode == "tutorial") curTab = 0;
+            int index = IndexOf(__result, ___currentCatgoryCode);
+            curTab = index < 0 ? 1 : index;
         }
+
+        public static int IndexOf(GuiTab[] tabs, string category) => Array.FindIndex(tabs ?? Array.Empty<GuiTab>(), tab => (tab as HandbookTab)?.CategoryCode == category && tab is HandbookTab);
 
         /// <param name="codes">The categories of the game and of other mods.</param>
         public static GuiTab[] Tabs(IEnumerable<string> codes)
@@ -303,8 +326,31 @@ namespace Research
             var own = new[] { "tutorial", null, "wikitopic", "wikicreature" }.Concat(WikiFamilies.Categories.Select(category => WikiFamilies.CategoryPrefix + category)).Append(WikiTopicPage.StoryTab).ToList();
             return own.Concat(codes.Where(code => code != "stack" && !own.Contains(code))).Select((code, i) => (GuiTab)new HandbookTab
             {
-                DataInt = i, CategoryCode = code, PaddingTop = i == 1 ? 10 : 0, Name = Lang.Get("handbook-category-" + (code ?? (i == 0 ? "tutorials" : "everything")))
+                DataInt = i, CategoryCode = code, PaddingTop = i == 1 ? 10 : 0, Name = Lang.Get("handbook-category-" + (code == "tutorial" ? "tutorials" : code ?? "everything"))
             }).ToArray();
         }
+    }
+
+    /// <summary>The game gives the tabs beside the handbook a fixed width, and cuts the first letters off when a name needs more.</summary>
+    [HarmonyPatch(typeof(Vintagestory.API.Client.GuiComposerHelpers), nameof(Vintagestory.API.Client.GuiComposerHelpers.AddVerticalTabs))]
+    public static class HandbookTabWidthPatch
+    {
+        static void Prefix(GuiTab[] tabs, ElementBounds bounds)
+        {
+            // Only tabs that hang on the left side of a handbook window, so they can grow away from it
+            if (tabs.Length == 0 || !tabs.All(tab => tab is HandbookTab) || bounds.fixedX != -bounds.fixedWidth) return;
+            bounds.fixedWidth = Math.Max(bounds.fixedWidth, WidthFor(tabs));
+            bounds.fixedX = -bounds.fixedWidth;
+            bounds.fixedHeight = Math.Max(bounds.fixedHeight, HeightFor(tabs));
+        }
+
+        /// <summary>As GuiElementVerticalTabs works it out: the longest name with 3 on both sides, and a little for the edge.</summary>
+        public static double WidthFor(GuiTab[] tabs)
+        {
+            CairoFont font = CairoFont.WhiteDetailText().WithFontSize(17);
+            return Math.Ceiling(tabs.Max(tab => font.GetTextExtents(tab.Name).Width) / RuntimeEnv.GUIScale) + 14;
+        }
+
+        public static double HeightFor(GuiTab[] tabs) => tabs.Sum(tab => tab.PaddingTop + 30);
     }
 }

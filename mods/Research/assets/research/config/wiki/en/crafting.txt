@@ -28,7 +28,7 @@ Fire burns whatever burns: wood, grass, leaves, hay. When a block has burnt, it 
 
 The world's settings can stop fire from spreading.
 
-== pitkiln | Pit kiln
+== pitkiln | Firing a pit kiln
 things: game:bowl-*, game:crucible-*, game:toolmold-*, game:ingotmold-*, game:storagevessel-*, game:claypot-*, game:drygrass, game:flowerpot-*, game:clayplanter-*, game:crock-*, game:jug-*
 Clay things have to be fired before you can use them. A pit kiln needs nothing but a hole and fuel.
 
@@ -48,7 +48,7 @@ It takes about 20 hours with firewood, 16 with peat, 14 with brown coal, 12 with
 
 For many pieces at once, build a [beehive kiln](gamemechanicinfo-beehivekiln).
 
-== quern | Quern
+== quern | Grinding in a quern
 things: game:quern-*, game:flour-*, game:powder-*
 A quern grinds grain to flour, and minerals to powder. Put one stack in and hold right-click to turn it. Each piece takes 4 seconds.
 
@@ -56,7 +56,7 @@ An axle from above turns it for you, see [Mechanical power](gamemechanicinfo-mec
 
 Check that the output slot isn't full of something else. The flour then falls out at the side.
 
-== barrel | Barrel
+== barrel | Using a barrel
 things: game:barrel
 A barrel holds 50 litres and one stack of things. It mixes, soaks and ferments. The page of each product shows its recipe, and the whole list is in [the barrel table](table-barrel).
 

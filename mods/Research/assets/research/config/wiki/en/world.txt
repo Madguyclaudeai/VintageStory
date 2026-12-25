@@ -115,7 +115,7 @@ Traders live in camps and villages, each with their own trade: farming, crafts, 
 
 Mark them on your map. It is easier to find one again than to find a new one.
 
-== water | Water
+== water | How water behaves
 things: game:woodbucket
 A full block of water never runs dry, so you can fill any number of buckets from one lake.
 

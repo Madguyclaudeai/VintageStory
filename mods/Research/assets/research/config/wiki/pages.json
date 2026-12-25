@@ -75,6 +75,8 @@
 		{ "things": ["game:wildbeehive-*"], "name": "wildbeehive" },
 		{ "things": ["game:burnedbrick-*"], "name": "burnedbrick" },
 		{ "things": ["game:jonasparts-*"], "name": "jonasparts" },
+		{ "things": ["game:returndeath*"], "name": "returnparts" },
+		{ "things": ["game:agedwallpaperplanks-*"], "name": "agedwallpaper" },
 		{ "things": ["game:plank-*"], "name": "plank" },
 		{ "things": ["game:poultice-*"], "name": "poultice" },
 		{ "things": ["game:termitemound-*"], "name": "termitemound" },

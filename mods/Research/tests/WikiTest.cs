@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using Cairo;
 using Research;
@@ -41,13 +42,25 @@ namespace ResearchTests
         public override void StartServerSide(ICoreServerAPI api)
         {
             sapi = api;
-            api.ChatCommands.Create("wikitest").RequiresPrivilege(Privilege.controlserver).WithArgs(api.ChatCommands.Parsers.OptionalWord("folder")).HandleWith(args =>
+            api.ChatCommands.Create("wikitest").RequiresPrivilege(Privilege.controlserver).WithArgs(api.ChatCommands.Parsers.OptionalWord("folder"), api.ChatCommands.Parsers.OptionalWord("only")).HandleWith(args =>
             {
-                try { Run(args[0] as string ?? "/tmp"); }
+                try { Run(args[0] as string ?? "/tmp", args[1] as string == "window"); }
                 catch (Exception e) { Check("ran", false, e.ToString()); }
                 api.Logger.Notification("[wikitest] {0}: {1} passed, {2} failed", failed == 0 ? "ALL PASS" : "FAILED", passed, failed);
                 return TextCommandResult.Success();
             });
+        }
+
+        static bool NoGuides(ref HashSet<string> __result)
+        {
+            __result = new HashSet<string> { "tutorial" };
+            return false;
+        }
+
+        static bool NoPicture(ref ImageSurface __result)
+        {
+            __result = new ImageSurface(Format.Argb32, 16, 16);
+            return false;
         }
 
         static bool KeyName(GlKeys key, ref string __result)
@@ -62,7 +75,8 @@ namespace ResearchTests
             sapi.Logger.Notification("[wikitest] {0} {1} ({2})", ok ? "PASS" : "FAIL", what, detail);
         }
 
-        void Run(string folder)
+        /// <param name="windowOnly">Skips the pages, which take most of the time.</param>
+        void Run(string folder, bool windowOnly)
         {
             object render = StandIn.Make(typeof(IRenderAPI), null, new()
             {
@@ -72,7 +86,14 @@ namespace ResearchTests
             // The names of keys come from the window library, which a server doesn't have
             new HarmonyLib.Harmony("researchtests").Patch(HarmonyLib.AccessTools.Method(typeof(GlKeyNames), "GetKeyName", new[] { typeof(GlKeys) }), new HarmonyLib.HarmonyMethod(typeof(WikiTestSystem), nameof(KeyName)));
             object player = Player();
-            object gui = StandIn.Make(typeof(IGuiAPI), null, new() { ["get_WindowBounds"] = ElementBounds.Fixed(0, 0, 1920, 1080).WithEmptyParent(), ["get_TextTexture"] = new System.Func<object[], object>(_ => new TextTextureUtil(capi)), ["get_Text"] = new TextDrawUtil() });
+            object gui = StandIn.Make(typeof(IGuiAPI), null, new() { ["get_WindowBounds"] = ElementBounds.Fixed(0, 0, 1920, 1080).WithEmptyParent(), ["get_TextTexture"] = new System.Func<object[], object>(_ => new TextTextureUtil(capi)), ["get_Text"] = new TextDrawUtil(), ["get_Icons"] = new System.Func<object[], object>(_ => new IconUtil(capi)),
+                ["CreateCompo"] = new System.Func<object[], object>(args =>
+                {
+                    ((ElementBounds)args[1]).ParentBounds = capi.Gui.WindowBounds;
+                    capi.Gui.WindowBounds.CalcWorldBounds();
+                    return Activator.CreateInstance(typeof(GuiComposer), BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, new[] { capi, args[1], args[0] }, null);
+                }),
+                ["LoadOrUpdateCairoTexture"] = new System.Func<object[], object>(args => { if (picture != null && ((ImageSurface)args[0]).Height > 100) ((ImageSurface)args[0]).WriteToPng(picture); return null; }) });
             var keys = new Vintagestory.API.Datastructures.OrderedDictionary<string, HotKey> { ["jump"] = new HotKey { Code = "jump", Name = "Jump", KeyCombinationType = HotkeyType.MovementControls, CurrentMapping = new KeyCombination { KeyCode = (int)GlKeys.Space } }, ["map"] = new HotKey { Code = "map", Name = "Map", KeyCombinationType = HotkeyType.HelpAndOverlays, CurrentMapping = new KeyCombination { KeyCode = (int)GlKeys.M, Ctrl = true } } };
             capi = (ICoreClientAPI)StandIn.Make(typeof(ICoreClientAPI), sapi, new() { ["get_Input"] = StandIn.Make(typeof(IInputAPI), null, new() { ["get_HotKeys"] = keys }), ["get_World"] = StandIn.Make(typeof(IClientWorldAccessor), sapi.World, new() { ["get_Player"] = player, ["get_Calendar"] = StandIn.Make(typeof(IClientGameCalendar), sapi.World.Calendar) }), ["get_Render"] = render, ["get_Gui"] = gui });
 
@@ -84,6 +105,13 @@ namespace ResearchTests
             sapi.Logger.Notification("[wikitest] {0} things have a page", allStacks.Length);
 
             Check("the handbook has what the mod hooks into", HarmonyLib.AccessTools.Method(typeof(ModSystemSurvivalHandbook), "onComposePage") != null && HarmonyLib.AccessTools.Field(typeof(ModSystemSurvivalHandbook), "dialog") != null);
+
+            if (windowOnly)
+            {
+                Families(folder);
+                Window(folder);
+                return;
+            }
 
             // One page of each kind of thing, and some that matter most
             var pages = allStacks.GroupBy(stack => stack.Class + stack.Collectible.FirstCodePart()).Select(group => group.First()).ToList();
@@ -123,6 +151,7 @@ namespace ResearchTests
             Check("the axe shows both handles in one tile", axe.Count == 1 && axe[0].Recipe.Slots[3].Stacks.Count == 2 && axe[0].Recipe.Result.Stacks.Count == 2, string.Join(", ", axe.Select(tile => string.Join("/", tile.Recipe.Slots[3].Stacks.Select(one => one.GetName())))));
             Families(folder);
             Topics(folder);
+            Window(folder);
             sapi.Logger.Notification("[wikitest] stood in for: {0}", string.Join(", ", StandIn.Asked.Take(60)));
         }
 
@@ -137,6 +166,7 @@ namespace ResearchTests
             var merged = WikiFamilyPage.Merge(capi, pages, families, topics.HasCreature);
             long time = clock.ElapsedMilliseconds;
             var listed = merged.Where(page => !page.IsDuplicate).ToList();
+            familyPages = listed.OfType<WikiFamilyPage>().ToDictionary(page => page.PageCode);
             Check("the lists hold only merged pages", listed.Count == families.All.Count && listed.All(page => page is WikiFamilyPage), usual.Count + " pages became " + listed.Count + " in " + time + " ms");
             sapi.Logger.Notification("[wikitest] by category: {0}", string.Join(", ", families.All.GroupBy(family => family.Category).OrderByDescending(some => some.Count()).Select(some => some.Key + " " + some.Count())));
             File.WriteAllLines(System.IO.Path.Combine(folder, "pages.tsv"), families.All.Select(family => string.Join("\t", family.Category, family.Title, family.Versions.Count, family.Key, string.Join(" / ", family.Versions.Select(stack => stack.GetName()).Distinct().Take(5)))));
@@ -145,7 +175,7 @@ namespace ResearchTests
             var lost = pages.Where(page => !codes.ContainsKey(page.PageCode)).ToList();
             Check("every version still has its page for links", lost.Count == 0 && usual.All(page => families.Of(page.PageCode) != null || topics.HasCreature(((GuiHandbookItemStackPage)page).Stack)), lost.Count);
             Check("every category has pages", WikiFamilies.Categories.All(category => families.All.Any(family => family.Category == category)));
-            Check("every category has a name", HandbookTabsPatch.Tabs(new[] { "stack", "guide" }).All(tab => !tab.Name.StartsWith("handbook-category-wiki")), HandbookTabsPatch.Tabs(new[] { "stack" }).Length + " tabs");
+            Check("every category has a name", HandbookTabsPatch.Tabs(new[] { "stack", "guide" }).All(tab => !tab.Name.StartsWith("handbook-category-") || ((HandbookTab)tab).CategoryCode == "guide"), HandbookTabsPatch.Tabs(new[] { "stack" }).Length + " tabs");
 
             // As the search box does it
             WikiFamilyPage Find(string search)
@@ -195,6 +225,57 @@ namespace ResearchTests
         /// <summary>What a page says, for reading through.</summary>
         static string Words(RichTextComponentBase[] parts) => string.Concat(parts.OfType<RichTextComponent>().Select(part => part.DisplayText));
 
+        /// <summary>Opens the game's real handbook window, with the mod's changes, and clicks through it.</summary>
+        void Window(string folder)
+        {
+            var harmony = new HarmonyLib.Harmony("researchtests");
+            var listed = families.All.Select(family => (GuiHandbookPage)WikiFamilyPageOf(family)).ToList();
+            // The game's guides come from a mod system that only a client has
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(GuiDialogSurvivalHandbook), "initCustomPages"), new HarmonyLib.HarmonyMethod(typeof(WikiTestSystem), nameof(NoGuides)));
+            // A server doesn't have the pictures behind the window either
+            foreach (var method in typeof(GuiElement).GetMethods(BindingFlags.Static | BindingFlags.Public).Where(method => method.Name == "getImageSurfaceFromAsset")) harmony.Patch(method, new HarmonyLib.HarmonyMethod(typeof(WikiTestSystem), nameof(NoPicture)));
+            var dialog = new GuiDialogSurvivalHandbook(capi, () => listed, (page, composer, bounds, open) => composer.AddRichtext("", CairoFont.WhiteSmallText(), bounds, "richtext"));
+            object Get(string field) => HarmonyLib.AccessTools.Field(typeof(GuiDialogHandbook), field).GetValue(dialog);
+            Check("the window loads its pages", System.Threading.SpinWait.SpinUntil(() => !(bool)Get("loadingPagesAsync"), 10000));
+            void Call(string method, params object[] args) => HarmonyLib.AccessTools.Method(typeof(GuiDialogHandbook), method).Invoke(dialog, args);
+            GuiTab[] Tabs() => (GuiTab[])HarmonyLib.AccessTools.Field(typeof(GuiElementVerticalTabs), "tabs").GetValue(((GuiComposer)Get("overviewGui")).GetVerticalTab("verticalTabs"));
+            // What is listed has to be what the marked tab stands for
+            string Marked() => string.Join("+", Tabs().Where(tab => tab.Active).Select(tab => ((HandbookTab)tab).CategoryCode ?? "everything"));
+            string Shown() => string.Join("+", ((IEnumerable<IFlatListItem>)Get("shownHandbookPages")).Select(page => ((GuiHandbookPage)page).CategoryCode).Distinct().OrderBy(code => code));
+
+            float scale = RuntimeEnv.GUIScale;
+            var cut = new List<string>();
+            foreach (float size in new[] { 1.5f, 1.25f, 0.75f, 1f })
+            {
+                RuntimeEnv.GUIScale = size;
+                Call("initOverviewGui");
+                GuiElementVerticalTabs element = ((GuiComposer)Get("overviewGui")).GetVerticalTab("verticalTabs");
+                int widest = ((int[])HarmonyLib.AccessTools.Field(typeof(GuiElementVerticalTabs), "tabWidths").GetValue(element)).Max();
+                sapi.Logger.Notification("[wikitest] at size {0} the tabs need {1} of {2}", size, widest, element.Bounds.InnerWidth);
+                if (widest + 1 > element.Bounds.InnerWidth || element.Bounds.absX + element.Bounds.InnerWidth > element.Bounds.ParentBounds.absX + 2) cut.Add(size + ": " + widest + " in " + element.Bounds.InnerWidth);
+                picture = System.IO.Path.Combine(folder, "tabs-" + size + ".png");
+                element.ComposeTextElements(null, null);
+                picture = null;
+            }
+            RuntimeEnv.GUIScale = scale;
+            Check("the names on the tabs aren't cut off", cut.Count == 0, string.Join(", ", cut));
+
+            GuiTab Tab(string category) => Tabs()[HandbookTabsPatch.IndexOf(Tabs(), category)];
+            ((GuiComposer)Get("overviewGui")).GetVerticalTab("verticalTabs").SetValue(HandbookTabsPatch.IndexOf(Tabs(), "wiki-tools"));
+            string first = Marked() + " lists " + Shown();
+            dialog.selectTab("wiki-tools");
+            Call("onLeftClickListElement", 0);
+            Call("OnDetailViewTabClicked", 0, Tab("wiki-ground"));
+            string second = Marked() + " lists " + Shown();
+            dialog.Search("anthracite");
+            Check("the marked tab is the one that is listed", first == "wiki-tools lists wiki-tools" && second == "wiki-ground lists wiki-ground" && Marked() == "everything", first + "; " + second + "; after a search " + Marked());
+        }
+
+        WikiFamilyPage WikiFamilyPageOf(WikiFamily family) => familyPages[WikiFamilyPage.Prefix + family.Key];
+        Dictionary<string, WikiFamilyPage> familyPages;
+        /// <summary>Where the next picture that the game makes is saved.</summary>
+        string picture;
+
         void Topics(string folder)
         {
             foreach (string old in Directory.GetFiles(folder, "text-*.txt")) File.Delete(old);
@@ -205,6 +286,9 @@ namespace ResearchTests
             sapi.Logger.Notification("[wikitest] {0} creatures in {1} bytes", topics.Creatures.Count, sent.Length);
             var pages = new List<GuiHandbookPage>();
             topics.AddPages(pages);
+
+            var names = pages.Cast<WikiTopicPage>().Select(page => page.GetPageText().Title).Concat(families.All.Select(family => family.Title)).GroupBy(name => name.ToLowerInvariant()).Where(same => same.Count() > 1).Select(same => same.First() + " " + same.Count()).ToList();
+            Check("no two pages go by one name", names.Count == 0, string.Join(", ", names));
 
             var codes = pages.Select(page => page.PageCode).ToHashSet();
             Check("page codes are unique", codes.Count == pages.Count, pages.Count + " pages, " + topics.Written.Count + " written, " + pages.Count(page => page is WikiCreaturePage) + " of creatures");

@@ -354,8 +354,10 @@ namespace Research
             var sets = clothes.Select(one => one.its.Set).ToHashSet();
             // "merchants-hat" goes with "merchant-shoes"
             string Set(string set) => set.EndsWith('s') && sets.Contains(set.Substring(0, set.Length - 1)) ? set.Substring(0, set.Length - 1) : set;
-            return clothes.GroupBy(one => one.stack.Collectible.Code.Domain + "-" + Set(one.its.Set)).Where(set => set.Select(one => one.its.Part).Distinct().Count() >= Least)
-                .Select(set => new WikiClothesPage(set.Key, Lang.Get("research:clothes-title", Name(set.Select(one => one.stack.GetName()).ToList(), set.Key)), set.Select(one => one.stack).ToList())).ToList();
+            var found = clothes.GroupBy(one => one.stack.Collectible.Code.Domain + "-" + Set(one.its.Set)).Where(set => set.Select(one => one.its.Part).Distinct().Count() >= Least)
+                .Select(set => (set.Key, Name: Name(set.Select(one => one.stack.GetName()).ToList(), set.Key), Clothes: set.Select(one => one.stack).ToList())).ToList();
+            // Sets with the same name are numbered
+            return found.GroupBy(set => set.Name).SelectMany(same => same.Select((set, i) => new WikiClothesPage(set.Key, Lang.Get("research:clothes-title", same.Count() > 1 ? set.Name + " " + (i + 1) : set.Name), set.Clothes))).ToList();
         }
 
         /// <summary>What most of the names have in common, or else the code.</summary>

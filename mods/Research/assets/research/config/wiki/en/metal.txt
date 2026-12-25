@@ -79,7 +79,7 @@ Too little left? Put a second hot ingot of the same metal on top.
 
 The game's guide shows [how to smith](craftinginfo-smithing).
 
-== helvehammer | Helve hammer
+== helvehammer | Using a helve hammer
 things: game:helvehammer-*, game:helvehammerbase-*
 A helve hammer is driven by an axle and does the dull work on an anvil by itself. It works on:
 - iron blooms
