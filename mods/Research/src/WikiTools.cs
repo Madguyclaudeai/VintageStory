@@ -113,11 +113,39 @@ namespace Research
             return tier > 1 ? Lang.Get("research:fit-right-tier", tier) : Lang.Get("research:fit-right");
         }
 
+        /// <summary>A fist seen from the front: four fingers side by side with the thumb laid across them.</summary>
+        public static void DrawFist(Context ctx, double x, double y, double size)
+        {
+            ctx.Save();
+            ctx.Translate(x, y);
+            ctx.Scale(size / 26, size / 26);
+            ctx.LineWidth = 1.2;
+            void Part(double left, double top, double width, double height, double radius, double shade)
+            {
+                ctx.NewPath();
+                ctx.Arc(left + width - radius, top + radius, radius, -Math.PI / 2, 0);
+                ctx.Arc(left + width - radius, top + height - radius, radius, 0, Math.PI / 2);
+                ctx.Arc(left + radius, top + height - radius, radius, Math.PI / 2, Math.PI);
+                ctx.Arc(left + radius, top + radius, radius, Math.PI, Math.PI * 1.5);
+                ctx.ClosePath();
+                ctx.SetSourceRGBA(0.87 * shade, 0.68 * shade, 0.51 * shade, 1);
+                ctx.FillPreserve();
+                ctx.SetSourceRGBA(0.2, 0.12, 0.07, 1);
+                ctx.Stroke();
+            }
+            Part(7, 16, 12, 9, 1.5, 0.82);
+            Part(3, 9, 20, 12, 4, 0.9);
+            for (int finger = 0; finger < 4; finger++) Part(3 + finger * 5, finger is 0 or 3 ? 4 : 3, 5, finger is 0 or 3 ? 11 : 12, 2.4, 1);
+            Part(3, 12.5, 14, 5.5, 2.7, 1.06);
+            ctx.Restore();
+        }
+
         public override void ComposeElements(Context ctx, ImageSurface surface)
         {
             double left = BoundsPerLine[0].X, top = BoundsPerLine[0].Y;
             foreach (var (rating, words, y, height) in lines)
             {
+                if (rating.Tool == null) DrawFist(ctx, left, top + S(y), S(Size));
                 double line = top + S(y) + (S(Size) - Font.GetFontExtents().Height) / 2;
                 Text.AutobreakAndDrawMultilineTextAt(ctx, Font, rating.Name, left + S(Size + 6), line, S(MarkX - Size - 6));
                 Text.AutobreakAndDrawMultilineTextAt(ctx, Font, words, left + S(WordsX), line, S(Width - WordsX));
