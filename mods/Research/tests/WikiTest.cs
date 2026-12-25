@@ -44,7 +44,7 @@ namespace ResearchTests
             sapi = api;
             api.ChatCommands.Create("wikitest").RequiresPrivilege(Privilege.controlserver).WithArgs(api.ChatCommands.Parsers.OptionalWord("folder"), api.ChatCommands.Parsers.OptionalWord("only")).HandleWith(args =>
             {
-                try { Run(args[0] as string ?? "/tmp", args[1] as string == "window"); }
+                try { Run(args[0] as string ?? "/tmp", args[1] as string); }
                 catch (Exception e) { Check("ran", false, e.ToString()); }
                 api.Logger.Notification("[wikitest] {0}: {1} passed, {2} failed", failed == 0 ? "ALL PASS" : "FAILED", passed, failed);
                 return TextCommandResult.Success();
@@ -75,8 +75,8 @@ namespace ResearchTests
             sapi.Logger.Notification("[wikitest] {0} {1} ({2})", ok ? "PASS" : "FAIL", what, detail);
         }
 
-        /// <param name="windowOnly">Skips the pages, which take most of the time.</param>
-        void Run(string folder, bool windowOnly)
+        /// <param name="only">"window" or "journal" to skip the pages, which take most of the time.</param>
+        void Run(string folder, string only)
         {
             object render = StandIn.Make(typeof(IRenderAPI), null, new()
             {
@@ -97,6 +97,9 @@ namespace ResearchTests
             var keys = new Vintagestory.API.Datastructures.OrderedDictionary<string, HotKey> { ["jump"] = new HotKey { Code = "jump", Name = "Jump", KeyCombinationType = HotkeyType.MovementControls, CurrentMapping = new KeyCombination { KeyCode = (int)GlKeys.Space } }, ["map"] = new HotKey { Code = "map", Name = "Map", KeyCombinationType = HotkeyType.HelpAndOverlays, CurrentMapping = new KeyCombination { KeyCode = (int)GlKeys.M, Ctrl = true } } };
             capi = (ICoreClientAPI)StandIn.Make(typeof(ICoreClientAPI), sapi, new() { ["get_Input"] = StandIn.Make(typeof(IInputAPI), null, new() { ["get_HotKeys"] = keys }), ["get_World"] = StandIn.Make(typeof(IClientWorldAccessor), sapi.World, new() { ["get_Player"] = player, ["get_Calendar"] = StandIn.Make(typeof(IClientGameCalendar), sapi.World.Calendar) }), ["get_Render"] = render, ["get_Gui"] = gui });
 
+            // A server doesn't have the pictures behind the window
+            var harmony = new HarmonyLib.Harmony("researchtests");
+            foreach (var method in typeof(GuiElement).GetMethods(BindingFlags.Static | BindingFlags.Public).Where(method => method.Name == "getImageSurfaceFromAsset")) harmony.Patch(method, new HarmonyLib.HarmonyMethod(typeof(WikiTestSystem), nameof(NoPicture)));
             allStacks = sapi.World.Collectibles.SelectMany(thing => thing.GetHandBookStacks(capi) ?? new()).ToArray();
             // The handbook fills these when it loads
             sapi.ObjectCache["handbookallstacks"] = allStacks;
@@ -106,10 +109,11 @@ namespace ResearchTests
 
             Check("the handbook has what the mod hooks into", HarmonyLib.AccessTools.Method(typeof(ModSystemSurvivalHandbook), "onComposePage") != null && HarmonyLib.AccessTools.Field(typeof(ModSystemSurvivalHandbook), "dialog") != null);
 
-            if (windowOnly)
+            if (only != null)
             {
                 Families(folder);
-                Window(folder);
+                if (only == "window") Window(folder);
+                Journal(folder);
                 return;
             }
 
@@ -152,6 +156,7 @@ namespace ResearchTests
             Families(folder);
             Topics(folder);
             Window(folder);
+            Journal(folder);
             sapi.Logger.Notification("[wikitest] stood in for: {0}", string.Join(", ", StandIn.Asked.Take(60)));
         }
 
@@ -232,8 +237,6 @@ namespace ResearchTests
             var listed = families.All.Select(family => (GuiHandbookPage)WikiFamilyPageOf(family)).ToList();
             // The game's guides come from a mod system that only a client has
             harmony.Patch(HarmonyLib.AccessTools.Method(typeof(GuiDialogSurvivalHandbook), "initCustomPages"), new HarmonyLib.HarmonyMethod(typeof(WikiTestSystem), nameof(NoGuides)));
-            // A server doesn't have the pictures behind the window either
-            foreach (var method in typeof(GuiElement).GetMethods(BindingFlags.Static | BindingFlags.Public).Where(method => method.Name == "getImageSurfaceFromAsset")) harmony.Patch(method, new HarmonyLib.HarmonyMethod(typeof(WikiTestSystem), nameof(NoPicture)));
             var dialog = new GuiDialogSurvivalHandbook(capi, () => listed, (page, composer, bounds, open) => composer.AddRichtext("", CairoFont.WhiteSmallText(), bounds, "richtext"));
             object Get(string field) => HarmonyLib.AccessTools.Field(typeof(GuiDialogHandbook), field).GetValue(dialog);
             Check("the window loads its pages", System.Threading.SpinWait.SpinUntil(() => !(bool)Get("loadingPagesAsync"), 10000));
@@ -269,6 +272,96 @@ namespace ResearchTests
             string second = Marked() + " lists " + Shown();
             dialog.Search("anthracite");
             Check("the marked tab is the one that is listed", first == "wiki-tools lists wiki-tools" && second == "wiki-ground lists wiki-ground" && Marked() == "everything", first + "; " + second + "; after a search " + Marked());
+        }
+
+        /// <summary>What a player sees who has held some things: tools, uses, recipes, and the journal window itself.</summary>
+        void Journal(string folder)
+        {
+            ItemStack Thing(string code) => new((CollectibleObject)sapi.World.GetItem(new AssetLocation(code)) ?? sapi.World.GetBlock(new AssetLocation(code)) ?? throw new Exception("no " + code));
+            string Rate(string code) => string.Join(", ", ToolRatings.For(capi, Thing(code).Block).Select(rating => rating.Name + " " + rating.Fit + (rating.Loses == null ? "" : " without " + rating.Loses) + (rating.Example == null ? "" : " (" + rating.Example.GetName() + ")")));
+            foreach (string code in new[] { "soil-medium-normal", "rock-basalt", "log-placed-oak-ud", "tallgrass-tall-free", "tallplant-coopersreed-land-normal-free", "leaves-placed-oak", "sand-basalt", "ore-poor-hematite-limestone", "ore-lignite-claystone", "flower-catmint-free", "chest-east", "planks-oak-ud", "claybricks-fire" })
+            {
+                try { sapi.Logger.Notification("[wikitest] tools for {0}: {1}", code, Rate(code)); } catch (Exception e) { sapi.Logger.Notification("[wikitest] tools for {0}: {1}", code, e.Message); }
+            }
+            ToolFit Fit(string code, EnumTool tool) => ToolRatings.For(capi, Thing(code).Block).Find(rating => rating.Tool == tool).Fit;
+            Check("soil wants a shovel, and other tools work", Fit("soil-medium-normal", EnumTool.Shovel) == ToolFit.Right && Fit("soil-medium-normal", EnumTool.Axe) == ToolFit.Works && Fit("soil-medium-normal", EnumTool.Pickaxe) == ToolFit.Works);
+            Check("rock takes a pickaxe, and nothing else", Fit("rock-basalt", EnumTool.Pickaxe) == ToolFit.Right && Fit("rock-basalt", EnumTool.Axe) == ToolFit.Useless && Fit("rock-basalt", EnumTool.Shovel) == ToolFit.Useless);
+            Check("grass wants a knife", Fit("tallgrass-tall-free", EnumTool.Knife) == ToolFit.Right && Fit("tallgrass-tall-free", EnumTool.Axe) == ToolFit.Works);
+
+            var clock = Stopwatch.StartNew();
+            var recipes = new KnownRecipes(capi, families);
+            int ways = recipes.WayCount;
+            long collected = clock.ElapsedMilliseconds;
+            string Known() => string.Join(", ", recipes.Known().Values.Select(one => one.Family.Title).OrderBy(title => title));
+            recipes.Hold(Thing("drygrass").Collectible, 1);
+            bool early = Known().Contains("Firestarter");
+            clock.Restart();
+            recipes.Hold(Thing("stick").Collectible, 2);
+            string now = Known();
+            Check("grass and sticks teach the firestarter", !early && now.Contains("Firestarter") && recipes.Known().Values.First(one => one.Family.Title == "Firestarter").Day == 2, now + "; " + ways + " recipes sorted in " + collected + " ms, one thing takes " + clock.ElapsedMilliseconds + " ms");
+            foreach (string code in new[] { "cattailtops", "flint", "stick", "knife-generic-flint", "clay-blue", "firewood", "log-placed-oak-ud", "plank-oak", "rope", "ingot-copper", "resin", "fat-raw", "hide-raw-small", "stone-basalt", "nugget-nativecopper", "drygrass", "feather", "honeycomb", "flaxfibers", "soil-medium-normal", "charcoal" })
+            {
+                try { sapi.Logger.Notification("[wikitest] {0}: {1} Notes: {2}", code, Wiki.MainUses(Thing(code), recipes), string.Join(" ", ResearchSystem.Of(sapi).Content.Observations.Where(one => one.Fits(Thing(code).Collectible)).Select(one => Lang.Get(one.Text)))); } catch (Exception e) { sapi.Logger.Notification("[wikitest] {0}: {1}", code, e.Message); }
+            }
+            sapi.Logger.Notification("[wikitest] noted as fuel: {0}", string.Join(", ", allStacks.Where(stack => ResearchSystem.Of(sapi).Content.Observations.Find(one => one.Code == "burns").Fits(stack.Collectible)).Select(stack => families.Of(stack)?.Title).Distinct()));
+
+            var topics = new WikiTopics(capi);
+            topics.AddPages(new List<GuiHandbookPage>());
+            topics.SetNature(new CreaturePacket { Creatures = WikiCreature.Collect(sapi), Places = WikiPlace.Collect(sapi) });
+            RichTextComponentBase[] Page(string code) { ItemStack stack = Thing(code); return Wiki.Improve(capi, new GuiHandbookItemStackPage(capi, stack), Original(stack), new KnowledgeBook(), topics, families, _ => true, recipes); }
+            foreach (string code in new[] { "drygrass", "stick", "flint", "firestarter", "cattailtops", "planks-oak-ud", "log-placed-oak-ud", "bread-spelt-perfect", "soil-medium-normal", "rock-basalt", "hammer-copper", "ore-poor-hematite-limestone", "ingot-copper", "tallgrass-tall-free" }) Picture(Page(code), System.IO.Path.Combine(folder, "page-" + code + ".png"));
+            string held = Words(Page("stick")), unheld = Words(Page("firestarter")), created = Lang.Get("Created by"), used = Lang.Get("Ingredient for");
+            Check("a page leads with what to do with a thing you have held", held.IndexOf(used) > 0 && (held.IndexOf(created) < 0 || held.IndexOf(used) < held.IndexOf(created)), held.Length);
+            Check("a page leads with how to get a thing you have never held", unheld.IndexOf(created) > 0 && unheld.IndexOf(created) < 400 && unheld.Contains(Lang.Get("research:wiki-unheld")) && Words(Page("pickaxe-copper")).Contains(Lang.Get("research:wiki-unheld-get")), unheld.Substring(0, Math.Min(300, unheld.Length)).Replace("\n", " | "));
+
+            // Everything that stands in the world should lead to a page
+            var lost = new List<string>();
+            int count = 0;
+            foreach (Block block in sapi.World.Blocks.Where(block => block?.Code != null && block.Id != 0 && block.Resistance < 10000 && !(block.FirstCodePart() is "multiblock" or "meta" or "transition" or "vertexeater" or "slopetestobj" || block.Code.Path.StartsWith("creative"))).GroupBy(block => block.FirstCodePart()).Select(kind => kind.First()))
+            {
+                count++;
+                if (!ResearchClient.PageCandidates(capi, families, block, null, null).Any(one => WikiTopics.HasPage(capi, one))) lost.Add(block.FirstCodePart());
+            }
+            sapi.Logger.Notification("[wikitest] {0} of {1} kinds of block have no page: {2}", lost.Count, count, string.Join(", ", lost.Take(80)));
+            var common = new[] { "soil", "rock", "sand", "gravel", "ore", "tallgrass", "tallplant", "log", "leaves", "leavesbranchy", "loosestones", "looseflints", "loosestick", "flower", "mushroom", "crop", "rawclay", "peat", "saltwater", "farmland", "firepit", "torch", "chest", "planks", "forge", "anvil", "crackedrock" };
+            Check("what stands around in the world leads to a page", !common.Intersect(lost).Except(new[] { "saltwater" }).Any(), string.Join(", ", common.Intersect(lost)));
+
+            // The journal window, with a client that has just what the pages look at
+            var client = (ResearchClient)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(ResearchClient));
+            void Give(string property, object value) => HarmonyLib.AccessTools.Field(typeof(ResearchClient), "<" + property + ">k__BackingField").SetValue(client, value);
+            var book = new KnowledgeBook { LastLooked = 1 };
+            foreach (var (code, day) in new[] { ("drygrass", 1d), ("flint", 1), ("stick", 2) })
+            {
+                string subject = Subjects.Of(Thing(code));
+                book.Learn(new Fact(subject, "handled") { Day = day });
+                recipes.Hold(Thing(code).Collectible, day);
+            }
+            book.Learn(new Fact("item:game:stick", "observed/stick", "research:obs-stick") { Day = 2 });
+            Give("Families", families); Give("Topics", topics); Give("Recipes", recipes); Give("Book", book);
+            ResearchSystem system = ResearchSystem.Of(sapi);
+            HarmonyLib.AccessTools.Field(typeof(ResearchSystem), "<Client>k__BackingField").SetValue(system, client);
+            try
+            {
+                double looked = -1;
+                var journal = new JournalDialog(capi, system.Content, () => book) { NewestDay = () => book.NewestDay, Looked = day => looked = day };
+                object Get(string field) => HarmonyLib.AccessTools.Field(typeof(GuiDialogHandbook), field).GetValue(journal);
+                List<GuiHandbookPage> List(string category) { journal.selectTab(category); return ((IEnumerable<IFlatListItem>)Get("shownHandbookPages")).Cast<GuiHandbookPage>().ToList(); }
+                var things = List(JournalDialog.ThingCategory).Cast<ThingPage>().ToList();
+                var make = List(JournalDialog.MakeCategory).Cast<MakeablePage>().ToList();
+                Check("the journal puts new things on top and marks them", things.Count == 3 && things[0].Title == "Stick" && things[0].IsNew && !things[1].IsNew && !things[2].IsNew, string.Join(", ", things.Select(page => page.Title + (page.IsNew ? " NEW" : ""))));
+                Check("the journal lists what can be made", make.Any(page => page.Title == "Firestarter" && page.IsNew), string.Join(", ", make.Select(page => page.Title + (page.IsNew ? " NEW" : ""))));
+                // On a server, things don't have the part that writes their page
+                CollectibleObject starter = Thing("firestarter").Collectible;
+                var writer = new CollectibleBehaviorHandbookTextAndExtraInfo(starter);
+                writer.OnLoaded(capi);
+                starter.CollectibleBehaviors = starter.CollectibleBehaviors.Append(writer).ToArray();
+                bool opened = journal.OpenDetailPageFor(make.First(page => page.Title == "Firestarter").PageCode);
+                var shown = ((GuiComposer)Get("detailViewGui")).GetRichtext("richtext").Components;
+                Check("a journal page is the whole page, with the recipe", opened && shown.OfType<WikiRecipeTile>().Any(), shown.OfType<WikiRecipeTile>().Count() + " recipes");
+                foreach (var page in List(JournalDialog.GuideCategory)) sapi.Logger.Notification("[wikitest] journal page {0}: {1}", page.PageCode, string.Join(", ", System.Text.RegularExpressions.Regex.Matches(((TextPage)page).GetPageText().Text, "handbook://[^\"]+").Select(match => match.Value)));
+            }
+            finally { HarmonyLib.AccessTools.Field(typeof(ResearchSystem), "<Client>k__BackingField").SetValue(system, null); }
+            Check("many new recipes make one message", ResearchClient.RecipeNews(new() { "A", "B", "C", "D", "E" }, "H") == "You now know how to make: A, B, C and 2 more (H)" && ResearchClient.RecipeNews(new() { "Firestarter" }, "H") == "You now know how to make: Firestarter (H)");
         }
 
         WikiFamilyPage WikiFamilyPageOf(WikiFamily family) => familyPages[WikiFamilyPage.Prefix + family.Key];

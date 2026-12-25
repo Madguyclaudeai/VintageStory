@@ -91,11 +91,22 @@ namespace Research
             }
         }
 
+        readonly Dictionary<CollectibleObject, WikiFamily> byThing = new();
+        volatile bool ready;
+        /// <summary>Whether the pages have been sorted. The game loads them on another thread after joining.</summary>
+        public bool Ready => ready;
+        public event Action Sorted;
+
         public WikiFamily Of(string pageCode) => byPage.GetValueOrDefault(pageCode);
+        /// <summary>The page of a thing, whatever its attributes.</summary>
+        public WikiFamily Of(CollectibleObject thing) => ready ? byThing.GetValueOrDefault(thing) : null;
+        public WikiFamily Of(ItemStack stack) => ready ? byPage.GetValueOrDefault(GuiHandbookItemStackPage.PageCodeForStack(stack)) ?? byThing.GetValueOrDefault(stack.Collectible) : null;
 
         public void Sort(IEnumerable<ItemStack> stacks)
         {
+            ready = false;
             byPage.Clear();
+            byThing.Clear();
             var families = new Dictionary<string, WikiFamily>();
             var ruleOf = new Dictionary<CollectibleObject, WikiPageRule>();
             foreach (ItemStack stack in stacks)
@@ -125,8 +136,14 @@ namespace Research
             foreach (WikiFamily family in All)
             {
                 family.Versions = family.Versions.OrderBy(stack => stack.Collectible.GetToolTier(new DummySlot(stack))).ThenBy(stack => stack.GetName(), StringComparer.CurrentCultureIgnoreCase).ToList();
-                foreach (ItemStack stack in family.Versions) byPage[GuiHandbookItemStackPage.PageCodeForStack(stack)] = family;
+                foreach (ItemStack stack in family.Versions)
+                {
+                    byPage[GuiHandbookItemStackPage.PageCodeForStack(stack)] = family;
+                    byThing.TryAdd(stack.Collectible, family);
+                }
             }
+            ready = true;
+            Sorted?.Invoke();
         }
 
         /// <summary>An item and a block can go by one name, such as a piece of anthracite and the rock it's found in. The block then says which it is.</summary>
@@ -195,6 +212,9 @@ namespace Research
         readonly string pageCode, title;
         string text;
         string[] words = Array.Empty<string>();
+        bool markedHeld;
+        /// <summary>For the names of things the player has held.</summary>
+        public static readonly double[] HeldColor = { 0.62, 0.86, 0.56, 1 };
 
         /// <summary>What stands in the search box.</summary>
         public static string[] SearchWords = Array.Empty<string>();
@@ -233,12 +253,15 @@ namespace Research
 
         public override void RenderListEntryTo(ICoreClientAPI capi, float dt, double x, double y, double cellWidth, double cellHeight)
         {
-            if (Texture == null)
+            bool held = ResearchSystem.Of(capi)?.Client?.Recipes.HasHeld(Stack) == true;
+            if (Texture == null || held != markedHeld)
             {
+                markedHeld = held;
+                Texture?.Dispose();
                 // This writes the name of the version, and sets up what drawing the picture needs
                 Recompose(capi);
                 Texture.Dispose();
-                Texture = new TextTextureUtil(capi).GenTextTexture(Family.Title, CairoFont.WhiteSmallText());
+                Texture = new TextTextureUtil(capi).GenTextTexture(Family.Title, held ? CairoFont.WhiteSmallText().WithColor(HeldColor) : CairoFont.WhiteSmallText());
             }
             base.RenderListEntryTo(capi, dt, x, y, cellWidth, cellHeight);
         }

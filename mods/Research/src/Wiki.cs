@@ -132,32 +132,17 @@ namespace Research
             return together.Count > MaxTogether || together.Any(recipe => recipe.NotEveryMix) ? null : together;
         }
 
-        /// <summary>A list with up to this many lines goes at the top of the page.</summary>
-        const int MaxRowsOnTop = 12;
-
-        /// <summary>Tells the versions of a thing apart, on top of what the game says about one of them.</summary>
-        static RichTextComponentBase[] AddVersions(ICoreClientAPI capi, WikiFamily family, ItemStack shown, RichTextComponentBase[] parts, ActionConsumable<string> openPage)
+        /// <summary>The name for all versions of a thing, and the table that tells them apart.</summary>
+        static (List<RichTextComponentBase> Title, List<RichTextComponentBase> Table) Versions(ICoreClientAPI capi, WikiFamily family, ItemStack shown, ActionConsumable<string> openPage)
         {
             var (columns, rows) = WikiStats.Compare(capi, family.Versions);
-            var table = new WikiVersionsTile(capi, columns, rows, shown, stack => openPage(PageOf(capi, stack)));
-            bool onTop = rows.Count <= MaxRowsOnTop && table.BoundsPerLine[0].Height < GuiElement.scaled(450);
-
-            var top = new List<RichTextComponentBase>();
-            void Say(List<RichTextComponentBase> where, string text, CairoFont font) => where.AddRange(VtmlUtil.Richtextify(capi, text + "\n", font));
-            Say(top, "<strong>" + family.Title + "</strong>", CairoFont.WhiteSmallishText());
-            Say(top, Lang.Get("research:wiki-count", family.Versions.Count, shown.GetName()) + " " + Lang.Get(onTop ? "research:wiki-pick" : "research:wiki-below"), CairoFont.WhiteDetailText());
-            top.Add(new ClearFloatTextComponent(capi, 7));
-            if (onTop)
-            {
-                top.Add(table);
-                top.Add(new ClearFloatTextComponent(capi, 14));
-                return top.Concat(parts).ToArray();
-            }
-            var bottom = new List<RichTextComponentBase> { new ClearFloatTextComponent(capi, 14) };
-            Say(bottom, "<strong>" + Lang.Get("research:wiki-allversions") + "</strong>", CairoFont.WhiteSmallText());
-            bottom.Add(new ClearFloatTextComponent(capi, 7));
-            bottom.Add(table);
-            return top.Concat(parts).Concat(bottom).ToArray();
+            var title = new List<RichTextComponentBase>(VtmlUtil.Richtextify(capi, "<strong>" + family.Title + "</strong>\n", CairoFont.WhiteSmallishText()));
+            title.AddRange(VtmlUtil.Richtextify(capi, Lang.Get("research:wiki-count", family.Versions.Count, shown.GetName()) + " " + Lang.Get("research:wiki-below") + "\n", CairoFont.WhiteDetailText()));
+            title.Add(new ClearFloatTextComponent(capi, 7));
+            var table = Section(capi, "research:wiki-allversions", Lang.Get("research:wiki-pick"));
+            table.Add(new ClearFloatTextComponent(capi, 7));
+            table.Add(new WikiVersionsTile(capi, columns, rows, shown, stack => openPage(PageOf(capi, stack))));
+            return (title, table);
         }
 
         /// <summary>Adds what the player has written down about a thing.</summary>
@@ -171,33 +156,121 @@ namespace Research
             return parts;
         }
 
-        /// <summary>Points to the pages about how a thing is used, below its description, and to those of the creatures that have to do with it.</summary>
-        static RichTextComponentBase[] AddLinks(ICoreClientAPI capi, ItemStack stack, RichTextComponentBase[] parts, WikiTopics topics)
-        {
-            parts = topics.LinkCreatures(parts).ToArray();
-            string links = topics.LinksFor(stack), found = WikiTables.PlaceOf(capi, topics, stack);
-            if (links == null && found == null) return parts;
+        /// <summary>What the game heads a page's sections with: how to get the thing, and what it is for. The rest follows after.</summary>
+        static readonly string[] GetTitles = { "Created by", "Obtained by breaking", "handbook-obtainedby-block-harvesting", "Obtained by killing", "handbook-obtainedby-killing-harvesting", "Found in", "Occurs in host rock", "Alloyed from", "Drops when broken" };
+        static readonly string[] UseTitles = { "Ingredient for", "Alloy for" };
 
-            int place = Array.FindIndex(parts, part => part is ClearFloatTextComponent);
-            if (place < 0) place = parts.Length;
-            var added = new List<RichTextComponentBase> { new ClearFloatTextComponent(capi, 14) };
-            if (links != null) ThingPage.AddText(capi, added, "<strong>" + Lang.Get("research:wiki-howitworks") + "</strong>\n" + links);
-            if (links != null && found != null) added.Add(new ClearFloatTextComponent(capi, 14));
-            if (found != null) ThingPage.AddText(capi, added, "<strong>" + Lang.Get("research:wiki-place") + "</strong>\n" + WikiTopics.Format(found));
-            return parts.Take(place).Concat(added).Concat(parts.Skip(place)).ToArray();
+        /// <summary>Takes a page apart at its headings. What comes before the first one is the description.</summary>
+        static (List<RichTextComponentBase> Intro, List<(string Title, List<RichTextComponentBase> Parts)> Sections) TakeApart(RichTextComponentBase[] parts)
+        {
+            var known = GetTitles.Concat(UseTitles).Select(title => Lang.Get(title)).ToHashSet();
+            var intro = new List<RichTextComponentBase>();
+            var sections = new List<(string Title, List<RichTextComponentBase> Parts)>();
+            for (int i = 0; i < parts.Length; i++)
+            {
+                bool Heads(int at) => at < parts.Length && parts[at].GetType() == typeof(RichTextComponent) && ((RichTextComponent)parts[at]).Font?.FontWeight == FontWeight.Bold && ((RichTextComponent)parts[at]).DisplayText.EndsWith('\n');
+                string TitleAt(int at) => ((RichTextComponent)parts[at]).DisplayText.Trim();
+                bool gap = parts[i] is ClearFloatTextComponent;
+                if (gap ? Heads(i + 1) : Heads(i) && known.Contains(TitleAt(i)))
+                {
+                    sections.Add((TitleAt(gap ? i + 1 : i), new() { parts[i] }));
+                    if (gap) sections[^1].Parts.Add(parts[++i]);
+                }
+                else (sections.Count == 0 ? intro : sections[^1].Parts).Add(parts[i]);
+            }
+            return (intro, sections);
         }
 
-        public static RichTextComponentBase[] Improve(ICoreClientAPI capi, GuiHandbookPage page, RichTextComponentBase[] parts, KnowledgeBook book, WikiTopics topics, WikiFamilies families, ActionConsumable<string> openPage)
+        /// <summary>Whether something that grows or lies in the world gives a thing when broken.</summary>
+        static bool IsNatural(ICoreAPI api, CollectibleObject thing) => ObjectCacheUtil.GetOrCreate(api, "research-natural", () =>
+            api.World.Blocks.Where(block => block?.Code != null && block.CreativeInventoryTabs?.Any(tab => tab is "flora" or "terrain") == true).SelectMany(block => block.Drops ?? Array.Empty<BlockDropItemStack>())
+                .Select(drop => drop?.ResolvedItemstack?.Collectible).Where(one => one != null).ToHashSet()).Contains(thing);
+
+        static List<RichTextComponentBase> Section(ICoreClientAPI capi, string title, string text)
+        {
+            var parts = new List<RichTextComponentBase> { new ClearFloatTextComponent(capi, 14) };
+            ThingPage.AddText(capi, parts, "<strong>" + Lang.Get(title) + "</strong>" + (text == null ? "" : "\n" + text));
+            return parts;
+        }
+
+        /// <summary>How many things that can be made with something are pictured at the top, and how many of them are named.</summary>
+        const int MaxPictured = 22, MaxNamed = 3;
+
+        /// <summary>What someone who has a thing can do with it.</summary>
+        static List<RichTextComponentBase> Uses(ICoreClientAPI capi, ItemStack stack, KnownRecipes recipes, Action<ItemStack> open)
+        {
+            var parts = new List<RichTextComponentBase>();
+            var now = recipes.MadeWith(stack.Collectible, true);
+            if (now.Count > 0)
+            {
+                parts.AddRange(Section(capi, "research:wiki-now", Lang.Get("research:wiki-now-1")));
+                parts.Add(new WikiListTile(capi, now.Take(MaxPictured).ToList(), open));
+            }
+            return parts;
+        }
+
+        /// <summary>What a material is used for, in words, or null.</summary>
+        public static string MainUses(ItemStack stack, KnownRecipes recipes)
+        {
+            var titles = recipes.MadeWith(stack.Collectible, false).Select(recipes.TitleOf).Distinct().ToList();
+            var lines = new List<string>();
+            if (titles.Count > 0) lines.Add(titles.Count > MaxNamed ? Lang.Get("research:wiki-mainuse-more", string.Join(", ", titles.Take(MaxNamed)), titles.Count - MaxNamed) : Lang.Get("research:wiki-mainuse", string.Join(", ", titles)));
+            if (stack.Collectible.CombustibleProps?.SmeltedStack?.ResolvedItemstack is ItemStack heated) lines.Add(Lang.Get("research:wiki-mainuse-fire", heated.GetName()));
+            return lines.Count == 0 ? null : string.Join("\n", lines);
+        }
+
+        public static RichTextComponentBase[] Improve(ICoreClientAPI capi, GuiHandbookPage page, RichTextComponentBase[] parts, KnowledgeBook book, WikiTopics topics, WikiFamilies families, ActionConsumable<string> openPage, KnownRecipes recipes = null)
         {
             ItemStack stack = (page as GuiHandbookItemStackPage)?.Stack;
             if (stack == null) return StandStill(capi, parts, openPage, families);
+            void Open(ItemStack other) => openPage(PageOf(capi, other));
 
             WikiFamily family = families.Of(GuiHandbookItemStackPage.PageCodeForStack(stack));
             if (family?.Versions.Count < 2) family = null;
-            var notes = Notes(capi, stack, book);
-            parts = AddLinks(capi, stack, StandStill(capi, parts, openPage, families, family == null ? null : families.RecipesFor(family)), topics);
-            if (family != null) parts = AddVersions(capi, family, stack, parts, openPage);
-            return parts.Concat(notes).ToArray();
+            var (intro, sections) = TakeApart(topics.LinkCreatures(StandStill(capi, parts, openPage, families, family == null ? null : families.RecipesFor(family))).ToArray());
+            var result = new List<RichTextComponentBase>();
+            var (title, table) = family == null ? (new(), new()) : Versions(capi, family, stack, openPage);
+
+            // The tools stand beside the picture, right below the name
+            if (stack.Block != null && ToolRatings.For(capi, stack.Block) is { Count: > 0 } tools)
+            {
+                int name = intro.FindIndex(part => part is RichTextComponent text && text.DisplayText.Contains('\n'));
+                intro.InsertRange(name + 1, new RichTextComponentBase[] { new WikiToolsTile(capi, tools, stack.Block.RequiredMiningTier, Open), new RichTextComponent(capi, "\n", CairoFont.WhiteDetailText()) });
+            }
+
+            // The game's own order of the titles is by how it works them out; this is by what helps most
+            List<RichTextComponentBase> Take(string[] titles)
+            {
+                var names = titles.Select(one => Lang.Get(one)).ToList();
+                var some = sections.Where(section => names.Contains(section.Title)).OrderBy(section => names.IndexOf(section.Title)).ToList();
+                sections.RemoveAll(some.Contains);
+                return some.SelectMany(section => section.Parts).ToList();
+            }
+            // Reeds are cut, even though a basket can be taken apart into reeds
+            var get = Take(IsNatural(capi, stack.Collectible) ? GetTitles.Skip(1).Append(GetTitles[0]).ToArray() : GetTitles);
+            bool drops = get.OfType<RichTextComponent>().Any(part => part.DisplayText.Trim() == Lang.Get("Drops when broken")), gettable = get.OfType<RichTextComponent>().Any(part => part.Font?.FontWeight == FontWeight.Bold && part.DisplayText.Trim() != Lang.Get("Drops when broken"));
+            var use = Take(UseTitles);
+            if (WikiTables.PlaceOf(capi, topics, stack) is string place) get.AddRange(Section(capi, "research:wiki-place", WikiTopics.Format(place)));
+            var links = topics.LinksFor(stack) is string about ? Section(capi, "research:wiki-howitworks", about) : new();
+
+            result.AddRange(title);
+            result.AddRange(intro);
+            bool held = recipes?.HasHeld(stack) == true;
+            if (recipes != null)
+            {
+                bool canMake = family == null ? families.Of(stack) is WikiFamily only && recipes.Known().ContainsKey(only.Key) : recipes.Known().ContainsKey(family.Key);
+                string status = Lang.Get(held ? "research:wiki-held" : "research:wiki-unheld") + (canMake ? " " + Lang.Get("research:wiki-canmake") : !held && gettable ? " " + Lang.Get("research:wiki-unheld-get") : !held && drops ? " " + Lang.Get("research:wiki-unheld-break") : "");
+                if (held && MainUses(stack, recipes) is string main) status += "\n" + main;
+                result.Add(new ClearFloatTextComponent(capi, 7));
+                ThingPage.AddText(capi, result, "<font color=\"" + (held ? "#9edb8f" : "#f2c14e") + "\">" + status + "</font>");
+                if (held) result.AddRange(Uses(capi, stack, recipes, Open));
+            }
+            result.AddRange(held ? use.Concat(get) : get.Concat(links).Concat(use));
+            result.AddRange(table);
+            if (held) result.AddRange(links);
+            result.AddRange(sections.SelectMany(section => section.Parts));
+            result.AddRange(Notes(capi, stack, book));
+            return result.ToArray();
         }
     }
 
@@ -214,7 +287,7 @@ namespace Research
             if (client == null || text == null) return;
             try
             {
-                text.Components = Wiki.Improve(capi, page, text.Components, client.Book, client.Topics, client.Families, openDetailPageFor);
+                text.Components = Wiki.Improve(capi, page, text.Components, client.Book, client.Topics, client.Families, openDetailPageFor, client.Recipes);
             }
             catch (Exception e)
             {

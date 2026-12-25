@@ -13,7 +13,7 @@ namespace Research
     /// <summary>The handbook window, filled only with what the player has found out.</summary>
     public class JournalDialog : GuiDialogHandbook
     {
-        public const string GuideCategory = "research-guide", ThingCategory = "stack";
+        public const string GuideCategory = "research-guide", ThingCategory = "stack", MakeCategory = "research-make";
 
         static readonly AccessTools.FieldRef<GuiDialogHandbook, List<GuiHandbookPage>> AllPages =
             AccessTools.FieldRefAccess<GuiDialogHandbook, List<GuiHandbookPage>>("allHandbookPages");
@@ -22,9 +22,15 @@ namespace Research
         const string HandbookCategory = "research-handbook";
 
         bool outdated;
+        double newest = -1;
+        public Func<double> NewestDay;
 
         /// <summary>Leaves the journal for the handbook.</summary>
         public Action OpenHandbook;
+        /// <summary>Opens a page that only the handbook has. Null keeps links within this window.</summary>
+        public Action<string> OpenInHandbook;
+        /// <summary>Called when the player has looked through the list, with the day of the newest finding on it.</summary>
+        public Action<double> Looked;
 
         public override string DialogTitle => Lang.Get("research:journal-title");
 
@@ -35,15 +41,20 @@ namespace Research
         static List<GuiHandbookPage> CreatePages(ICoreClientAPI capi, ResearchContent content, KnowledgeBook book)
         {
             var pages = new List<GuiHandbookPage>();
-            pages.AddRange(content.Pages.Where(page => page.IsUnlocked(book)).Select(page => new GuidePage(capi, page, book)));
+            KnowledgeBook before = book.AsLastSeen();
+            pages.AddRange(content.Pages.Where(page => page.IsUnlocked(book)).OrderByDescending(page => page.UnlockedSections(book) > page.UnlockedSections(before)).Select(page =>
+                new GuidePage(capi, page, book, true) { IsNew = page.UnlockedSections(book) > page.UnlockedSections(before) }));
+
+            var recipes = ResearchSystem.Of(capi)?.Client?.Recipes;
+            if (recipes != null) pages.AddRange(recipes.Known().Values.Select(makeable => new MakeablePage(capi, makeable, book)).OrderByDescending(page => page.IsNew).ThenBy(page => page.Title, StringComparer.CurrentCulture));
 
             // Everything the player has a fact about gets a page
             var things = book.Facts.Values
                 .GroupBy(fact => fact.Subject)
                 .Select(facts => (facts, collectible: Subjects.Resolve(capi.World, facts.Key)))
                 .Where(entry => entry.collectible != null)
-                .Select(entry => new ThingPage(capi, new ItemStack(entry.collectible), entry.facts.ToList(), book))
-                .OrderBy(page => page.TextCacheTitle, StringComparer.CurrentCulture);
+                .Select(entry => new ThingPage(capi, new ItemStack(entry.collectible), entry.facts.ToList(), book) { IsNew = book.IsNew(entry.facts.Min(fact => fact.Day)) })
+                .OrderByDescending(page => page.IsNew).ThenBy(page => page.TextCacheTitle, StringComparer.CurrentCulture);
             pages.AddRange(things);
             return pages;
         }
@@ -51,6 +62,7 @@ namespace Research
         static void ComposePage(GuiHandbookPage page, GuiComposer composer, ElementBounds textBounds, ActionConsumable<string> openPage)
         {
             page.ComposePage(composer, textBounds, null, openPage);
+            if (page is ThingPage { IsWhole: true }) return;
             GuiElementRichtext text = composer.GetRichtext("richtext");
             text.Components = Wiki.StandStill(composer.Api, text.Components, openPage);
         }
@@ -62,6 +74,7 @@ namespace Research
             AllPages(this).Clear();
             pageNumberByPageCode.Clear();
             shownHandbookPages.Clear();
+            newest = NewestDay?.Invoke() ?? -1;
             LoadPages_Async();
             initOverviewGui();
         }
@@ -72,10 +85,11 @@ namespace Research
             {
                 new HandbookTab { DataInt = 0, Name = Lang.Get("research:tab-guides"), CategoryCode = GuideCategory },
                 new HandbookTab { DataInt = 1, Name = Lang.Get("research:tab-things"), CategoryCode = ThingCategory },
-                new HandbookTab { DataInt = 2, Name = Lang.Get("research:tab-all"), CategoryCode = null }
+                new HandbookTab { DataInt = 2, Name = Lang.Get("research:tab-make"), CategoryCode = MakeCategory },
+                new HandbookTab { DataInt = 3, Name = Lang.Get("research:tab-all"), CategoryCode = null }
             };
-            if (ResearchSystem.Of(capi).Config.HandbookInJournal) tabs.Add(new HandbookTab { DataInt = 3, Name = Lang.Get("research:tab-handbook"), CategoryCode = HandbookCategory, PaddingTop = 20 });
-            curTab = currentCatgoryCode == ThingCategory ? 1 : currentCatgoryCode == GuideCategory ? 0 : 2;
+            if (ResearchSystem.Of(capi).Config.HandbookInJournal) tabs.Add(new HandbookTab { DataInt = 4, Name = Lang.Get("research:tab-handbook"), CategoryCode = HandbookCategory, PaddingTop = 20 });
+            curTab = currentCatgoryCode switch { GuideCategory => 0, ThingCategory => 1, MakeCategory => 2, _ => 3 };
             return tabs.ToArray();
         }
 
@@ -109,6 +123,31 @@ namespace Research
         {
             Refresh();
             base.OnGuiOpened();
+        }
+
+        public override void OnGuiClosed()
+        {
+            // Whoever came for one page, or left at once, hasn't seen the list
+            if (seconds > 1) Looked?.Invoke(newest);
+            seconds = 0;
+            base.OnGuiClosed();
+        }
+
+        /// <summary>How long the list has been in view since the window opened.</summary>
+        float seconds;
+
+        public override void OnRenderGUI(float deltaTime)
+        {
+            base.OnRenderGUI(deltaTime);
+            if (SingleComposer == overviewGui) seconds += deltaTime;
+        }
+
+        public override bool OpenDetailPageFor(string pageCode)
+        {
+            if (HasPage(pageCode) || OpenInHandbook == null) return base.OpenDetailPageFor(pageCode);
+            // Not from within the click, which this window is still working through
+            capi.Event.EnqueueMainThreadTask(() => OpenInHandbook(pageCode), "openhandbook");
+            return true;
         }
 
         public void OpenPage(string pageCode)
@@ -145,6 +184,9 @@ namespace Research
             this.text = "<font size=\"24\"><strong>" + title + "</strong></font>\n\n" + text;
         }
 
+        /// <summary>Marked in the list.</summary>
+        public bool IsNew;
+
         /// <summary>What follows the text.</summary>
         protected virtual IEnumerable<RichTextComponentBase> More(ICoreClientAPI capi, ActionConsumable<string> openPage) => Array.Empty<RichTextComponentBase>();
 
@@ -159,7 +201,7 @@ namespace Research
 
         public override void RenderListEntryTo(ICoreClientAPI capi, float dt, double x, double y, double cellWidth, double cellHeight)
         {
-            texture ??= new TextTextureUtil(capi).GenTextTexture(title, CairoFont.WhiteSmallText());
+            texture ??= IsNew ? NewMark.Title(capi, title) : new TextTextureUtil(capi).GenTextTexture(title, CairoFont.WhiteSmallText());
             capi.Render.Render2DTexturePremultipliedAlpha(texture.TextureId, x + GuiElement.scaled(10), y + GuiElement.scaled(25) / 4 - GuiElement.scaled(3), texture.Width, texture.Height, 50);
         }
 
@@ -173,9 +215,10 @@ namespace Research
     /// <summary>A written page about a topic. Sections still to be found out show as a question.</summary>
     public class GuidePage : TextPage
     {
-        public GuidePage(ICoreClientAPI capi, JournalPageDef def, KnowledgeBook book) : base(capi, def.Code, JournalDialog.GuideCategory, Lang.Get(def.Title), ComposeText(def, book)) { }
+        /// <param name="links">Whether links to the handbook lead anywhere.</param>
+        public GuidePage(ICoreClientAPI capi, JournalPageDef def, KnowledgeBook book, bool links = false) : base(capi, def.Code, JournalDialog.GuideCategory, Lang.Get(def.Title), ComposeText(def, book, links && ResearchSystem.Of(capi).Config.HandbookInJournal)) { }
 
-        static string ComposeText(JournalPageDef def, KnowledgeBook book)
+        static string ComposeText(JournalPageDef def, KnowledgeBook book, bool links)
         {
             var parts = new List<string>();
             foreach (JournalSection section in def.Sections)
@@ -183,6 +226,8 @@ namespace Research
                 if (section.IsUnlocked(book)) parts.Add(Lang.Get(section.Text));
                 else if (section.Hint != null) parts.Add("<font color=\"#99c9f9\"><i>? " + Lang.Get(section.Hint) + "</i></font>");
             }
+
+            if (links && def.Links.Count > 0) parts.Add("<strong>" + Lang.Get("research:page-links") + "</strong>\n" + string.Join("\n", def.Links.Select(link => "• " + WikiTopics.Link(link.Key, Lang.Get(link.Value)))));
 
             if (def.Process != null)
             {
@@ -194,6 +239,13 @@ namespace Research
         }
     }
 
+    static class NewMark
+    {
+        static readonly double[] Gold = { 0.98, 0.78, 0.3, 1 };
+        /// <summary>The name of something new, so that it stands out by colour and by word.</summary>
+        public static LoadedTexture Title(ICoreClientAPI capi, string title) => new TextTextureUtil(capi).GenTextTexture(Lang.Get("research:list-new", title), CairoFont.WhiteSmallText().WithWeight(Cairo.FontWeight.Bold).WithColor(Gold));
+    }
+
     /// <summary>What the player knows about one item or block.</summary>
     public class ThingPage : GuiHandbookItemStackPage
     {
@@ -202,6 +254,34 @@ namespace Research
 
         readonly List<Fact> facts;
         readonly KnowledgeBook book;
+
+        /// <summary>Marked in the list.</summary>
+        public bool IsNew { get; init; }
+        /// <summary>The page is the handbook's, with everything there is to know, rather than only the player's own findings.</summary>
+        public bool IsWhole { get; private set; }
+        public virtual string Title => Stack.GetName();
+
+        public override void RenderListEntryTo(ICoreClientAPI capi, float dt, double x, double y, double cellWidth, double cellHeight)
+        {
+            if (Texture == null)
+            {
+                // This writes the plain name, and sets up what drawing the picture needs
+                Recompose(capi);
+                Texture.Dispose();
+                Texture = IsNew ? NewMark.Title(capi, Title) : new TextTextureUtil(capi).GenTextTexture(Title, CairoFont.WhiteSmallText());
+            }
+            base.RenderListEntryTo(capi, dt, x, y, cellWidth, cellHeight);
+        }
+
+        /// <summary>The handbook's page of this thing, or null where that isn't wanted or not loaded yet.</summary>
+        protected virtual RichTextComponentBase[] WholePage(ICoreClientAPI capi, ActionConsumable<string> openPage)
+        {
+            ResearchSystem system = ResearchSystem.Of(capi);
+            ItemStack[] all = ObjectCacheUtil.TryGet<ItemStack[]>(capi, "handbookallstacks");
+            if (system?.Client == null || !system.Config.HandbookInJournal || all == null) return null;
+            var parts = base.GetPageText(capi, all, openPage);
+            return parts.Length == 0 ? null : Wiki.Improve(capi, this, parts, system.Client.Book, system.Client.Topics, system.Client.Families, openPage, system.Client.Recipes);
+        }
 
         public ThingPage(ICoreClientAPI capi, ItemStack stack, List<Fact> facts, KnowledgeBook book) : base(capi, stack)
         {
@@ -213,6 +293,10 @@ namespace Research
 
         protected override RichTextComponentBase[] GetPageText(ICoreClientAPI capi, ItemStack[] allStacks, ActionConsumable<string> openPage)
         {
+            RichTextComponentBase[] whole = WholePage(capi, openPage);
+            IsWhole = whole != null;
+            if (IsWhole) return whole;
+
             var parts = new List<RichTextComponentBase>
             {
                 new ItemstackTextComponent(capi, Stack, 100, 10, EnumFloat.Left),
@@ -269,9 +353,13 @@ namespace Research
         /// <summary>The facts that read as a sentence.</summary>
         internal IEnumerable<string> FactLines(ICoreClientAPI capi)
         {
+            var observations = ResearchSystem.Of(capi)?.Content.Observations ?? new();
             foreach (Fact fact in facts)
             {
-                if (fact.Property.StartsWith("observed/", StringComparison.Ordinal)) yield return Lang.Get(fact.Value);
+                if (!fact.Property.StartsWith("observed/", StringComparison.Ordinal)) continue;
+                // Older versions noted some things that aren't worth a note, such as that reeds burn
+                ObservationDef observation = observations.Find(one => one.Code == fact.Property.Substring("observed/".Length));
+                if (observation == null || observation.Fits(Stack.Collectible)) yield return Lang.Get(fact.Value);
             }
 
             Fact suits = facts.Find(fact => fact.Property == "suits");
@@ -326,5 +414,22 @@ namespace Research
         /// <summary>The colour the game draws hot things in (see ColorUtil.GetIncandescenceColorAsColor4f).</summary>
         public static string GlowAt(double temperature) =>
             temperature < 550 ? "none" : temperature < 700 ? "darkred" : temperature < 900 ? "red" : temperature < 1100 ? "orange" : temperature < 1300 ? "yellow" : "white";
+    }
+
+    /// <summary>Something the player has held everything for. Shows the page of the thing.</summary>
+    public class MakeablePage : ThingPage
+    {
+        readonly string code, title;
+        public override string PageCode => code;
+        public override string CategoryCode => JournalDialog.MakeCategory;
+        public override string Title => title;
+
+        public MakeablePage(ICoreClientAPI capi, Makeable makeable, KnowledgeBook book) : base(capi, makeable.Example, new(), book)
+        {
+            code = "research-make-" + makeable.Family.Key;
+            title = makeable.Family.Title;
+            TextCacheTitle = title.ToSearchFriendly();
+            IsNew = book.IsNew(makeable.Day);
+        }
     }
 }

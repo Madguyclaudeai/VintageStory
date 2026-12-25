@@ -16,6 +16,8 @@ namespace Research
         public double Order = 100;
         /// <summary>If set, lists the experiments recorded for this process at the end of the page.</summary>
         public string Process;
+        /// <summary>Pages of the wiki that explain it, by page code. The titles are lang keys.</summary>
+        public Dictionary<string, string> Links = new();
         public JournalSection[] Sections = Array.Empty<JournalSection>();
 
         public bool IsUnlocked(KnowledgeBook book) => UnlockedSections(book) > 0;

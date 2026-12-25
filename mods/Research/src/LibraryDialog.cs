@@ -236,6 +236,9 @@ namespace Research
 
         public override string CategoryCode => category;
 
+        /// <summary>A library holds what its people found out, and no more.</summary>
+        protected override RichTextComponentBase[] WholePage(ICoreClientAPI capi, ActionConsumable<string> openPage) => null;
+
         public LibraryThingPage(ICoreClientAPI capi, ItemStack stack, List<Fact> facts, Library library, ResearchContent content) : base(capi, stack, facts, library.Book)
         {
             this.facts = facts;

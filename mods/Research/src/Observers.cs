@@ -79,6 +79,8 @@ namespace Research
         {
             if (stack?.Collectible?.Code == null || player.WorldData.CurrentGameMode == EnumGameMode.Creative) return;
             Handle(player.PlayerUID, stack.Collectible);
+            // Carrying a bucket of water is as close as anyone gets to holding water
+            if (stack.Collectible is BlockLiquidContainerBase container && container.GetContent(stack)?.Collectible is { Code: not null } liquid) Handle(player.PlayerUID, liquid);
         }
 
         readonly HashSet<string> noticed = new();

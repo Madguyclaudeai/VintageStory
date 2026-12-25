@@ -178,9 +178,12 @@ namespace Research
         {
             LineRectangled bounds = BoundsPerLine[0];
             offsetX += GuiElement.scaled(PaddingLeft);
-            bool nextLine = offsetX > 0 && offsetX + bounds.Width > GetCurrentFlowPathSection(flowPath, lineY).X2;
-            bounds.X = nextLine ? 0 : offsetX;
+            TextFlowPath line = GetCurrentFlowPathSection(flowPath, lineY);
+            // A picture on the left takes up part of the line
+            offsetX = Math.Max(offsetX, line.X1);
+            bool nextLine = offsetX > line.X1 && offsetX + bounds.Width > line.X2;
             bounds.Y = lineY + (nextLine ? currentLineHeight + GuiElement.scaled(UnscaledMarginTop) : 0);
+            bounds.X = nextLine ? GetCurrentFlowPathSection(flowPath, bounds.Y)?.X1 ?? 0 : offsetX;
             nextOffsetX = bounds.X + bounds.Width + GuiElement.scaled(PaddingRight);
             return nextLine ? EnumCalcBoundsResult.Nextline : EnumCalcBoundsResult.Continue;
         }

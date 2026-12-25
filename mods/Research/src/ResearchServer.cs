@@ -18,6 +18,8 @@ namespace Research
         [ProtoMember(1)] public ResearchConfig Config;
         [ProtoMember(2)] public List<Fact> Facts = new();
         [ProtoMember(3)] public List<ExperimentEntry> Experiments = new();
+        /// <summary>With a full copy, see <see cref="KnowledgeBook.LastLooked"/>.</summary>
+        [ProtoMember(4)] public double LastLooked;
     }
 
     /// <summary>Client to server: the player takes a close look at something.</summary>
@@ -27,6 +29,13 @@ namespace Research
         /// <summary>The block looked at, or null for something carried.</summary>
         [ProtoMember(1)] public BlockPos Block;
         [ProtoMember(2)] public string Subject;
+    }
+
+    /// <summary>Client to server: the player has looked through the journal, which was up to date until this day.</summary>
+    [ProtoContract]
+    public class LookedPacket
+    {
+        [ProtoMember(1)] public double Day;
     }
 
     /// <summary>Keeps every player's knowledge. Books are stored in the savegame by player UID, so players can learn while they are away.</summary>
@@ -55,6 +64,13 @@ namespace Research
             Libraries = new Libraries(sapi, system, channel);
 
             channel.SetMessageHandler<ExaminePacket>(OnExamine);
+            channel.SetMessageHandler<LookedPacket>((player, packet) =>
+            {
+                KnowledgeBook book = BookOf(player.PlayerUID);
+                if (!book.IsNew(packet.Day)) return;
+                book.LastLooked = packet.Day;
+                book.Dirty = true;
+            });
             sapi.Event.PlayerJoin += SendAll;
             sapi.Event.PlayerDeath += OnPlayerDeath;
             sapi.Event.GameWorldSave += Save;
@@ -68,7 +84,7 @@ namespace Research
             if (!books.TryGetValue(uid, out KnowledgeBook book))
             {
                 byte[] saved = sapi.WorldManager.SaveGame.GetData(SaveKey + uid);
-                books[uid] = book = saved == null ? new KnowledgeBook() : SerializerUtil.Deserialize<KnowledgeBook>(saved);
+                books[uid] = book = saved == null ? new KnowledgeBook { LastLooked = -1 } : SerializerUtil.Deserialize<KnowledgeBook>(saved);
             }
             return book;
         }
@@ -107,7 +123,7 @@ namespace Research
         public void Forget(string uid)
         {
             Observers.ForgetNoticed();
-            books[uid] = new KnowledgeBook { Dirty = true };
+            books[uid] = new KnowledgeBook { Dirty = true, LastLooked = -1 };
             Resend(uid);
         }
 
@@ -146,7 +162,7 @@ namespace Research
         {
             KnowledgeBook book = BookOf(player.PlayerUID);
             outgoing.Remove(player.PlayerUID);
-            channel.SendPacket(new KnowledgePacket { Config = Config, Facts = book.Facts.Values.ToList(), Experiments = book.Experiments }, player);
+            channel.SendPacket(new KnowledgePacket { Config = Config, Facts = book.Facts.Values.ToList(), Experiments = book.Experiments, LastLooked = book.LastLooked ?? -1 }, player);
             channel.SendPacket(nature ??= new CreaturePacket { Creatures = WikiCreature.Collect(sapi), Places = WikiPlace.Collect(sapi) }, player);
         }
 

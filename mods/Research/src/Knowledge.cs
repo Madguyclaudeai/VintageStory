@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using ProtoBuf;
 using Vintagestory.API.Common;
 using Vintagestory.API.Util;
@@ -59,6 +60,9 @@ namespace Research
         [ProtoMember(1)] public List<Fact> StoredFacts = new();
         [ProtoMember(2)] public List<ExperimentEntry> Experiments = new();
 
+        /// <summary>The day of the newest finding when the player last looked through their journal. What came later is marked as new.</summary>
+        [ProtoMember(3)] public double? LastLooked;
+
         public readonly Dictionary<string, Fact> Facts = new();
         public bool Dirty;
 
@@ -72,6 +76,19 @@ namespace Research
             Experiments ??= new();
             foreach (Fact fact in StoredFacts) Facts[fact.Key] = fact;
             StoredFacts.Clear();
+            // Books from before there was a mark: everything in them has been seen
+            LastLooked ??= NewestDay;
+        }
+
+        public double NewestDay => Facts.Count == 0 ? -1 : Facts.Values.Max(fact => fact.Day);
+        public bool IsNew(double day) => day > (LastLooked ?? -1);
+
+        /// <summary>What was in the book when the player last looked.</summary>
+        public KnowledgeBook AsLastSeen()
+        {
+            var before = new KnowledgeBook { LastLooked = LastLooked };
+            foreach (Fact fact in Facts.Values.Where(fact => !IsNew(fact.Day))) before.Facts[fact.Key] = fact;
+            return before;
         }
 
         public Fact Get(string subject, string property) => Facts.Get(Fact.KeyOf(subject, property));

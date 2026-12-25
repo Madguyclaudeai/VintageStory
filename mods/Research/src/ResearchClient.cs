@@ -19,9 +19,11 @@ namespace Research
         LibraryDialog library;
         public WikiTopics Topics { get; }
         public WikiFamilies Families { get; }
+        public KnownRecipes Recipes { get; }
         /// <summary>A message stays on screen for 6 seconds and further ones queue up behind it.</summary>
         const long UpdateMessagePause = 10000;
         long nextUpdateMessage;
+        bool messageWaits;
 
         public KnowledgeBook Book { get; private set; } = new();
         /// <summary>Goes up whenever the book changes.</summary>
@@ -37,6 +39,8 @@ namespace Research
 
             Topics = new WikiTopics(capi);
             Families = new WikiFamilies(capi);
+            Recipes = new KnownRecipes(capi, Families);
+            Families.Sorted += () => journal?.MarkOutdated();
             channel.SetMessageHandler<CreaturePacket>(packet => Topics.SetNature(packet));
             capi.ModLoader.GetModSystem<ModSystemSurvivalHandbook>().OnInitCustomPages += Topics.AddPages;
 
@@ -55,8 +59,10 @@ namespace Research
             if (packet.Config != null)
             {
                 system.Config = packet.Config;
-                Book = new KnowledgeBook { Experiments = packet.Experiments ?? new() };
+                Book = new KnowledgeBook { Experiments = packet.Experiments ?? new(), LastLooked = packet.LastLooked };
                 foreach (Fact fact in packet.Facts ?? new()) Book.Facts[fact.Key] = fact;
+                Recipes.Clear();
+                foreach (Fact fact in Book.Facts.Values) Hold(fact);
                 journal?.MarkOutdated();
                 return;
             }
@@ -64,12 +70,16 @@ namespace Research
             var sectionsBefore = system.Content.Pages.ToDictionary(page => page, page => page.UnlockedSections(Book));
             var news = new List<string>();
             bool updated = false;
+            var recipesBefore = Recipes.Known();
             foreach (Fact fact in packet.Facts ?? new())
             {
                 bool isNew = !Book.Facts.ContainsKey(fact.Key);
                 Book.Facts[fact.Key] = fact;
                 updated |= isNew && library?.IsOpened() != true;
+                Hold(fact);
             }
+            var recipesNow = Recipes.Known();
+            if (Families.Ready) newRecipes.AddRange(recipesNow.Where(recipe => !recipesBefore.ContainsKey(recipe.Key)).Select(recipe => recipe.Value.Family.Title));
             foreach (ExperimentEntry entry in packet.Experiments ?? new())
             {
                 Book.Record(entry);
@@ -82,15 +92,46 @@ namespace Research
 
             journal?.MarkOutdated();
             if (news.Count > 0) capi.TriggerIngameDiscovery(this, "research-news", string.Join("\n", news.Take(3)));
-            else if (updated) TellJournalUpdated();
+            else if (updated || newRecipes.Count > 0) TellJournalUpdated();
+        }
+
+        /// <summary>What the player has learned to make since the last message.</summary>
+        readonly List<string> newRecipes = new();
+        const int MaxNamed = 3;
+
+        void Hold(Fact fact)
+        {
+            if (fact.Property == "handled" && Subjects.Resolve(capi.World, fact.Subject) is CollectibleObject thing) Recipes.Hold(thing, fact.Day);
+        }
+
+        /// <summary>"You now know how to make: Firestarter", or the first few of many.</summary>
+        public static string RecipeNews(List<string> titles, string key)
+        {
+            string names = string.Join(", ", titles.Take(MaxNamed));
+            return titles.Count > MaxNamed ? Lang.Get("research:news-recipes-more", names, titles.Count - MaxNamed, key) : Lang.Get("research:news-recipes", names, key);
         }
 
         /// <summary>Says that there is something new to read, without saying what. Findings that come in quick succession share one message.</summary>
         void TellJournalUpdated()
         {
             long now = capi.ElapsedMilliseconds;
-            if (now < nextUpdateMessage) return;
+            if (now < nextUpdateMessage)
+            {
+                // A recipe has to be told, so it waits its turn
+                if (newRecipes.Count > 0 && !messageWaits)
+                {
+                    messageWaits = true;
+                    capi.Event.RegisterCallback(_ => { messageWaits = false; if (newRecipes.Count > 0) TellJournalUpdated(); }, (int)(nextUpdateMessage - now) + 50);
+                }
+                return;
+            }
             nextUpdateMessage = now + UpdateMessagePause;
+            if (newRecipes.Count > 0)
+            {
+                capi.TriggerIngameDiscovery(this, "research-recipes", RecipeNews(newRecipes, JournalKey));
+                newRecipes.Clear();
+                return;
+            }
             capi.TriggerIngameDiscovery(this, "research-updated", Lang.Get("research:news-updated", JournalKey));
         }
 
@@ -116,6 +157,16 @@ namespace Research
             library = new LibraryDialog(capi, system.Content, channel.SendPacket);
             capi.Gui.RegisterDialog(journal, library);
             journal.OpenHandbook = () => OpenHandbook(null);
+            if (system.Config.HandbookInJournal) journal.OpenInHandbook = OpenPage;
+            journal.NewestDay = () => Book.NewestDay;
+            journal.Looked = day =>
+            {
+                if (!Book.IsNew(day)) return;
+                Book.LastLooked = day;
+                journal.MarkOutdated();
+                channel.SendPacket(new LookedPacket { Day = day });
+            };
+            journal.MarkOutdated();
 
             Override("handbook", "research:key-journal", OnJournalKey);
             Override("selectionhandbook", "research:key-examine", OnExamineKey);
@@ -200,10 +251,41 @@ namespace Research
             }
 
             channel.SendPacket(new ExaminePacket { Block = pos?.Copy(), Subject = Subjects.Of(target) });
+            if (system.Config.HandbookInJournal && OpenPageOf(target, pos, stack)) return true;
+
             string name = pos != null ? target is Block block ? block.GetPlacedBlockName(capi.World, pos) : "" : new ItemStack(target).GetName();
             var seen = system.Content.Observations.Where(observation => observation.Fits(target)).Select(observation => Lang.Get(observation.Text)).ToList();
+            if (target is Block examined && ToolRatings.For(capi, examined).Where(rating => rating.Fit == ToolFit.Right).Select(rating => rating.Name).ToList() is { Count: > 0 } right) seen.Add(Lang.Get("research:thing-suits", string.Join(", ", right)));
             capi.TriggerIngameDiscovery(this, "research-examine", name + ": " + (seen.Count == 0 ? Lang.Get("research:examine-plain") : string.Join(" ", seen)));
             return true;
+        }
+
+        /// <summary>Opens the handbook at what the player looks at. A block in the world often is a version without a page of its own, such as grown grass or a log on its side.</summary>
+        bool OpenPageOf(CollectibleObject target, BlockPos pos, ItemStack stack)
+        {
+            GuiDialogHandbook handbook = Wiki.Handbook(capi);
+            if (handbook == null) return false;
+            ItemStack page = PageCandidates(capi, Families, target, pos, stack).FirstOrDefault(one => WikiTopics.HasPage(capi, one) || Topics.HasCreature(one));
+            if (page == null) return false;
+            if (!handbook.IsOpened()) OpenHandbook(null);
+            handbook.ignoreNextKeyPress = true;
+            return handbook.OpenDetailPageFor(Wiki.PageOf(capi, page));
+        }
+
+        /// <summary>The page to show for a thing, the most fitting first.</summary>
+        public static IEnumerable<ItemStack> PageCandidates(ICoreClientAPI capi, WikiFamilies families, CollectibleObject target, BlockPos pos, ItemStack stack)
+        {
+            if (stack != null) yield return stack;
+            if (pos != null && target is Block picked && picked.OnPickBlock(capi.World, pos) is { Collectible.Code: not null } pick) yield return pick;
+            yield return new ItemStack(target);
+            if (families.Of(target) is WikiFamily family) yield return family.Versions[0];
+            if (target is not Block block) yield break;
+            // The version most like it, by the parts of its code
+            string[] parts = block.Code.Path.Split('-');
+            WikiFamily alike = families.All.Where(one => one.Versions[0].Block is Block other && other.Code.Domain == block.Code.Domain && (other.FirstCodePart() == parts[0] || parts[0].StartsWith(other.FirstCodePart()) && other.FirstCodePart().Length > 6))
+                .MaxBy(one => one.Versions.Max(version => version.Collectible.Code.Path.Split('-').Intersect(parts).Count()));
+            if (alike != null) yield return alike.Versions.MaxBy(version => version.Collectible.Code.Path.Split('-').Intersect(parts).Count());
+            foreach (BlockDropItemStack drop in block.Drops ?? Array.Empty<BlockDropItemStack>()) if (drop?.ResolvedItemstack != null) yield return drop.ResolvedItemstack;
         }
 
         public void Dispose()

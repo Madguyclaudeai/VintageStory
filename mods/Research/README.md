@@ -5,6 +5,10 @@ Vintage Story 1.22.7, needed on both server and client. Players learn how the wo
 ## In game
 
 - **H** opens the journal. In creative and spectator mode it still opens the vanilla handbook. This is not the vanilla lore journal, which stays on J. When something new is written in, a short message says so and names the key.
+- **Things you have held and things you haven't**: the page of something you have held leads with what you can do with it. The page of something you have never held leads with how to get it. Both can always be read in full, and held things are green in the lists.
+- **Tools**: a block's page shows which tools break it. Green is the right tool, yellow works but is slower or loses the drops, red won't work. It is worked out from the loaded game data.
+- **You can make** tab: once you have held every ingredient of a recipe, at any time, a message says that you know how to make it and it is listed here. Covers the crafting grid, knapping, clay forming, smithing and barrels, not meals or smelting in a fire. Nothing is hidden or locked before that.
+- **New** entries stand at the top of the journal's lists and are marked until you have looked through them.
 - **Handbook tab** (in the journal): the game's handbook, reworked to stand still. A recipe shows each category of ingredient once, with a letter; everything that fits is listed lower on the same page. Up to four options share a split slot instead, like the stick or bone handle of an axe. Pages are made from the loaded game data, so items from other mods have them too. What your journal knows about a thing stands at the end of its page. H over an item without a journal page opens its handbook page.
 - **One page per thing**: the hammers of every metal share a page, and so do woods, stones and colours. A table shows the numbers in which the versions differ, and the rest of the page is about the one that is framed. Links, H and a search for "iron hammer" open the page with that version framed; clicking another one switches to it. Recipes for all versions are shown together where they have the same layout. What works differently, such as an ingot of each metal or a kind of vegetable, keeps a page of its own.
 - **Categories**: the pages are sorted into 13 tabs, from tools to ruins. Other mods' items are sorted by what the game knows about them.
@@ -13,7 +17,7 @@ Vintage Story 1.22.7, needed on both server and client. Players learn how the wo
   - **Story (spoilers)** tab: the places of the story, what happened to the world, the people of the village and the text of every lore writing. Each page opens with a warning, and the search shows only their titles.
   - The pages of ores, plants and trees say where they are found, and clothes that belong together have a page as a set.
   - Item pages link to the pages and guides on how to use the item, and to the creatures that give or eat it.
-- **Shift+H** takes a close look at the item under the mouse, the block in view or the item in hand.
+- **Shift+H** takes a close look at the item under the mouse, the block in view or the item in hand: it notes what you see in the journal and opens the page of that thing.
 - **Knapping** works as in the base game, with its recipe menu and highlighted pieces. A finished shape is noted in the journal.
 - **Heat** is noted as a range. Something that didn't change at 930 °C is written down as "about 900 °C, it didn't change", with its glow. Melting it closes the range. Readings are rounded outward, so a note is never wrong.
 - Also noted: what blocks drop, what was crafted from what, food, fuel, smelting, alloy mixes, pit kilns and charcoal pits. Everyone within 12 blocks of a fire learns from it.
@@ -51,7 +55,7 @@ No dependency is needed. Without this mod the files and the event below do nothi
 
 A **fact** is a subject (`item:game:flint`, `block:game:...`, `process:charcoalpit`), a property and a value or a low and high bound.
 
-- **Pages** go in `assets/<modid>/config/research/pages/*.json`. A section unlocks when any `when` pattern (`subject|property`, `*` allowed) and every `all` pattern matches a known fact. Its `hint` shows until then. `text`, `hint` and `title` are lang keys.
+- **Pages** go in `assets/<modid>/config/research/pages/*.json`. A section unlocks when any `when` pattern (`subject|property`, `*` allowed) and every `all` pattern matches a known fact. Its `hint` shows until then. `text`, `hint` and `title` are lang keys. `links` ties the page to handbook pages: page code to the lang key of its title.
 - **Observations** (what Shift+H notices) go in `assets/<modid>/config/research/observations/*.json`.
 - **Tests for the bench** go in `assets/<modid>/config/research/tests/*.json`. A `mix` entry adds another two-metal alloy: `alloy`, `part` (the metal whose share is chosen), `partName`, `restName`, `cost`, `maxShare`, and `strike` and `bend`, the points where one clue gives way to the next (0 is the lowest right share, 1 the highest). The right shares come from the game's alloy recipe. The `heat` entry holds the fire speeds, burn time and how exact a perfect call is.
 - **Library** tabs and questions go in `assets/<modid>/config/research/library/categories.json` and `questions.json`. A question shows on every thing with one of the `when` properties until one of the `unless` properties is known, or `range` has both ends.

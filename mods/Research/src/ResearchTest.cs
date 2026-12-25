@@ -97,6 +97,8 @@ namespace Research
                 .Concat(new[] { "fired", "exposed", "wentout" }.Select(stage => "research:log-pitkiln-" + stage))
                 .Concat(system.Content.Tests.SelectMany(test => new[] { test.PartName, test.RestName }))
                 .Concat(LabTexts)
+                .Concat(system.Content.Pages.SelectMany(page => page.Links.Values))
+                .Concat(new[] { "tab-guides", "tab-things", "tab-make", "tab-all", "tab-handbook", "list-new", "news-recipes", "news-recipes-more", "page-links", "wiki-held", "wiki-unheld", "wiki-unheld-get", "wiki-unheld-break", "wiki-canmake", "wiki-mainuse", "wiki-mainuse-more", "wiki-mainuse-fire", "wiki-now", "wiki-now-1", "fit-right", "fit-right-tier", "fit-works", "fit-loses", "fit-useless", "tool-hand" }.Select(key => "research:" + key))
                 .Concat(system.Content.Categories.Select(category => category.Title)).Concat(system.Content.Questions.Select(question => question.Text))
                 .Concat(new[] { "title", "tab-topics", "no-room", "no-shelves", "packed", "added", "about-title", "about-1", "about-count", "about-authors", "about-author", "questions-title", "questions-1", "questions-none", "things", "layout", "alloys", "bars", "open", "topics", "siblings", "written" }.Select(key => "research:library-" + key))
                 .Concat(Enum.GetNames<EnumTool>().Select(tool => "research:tool-" + tool.ToLowerInvariant()));
@@ -137,6 +139,11 @@ namespace Research
 
             book.Record(new ExperimentEntry { Process = "x", Outcome = "y", Args = new[] { "1" } });
             var copy = SerializerUtil.Deserialize<KnowledgeBook>(SerializerUtil.Serialize(book));
+            Check("a book from before there was a mark for new things has none", copy.LastLooked == copy.NewestDay && !copy.IsNew(0));
+            var fresh = new KnowledgeBook { LastLooked = -1 };
+            fresh.Learn(new Fact("a", "handled") { Day = 3 });
+            var freshCopy = SerializerUtil.Deserialize<KnowledgeBook>(SerializerUtil.Serialize(fresh));
+            Check("what nobody has looked at stays new", freshCopy.IsNew(3) && freshCopy.AsLastSeen().Facts.Count == 0, freshCopy.LastLooked);
             Check("a book survives saving", copy.Facts.Count == 1 && copy.Get("item:game:ingot-tin", "heat").High == 300 && copy.Experiments.Count == 1);
 
             var config = SerializerUtil.Deserialize<ResearchConfig>(SerializerUtil.Serialize(new ResearchConfig { LibraryNeedsRoom = false, LibraryShelves = 3 }));
@@ -420,6 +427,9 @@ namespace Research
             Observers watch = Server.Observers;
             watch.Handle(Uid, BlockOf("log-placed-oak-ud"));
             Check("picking something up gives ideas about it", Book.Knows("block:game:log-placed-oak-ud", "handled") && Book.Knows("block:game:log-placed-oak-ud", "observed/log"), string.Join(", ", Book.Facts.Values.Select(fact => fact.Property)));
+            var reeds = Item("cattailtops").Collectible;
+            watch.Handle(Uid, reeds);
+            Check("reeds aren't noted for burning", Book.Knows(Subjects.Of(reeds), "handled") && !Book.Knows(Subjects.Of(reeds), "observed/burns"));
             var tools = new[] { EnumBlockMaterial.Stone, EnumBlockMaterial.Soil, EnumBlockMaterial.Wood, EnumBlockMaterial.Plant, EnumBlockMaterial.Leaves, EnumBlockMaterial.Ore, EnumBlockMaterial.Sand }.ToDictionary(material => material, watch.ToolsFor);
             Check("breaking something hints at the tool for it", tools[EnumBlockMaterial.Stone] == "pickaxe" && tools[EnumBlockMaterial.Soil] == "shovel" && tools[EnumBlockMaterial.Wood]?.Contains("axe") == true, string.Join("; ", tools.Select(entry => entry.Key + ": " + entry.Value)));
             watch.NoticeTool(Uid, BlockOf("rock-granite"));
