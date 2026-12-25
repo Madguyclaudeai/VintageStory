@@ -288,6 +288,24 @@ namespace ResearchTests
             Check("rock takes a pickaxe, and nothing else", Fit("rock-basalt", EnumTool.Pickaxe) == ToolFit.Right && Fit("rock-basalt", EnumTool.Axe) == ToolFit.Useless && Fit("rock-basalt", EnumTool.Shovel) == ToolFit.Useless);
             Check("grass wants a knife", Fit("tallgrass-tall-free", EnumTool.Knife) == ToolFit.Right && Fit("tallgrass-tall-free", EnumTool.Axe) == ToolFit.Works);
 
+            string Gives(string code) => Collecting.For(capi, Thing(code)) is { } got ? got.Whole + ": " + got.Words + " | " + string.Join(" | ", got.Yields.Select(one => one.Stack.GetName() + ": " + one.How)) : "nothing to say";
+            foreach (string code in new[] { "fruitingbush-wild-cranberry-free", "soil-medium-normal", "rock-basalt", "tallgrass-tall-free", "tallfern", "tallplant-coopersreed-land-normal-free", "log-placed-oak-ud", "loosestones-basalt-free", "flower-catmint-free", "mushroom-fieldmushroom-normal", "chest-east", "glass-plain", "clutter", "lootvessel-seed", "crop-carrot-7", "ore-lignite-claystone", "skep-reed-populated-east", "leaves-placed-oak", "water-still-7" })
+            {
+                try { sapi.Logger.Notification("[wikitest] collecting {0}: {1}", code, Gives(code)); } catch (Exception e) { sapi.Logger.Notification("[wikitest] collecting {0}: {1}", code, e.Message); }
+            }
+            string bush = Gives("fruitingbush-wild-cranberry-free");
+            Check("breaking a berry bush isn't collecting it", bush.StartsWith("Useless") && bush.Contains("ripe") && bush.Contains("cutting") && Collecting.For(capi, Thing("fruitingbush-wild-cranberry-free")).Yields.Count == 3, bush);
+            Check("soil comes along, rock breaks to pieces, a fern needs a knife", Gives("soil-medium-normal").StartsWith("Right") && Gives("rock-basalt").StartsWith("Works") && Gives("tallfern").StartsWith("Works"));
+            List<string> failed = new(), failedKinds = new();
+            var counts = new Dictionary<string, int>();
+            foreach (Block one in sapi.World.Blocks.Where(one => one?.Code != null && one.CreativeInventoryTabs?.Length > 0))
+            {
+                try { if (Collecting.For(capi, new ItemStack(one)) is { } got) { string words = got.Words ?? "no word"; counts[words] = counts.GetValueOrDefault(words) + 1; if (got.Whole == ToolFit.Useless) failedKinds.Add(one.FirstCodePart()); } } catch (Exception e) { failed.Add(one.Code.Path + " " + e.GetType().Name); }
+            }
+            sapi.Logger.Notification("[wikitest] collecting, all blocks: {0}", string.Join(" / ", counts.Select(pair => pair.Value + " " + pair.Key)));
+            sapi.Logger.Notification("[wikitest] can't be collected: {0}", string.Join(", ", failedKinds.Distinct()));
+            Check("every block says what it gives", failed.Count == 0, failed.Count + ": " + string.Join(", ", failed.Take(12)));
+
             var clock = Stopwatch.StartNew();
             var recipes = new KnownRecipes(capi, families);
             int ways = recipes.WayCount;
@@ -309,7 +327,7 @@ namespace ResearchTests
             topics.AddPages(new List<GuiHandbookPage>());
             topics.SetNature(new CreaturePacket { Creatures = WikiCreature.Collect(sapi), Places = WikiPlace.Collect(sapi) });
             RichTextComponentBase[] Page(string code) { ItemStack stack = Thing(code); return Wiki.Improve(capi, new GuiHandbookItemStackPage(capi, stack), Original(stack), new KnowledgeBook(), topics, families, _ => true, recipes); }
-            foreach (string code in new[] { "drygrass", "stick", "flint", "firestarter", "cattailtops", "planks-oak-ud", "log-placed-oak-ud", "bread-spelt-perfect", "soil-medium-normal", "rock-basalt", "hammer-copper", "ore-poor-hematite-limestone", "ingot-copper", "tallgrass-tall-free" }) Picture(Page(code), System.IO.Path.Combine(folder, "page-" + code + ".png"));
+            foreach (string code in new[] { "fruitingbush-wild-cranberry-free", "leaves-placed-oak", "tallplant-coopersreed-land-normal-free", "loosestones-basalt-free", "drygrass", "stick", "flint", "firestarter", "cattailtops", "planks-oak-ud", "log-placed-oak-ud", "bread-spelt-perfect", "soil-medium-normal", "rock-basalt", "hammer-copper", "ore-poor-hematite-limestone", "ingot-copper", "tallgrass-tall-free" }) Picture(Page(code), System.IO.Path.Combine(folder, "page-" + code + ".png"));
             string held = Words(Page("stick")), unheld = Words(Page("firestarter")), created = Lang.Get("Created by"), used = Lang.Get("Ingredient for");
             Check("a page leads with what to do with a thing you have held", held.IndexOf(used) > 0 && (held.IndexOf(created) < 0 || held.IndexOf(used) < held.IndexOf(created)), held.Length);
             Check("a page leads with how to get a thing you have never held", unheld.IndexOf(created) > 0 && unheld.IndexOf(created) < 400 && unheld.Contains(Lang.Get("research:wiki-unheld")) && Words(Page("pickaxe-copper")).Contains(Lang.Get("research:wiki-unheld-get")), unheld.Substring(0, Math.Min(300, unheld.Length)).Replace("\n", " | "));

@@ -232,10 +232,11 @@ namespace Research
             var (title, table) = family == null ? (new(), new()) : Versions(capi, family, stack, openPage);
 
             // The tools stand beside the picture, right below the name
+            Collecting collect = stack.Block == null ? null : Collecting.For(capi, stack);
             if (stack.Block != null && ToolRatings.For(capi, stack.Block) is { Count: > 0 } tools)
             {
                 int name = intro.FindIndex(part => part is RichTextComponent text && text.DisplayText.Contains('\n'));
-                intro.InsertRange(name + 1, new RichTextComponentBase[] { new WikiToolsTile(capi, tools, stack.Block.RequiredMiningTier, Open), new RichTextComponent(capi, "\n", CairoFont.WhiteDetailText()) });
+                intro.InsertRange(name + 1, new RichTextComponentBase[] { new WikiToolsTile(capi, tools, collect, stack.Block.RequiredMiningTier, Open), new RichTextComponent(capi, "\n", CairoFont.WhiteDetailText()) });
             }
 
             // The game's own order of the titles is by how it works them out; this is by what helps most
@@ -259,7 +260,7 @@ namespace Research
             if (recipes != null)
             {
                 bool canMake = family == null ? families.Of(stack) is WikiFamily only && recipes.Known().ContainsKey(only.Key) : recipes.Known().ContainsKey(family.Key);
-                string status = Lang.Get(held ? "research:wiki-held" : "research:wiki-unheld") + (canMake ? " " + Lang.Get("research:wiki-canmake") : !held && gettable ? " " + Lang.Get("research:wiki-unheld-get") : !held && drops ? " " + Lang.Get("research:wiki-unheld-break") : "");
+                string status = Lang.Get(held ? "research:wiki-held" : "research:wiki-unheld") + (canMake ? " " + Lang.Get("research:wiki-canmake") : !held && gettable ? " " + Lang.Get("research:wiki-unheld-get") : !held && drops && collect?.Whole == ToolFit.Useless ? " " + Lang.Get("research:wiki-unheld-never") : !held && drops ? " " + Lang.Get("research:wiki-unheld-break") : "");
                 if (held && MainUses(stack, recipes) is string main) status += "\n" + main;
                 result.Add(new ClearFloatTextComponent(capi, 7));
                 ThingPage.AddText(capi, result, "<font color=\"" + (held ? "#9edb8f" : "#f2c14e") + "\">" + status + "</font>");

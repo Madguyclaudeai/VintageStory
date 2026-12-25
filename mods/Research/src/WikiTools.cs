@@ -22,6 +22,8 @@ namespace Research
         public ItemStack Example;
         /// <summary>What only comes loose with another tool.</summary>
         public string Loses;
+        /// <summary>Set where no tool does better than the bare hand.</summary>
+        public bool HandWillDo;
 
         public string Name => Lang.Get(Tool == null ? "research:tool-hand" : "research:tool-" + Tool.ToString().ToLowerInvariant());
     }
@@ -51,7 +53,7 @@ namespace Research
         public static List<ToolRating> For(ICoreAPI api, Block block)
         {
             // Some blocks can't be broken at all
-            if (block.Resistance > 10000) return new();
+            if (block.Resistance > 10000 || block.BlockMaterial is EnumBlockMaterial.Water or EnumBlockMaterial.Lava or EnumBlockMaterial.Air) return new();
             EnumBlockMaterial material = block.BlockMaterial;
             int tier = block.RequiredMiningTier;
             var needed = Needed(block);
@@ -75,25 +77,42 @@ namespace Research
             }
             bool anyRight = ratings.Any(rating => rating.Fit == ToolFit.Right);
             ratings.Add(new ToolRating { Fit = tier > 0 ? ToolFit.Useless : anyRight ? ToolFit.Works : ToolFit.Right, Loses = tier == 0 && loses.Length > 0 ? loses : null });
+            if (tier == 0 && !anyRight) ratings.ForEach(rating => rating.HandWillDo = true);
             return ratings.OrderBy(rating => rating.Fit).ToList();
         }
     }
 
-    /// <summary>The tools for a block with a green, yellow or red mark each, and the same in words.</summary>
+    /// <summary>
+    /// The tools for a block with a green, yellow or red mark each, and the same in words. Below that, apart from it, what a player gets:
+    /// breaking a berry bush by hand is easy, but doesn't give the bush.
+    /// </summary>
     public class WikiToolsTile : WikiTile
     {
-        const double Width = 350, Row = 28, Size = 26, MarkX = 104, Mark = 16, WordsX = 128;
+        const double Width = 350, Row = 28, Size = 26, MarkX = 104, Mark = 16, WordsX = 128, Heading = 22, WholeX = 24;
+        /// <summary>A looted vessel can give dozens of things. They are all listed further down the page.</summary>
+        const int MaxYields = 5;
         static readonly double[][] Colors = { new[] { 0.13, 0.69, 0.3, 1 }, new[] { 0.95, 0.82, 0.1, 1 }, new[] { 0.88, 0.16, 0.16, 1 } };
         static readonly TextDrawUtil Text = new();
         static CairoFont Font => CairoFont.WhiteDetailText();
+        static CairoFont HeadingFont => CairoFont.WhiteDetailText().WithWeight(FontWeight.Bold);
         static double S(double value) => GuiElement.scaled(value);
 
         readonly List<(ToolRating Rating, string Words, double Y, double Height)> lines = new();
+        /// <summary>Words that stand apart from the tools, with a mark or not.</summary>
+        readonly List<(string Words, double X, double Y, bool Bold, ToolFit? Fit)> notes = new();
+        public Collecting Collect { get; }
         public IEnumerable<ToolRating> Ratings => lines.Select(line => line.Rating);
 
-        public WikiToolsTile(ICoreClientAPI capi, List<ToolRating> ratings, int tier, Action<ItemStack> onClick) : base(capi, S(Width), 0, onClick)
+        public WikiToolsTile(ICoreClientAPI capi, List<ToolRating> ratings, Collecting collect, int tier, Action<ItemStack> onClick) : base(capi, S(Width), 0, onClick)
         {
+            Collect = collect;
             double y = 0;
+            double Note(string words, double x, bool bold = false, ToolFit? fit = null, double least = 0)
+            {
+                notes.Add((words, x, y, bold, fit));
+                return Math.Max(least, Text.GetMultilineTextHeight(bold ? HeadingFont : Font, words, S(Width - x)) / RuntimeEnv.GUIScale + 6);
+            }
+            y += Note(Lang.Get("research:tools-break"), 0, true, null, Heading);
             foreach (ToolRating rating in ratings)
             {
                 string words = WordsFor(rating, tier);
@@ -102,6 +121,18 @@ namespace Research
                 lines.Add((rating, words, y, height));
                 y += height;
             }
+            if (collect != null)
+            {
+                y += 6;
+                y += Note(Lang.Get("research:tools-collect"), 0, true, null, Heading);
+                if (collect.Words != null) y += Note(collect.Words, WholeX, false, collect.Whole, Heading);
+                foreach (Yield yield in collect.Yields.Take(MaxYields))
+                {
+                    Add(new WikiCell { X = 0, Y = S(y), Size = S(Size), Stack = yield.Stack });
+                    y += Note(Lang.Get("research:get-line", yield.Stack.GetName(), yield.How), Size + 6, false, null, Row);
+                }
+                if (collect.Yields.Count > MaxYields) y += Note(Lang.Get("research:get-more", collect.Yields.Count - MaxYields), Size + 6);
+            }
             BoundsPerLine[0].Height = S(y + 4);
         }
 
@@ -109,6 +140,7 @@ namespace Research
         {
             if (rating.Fit == ToolFit.Useless) return Lang.Get("research:fit-useless");
             if (rating.Loses != null) return Lang.Get("research:fit-loses", rating.Loses);
+            if (rating.HandWillDo) return Lang.Get(rating.Tool == null ? "research:fit-hand" : "research:fit-same");
             if (rating.Fit == ToolFit.Works) return Lang.Get("research:fit-works");
             return tier > 1 ? Lang.Get("research:fit-right-tier", tier) : Lang.Get("research:fit-right");
         }
@@ -149,13 +181,24 @@ namespace Research
                 double line = top + S(y) + (S(Size) - Font.GetFontExtents().Height) / 2;
                 Text.AutobreakAndDrawMultilineTextAt(ctx, Font, rating.Name, left + S(Size + 6), line, S(MarkX - Size - 6));
                 Text.AutobreakAndDrawMultilineTextAt(ctx, Font, words, left + S(WordsX), line, S(Width - WordsX));
-                ctx.SetSourceRGBA(Colors[(int)rating.Fit]);
-                ctx.Rectangle(left + S(MarkX), top + S(y + (Size - Mark) / 2), S(Mark), S(Mark));
-                ctx.FillPreserve();
-                ctx.SetSourceRGBA(0, 0, 0, 0.6);
-                ctx.LineWidth = S(1);
-                ctx.Stroke();
+                DrawMark(ctx, rating.Fit, left + S(MarkX), top + S(y + (Size - Mark) / 2));
             }
+            foreach (var (words, x, y, bold, fit) in notes)
+            {
+                CairoFont font = bold ? HeadingFont : Font;
+                Text.AutobreakAndDrawMultilineTextAt(ctx, font, words, left + S(x), top + S(y) + (bold ? 0 : S(3)), S(Width - x));
+                if (fit != null) DrawMark(ctx, fit.Value, left, top + S(y + 3));
+            }
+        }
+
+        static void DrawMark(Context ctx, ToolFit fit, double x, double y)
+        {
+            ctx.SetSourceRGBA(Colors[(int)fit]);
+            ctx.Rectangle(x, y, S(Mark), S(Mark));
+            ctx.FillPreserve();
+            ctx.SetSourceRGBA(0, 0, 0, 0.6);
+            ctx.LineWidth = S(1);
+            ctx.Stroke();
         }
     }
 }

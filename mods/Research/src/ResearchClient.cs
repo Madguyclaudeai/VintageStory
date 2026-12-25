@@ -255,7 +255,7 @@ namespace Research
 
             string name = pos != null ? target is Block block ? block.GetPlacedBlockName(capi.World, pos) : "" : new ItemStack(target).GetName();
             var seen = system.Content.Observations.Where(observation => observation.Fits(target)).Select(observation => Lang.Get(observation.Text)).ToList();
-            if (target is Block examined && ToolRatings.For(capi, examined).Where(rating => rating.Fit == ToolFit.Right).Select(rating => rating.Name).ToList() is { Count: > 0 } right) seen.Add(Lang.Get("research:thing-suits", string.Join(", ", right)));
+            if (target is Block examined && ToolRatings.For(capi, examined).Where(rating => rating.Fit == ToolFit.Right && rating.Tool != null).Select(rating => rating.Name).ToList() is { Count: > 0 } right) seen.Add(Lang.Get("research:thing-suits", string.Join(", ", right)));
             capi.TriggerIngameDiscovery(this, "research-examine", name + ": " + (seen.Count == 0 ? Lang.Get("research:examine-plain") : string.Join(" ", seen)));
             return true;
         }
