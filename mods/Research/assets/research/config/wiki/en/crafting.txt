@@ -1,0 +1,162 @@
+tab: wikitopic-craft
+
+== firepit | Firepits and fuel
+opens: game:stick, game:drygrass
+things: game:firepit-*, game:firewood, game:firestarter, game:charcoal, game:coke, game:peatbrick
+# Building one
+Put dry grass on the ground, add 4 firewood and light it with a firestarter or a torch. A firestarter doesn't catch every time; just try again.
+
+# Fuel
+Every fuel has a temperature that it can reach and a time that it burns, see [the fuel table](table-fuels). Something only melts, cooks or fires if the fuel gets hot enough. Firewood reaches 700 °C, charcoal 1,300.
+
+- The fire takes the next piece of fuel by itself only while there is something to heat. Otherwise it goes out, so you waste little.
+- An empty fire that is hot already burns four times slower.
+- Take an extinct firepit back into use within 2 hours and it lights again more easily.
+- Rain puts it out. Build a roof, or keep it indoors.
+
+# Heating
+Small stacks heat faster than big ones. The last stretch, at the melting point itself, takes longest. Metal and food that need a container go into a crucible or a cooking pot in the firepit first.
+
+What has cooked stays hot for a while after half an hour, and the hotter it is, the faster it cools.
+
+== firespread | Fire and how it spreads
+opens: game:firewood
+things: game:torch-*, game:firestarter
+Fire burns whatever burns: wood, grass, leaves, hay. When a block has burnt, it is gone, and what was in it falls out.
+
+- It jumps to anything next to it that burns, sooner the longer it has been going.
+- Standing in it costs 2 health at a time and can set you alight, which costs half a health a second. Water puts you out.
+- Water next to it and rain stop it.
+- Stone, brick, soil and metal don't burn. Keep those around a [charcoal pit](craftinginfo-charcoalburning) and a [pit kiln](pitkiln).
+- Holding a lit torch against a block with Shift and right-click for 3 seconds starts a fire. So don't do that in your house.
+
+The world's settings can stop fire from spreading.
+
+== pitkiln | Firing a pit kiln
+things: game:bowl-*, game:crucible-*, game:toolmold-*, game:ingotmold-*, game:storagevessel-*, game:claypot-*, game:drygrass, game:flowerpot-*, game:clayplanter-*, game:crock-*, game:jug-*
+Clay things have to be fired before you can use them. A pit kiln needs nothing but a hole and fuel.
+
+# Building it
+- Dig a hole one block deep. All four sides and the bottom have to be solid and must not burn. Leave the space above it free.
+- Put the raw clay things in it with Shift and right-click. Up to four small things fit, or one large one.
+- Add 10 dry grass, then 8 sticks, then 4 pieces of fuel. A storage vessel takes 8 fuel.
+- Light it with a torch or firestarter.
+
+# How long
+It takes about 20 hours with firewood, 16 with peat, 14 with brown coal, 12 with black coal and 10 with charcoal. It goes on while you are away.
+
+# If it goes wrong
+- Rain can put it out. Light it again and it starts over, with the fuel still there. A roof higher up helps.
+- If you dig away a side while it burns, the fuel is lost and the clay stays raw.
+- It is hot enough to hurt, so don't stand in it.
+
+For many pieces at once, build a [beehive kiln](gamemechanicinfo-beehivekiln).
+
+== quern | Grinding in a quern
+things: game:quern-*, game:flour-*, game:powder-*
+A quern grinds grain to flour, and minerals to powder. Put one stack in and hold right-click to turn it. Each piece takes 4 seconds.
+
+An axle from above turns it for you, see [Mechanical power](gamemechanicinfo-mechanicalpower). It then grinds as fast as the axle turns. A [chute or hopper](chutes) can keep it filled.
+
+Check that the output slot isn't full of something else. The flour then falls out at the side.
+
+== barrel | Using a barrel
+things: game:barrel
+A barrel holds 50 litres and one stack of things. It mixes, soaks and ferments. The page of each product shows its recipe, and the whole list is in [the barrel table](table-barrel).
+
+- Some mixes are ready at once, such as brine from water and salt.
+- Others need time. Open the barrel, press Seal, and come back later. The button only works when what's inside fits a recipe.
+- Amounts have to match the recipe or be an exact multiple of it. If nothing happens, check for some litres too many.
+- Sealed food doesn't spoil.
+- Don't break a sealed barrel. You lose what is in it.
+
+A barrel of water also cools hot metal.
+
+== chutes | Chutes and hoppers
+things: game:chute-*, game:hopper
+Chutes and hoppers move things without any power.
+
+- A hopper takes what falls on it or lies in a container above it, and hands it down.
+- A chute under or next to a chest empties it, and passes things on to the next chute or container. An open end drops them on the ground.
+- They move about 5 things a second.
+- Turn or change a chute with a wrench.
+
+Use them to feed a [quern](quern) or a firepit, or to sort a harvest into chests.
+
+== containers | Storage
+things: game:chest-*, game:trunk-*, game:crate*, game:storagevessel-*, game:basket-*, game:linensack, game:backpack-*, game:miningbag*
+# Things to carry
+You have 4 places for bags. A hand basket adds 3 slots, a linen sack 5, a hunter's backpack 4, a backpack 6, a sturdy backpack 8. A mining bag holds 12 stacks and a sturdy one 14, but only stone and ore. A quiver holds 10 stacks of arrows.
+
+# Things to put down
+- Storage vessels suit food, see [Keeping food fresh](spoilage).
+- A chest has 16 slots, and a trunk is two chests wide.
+- A crate holds a lot of one kind of thing. Write on it with a label.
+- Many things can simply [lie on the ground](gamemechanicinfo-groundstorage) in piles.
+
+Shelves, tool racks, display cases, mould racks, bookshelves and scroll racks also show what is on them. Anything on a shelf in a [cellar](rooms) keeps as well as in a chest there.
+
+A padlock keeps others out, see [Protecting what you build](protection).
+
+== chiseling | Chiselling
+things: game:chisel-*, game:hammer-*
+With a chisel in your main hand and a hammer in the other, right-click a block. It becomes a block of 16 by 16 by 16 small cubes that you can shape.
+
+- Left-click takes cubes away, right-click puts them on.
+- F chooses the size of the brush, from 1 to 8 cubes wide, and lets you turn, mirror and name the block.
+- With another material in your hotbar you can add it to the same block.
+- In survival you can chisel wood, stone, ore and ceramics. The world's settings can allow more, or turn it off.
+
+You can pick up a finished block and place it again.
+
+== light | Light
+things: game:torch-*, game:lantern-*, game:candle, game:oillamp-*, game:chandelier-*
+Light keeps [monsters](spawning) from appearing and lets you see.
+
+- **Torches** burn out: a crude one after a day, a normal one after two, a cloth one after three. Relight them at a fire. Rain puts them out.
+- **Lanterns** burn for ever and are brighter. You need a metal plate, clear quartz, a candle and some nails and strips.
+- **Oil lamps** are made of clay and burn fat.
+- **Candles** come from beeswax, and several of them make a chandelier.
+
+How bright everything is, is in [the light table](table-light). Light gets one level weaker with each block. A torch starts at 14, so a torch about every ten blocks keeps a floor safe.
+
+== writing | Books and signs
+things: game:book-*, game:paper-*, game:inkandquill, game:sign-*, game:signpost, game:bookshelf*
+# Books and parchment
+Hold ink and quill in your other hand and right-click the book to write. When you sign it, nobody can change it any more, and it shows your name. A signed book can be copied onto parchment.
+
+# Signs
+Right-click a sign to write on it. Use a pigment on it to change the colour. A signpost has room for eight arms, one for each direction.
+
+Bookshelves hold 14 books. In this mod, bookshelves and scroll racks also turn a room into a library, once you put a library desk in it.
+
+== toolmaterials | Tools and what they can do
+things: game:pickaxe-*, game:axe-*, game:shovel-*, game:hoe-*, game:scythe-*, game:shears-*, game:knife-*, game:saw-*, game:hammer-*, game:wrench-*
+Every tool has a tier. A block that needs a higher tier than your tool drops nothing.
+
+- Tier 1: stone, flint, obsidian and bone
+- Tier 2: copper, gold and silver
+- Tier 3: the three bronzes
+- Tier 4: iron and meteoric iron
+- Tier 5: steel
+What each tool material does is in [the tool table](table-tools).
+
+# What is special
+- **Axe:** fells the whole tree.
+- **Scythe:** cuts up to 5 plants at once.
+- **Shears:** cut up to 5 leaves or plants at once.
+- **Hoe:** turns soil into farmland.
+- **Knife:** cuts up animals, and gets dry grass from grass.
+- **Wrench:** turns blocks such as chutes and machines.
+- **Prospecting pick:** finds ore, see [Prospecting](gamemechanicinfo-prospecting).
+- **Hammer, chisel, plumb and square, prospecting pick:** have several modes. Press F with the tool in your hand.
+
+Many recipes use a tool without using it up. It only loses some durability.
+
+== building | Doors, fences and ladders
+things: game:door-*, game:woodenfence-*, game:woodenfencegate-*, game:roughhewnfence-*, game:drystonefence-*, game:ladder-*, game:trapdoor-*
+- **Doors:** put two side by side to get a double door. Crude doors break now and then, and don't close off a [room](rooms).
+- **Fences and low stone walls:** higher than they look, so neither you nor animals can jump over them. You can tie a rope to wooden ones.
+- **Ladders:** aim at a ladder with another in your hand to make it longer. It needs a solid wall behind its first piece.
+- **Rope ladders:** can be put down from above, and rolled up again with right-click.
+- **Loose ground:** sand, gravel and soil fall down or slide when nothing holds them. Take care when digging below them.

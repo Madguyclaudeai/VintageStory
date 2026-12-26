@@ -1,0 +1,113 @@
+# Research and Discovery
+
+Vintage Story 1.22.7, needed on both server and client. Players learn how the world works by trying things. A journal fills in with what each player has found out, and the game's handbook sits inside it as a wiki: a page for every item and block, readable from the start.
+
+## In game
+
+- **H** opens the journal. In creative and spectator mode it still opens the vanilla handbook. This is not the vanilla lore journal, which stays on J. A small journal in the corner of the screen shows that key; a red exclamation point on it means that something new was written in since you last opened it. With the mouse free you can also click it.
+- **One window**: the list stays on the left and the page of the entry you picked opens on the right, with a yellow frame around its name in the list. The up and down arrow keys go through the list one by one. Things that look alike to a player, such as grown and placed leaves or the stages of a crop, are one entry; an item and a block with the same name are told apart.
+- **A block's page fits what the block is for**: a crop starts with when it is ripe and what it gives then, a berry bush with picking, soil with digging, rock with mining. Tools that work no better than the hand are left out.
+- **Few tabs**: What's new and You can make on top, then the same eight groups as the wiki. Only the open group shows what is inside, and a category appears once there is something in it. The journal opens on What's new when there is something new. The search always goes through everything.
+- **How to** has pages for the basic crafts, step by step with the keys to press, like the game's own tutorial.
+- **Things you have held and things you haven't**: the page of something you have held leads with what you can do with it. The page of something you have never held leads with how to get it. Both can always be read in full, and held things are green in the lists.
+- **Tools**: a block's page shows every kind of tool that breaks it, as pictures on a coloured ground: green for the right tool, yellow for one that works but is slower or loses the drops. The hand is shown as a fist. A tool the player has never held is grey; clicking a tool opens its page, which says how to get one. Below that, apart from it, stands what you can collect, and with which tool: whether you get the block itself, and what else it gives. A berry bush breaks easily by hand, but only gives plant debris; its berries and cuttings are taken with a right-click. It is worked out from the loaded game data.
+- **You can make** tab: once you have held every ingredient of a recipe, at any time, it is listed here as something you know how to make. Covers the crafting grid, knapping, clay forming, smithing and barrels, not meals or smelting in a fire. Nothing is hidden or locked before that.
+- **New** entries stand at the top of the journal's lists and are marked. A mark goes away when you open that entry, and the others stay. The button "Mark all as read" clears them all at once. The number behind What's new says how many are left.
+- **The journal is the wiki, as far as you have uncovered it.** There is one set of pages (`Wiki.Improve`); `src/Uncovered.cs` holds the rules on what uncovers what, and `src/JournalPage.cs` takes the rest off a page.
+  - Holding, breaking or taking a close look at something opens its page. All kinds of a thing share it, such as Logs or Leaves, and only the kinds you found are on it. Each section fills in when you do what it is about: how a log burns once one has burned, what a block drops once you broke one, a recipe once you have held what it takes. What you learn with one kind counts for all.
+  - A section that is still missing keeps its heading, in grey, with a line on how to uncover it. The page of something never held says how to get it, from the recipe down to the ore, with the missing things in grey.
+  - Pages on how things work open with the things they are about. General ones, such as health or the weather, and the game's guides are there from the start. Tables show the lines you have uncovered. A creature or trader has a page once you looked at one up close with Shift+H or hunted it, and what it leaves shows once you hunted it. Story pages open with the maps, letters and books they are about.
+- **Full wiki tab** (beside the journal, during development): the game's handbook, reworked to stand still. A recipe shows each category of ingredient once, with a letter; everything that fits is listed lower on the same page. Up to four options share a split slot instead, like the stick or bone handle of an axe. Pages are made from the loaded game data, so items from other mods have them too. What your journal knows about a thing stands at the end of its page. H over an item without a journal page opens its handbook page.
+- **One page per thing**: the hammers of every metal share a page, and so do woods, stones and colours. A table shows the numbers in which the versions differ, and the rest of the page is about the one that is framed. Links, H and a search for "iron hammer" open the page with that version framed; clicking another one switches to it. Recipes for all versions are shown together where they have the same layout. What works differently, such as an ingot of each metal or a kind of vegetable, keeps a page of its own.
+- **Versions**: a page that covers several versions lists the lowest tier first. Metals of the same tier always stand in the same order: bismuth, tin and black bronze, then iron, meteoric iron and steel.
+- **Categories**: the pages are sorted into 8 groups, from guides to ruins. A click on a group shows the two to five categories inside it, and the search goes through all of them. Other mods' items are sorted by what the game knows about them.
+  - **How it works**, inside the group of its subject: about 70 pages on mechanics, processes and the land that the game's own guides leave out or keep short, and tables made from the loaded game: where ores, plants and trees are, creatures, fish and bait, food, light, weapons, tools, classes, crops, fuels, melting points, alloys, barrel recipes, the keys as they are set and the settings of this world. Each kind of trader has a page with what they buy and sell.
+  - **Creatures**, under Animals: health, damage, where it lives and what it gives, for every creature that has a placing item.
+  - **Story (spoilers)**, under Ruins and story: the places of the story, what happened to the world, the people of the village and the text of every lore writing. Each page opens with a warning, and the search shows only their titles.
+  - The pages of ores, plants and trees say where they are found, and clothes that belong together have a page as a set.
+  - Item pages link to the pages and guides on how to use the item, and to the creatures that give or eat it.
+- **Shift+H** takes a close look at the item under the mouse, the block in view or the item in hand: it notes what you see in the journal and opens the page of that thing.
+- **Knapping** works as in the base game, with its recipe menu and highlighted pieces. A finished shape is noted in the journal.
+- **Heat** is noted as a range. Something that didn't change at 930 °C is written down as "about 900 °C, it didn't change", with its glow. Melting it closes the range. Readings are rounded outward, so a note is never wrong.
+- Also noted: what blocks drop, what was crafted from what, food, fuel, smelting, alloy mixes, pit kilns and charcoal pits. Everyone within 12 blocks of a fire learns from it.
+
+- **Test bench** (first version of the lab): five planks, two loose stones and a fired crucible (stones either side of the crucible, planks below like a table). It holds fuel and two samples. Everyone within 12 blocks learns along.
+  - *Heat test:* pick a gentle, steady or fierce fire and call the moment the sample melts. A sharp call gives a range of about 30 degrees, each degree late adds two, and repeating narrows it. Uses one sample and one fuel. The fire gets no hotter than its fuel.
+  - *Mixing test:* choose the share of tin, pour a bar, and see how it takes a blow and a bend. Neither clue is enough alone. Mark a mix you have poured as the answer; if it is right, the journal gets the real range. Uses one fuel and a piece of each metal per bar.
+
+- **Library desk** (first version of the library): five planks, a feather and a fired bowl. Set it in an enclosed room with a bookshelf or scroll rack. Sitting down writes everything in your journal into the library, then opens it as a wiki: tabs by kind, search, and pages that link to topics, related things, alloys, test bars and open questions, with who wrote it. It holds only what its readers found out, and locks no recipe.
+  - Reading a page teaches what is on it. The owner (whoever set the desk down) and everyone in a group with them learn all of it by being within 12 blocks.
+  - A broken desk keeps its library. What a player forgets on death can be read again.
+- **First ideas:** picking something up gives the same observations as Shift+H, and breaking a block hints at the tool that suits it.
+
+## Settings
+
+World setting **Knowledge lost on death** (`researchDeathLoss`): `off` (default), `some` or `all`.
+
+`ModConfig/research.json` on the server:
+
+| Setting | Default | |
+|---|---|---|
+| `ReplaceHandbook` | `true` | Journal instead of handbook in survival |
+| `HandbookInJournal` | `true` | The full wiki has a tab beside the journal while the mod is in development. `false` hides it, leaving only what players found out, as planned for 1.0 |
+| `JournalSymbol` | `"bottomright"` | Where the journal's symbol is: `bottomright`, `bottomleft`, `topright`, `topleft` or `off` |
+| `ObserveRange` | `12` | Blocks from a fire, forge or kiln within which players learn |
+| `HeatStep` | `50` | Heat readings are rounded outward to this many degrees |
+| `LibraryNeedsRoom` | `true` | The library desk needs an enclosed room with bookshelves |
+| `LibraryShelves` | `1` | How many shelves that room needs |
+| `SomeLossChance` | `0.25` | Chance to forget each fact when the death setting is `some` |
+
+Commands (needs `controlserver`): `/research count|learn|forget <player>`.
+
+## Adding to it from another mod
+
+No dependency is needed. Without this mod the files and the event below do nothing.
+
+A **fact** is a subject (`item:game:flint`, `block:game:...`, `process:charcoalpit`), a property and a value or a low and high bound.
+
+- **Pages** go in `assets/<modid>/config/research/pages/*.json`. A section unlocks when any `when` pattern (`subject|property`, `*` allowed) and every `all` pattern matches a known fact. Its `hint` shows in blue until then. With the same key for both, as on our own pages, the text shows from the moment the page opens, so it tells every step. `text`, `hint` and `title` are lang keys. `links` ties the page to handbook pages: page code to the lang key of its title.
+- **Observations** (what Shift+H notices) go in `assets/<modid>/config/research/observations/*.json`.
+- **Tests for the bench** go in `assets/<modid>/config/research/tests/*.json`. A `mix` entry adds another two-metal alloy: `alloy`, `part` (the metal whose share is chosen), `partName`, `restName`, `cost`, `maxShare`, and `strike` and `bend`, the points where one clue gives way to the next (0 is the lowest right share, 1 the highest). The right shares come from the game's alloy recipe. The `heat` entry holds the fire speeds, burn time and how exact a perfect call is.
+- **Library** tabs and questions go in `assets/<modid>/config/research/library/categories.json` and `questions.json`. A question shows on every thing with one of the `when` properties until one of the `unless` properties is known, or `range` has both ends.
+- **Wiki pages** go in `assets/<modid>/config/wiki/en/*.txt`, translations in a folder named after the language with the same page codes. A file holds any number of pages:
+
+```
+== quern | Quern
+things: game:quern-*, game:flour-*
+Text. **Bold**, and a link to [another page](barrel) or [a guide of the game](gamemechanicinfo-panning).
+# Heading
+- list line
+```
+
+  The pages of everything matching `things` link here. A line `tab: wikistory` below the title lists the page in the story tab, with a spoiler warning. `config/wiki/guides.json` does the same for handbook guides: `{ "page code": [ "game:thing-*" ] }`. In a journal the page opens once the player has found one of the `things`, or anything in a line `opens: game:stick, game:drygrass`; with no `things`, or with `opens:` left empty, it is there from the start.
+- **Shared pages and categories** go in `assets/<modid>/config/wiki/pages.json`. Without it, versions that differ only in material, colour or direction share a page, and so does anything the item's own `handbook.groupBy` puts together:
+  ```json
+  {
+    "pages": [ { "things": [ "mymod:gadget-*" ], "by": [ "type" ], "name": "gadget" } ],
+    "categories": { "machines": [ "mymod:gadget-*" ] }
+  }
+  ```
+  `by` names the variant groups that make for a page of their own; without it everything goes on one page. `name` is optional and gives the title through the language key `research:page-<name>`, where `{0}` is the words the names share.
+- **Facts from code**, on the server:
+
+```csharp
+var fact = new TreeAttribute();
+fact.SetString("playerUid", player.PlayerUID);
+fact.SetString("subject", "process:sawmill");
+fact.SetString("property", "ran");
+fact.SetString("value", "...");              // or SetDouble("low", ...) / SetDouble("high", ...)
+api.Event.PushEvent("research:learn", fact);
+```
+
+- **Hearing what was learned:** whenever a player learns something, the server pushes the event `research:learned` with `playerUid`, `subject`, `property`, `isNew`, `narrowed` (a known range got tighter) and `read` (learned from a library rather than found out). Both are `false` when only the value changed, which can happen without end for random drops, so don't reward that. A fact forgotten on death counts as new when it is learned again.
+- **Sharper heat readings:** set the player stat `researchPrecision`. 1 is normal, 2 halves `HeatStep`.
+
+See `assets/research/config/research/` for working examples.
+
+## Building and testing
+
+Put the game's DLLs in `lib/` (see the references in `Research.csproj`), then `dotnet build -c Release` writes `bin/Research.zip`.
+
+`/research test` runs the self test from the server console, no player needed. Use a throwaway world: it places blocks above spawn. Results are the `[researchtest]` lines in `server-main.log`. `tests/` is a separate mod (`dotnet build tests/ResearchTests.csproj` after building this one) with `/wikitest [folder]`: it builds and lays out a handbook page for each kind of item with stand-ins for the client, and draws some to PNG.
+
+The journal window, key presses and on-screen hints need a look in the client.

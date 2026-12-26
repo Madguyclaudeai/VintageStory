@@ -1,0 +1,7 @@
+{
+  "worldattribute-researchDeathLoss": "Knowledge lost on death",
+  "worldattribute-researchDeathLoss-desc": "Whether dying makes you forget what is written in your research journal (default: keep all knowledge)",
+  "worldconfig-researchDeathLoss-Keep all knowledge": "Keep all knowledge",
+  "worldconfig-researchDeathLoss-Forget some of it": "Forget some of it",
+  "worldconfig-researchDeathLoss-Forget everything": "Forget everything"
+}

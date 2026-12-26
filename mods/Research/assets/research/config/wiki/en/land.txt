@@ -1,0 +1,62 @@
+tab: wikitopic-land
+
+== landmaking | How the land is made
+things: 
+The game makes the land when someone first comes near it. A world with the same seed and the same settings always gets the same land.
+
+# Shapes
+The land is put together from about 47 kinds of shape, from flats and rolling hills to steps, cliffs and mountain ranges. Each covers a few hundred blocks before it changes into the next. A few belong to one climate, such as the glaciers of the far north and south.
+
+# Height
+The sea lies at a bit over two fifths of the world's height. In a world that is 256 blocks high that is height 110. Most flat land is just above it. High land has less soil on its rocks.
+
+# In what order
+First comes the bare land, then the layers of rock, caves, soil, ruins, ores and ponds, and the plants last. That is why a cave can cut through a layer of ore, but no cave runs into a lake.
+
+# Rivers and lakes
+There are no rivers. A pond forms wherever a hollow is closed on all sides, more often in wet places and rarely where it is cold. Hollows in caves fill up as well.
+
+What lies in the ground is in [Rock and soil](rocks), and the weather in [Climate and seasons](climate).
+
+== rocks | Rock and soil
+things: game:rock-*, game:soil-*, game:gravel-*, game:sand-*
+# Rock
+Rock lies in layers. The kind on top tells what can be below, because the order is always the same:
+- **Sedimentary rock** on top: claystone, sandstone, shale, conglomerate, limestone, chert, chalk and bauxite. It gets thinner the higher the land is, so look for it in low places.
+- **Metamorphic rock** below that: slate and phyllite, with marble inside them.
+- **Igneous rock** at the bottom: andesite, peridotite, basalt and granite. Granite goes all the way down.
+- **Basalt** can also lie on top of everything, and kimberlite comes up from below in pipes.
+
+There is more in the game's guide to [stone layers](gamemechanicinfo-stonelayers). Which ore lies in which rock is in [the ore table](table-ores).
+
+# Soil
+On top lies up to about 8 blocks of soil, less on high ground. Warm and wet places have the most fertile soil. Near the sea the top turns to sand.
+
+- Dry places have sand and gravel in place of grass.
+- Where it is -10 °C or colder on average, snow and ice cover the ground all year.
+
+== sea | Oceans and reefs
+things: game:reefblock-*, game:seashell-*, game:coral*, game:saltwater*
+In a standard world only a small part is sea: the settings ask for 97.5 percent land. The seabed can be up to 85 blocks lower than the land around it.
+
+- Sea water is salt. It doesn't water [crops](crops), and those within 4 blocks of it take damage.
+- Coral reefs grow in warm seas. Most kinds need a place that is 25 °C or warmer on average.
+- Kelp, sea grass and shells: where each of them is found is in [the plant table](table-plants).
+- Fish of the sea differ from those of lakes, see [the fish table](table-fish).
+- Where the yearly average is below -15 °C the sea is covered with ice.
+
+A raft takes you across small waters, a sailing ship across the sea. See the guide to [building ships](gamemechanicinfo-shipbuilding).
+
+== hotsprings | Hot springs
+things: game:hotspringbacteria*, game:sludgygravel
+Pools of hot water, ringed with bright bacteria and dark sludgy gravel. They form above large caves that reach down to the lava, on land that is fairly level and above the sea.
+
+- They can be 60 blocks across. In the middle the water boils.
+- The water keeps you [warm](bodywarmth), also in winter.
+- They are rare. A world made with more geologic activity has more of them, and lava closer to the surface.
+
+== meteorites | Meteorites
+things: game:meteorite-iron, game:ingot-meteoriciron
+Now and then a lump of meteoric iron lies on the ground, left from an old impact. It can be anywhere, in every climate, and is rare.
+
+Mine it with a pickaxe of iron or better. A lump gives 2 to 6 pieces, and two of them make an ingot. It melts at 1,476 °C, too hot for a firepit, so put them in a [bloomery](bloomery). Meteoric iron is worked like iron, on a bronze anvil or better, and makes tools that last longer than iron ones. See [the tool table](table-tools).

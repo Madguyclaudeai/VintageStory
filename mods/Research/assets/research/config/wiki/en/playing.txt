@@ -1,0 +1,215 @@
+== worldsettings | World settings
+things: 
+Every world has its own rules. [The settings table](table-settings) shows the ones of this world.
+
+# When you make a world
+Choose a playstyle first, then change what you like under Customize:
+- **Standard:** 15 health, monsters and temporal storms, ruins and story.
+- **Exploration:** 20 health, half the hunger and spoilage, tools last twice as long, you walk faster and keep your things when you die. Creatures leave you alone until you hit them. No temporal storms.
+- **Wilderness survival:** 10 health, creatures hit half as hard again, more hunger, frequent storms, cave-ins, no map and no coordinates. You start somewhere within 5,000 blocks of the middle.
+- **Homo sapiens:** survival without anything supernatural. No story, rifts, storms or monsters of the rust world. 10 health and no map. It is 200,000 blocks from the pole to the equator.
+- **Creative building:** build with everything, no survival.
+
+# Later
+Someone with the right to run the server can type /worldconfig, then the short name of a setting and its new value. In a single player world that is you. Most changes work after you load the world again. Settings about how land is made only count for land that nobody has visited yet.
+
+== controls | Controls and commands
+things: 
+[The controls table](table-controls) has every key as you set it. This page is about the rest.
+
+# The mouse
+- **Left button:** hit, break and mine.
+- **Right button:** use, open, place and eat. Hold it for things that take time.
+- **Middle button:** takes the kind of block you look at into your hand, if you carry one.
+- **Shift with the right button:** puts a thing down on the ground, or places a block against something that would open instead.
+- **Mouse wheel:** goes through your hotbar.
+
+In an inventory, right-click puts down one of a stack, and Shift with a click sends it to the other window.
+
+# Handy keys
+- **F** chooses what a tool does, **X** swaps what is in your hands, **G** sits down.
+- **Ctrl + N** shows what you can do with what you look at, **Ctrl + B** what it is.
+- **Ctrl + V** shows your coordinates, if the world allows it.
+- **F12** takes a picture, **F4** hides everything on the screen.
+- **Ctrl + M** opens the macro editor. A macro types one or more commands for you, and you can put it on a key.
+
+# Commands
+Press T and type. Commands for the world start with / and those for your own game with a dot.
+- **/help** lists what you may use.
+- **/time** shows the date and hour.
+- **/waypoint** manages your marks on the [map](map).
+- **/land** claims land, see [Protecting what you build](protection).
+- **/nexttempstorm** tells the days until the next [temporal storm](temporalstorms), if you run the server.
+
+== temporalstorms | Temporal storms
+opens: 
+things: game:gear-temporal
+Every now and then the rust world breaks through everywhere at once. The game's guide explains [temporal stability](gamemechanicinfo-temporalstability). This page has the numbers.
+
+# When
+In a standard world a storm comes every 10 to 20 days. Each is 10 percent stronger than the last, up to a limit, and the stronger they are, the sooner the next one comes. The chat warns you about 8 hours before, and again about half an hour before.
+
+# What happens
+- It lasts about two and a half hours to begin with. Strong ones take longer.
+- Monsters appear within about 10 blocks of you, also in the light and inside your house. They are of a tougher kind than normal.
+- Your temporal stability drops. Below 13 percent you lose health every few seconds.
+- In a standard world you can't sleep through it.
+
+# Getting through
+- Stand in a narrow place, such as a corridor one block wide, so that they come from one side only. The fewer open blocks there are near you, the fewer places they have to appear.
+- Wear [armour](armour), and have a [shield](combat), food and bandages ready.
+- Killing monsters gives some stability back.
+- A temporal gear in your other hand and a knife in your main hand, held with right-click, gives much more back. It uses up the gear and some health.
+
+== caveins | Cave-ins and falling ground
+opens: 
+things: game:supportbeam-*
+Loose sand and gravel always fall when nothing holds them. Rock only does in worlds with cave-ins turned on, as in Wilderness survival. [The settings table](table-settings) shows how it is in yours.
+
+# When rock falls
+Look at a block of rock and its info shows how unstable it is.
+- Rock with four solid blocks right below it is safe.
+- So is rock that a support beam holds. The game looks up to 6 blocks to each side for support.
+- Two blocks or more away from support, a ceiling is fully unstable. Mining near it then makes it come down one time in four.
+- Rock that isn't connected to anything falls at once.
+
+# Staying safe
+- Dig tunnels narrow, and leave pillars in wide rooms.
+- Put support beams under every wide ceiling before you go on.
+- You can't chisel rock that is fully unstable.
+
+In Wilderness survival and Homo sapiens worlds, soil slides and falls too.
+
+== time | Days, months and years
+things: 
+- A day has 24 hours and takes 48 minutes, so an hour is two minutes. Time passes faster while everyone sleeps.
+- A month has 9 days unless the world says otherwise, which is a bit over 7 hours of play. A year has 12 months, so 108 days.
+- The character window (C) shows the date, and /time in the chat does too.
+
+Longer months give you longer summers and longer winters. Things measured in months, such as [crops](crops) and [berries](berries), take longer then as well. Things measured in hours or days, such as [spoilage](spoilage), don't.
+
+What the seasons do is in [Climate and seasons](climate).
+
+== findingway | Finding your way
+opens: 
+things: game:locatormap-*, game:signpost
+# Where am I
+- **Ctrl + V** shows your coordinates. The first number grows to the east, the last one to the south, and the middle one is the height. They count from the middle of the world.
+- **M** opens the [map](map). North is up.
+- In the northern half it is colder the further north you go.
+
+Some worlds turn the map or the coordinates off. Then build towers and [signposts](writing), lay paths, and follow coasts and mountains.
+
+# Coming home
+When you die you come back at the middle of the world, unless you have set another place: hold a temporal gear against the ground with right-click for three and a half seconds. How many times that place works is in [the settings table](table-settings) of your world. In a standard world it is 20 times.
+
+A [translocator](translocators) shortens long trips.
+
+== translocators | Translocators and teleporters
+things: game:statictranslocator-*, game:metal-parts, game:gear-temporal, game:basereturnteleporter-*, game:corpsereturnteleporter-*
+# Translocators
+You find them broken in ruins underground. Mend one with 2 metal parts and 3 temporal gears, given one by one with right-click. A [clockmaker](classes) needs one gear less.
+
+It then looks for a second one, 400 to 8,000 blocks away. Stand on it for four and a half seconds and you are there. It works both ways and for ever, and nobody can choose where it leads.
+
+# Base return teleporter
+It takes you to the place where you come back after dying, and works only once.
+- Shift and right-click turns it on, and off again.
+- After 5 seconds the nearest player within 5 blocks goes home. The device is burnt out then.
+
+# Terminus teleporter
+It takes you to where you last died. Put in a temporal gear and stand on it for four and a half seconds.
+
+== devices | Old devices worth having
+things: game:nightvisiondevice, game:riftward, game:glider, game:schematic-glider, game:resonator*, game:instrument-*
+You find most of these, or the parts and plans for them, in ruins and at the treasure hunter's.
+
+- **Glider:** wear it in place of a backpack and press jump in the air. You fall half as fast and sail far. You need the plans, which you keep, and then sticks, linen, leather and rusty gears.
+- **Night vision mask:** wear it on your head to see in the dark. A temporal gear runs it for 24 hours.
+- **Rift ward:** keeps new [rifts](monsters) 50 blocks away. A temporal gear runs it for 21 days.
+- **Resonator:** plays the tuning cylinders that you find in ruins and cracked vessels.
+- **Bone flute:** calls your [elk](elk).
+
+== elk | Riding an elk
+things: game:creature-*deer-elk-*
+An elk carries you and your bags much faster than you can walk. The game's guide shows [what you can put on it](gamemechanicinfo-mountableanimals).
+
+# Getting one
+- **Buy it:** a treasure hunter sells one for 100 rusty gears, once you have done a job for them. Have a saddle and a bridle with you, or there is no deal.
+- **Tame it:** catch a wild elk calf in a crate trap and feed it for about a year. Then put on a saddle and ride until it throws you off, again and again, until it is tame.
+
+# Riding
+You need both a saddle and a bridle. With a snaffle bit you steer as when you walk. With a curb bit it keeps going after one press.
+
+A medallion on it makes it yours: it shows on your map, and nobody else can take it. A bone flute calls it, as long as it is not too far away. Tie it to a fence with a rope at night.
+
+== foraging | Living off the land
+opens: 
+things: game:cattailtops, game:papyrustops, game:stick, game:flint, game:resin, game:drygrass, game:cattailroot, game:lootvessel-*
+What you can get on the first day without any metal:
+
+- **Sticks** lie under trees, and leaves drop them too.
+- **Flint and stones** lie on the ground. Knap them into a knife, an axe, a shovel and a spear.
+- **Dry grass** comes from tall grass cut with a knife. It covers the ground nearly everywhere.
+- **Reeds** by the water, cut with a knife, make baskets. The roots of cattails and tule can be cooked and eaten.
+- **Resin** drips from some trunks of pines, firs and acacias. Take it with right-click. It grows back in 7 days, as long as you leave the trunk standing.
+- **Clay** shows as coloured patches in the grass, in places that aren't too dry.
+- **Berries, mushrooms and wild crops:** where they grow is in [the plant table](table-plants). Check a mushroom's page before you eat it. Break wild crops for their seeds.
+- **Copper** lies as green stones on the grass above a small deposit. See [Where ores are](orefinding).
+- **Cracked vessels** in [ruins](ruins) hold food, seeds and tools.
+
+The game's own [starter guide](craftinginfo-starterguide) goes on from there.
+
+== offhand | Using both hands
+things: game:tongs*, game:shield-*, game:torch-*
+The slot to the left of your hotbar is your other hand. **X** swaps what is in your two hands.
+
+Anything held there makes you 20 percent hungrier, so empty it when you don't need it. Some things name another cost on their own page.
+
+What it is for:
+- a torch or lantern while you dig or fight
+- a [shield](combat)
+- a hammer while you [chisel](chiseling), or chisel metal out of a mould
+- tongs, to carry hot metal
+- a temporal gear, with a knife in the main hand, to win back temporal stability
+- ink and quill, to write in a [book](writing)
+- ingots or stones, for the plumb and square
+- a stick, for the worm grunting stick
+
+== ruins | Ruins and what is in them
+things: game:lootvessel-*, game:locatormap-*, game:clutter
+# Where they are
+- **On the surface** small ruins stand here and there. The rarest ones are at least 10,000 blocks from the middle of the world.
+- **Villages in ruins** are rarer. Towns lie at least 700 blocks apart, cities 3,000, and no city is within 2,500 blocks of the middle.
+- **Underground** they are common, from single rooms to large halls. Caves often lead to them.
+- **Dungeons** of many rooms lie 20 to 40 blocks under flat land, at least 1,500 blocks apart and 1,000 from the middle. A shaft at the surface leads down.
+- **Buried chests** are found by digging where a treasure map says.
+- **Crates of supplies** stand in the arctic, where it is -14 °C or colder on average.
+- **Trader camps** are at least 600 blocks apart. See [Traders](traders).
+
+# Cracked vessels
+Break them. The colour and the pattern tell what is in them: seeds, grain, things from the wild, ore, tools, farming goods or arctic supplies. Malefactors sometimes pick one up whole.
+
+# Maps
+Read a locator map and it marks its place on your [map](map). Treasure hunters sell treasure maps.
+
+Bring light, a ladder and a weapon. [Monsters](spawning) like dark halls as much as caves.
+
+== clutter | Old furniture and tapestries
+things: game:clutter, game:glueportion-*
+# Taking old things home
+Most of what stands in ruins breaks to pieces when you take it. In a standard world you can mend it first with glue:
+- Cook 2 resin with 2 powdered charcoal in a cooking pot to get pitch glue.
+- Use it on the thing with right-click. Its info shows how much of it is mended. At 100 percent it comes along whole.
+The settings of a world can make it easier or forbid it.
+
+# Tapestries
+They hang in ruins, in pieces that form a picture of up to four parts. Three out of four are rotten, and those give nothing. Look at a complete picture with right-click and a note about it is added to your lore journal (J).
+
+== omok | Omok
+things: game:omoktabletop, game:omokpiece-*
+A game for two on a board of 15 by 15 lines. Traders in luxuries and treasure hunters sell the board and the pieces, and both also turn up in ruins.
+
+Put the board on a table. Right-click a crossing with a piece in your hand to place it, and with an empty hand to take it back. The pieces are copper, lead and gold.
+
+The game knows no rules and doesn't keep score, so you can agree on your own. Outside the game, Omok is five in a row.
