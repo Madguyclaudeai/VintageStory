@@ -22,14 +22,21 @@ namespace Research
         /// <summary>The items and blocks whose pages point here. Each part may contain *.</summary>
         public AssetLocation[] Things = Array.Empty<AssetLocation>();
 
+        /// <summary>What a player has to find for the page to be in their journal, apart from the things it is about. Null if only those count.</summary>
+        public AssetLocation[] Opens;
+
+        /// <summary>A page that isn't about certain things, or says that it opens with nothing, is there from the start.</summary>
+        public bool OpensWhen(Uncovered seen) => (Opens ?? Things).Length == 0 || seen.FoundAny(Things) || Opens != null && seen.FoundAny(Opens);
+
         public bool IsAbout(CollectibleObject thing) => Things.Any(pattern => WildcardUtil.Match(pattern, thing.Code));
 
         /// <summary>
-        /// Reads pages in this form, where "things" and "tab" may be left out:
+        /// Reads pages in this form, where "things", "tab" and "opens" may be left out:
         /// <code>
         /// == code | Title
         /// things: game:quern-*, game:flour-*
         /// tab: wikistory
+        /// opens: game:locatormap-*
         /// Text. # starts a heading, - a list line, [words](page) is a link.
         /// </code>
         /// A "tab" before the first page counts for all that don't name one.
@@ -49,6 +56,7 @@ namespace Research
                 {
                     if (lines[0].StartsWith("things:")) topic.Things = Patterns(lines[0].Substring("things:".Length).Split(','));
                     else if (lines[0].StartsWith("tab:")) topic.Tab = lines[0].Substring("tab:".Length).Trim();
+                    else if (lines[0].StartsWith("opens:")) topic.Opens = Patterns(lines[0].Substring("opens:".Length).Split(','));
                     else break;
                 }
                 topic.Text = string.Join("\n", lines).Trim();
@@ -114,10 +122,11 @@ namespace Research
             {
                 // What the search finds would give the story away
                 bool story = topic.Tab == WikiTopicPage.StoryTab;
-                pages.Add(new WikiTopicPage(topic.Code, topic.Title, story ? "" : topic.Text, () => (story ? Lang.Get("research:wiki-spoilers") + "\n\n" : "") + WithNote(topic.Text), topic.Tab));
+                pages.Add(new WikiTopicPage(topic.Code, topic.Title, story ? "" : topic.Text, () => (story ? Lang.Get("research:wiki-spoilers") + "\n\n" : "") + WithNote(topic.Text), topic.Tab) { OpensWhen = topic.OpensWhen });
             }
-            foreach (var (code, make) in WikiTables.All) pages.Add(new WikiTopicPage("table-" + code, Lang.Get("research:table-" + code), "", () => make(capi, this), WikiTables.TabOf(code)));
-            pages.AddRange(WikiTables.Traders(capi));
+            foreach (var (code, make) in WikiTables.All) pages.Add(new WikiTopicPage("table-" + code, Lang.Get("research:table-" + code), "", () => make(capi, this), WikiTables.TabOf(code)) { OpensWhen = seen => WikiTables.OpensWhen(code, seen), Partly = seen => WikiTables.Partly(code, seen, () => make(capi, this), this) });
+            traders = WikiTables.Traders(capi).ToList();
+            pages.AddRange(traders);
             pages.AddRange(WikiTables.Lore(capi));
             clothes = WikiClothesPage.All(capi);
             pages.AddRange(clothes);
@@ -134,6 +143,13 @@ namespace Research
             }
         }
 
+        /// <summary>The page of a kind of creature or trader, by its code. Null if it has none.</summary>
+        public WikiTopicPage PageOfCreature(string code) => (WikiTopicPage)creatureItems.GetValueOrDefault("creature-" + new AssetLocation(code).Path) ?? traders.Find(page => page.Kinds.Contains(code));
+        List<WikiTraderPage> traders = new();
+
+        /// <summary>The page of creatures with this page code, or null.</summary>
+        public WikiCreaturePage CreaturePage(string pageCode) => creatureItems.Values.FirstOrDefault(page => page.PageCode == pageCode);
+
         public bool HasCreature(ItemStack stack) => creatureItems.ContainsKey(stack.Collectible.Code.Path);
 
         /// <summary>The page of the creature that an item places, or null.</summary>
@@ -142,12 +158,12 @@ namespace Research
         static string WithNote(string text) => text + "\n\n" + Lang.Get("research:wiki-numbers");
 
         /// <summary>Links to the pages that explain how to use a thing, or null.</summary>
-        public string LinksFor(ItemStack stack)
+        public string LinksFor(ItemStack stack, Uncovered seen = null)
         {
             var links = guides.Where(guide => guide.IsAbout(stack.Collectible)).Select(guide => Link(guide.Code, GuideTitle(guide.Code)))
-                .Concat(Written.Where(topic => topic.IsAbout(stack.Collectible)).Select(topic => Link(WikiTopicPage.Prefix + topic.Code, topic.Title))).ToList();
-            if (creatureItems.TryGetValue(stack.Collectible.Code.Path, out WikiCreaturePage creature)) links.Insert(0, Link(creature.PageCode, creature.Title));
-            links.AddRange(clothes.Where(set => set.Holds(stack)).Select(set => Link(set.PageCode, set.Title)));
+                .Concat(Written.Where(topic => topic.IsAbout(stack.Collectible) && seen?.Found(stack) != false).Select(topic => Link(WikiTopicPage.Prefix + topic.Code, topic.Title))).ToList();
+            if (creatureItems.TryGetValue(stack.Collectible.Code.Path, out WikiCreaturePage creature) && seen?.Opens(creature) != false) links.Insert(0, Link(creature.PageCode, creature.Title));
+            links.AddRange(clothes.Where(set => set.Holds(stack) && seen?.Opens(set) != false).Select(set => Link(set.PageCode, set.Title)));
             return links.Count == 0 ? null : string.Join("\n", links.Select(link => "• " + link));
         }
 
@@ -228,6 +244,10 @@ namespace Research
     {
         public const string Prefix = "wiki-", StoryTab = "wikistory";
         readonly System.Func<string> body;
+        /// <summary>Whether a player has uncovered the page.</summary>
+        public System.Func<Uncovered, bool> OpensWhen = _ => true;
+        /// <summary>The text for a player who has uncovered only some of it. Null if the page is either there or not.</summary>
+        public System.Func<Uncovered, string> Partly;
 
         /// <param name="searchText">What the search box looks through.</param>
         /// <param name="body">Makes the text when the page is opened, since tables take a moment and creatures arrive from the server later.</param>
@@ -242,11 +262,11 @@ namespace Research
 
         public override PageText GetPageText() => new() { Title = Title.ToSearchFriendly(), Text = Text };
 
-        public virtual RichTextComponentBase[] Parts(ICoreClientAPI capi, ActionConsumable<string> openPage)
+        public virtual RichTextComponentBase[] Parts(ICoreClientAPI capi, ActionConsumable<string> openPage, Uncovered seen = null)
         {
             CairoFont font = CairoFont.WhiteSmallText().WithLineHeightMultiplier(1.2);
             var title = VtmlUtil.Richtextify(capi, "<strong>" + Title + "</strong>\n\n", CairoFont.WhiteSmallishText());
-            return title.Concat(VtmlUtil.Richtextify(capi, WikiTopics.Format(body()), font)).ToArray();
+            return title.Concat(VtmlUtil.Richtextify(capi, WikiTopics.Format(seen != null && Partly != null ? Partly(seen) : body()), font)).ToArray();
         }
 
         public override void ComposePage(GuiComposer detailViewGui, ElementBounds textBounds, ItemStack[] allstacks, ActionConsumable<string> openDetailPageFor) =>

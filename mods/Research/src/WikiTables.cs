@@ -36,7 +36,45 @@ namespace Research
 
         /// <summary>Each thing in the handbook once.</summary>
         static IEnumerable<ItemStack> Things(ICoreClientAPI capi) =>
-            (ObjectCacheUtil.TryGet<ItemStack[]>(capi, "handbookallstacks") ?? Array.Empty<ItemStack>()).DistinctBy(stack => stack.Collectible);
+            (ObjectCacheUtil.TryGet<ItemStack[]>(capi, "handbookallstacks") ?? Array.Empty<ItemStack>()).DistinctBy(stack => stack.Collectible).Where(stack => only?.Invoke(stack) != false);
+
+        /// <summary>While a table is made for a journal: what may be in it.</summary>
+        static System.Func<ItemStack, bool> only;
+
+        /// <summary>What a player has to find for a table to be in their journal. Those that aren't here are there from the start.</summary>
+        static readonly Dictionary<string, AssetLocation[]> Openers = new Dictionary<string, string[]>
+        {
+            ["alloys"] = new[] { "game:ingot-*", "game:nugget-*" }, ["metals"] = new[] { "game:ingot-*" }, ["barrel"] = new[] { "game:barrel" }, ["crops"] = new[] { "game:crop-*", "game:seeds-*" },
+            ["light"] = new[] { "game:torch-*", "game:oillamp-*", "game:lantern-*", "game:candle" }, ["ores"] = new[] { "game:ore-*", "game:nugget-*", "game:looseores-*" },
+            ["plants"] = new[] { "game:flower-*", "game:crop-*", "game:mushroom-*", "game:fruitingbush-*", "game:tallplant-*" }, ["trees"] = new[] { "game:log-*", "game:sapling-*", "game:treeseed-*", "game:leaves*" }
+        }.ToDictionary(entry => entry.Key, entry => WikiTopic.Patterns(entry.Value));
+
+        public static bool OpensWhen(string code, Uncovered seen) => code switch
+        {
+            "fuels" => seen.DidAny(Uncovered.Burned),
+            "tools" => seen.FoundAny(thing => thing.Tool != null),
+            "weapons" => seen.FoundAny(thing => thing.Tool is EnumTool tool && (WikiFamilies.Weapons.Contains(tool) || tool == EnumTool.Knife)),
+            "food" => seen.FoundAny(thing => thing.NutritionProps != null),
+            "creatures" or "fish" => seen.Book.Facts.Values.Any(fact => Subjects.CreatureOf(fact.Subject) != null),
+            _ => !Openers.TryGetValue(code, out var things) || seen.FoundAny(things)
+        };
+
+        /// <summary>A table with only the lines the player has uncovered.</summary>
+        public static string Partly(string code, Uncovered seen, System.Func<string> make, WikiTopics topics)
+        {
+            string whole = make();
+            only = code == "fuels" ? stack => seen.Found(stack) && seen.Did(Uncovered.Burned, stack) : seen.Found;
+            try
+            {
+                string part = seen.Rows(make(), topics);
+                int all = Lines(whole), here = Lines(part);
+                // What is only counted by names isn't told apart by its links
+                return part.Contains("#9a9184") || here >= all ? part : part + "\n\n" + Uncovered.Grey(Lang.Get("research:part-rows", all - here));
+            }
+            finally { only = null; }
+        }
+
+        static int Lines(string text) => text.Split('\n').Count(line => line.StartsWith("- "));
 
         /// <summary>Names of things with the same numbers: a few in full with a link, the rest counted.</summary>
         /// <param name="spelled">Up to how many things of one kind are named one by one.</param>
@@ -90,7 +128,7 @@ namespace Research
             return Text("crops-intro") + "\n\n" + string.Join("\n", crops.Select(crop => (crop, name: new ItemStack(crop).GetName())).OrderBy(one => one.name, StringComparer.CurrentCulture).Select(one =>
             {
                 BlockCropProperties props = one.crop.CropProps;
-                return "- **" + one.name + ":** " + Text("crops-line", props.RequiredNutrient, Number(props.NutrientConsumption), DaysToGrow(capi, props), Number(props.ColdDamageBelow), Number(props.HeatDamageAbove));
+                return "- **" + WikiTopics.Link(capi, new ItemStack(one.crop), one.name) + ":** " + Text("crops-line", props.RequiredNutrient, Number(props.NutrientConsumption), DaysToGrow(capi, props), Number(props.ColdDamageBelow), Number(props.HeatDamageAbove));
             }));
         }
 

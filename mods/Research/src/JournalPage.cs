@@ -1,93 +1,187 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Cairo;
+using HarmonyLib;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
+using Vintagestory.API.Datastructures;
 using Vintagestory.GameContent;
 
 namespace Research
 {
     /// <summary>
-    /// A page of the player's own journal. It says what they have found out about a thing, and grows as they hold more: unlike the full wiki,
-    /// a recipe here only shows what they have had in hand.
+    /// Turns the wiki's page of a thing into what a player's journal shows of it. <see cref="Wiki.Improve"/> makes both; this only decides which
+    /// sections are filled in. One that isn't keeps its heading, in grey, with a line on how to uncover it.
     /// </summary>
     public class JournalPage
     {
+        const int MaxNamed = 3;
+
         readonly ICoreClientAPI capi;
         readonly KnownRecipes recipes;
         readonly WikiFamilies families;
-        readonly System.Func<string, bool> hasPage;
-        readonly ActionConsumable<string> openPage;
-        readonly System.Func<ItemStack, bool> visit;
         readonly HowToGet howToGet;
+        readonly Action<ItemStack> open;
 
-        /// <param name="visit">Makes a page for something that isn't in the journal, to be opened next.</param>
-        public JournalPage(ICoreClientAPI capi, KnownRecipes recipes, WikiFamilies families, System.Func<string, bool> hasPage, ActionConsumable<string> openPage, System.Func<ItemStack, bool> visit, HowToGet howToGet)
+        public Uncovered Seen { get; }
+        /// <summary>What came from what, as the player saw it.</summary>
+        public System.Func<IEnumerable<RichTextComponentBase>> Notes = () => Array.Empty<RichTextComponentBase>();
+        /// <summary>Opens the same page of the full wiki, or null where that isn't offered.</summary>
+        public Action FullWiki;
+
+        public JournalPage(ICoreClientAPI capi, Uncovered seen, KnownRecipes recipes, WikiFamilies families, HowToGet howToGet, Action<ItemStack> open)
         {
-            this.visit = visit;
-            this.howToGet = howToGet;
             this.capi = capi;
             this.recipes = recipes;
             this.families = families;
-            this.hasPage = hasPage;
-            this.openPage = openPage;
+            this.howToGet = howToGet;
+            this.open = open;
+            Seen = seen;
         }
 
-        /// <summary>The journal's own page for a thing: the thing itself, or how to make its kind.</summary>
-        public string PageFor(ItemStack stack)
-        {
-            string thing = JournalNews.PageOf(stack.Collectible);
-            string make = families.Of(stack) is WikiFamily family ? JournalNews.MakePrefix + family.Key : null;
-            return hasPage(thing) || make == null || !hasPage(make) ? thing : make;
-        }
+        public void Open(ItemStack stack) => open(stack);
 
-        void Open(ItemStack stack)
-        {
-            string page = PageFor(stack);
-            if (hasPage(page) || visit(stack)) openPage(page);
-            else capi.TriggerIngameError(this, "research-unknown", Lang.Get("research:page-unknown"));
-        }
+        // ---- What is hidden ----
 
-        /// <param name="intro">The picture, name and description.</param>
-        /// <param name="lines">What the player noted, as sentences.</param>
-        /// <param name="findings">What came from what, as they saw it.</param>
-        /// <param name="wiki">Opens the thing's page in the full wiki, or null where that isn't offered.</param>
-        public RichTextComponentBase[] Compose(ItemStack stack, List<RichTextComponentBase> intro, IEnumerable<string> lines, IEnumerable<RichTextComponentBase> findings, Action wiki)
-        {
-            var parts = intro;
-            Collecting collect = Wiki.AddTools(capi, parts, stack, recipes, Open);
-            if (collect?.ForHarvest == true) DropMaterialFacts(parts);
-            bool held = recipes.HasHeld(stack);
-            var ways = recipes.WaysTo(stack);
-            string status = Lang.Get(held ? "research:wiki-held" : "research:wiki-unheld");
-            if (ways.Count > 0) status += " " + Lang.Get("research:wiki-canmake");
-            parts.Add(new ClearFloatTextComponent(capi, 7));
-            // Nobody ever holds a growing crop
-            if (held || ways.Count > 0 || collect?.Whole != ToolFit.Useless) ThingPage.AddText(capi, parts, "<font color=\"" + (held ? "#9edb8f" : "#f2c14e") + "\">" + status + "</font>");
-            string notes = string.Join("\n", lines);
-            if (notes.Length > 0) ThingPage.AddText(capi, parts, notes);
+        /// <summary>Fuel that is worth a note. Nearly everything burns, but nobody wants to be told to burn a chair.</summary>
+        bool IsFuel(ItemStack stack) => stack.Collectible.CombustibleProps?.BurnTemperature > 0 &&
+            (ResearchSystem.Of(capi)?.Content.Observations ?? new()).Any(note => note.Code is "burns" or "log" && note.Fits(stack.Collectible));
 
-            if (ways.Count > 0) parts.AddRange(HowToMake(ways));
-            var toGet = held || ways.Count > 0 ? new() : howToGet.Parts(stack, Open);
-            parts.AddRange(toGet);
-            parts.AddRange(Wiki.Uses(capi, stack, recipes, Open));
-            parts.Add(new ClearFloatTextComponent(capi, 14));
-            parts.AddRange(findings);
-            parts.Add(new ClearFloatTextComponent(capi, 7));
-            if (toGet.Count == 0) ThingPage.AddText(capi, parts, "<font color=\"#b8a88f\"><i>" + Lang.Get("research:journal-grows") + "</i></font>");
-            if (wiki != null)
+        bool HidesBurning(ItemStack stack) => IsFuel(stack) && !Seen.Did(Uncovered.Burned, stack);
+
+        /// <summary>Columns of the table of versions that aren't filled in yet.</summary>
+        public IEnumerable<string> HiddenStats(ItemStack stack) => HidesBurning(stack) ? new[] { "burns", "burntime" } : Array.Empty<string>();
+
+        /// <summary>The kinds the player has found, and the one that the page is about.</summary>
+        public List<ItemStack> Kinds(WikiFamily family, ItemStack stack) => family.Versions.Where(one => Seen.Found(one) || one.Collectible == stack.Collectible).ToList();
+
+        /// <summary>A section with nothing in it yet.</summary>
+        List<RichTextComponentBase> Missing(string title, string how)
+        {
+            CairoFont grey = CairoFont.WhiteSmallText().WithColor(new[] { 0.6, 0.57, 0.52, 1 });
+            return new()
             {
-                parts.Add(new ClearFloatTextComponent(capi, 7));
-                parts.Add(new LinkTextComponent(capi, Lang.Get("research:journal-wiki") + "\n", CairoFont.WhiteSmallText(), _ => wiki()));
-            }
-            return parts.ToArray();
+                new ClearFloatTextComponent(capi, 14),
+                new RichTextComponent(capi, title + "\n", grey.Clone().WithWeight(FontWeight.Bold)),
+                new RichTextComponent(capi, how + "\n", grey)
+            };
         }
+
+        static readonly AccessTools.FieldRef<ItemstackTextComponent, DummySlot> SlotOf = AccessTools.FieldRefAccess<ItemstackTextComponent, DummySlot>("slot");
+
+        /// <summary>The page as the game writes it, less what the player hasn't uncovered.</summary>
+        public RichTextComponentBase[] Reduce(RichTextComponentBase[] parts, ItemStack stack)
+        {
+            var (intro, sections) = Wiki.TakeApart(parts);
+            var result = new List<RichTextComponentBase>(intro);
+            if (HidesBurning(stack)) DropLines(result, "Burn temperature: {0}°C", "Burn duration: {0}s");
+
+            bool seen = Seen.Found(stack), held = recipes.HasHeld(stack);
+            var ways = recipes.WaysTo(stack);
+            string lacking = ways.Count == 0 && held && recipes.Nearest(stack) is KnownWay nearest ? Some(recipes.Unheld(nearest)) : "";
+            string created = Lang.Get("Created by"), broken = Lang.Get("Drops when broken"), alloyed = Lang.Get("Alloyed from");
+            var get = Wiki.GetTitles.Select(title => Lang.Get(title)).ToHashSet();
+            var use = Wiki.UseTitles.Select(title => Lang.Get(title)).ToHashSet();
+
+            var categories = new WikiCategories();
+            if (ways.Count > 0) result.AddRange(HowToMake(created, ways, categories));
+            // Never had it, and can't make it: the way to get it is told in full
+            else if (!held) result.AddRange(howToGet.Parts(stack, Open));
+            else if (lacking.Length > 0) result.AddRange(Missing(created, Lang.Get("research:part-recipe", lacking)));
+
+            foreach (var (title, its) in sections)
+            {
+                if (title == created)
+                {
+                    // Ways that aren't recipes, such as what an animal or a plant turns into
+                    if (held && ways.Count == 0 && lacking.Length == 0) result.AddRange(OnlyKnown(title, its, "research:part-sources", null));
+                    continue;
+                }
+                if (title == broken)
+                {
+                    if (Seen.Did(Uncovered.Broke, stack)) result.AddRange(its);
+                    else if (seen) result.AddRange(Missing(title, Lang.Get("research:part-drops")));
+                }
+                else if (get.Contains(title))
+                {
+                    if (held) result.AddRange(title == alloyed ? Whole(title, its, stack) : OnlyKnown(title, its, "research:part-sources", null));
+                }
+                else if (use.Contains(title))
+                {
+                    // What can be made right now is pictured further up
+                    if (held) result.AddRange(OnlyKnown(title, its, "research:part-uses", recipes.MadeWith(stack.Collectible, true)));
+                }
+                else if (seen) result.AddRange(its);
+            }
+            if (seen && HidesBurning(stack)) result.AddRange(Missing(Lang.Get("research:part-burning"), Lang.Get("research:part-burning-how")));
+            result.AddRange(Wiki.Lists(capi, "research:wiki-fits", categories.All, Open));
+            return result.ToArray();
+        }
+
+        static List<ItemStack> Pictured(RichTextComponentBase part) => part switch
+        {
+            SlideshowItemstackTextComponent { overrideCurrentItemStack: null, ShowTooltip: true } show => show.Itemstacks.Where(stack => stack != null).ToList(),
+            ItemstackTextComponent one when SlotOf(one).Itemstack is ItemStack stack => new() { stack },
+            _ => null
+        };
+
+        /// <summary>A mix is only told as a whole.</summary>
+        List<RichTextComponentBase> Whole(string title, List<RichTextComponentBase> parts, ItemStack stack)
+        {
+            var unknown = parts.SelectMany(part => Pictured(part) ?? new()).Where(one => !Seen.Found(one)).ToList();
+            return unknown.Count == 0 || Seen.Did(Uncovered.Alloyed, stack) ? parts : Missing(title, Lang.Get("research:part-sources", Some(unknown)));
+        }
+
+        /// <summary>Takes the pictures of things the player doesn't know off a section.</summary>
+        /// <param name="told">Things that the page shows already.</param>
+        List<RichTextComponentBase> OnlyKnown(string title, List<RichTextComponentBase> parts, string how, List<ItemStack> told)
+        {
+            var elsewhere = told?.Select(stack => (object)families.Of(stack) ?? stack.Collectible).ToHashSet();
+            var kept = new List<RichTextComponentBase>();
+            var unknown = new List<ItemStack>();
+            int pictures = 0;
+            foreach (RichTextComponentBase part in parts)
+            {
+                if (Pictured(part) is not { Count: > 0 } all)
+                {
+                    kept.Add(part);
+                    continue;
+                }
+                unknown.AddRange(all.Where(stack => !Seen.Knows(stack)));
+                var known = all.Where(stack => Seen.Knows(stack) && elsewhere?.Contains((object)families.Of(stack) ?? stack.Collectible) != true).ToList();
+                if (known.Count == 0) continue;
+                pictures++;
+                if (part is SlideshowItemstackTextComponent show) show.Itemstacks = known.ToArray();
+                kept.Add(part);
+            }
+            // Only words, such as the names of animals
+            if (pictures == 0 && unknown.Count == 0) return told == null ? parts : new();
+            if (unknown.Count == 0) return pictures == 0 ? new() : kept;
+            string more = Lang.Get(how, Some(unknown));
+            if (pictures == 0) return Missing(title, more);
+            kept.Add(new ClearFloatTextComponent(capi, 3));
+            kept.Add(new RichTextComponent(capi, more + "\n", CairoFont.WhiteDetailText().WithColor(new[] { 0.6, 0.57, 0.52, 1 })));
+            return kept;
+        }
+
+        /// <summary>Names a few things, one of each kind, and counts the rest.</summary>
+        string Some(IEnumerable<ItemStack> stacks)
+        {
+            var titles = stacks.Select(recipes.TitleOf).Distinct().ToList();
+            string few = string.Join(", ", titles.Take(MaxNamed));
+            return titles.Count > MaxNamed ? Lang.Get("research:part-more", few, titles.Count - MaxNamed) : few;
+        }
+
+        // ---- Text ----
 
         /// <summary>That a plant is made of plant and burns is no help to someone who wants to pick it. The stage is told with the harvest.</summary>
-        void DropMaterialFacts(List<RichTextComponentBase> intro)
+        public void DropMaterialFacts(List<RichTextComponentBase> intro) => DropLines(intro, "Material: ", "Burn temperature: {0}°C", "Burn duration: {0}s", "Stage: {0}/{1}");
+
+        void DropLines(List<RichTextComponentBase> intro, params string[] keys)
         {
-            var starts = new[] { "Material: ", "Burn temperature: {0}°C", "Burn duration: {0}s", "Stage: {0}/{1}" }.Select(key => Lang.GetUnformatted(key).Split('{')[0].Trim()).Where(start => start.Length > 0).ToList();
+            var starts = keys.Select(key => Lang.GetUnformatted(key).Split('{')[0].Trim()).Where(start => start.Length > 0).ToList();
             for (int i = intro.Count - 1; i >= 0; i--)
             {
                 if (intro[i].GetType() != typeof(RichTextComponent)) continue;
@@ -102,10 +196,9 @@ namespace Research
 
         // ---- Recipes ----
 
-        List<RichTextComponentBase> HowToMake(List<KnownWay> ways)
+        List<RichTextComponentBase> HowToMake(string title, List<KnownWay> ways, WikiCategories categories)
         {
-            var parts = Wiki.Section(capi, "research:journal-make", null);
-            var categories = new WikiCategories();
+            var parts = new List<RichTextComponentBase> { new ClearFloatTextComponent(capi, 14), new RichTextComponent(capi, title + "\n", CairoFont.WhiteSmallText().WithWeight(FontWeight.Bold)) };
             var grids = GridRecipes(ways);
             foreach (WikiRecipe recipe in grids) recipe.Legend(categories);
             foreach (WikiRecipe recipe in grids)
@@ -123,7 +216,6 @@ namespace Research
                 double hours = (way.Recipe as BarrelRecipe)?.SealHours ?? 0;
                 Step(parts, hours > 0 ? Lang.Get("research:make-barrel-sealed", Math.Round(hours)) : Lang.Get("research:make-barrel"), way.Ingredients.Where(ingredient => ingredient != null).SelectMany(recipes.HeldFor));
             }
-            parts.AddRange(Wiki.Lists(capi, "research:journal-fits", categories.All, Open));
             return parts;
         }
 

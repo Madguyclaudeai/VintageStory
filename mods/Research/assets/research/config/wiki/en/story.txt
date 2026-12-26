@@ -1,4 +1,5 @@
 == storyline | The story, step by step
+opens: game:locatormap-treasurehunter, game:locatormap-resonancearchive, game:letter-*
 tab: wikistory
 things: 
 Each world has one line of old places that belong together. They are far apart, and the distances here are for a standard world. The land around them is protected, so you can't dig your way in.
@@ -24,6 +25,7 @@ Bring the Lens to [Tobias](tobias), 2,000 to 3,000 blocks east of the village. H
 That is as far as the story goes in this version of the game. What it is all about is in [What happened to the world](worldhistory).
 
 == resonancearchives | The Resonance Archives
+opens: game:locatormap-resonancearchive
 tab: wikistory
 things: 
 A library and a great machine in a huge cavern, below a plateau of hills 4,000 to 6,000 blocks south of where you started.
@@ -61,6 +63,7 @@ A skeleton at the entrance lacks an arm. Something big tore it off. Find the arm
 It is full of monsters. Bring armour, light and something to climb with.
 
 == nadiya | The village of Nadiya
+opens: game:letter-faded
 tab: wikistory
 things: 
 The one village where people still live, 6,000 to 8,000 blocks east of the Lazaret. You can walk everywhere, but not build or dig.
@@ -82,6 +85,7 @@ What they sell and buy is on their own pages in this tab.
 Show the faded letter to Agnieszka for the map to Tobias' cave. Ask Gerhardt about the Devastation for the map there, and insist. If you lose a map, they give you another.
 
 == devastation | The Devastation
+opens: game:locatormap-devastationarea
 tab: wikistory
 things: 
 A dead land of rust, about 1,400 blocks across, 7,000 to 8,000 blocks south of Nadiya. A broken tower stands in the middle. Nothing grows here.
@@ -99,6 +103,7 @@ So when a stair is broken in one time, look at it in the other. Only so do you g
 It rests at the very top. Take it and bring it to [Tobias](tobias).
 
 == tobias | Tobias
+opens: game:locatormap-cavetobias
 tab: wikistory
 things: game:tobtlocator-*, game:schematic-customtranslocator, game:tobtlocatorpart
 The old alchemist of the recordings lives in a flooded cave, 2,000 to 3,000 blocks east of Nadiya and 1,000 to 2,000 south. The machines around him leave you alone. Leave them alone too.
@@ -119,6 +124,7 @@ Build it at home and it takes you to his cave and back. It belongs to whoever se
 Tobias Holtz was a farmhand who broke into the house of the Falx family to steal, and became the best friend of the lord's son Jonas instead. He fell ill with the Rot and was brought to the Lazaret. When the great machine woke, the Rot was gone from him, but so were a leg and much of his flesh. That was more than five hundred years ago. He helped to found Nadiya, where they call him a saint.
 
 == worldhistory | What happened to the world
+opens: game:lore-*, game:tuningcylinder-*
 tab: wikistory
 things: 
 Pieced together from the notes, tapestries and talks in the game. You find them all in [the lore journal](lore).

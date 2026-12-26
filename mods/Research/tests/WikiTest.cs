@@ -377,7 +377,8 @@ namespace ResearchTests
             sapi.Logger.Notification("[wikitest] noted as fuel: {0}", string.Join(", ", allStacks.Where(stack => ResearchSystem.Of(sapi).Content.Observations.Find(one => one.Code == "burns").Fits(stack.Collectible)).Select(stack => families.Of(stack)?.Title).Distinct()));
 
             var topics = new WikiTopics(capi);
-            topics.AddPages(new List<GuiHandbookPage>());
+            var wikiPages = new List<GuiHandbookPage>();
+            topics.AddPages(wikiPages);
             topics.SetNature(new CreaturePacket { Creatures = WikiCreature.Collect(sapi), Places = WikiPlace.Collect(sapi) });
             RichTextComponentBase[] Page(string code) { ItemStack stack = Thing(code); return Wiki.Improve(capi, new GuiHandbookItemStackPage(capi, stack), Original(stack), new KnowledgeBook(), topics, families, _ => true, recipes); }
             foreach (string code in new[] { "fruitingbush-wild-cranberry-free", "leaves-placed-oak", "tallplant-coopersreed-land-normal-free", "loosestones-basalt-free", "drygrass", "stick", "flint", "firestarter", "cattailtops", "planks-oak-ud", "log-placed-oak-ud", "bread-spelt-perfect", "soil-medium-normal", "rock-basalt", "hammer-copper", "ore-poor-hematite-limestone", "ingot-copper", "tallgrass-tall-free" }) Picture(Page(code), System.IO.Path.Combine(folder, "page-" + code + ".png"));
@@ -396,7 +397,8 @@ namespace ResearchTests
                 recipes.Hold(Thing(code).Collectible, day);
             }
             book.Learn(new Fact("item:game:stick", "observed/stick", "research:obs-stick") { Day = 2 });
-            Give("Families", families); Give("Topics", topics); Give("Recipes", recipes); Give("Book", book);
+            Give("Families", families); Give("Topics", topics); Give("Recipes", recipes); Give("Book", book); Give("WikiPages", wikiPages);
+            HarmonyLib.AccessTools.Field(typeof(ResearchClient), "capi").SetValue(client, capi);
             ResearchSystem system = ResearchSystem.Of(sapi);
             HarmonyLib.AccessTools.Field(typeof(ResearchSystem), "<Client>k__BackingField").SetValue(system, client);
             HarmonyLib.AccessTools.Field(typeof(ResearchClient), "system").SetValue(client, system);
@@ -408,9 +410,9 @@ namespace ResearchTests
                 var journal = new JournalDialog(capi, system.Content, () => book) { Looked = (page, all) => { looked.Add(all ? "all" : page ?? "journal"); book.Look(new LookedPacket { Day = book.NewestDay, Page = page, All = all }); } };
                 HarmonyLib.AccessTools.Field(typeof(ResearchClient), "journal").SetValue(client, journal);
                 object Get(string field) => HarmonyLib.AccessTools.Field(typeof(GuiDialogHandbook), field).GetValue(journal);
-                List<GuiHandbookPage> List(string category) { return ((List<GuiHandbookPage>)Get("allHandbookPages")).Where(page => !page.IsDuplicate && page.CategoryCode == category).ToList(); }
+                List<GuiHandbookPage> List(string category) { return ((List<GuiHandbookPage>)Get("allHandbookPages")).Where(page => !page.IsDuplicate && (category == JournalDialog.ThingCategory ? page is ThingPage { WasFound: true } : category == JournalDialog.MakeCategory ? page is ThingPage { CanMake: true, WasFound: false } : page.CategoryCode == category)).ToList(); }
                 var things = List(JournalDialog.ThingCategory).Cast<ThingPage>().ToList();
-                var make = List(JournalDialog.MakeCategory).Cast<MakeablePage>().ToList();
+                var make = List(JournalDialog.MakeCategory).Cast<ThingPage>().ToList();
                 Check("the journal puts new things on top and marks them", things.Count == 3 && things[0].Title == "Stick" && things[0].IsNew && !things[1].IsNew && !things[2].IsNew, string.Join(", ", things.Select(page => page.Title + (page.IsNew ? " NEW" : ""))));
                 Check("the journal lists what can be made", make.Any(page => page.Title == "Firestarter" && page.IsNew), string.Join(", ", make.Select(page => page.Title + (page.IsNew ? " NEW" : ""))));
                 // On a server, things don't have the part that writes their page
@@ -462,6 +464,7 @@ namespace ResearchTests
                 foreach (CollectibleObject kind in kinds) try { if (Own(kind) == null) broken.Add(kind.Code.Path); } catch (Exception e) { if (kind is not BlockMeal) broken.Add(kind.Code.Path + " " + e); }
                 Check("whatever a player looks at gets a page", broken.Count == 0, broken.Count + " of " + kinds.Count + ": " + string.Join(", ", broken.Take(15)));
 
+                Unify(folder, client, topics, wikiPages, Thing);
                 JournalWindow(folder, system, families, recipes, topics, client, Thing);
 
                 // Opening one new page leaves the marks of the others
@@ -469,7 +472,7 @@ namespace ResearchTests
                 journal.MarkOutdated();
                 journal.Refresh();
                 string makeNew = Marked(JournalDialog.MakeCategory), thingsNew = Marked(JournalDialog.ThingCategory);
-                Check("opening a new page takes the mark off that page alone", looked.Count == 1 && looked[0].Contains("firestarter") && makeNew.Length > 0 && !makeNew.Contains("firestarter") && thingsNew.Contains("stick"), makeNew.Split(", ").Length + " of " + make.Count + " recipes and " + thingsNew + " are still new; told of " + string.Join(", ", looked));
+                Check("opening a new page takes the mark off that page alone", looked.Count > 0 && looked.All(code => code.Contains("firestarter")) && makeNew.Length > 0 && !makeNew.Contains("firestarter") && thingsNew.Contains("stick"), makeNew.Split(", ").Length + " of " + make.Count + " recipes and " + thingsNew + " are still new; told of " + string.Join(", ", looked));
                 journal.MarkOutdated();
                 journal.Refresh();
                 Check("the marks are the same after the journal is made anew", Marked(JournalDialog.MakeCategory) == makeNew && Marked(JournalDialog.ThingCategory) == thingsNew);
@@ -481,7 +484,7 @@ namespace ResearchTests
                 journal.MarkOutdated();
                 journal.Refresh();
                 Check("what comes later is new again", Marked(JournalDialog.ThingCategory) == "item-feather", Marked(null));
-                foreach (var page in List(JournalDialog.GuideCategory)) sapi.Logger.Notification("[wikitest] journal page {0}: {1}", page.PageCode, string.Join(", ", System.Text.RegularExpressions.Regex.Matches(((TextPage)page).GetPageText().Text, "handbook://[^\"]+").Select(match => match.Value)));
+                foreach (var page in List(JournalDialog.GuideCategory)) sapi.Logger.Notification("[wikitest] journal page {0}: {1}", page.PageCode, string.Join(", ", System.Text.RegularExpressions.Regex.Matches(page.GetPageText().Text, "handbook://[^\"]+").Select(match => match.Value)));
             }
             finally { HarmonyLib.AccessTools.Field(typeof(ResearchSystem), "<Client>k__BackingField").SetValue(system, null); system.Config.HandbookInJournal = true; }
 Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 1920, 1080, 1) is (1862, 1022) && JournalSymbol.PlaceFor("topleft", 1920, 1080, 2) is (28, 28) && JournalSymbol.PlaceFor("off", 1920, 1080, 1) == null);
@@ -500,6 +503,128 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
                 ctx.Restore();
             }
             surface.WriteToPng(System.IO.Path.Combine(folder, "symbol.png"));
+        }
+
+        /// <summary>The journal is the wiki with only what the player has uncovered: a new one shows little, and says how to go on. A full one shows everything.</summary>
+        void Unify(string folder, ResearchClient client, WikiTopics topics, List<GuiHandbookPage> wikiPages, System.Func<string, ItemStack> thing)
+        {
+            var system = ResearchSystem.Of(sapi);
+            var (bookBefore, recipesBefore) = (client.Book, client.Recipes);
+            void Give(string property, object value) => HarmonyLib.AccessTools.Field(typeof(ResearchClient), "<" + property + ">k__BackingField").SetValue(client, value);
+            void Learn(string code, string property, string value = null) => client.Book.Learn(new Fact(Subjects.Of(thing(code)), property, value) { Day = client.Book.NewestDay + 0.01 });
+            void Hold(string code) { Learn(code, "handled"); client.Recipes.Hold(thing(code).Collectible, 1); }
+            void Fresh() { Give("Book", new KnowledgeBook { LastLooked = -1 }); Give("Recipes", new KnownRecipes(capi, families)); }
+            (List<GuiHandbookPage> Pages, JournalDialog Journal) Make()
+            {
+                var journal = new JournalDialog(capi, system.Content, () => client.Book);
+                HarmonyLib.AccessTools.Field(typeof(ResearchClient), "journal").SetValue(client, journal);
+                return (((List<GuiHandbookPage>)HarmonyLib.AccessTools.Field(typeof(GuiDialogHandbook), "allHandbookPages").GetValue(journal)).Where(page => !page.IsDuplicate).ToList(), journal);
+            }
+            RichTextComponentBase[] Text(GuiHandbookPage page) => (RichTextComponentBase[])HarmonyLib.AccessTools.Method(typeof(ThingPage), "GetPageText", new[] { typeof(ICoreClientAPI), typeof(ItemStack[]), typeof(ActionConsumable<string>) }).Invoke(page, new object[] { capi, null, (ActionConsumable<string>)(_ => true) });
+            // On a server, things don't have the part that writes their page
+            RichTextComponentBase[] Read(ThingPage page)
+            {
+                CollectibleObject about = page.Stack.Collectible;
+                CollectibleBehavior[] own = about.CollectibleBehaviors;
+                var writer = new CollectibleBehaviorHandbookTextAndExtraInfo(about);
+                writer.OnLoaded(capi);
+                about.CollectibleBehaviors = own.Append(writer).ToArray();
+                try { return Text(page); } finally { about.CollectibleBehaviors = own; }
+            }
+            HashSet<string> Headings(IEnumerable<RichTextComponentBase> parts) => parts.OfType<RichTextComponent>().Where(part => part.GetType() == typeof(RichTextComponent) && part.Font?.FontWeight == FontWeight.Bold && part.DisplayText.EndsWith('\n')).Select(part => part.DisplayText.Trim()).ToHashSet();
+            var before = HarmonyLib.AccessTools.Field(typeof(ResearchClient), "journal").GetValue(client);
+            try
+            {
+                Fresh();
+                Learn("log-grown-walnut-ud", "examined");
+                var (pages, journal) = Make();
+                var logs = pages.OfType<ThingPage>().ToList();
+                string first = Words(Read(logs[0]));
+                Picture(Read(logs[0]), System.IO.Path.Combine(folder, "logs-1.png"));
+                Check("a walnut trunk opens the page of logs, with its name", logs.Count == 1 && logs[0].Title == "Logs" && first.Contains("Walnut log") && !first.Contains("game:") && !first.Contains("Oak"), first.Replace("\n", " | "));
+                Check("it says how to go on", first.Contains("Break one") && first.Contains("How it burns") && !first.Contains("Burn temperature"));
+                Check("the pages of the wiki that need nothing are there from the start", pages.OfType<SharedPage>().Count() is > 8 and < 60, string.Join(", ", pages.OfType<SharedPage>().Select(page => page.Title)));
+
+                foreach (string code in new[] { "log-placed-walnut-ud", "log-placed-oak-ud", "leaves-placed-oak", "leavesbranchy-placed-birch", "stick", "drygrass", "flint", "rock-granite", "rock-basalt" }) Hold(code);
+                Learn("log-grown-walnut-ud", "drops", "block:game:log-placed-walnut-ud");
+                (pages, journal) = Make();
+                var things = pages.OfType<ThingPage>().Where(page => page.WasFound).ToList();
+                Check("logs of all trees are one entry, and so are leaves", things.Count(page => page.Title == "Logs") == 1 && things.Count(page => page.Title == "Leaves") == 1 && things.Count == 6, string.Join(", ", things.Select(page => page.Title)));
+                ThingPage log = things.First(page => page.Title == "Logs");
+                string second = Words(Read(log));
+                WikiVersionsTile table = Read(log).OfType<WikiVersionsTile>().FirstOrDefault();
+                Check("its page has the kinds that were found, and no more", table?.Pictures == 2 && table.Framed == 1 && table.Columns.Count == 0 && second.Contains("2 of "), table?.Pictures + ", " + table?.Framed + ": " + second.Replace("\n", " | "));
+                Check("a click on the other wood turns the page to it", log.Show(JournalNews.PageOf(thing("log-placed-walnut-ud").Collectible)) != log.Show(JournalNews.PageOf(thing("log-placed-oak-ud").Collectible)) || log.Stack.Collectible.Code.Path.Contains("oak"));
+                Picture(Read(log), System.IO.Path.Combine(folder, "logs-2.png"));
+                Picture(Read(things.First(page => page.Title == "Leaves")), System.IO.Path.Combine(folder, "leaves-2.png"));
+                Learn("log-placed-oak-ud", "fuel", "medium/long");
+                (pages, journal) = Make();
+                log = pages.OfType<ThingPage>().First(page => page.Title == "Logs");
+                log.Show(JournalNews.PageOf(thing("log-placed-walnut-ud").Collectible));
+                table = Read(log).OfType<WikiVersionsTile>().First();
+                Check("burning one kind tells about all kinds", table.Columns.Contains("burntime") && !Words(Read(log)).Contains("How it burns"), string.Join(", ", table.Columns));
+                Picture(Read(log), System.IO.Path.Combine(folder, "logs-3.png"));
+                SharedPage fuels = pages.OfType<SharedPage>().FirstOrDefault(page => page.PageCode == "wiki-table-fuels");
+                string fuel = fuels == null ? "no table" : Words(((WikiTopicPage)fuels.Page).Parts(capi, _ => true, new Uncovered(capi, client.Book, client.Recipes, families)));
+                Check("a table has the lines that were uncovered", fuel.Contains("more lines") && fuel.Contains("log") && !fuel.Contains("oke"), fuel.Replace("\n", " | "));
+
+                // Creatures
+                string wolf = sapi.World.EntityTypes.First(type => type.Code.Path.StartsWith("wolf") && topics.PageOfCreature(type.Code.ToString()) != null).Code.ToString();
+                bool none = !pages.OfType<SharedPage>().Any(page => page.Page is WikiCreaturePage);
+                client.Book.Learn(new Fact(Subjects.Creature(wolf), Subjects.Met) { Day = 5 });
+                (pages, journal) = Make();
+                var met = pages.OfType<SharedPage>().Where(page => page.Page is WikiCreaturePage).ToList();
+                string Creature() => Words(((WikiCreaturePage)met[0].Page).Parts(capi, _ => true, new Uncovered(capi, client.Book, client.Recipes, families)));
+                string looked = Creature();
+                client.Book.Learn(new Fact(Subjects.Creature(wolf), Subjects.Hunted) { Day = 5 });
+                Check("a creature has a page once it was met, and tells what it leaves once it was hunted", none && met.Count == 1 && met[0].IsNew && looked.Contains("Hunt one") && !Creature().Contains("Hunt one"), looked.Replace("\n", " | "));
+
+                // Everything found and done: the journal is the wiki
+                var clock = Stopwatch.StartNew();
+                Fresh();
+                foreach (CollectibleObject one in allStacks.Select(stack => stack.Collectible).Distinct())
+                {
+                    foreach (string property in new[] { "handled", "drops", "fuel", "alloyed" }) client.Book.Facts[Fact.KeyOf(Subjects.Of(one), property)] = new Fact(Subjects.Of(one), property, property == "fuel" ? "low/short" : "") { Day = 1 };
+                    client.Recipes.Hold(one, 1);
+                }
+                foreach (var type in sapi.World.EntityTypes) foreach (string property in new[] { Subjects.Met, Subjects.Hunted }) client.Book.Learn(new Fact(Subjects.Creature(type.Code.ToString()), property) { Day = 1 });
+                long filled = clock.ElapsedMilliseconds;
+                clock.Restart();
+                (pages, journal) = Make();
+                long made = clock.ElapsedMilliseconds;
+                var have = pages.OfType<ThingPage>().Select(page => page.Title).ToHashSet();
+                var lacking = families.All.Where(family => !have.Contains(family.Title)).Select(family => family.Title).Concat(wikiPages.Where(page => !page.PageCode.StartsWith("wiki-lore-") && !pages.Any(one => one.PageCode == page.PageCode)).Select(page => page.PageCode)).ToList();
+                var extra = pages.OfType<ThingPage>().Count() - families.All.Count;
+                Check("a full journal has every page of the wiki", lacking.Count == 0 && extra == 0, pages.Count + " pages, " + extra + " too many, lacks " + string.Join(", ", lacking.Take(20)) + "; filled in " + filled + " ms, made in " + made + " ms");
+                var odd = new List<string>();
+                foreach (string code in new[] { "log-placed-oak-ud", "leaves-placed-oak", "stick", "flint", "firestarter", "hammer-copper", "ingot-tinbronze", "ore-poor-hematite-limestone", "rock-granite", "drygrass", "planks-oak-ud" })
+                {
+                    ItemStack stack = thing(code);
+                    var page = pages.OfType<ThingPage>().First(one => one.Codes.Contains(JournalNews.PageOf(stack.Collectible)));
+                    page.Show(JournalNews.PageOf(stack.Collectible));
+                    var mine = Read(page);
+                    var wiki = Wiki.Improve(capi, new GuiHandbookItemStackPage(capi, stack), Original(stack), client.Book, topics, families, _ => true, client.Recipes);
+                    var (own, all) = (Headings(mine), Headings(wiki));
+                    // What can be made at once is only pictured once
+                    if (Words(mine).Contains(Lang.Get("research:wiki-now"))) all.Remove(Lang.Get("Ingredient for"));
+                    // What the letters stand for, which depends on the recipes shown
+                    all.ExceptWith(new[] { Lang.Get("research:wiki-fits"), Lang.Get("research:wiki-versions") });
+                    if (!own.IsSupersetOf(all)) odd.Add(code + ": lacks " + string.Join("/", all.Except(own)) + ", has " + string.Join("/", own.Except(all)));
+                    if (Words(mine).Contains("Not known yet") || Words(mine).Contains("Still to find")) odd.Add(code + " still has gaps: " + string.Join(" / ", Words(mine).Split('\n').Where(line => line.Contains("Not known yet") || line.Contains("Still to find"))));
+                    if (code == "log-placed-oak-ud") { Picture(mine, System.IO.Path.Combine(folder, "logs-full.png")); Picture(wiki, System.IO.Path.Combine(folder, "logs-wiki.png")); }
+                }
+                Check("a full page has the sections of the wiki's", odd.Count == 0, string.Join("; ", odd));
+
+                // Names
+                var raw = sapi.World.Collectibles.Where(one => one?.Code != null && one.Id != 0 && one is not BlockMeal && !Subjects.HasName(Subjects.Named(one)) && families.Of(one) == null).GroupBy(one => one.ItemClass + one.FirstCodePart()).Select(kind => kind.First().Code.Path + " (" + kind.Count() + ")").ToList();
+                sapi.Logger.Notification("[wikitest] without a name or a page: {0}", string.Join(", ", raw));
+            }
+            finally
+            {
+                Give("Book", bookBefore);
+                Give("Recipes", recipesBefore);
+                HarmonyLib.AccessTools.Field(typeof(ResearchClient), "journal").SetValue(client, before);
+            }
         }
 
         /// <summary>The list and the page side by side: clicks, arrow keys, Back, and pictures of it.</summary>
@@ -531,10 +656,10 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
             {
                 journal.ShowTab(null);
                 string Tabs() => string.Join(" / ", ((GuiTab[])Get("tabs")).Select(tab => (tab.Active ? "*" : "") + tab.Name.TrimStart('•', ' ')));
-                Check("the journal opens on what is new, split up by kind", Tabs().StartsWith("What's new (") && Tabs().Contains("*Things /") && ((GuiTab[])Get("tabs")).Length <= 8, Tabs());
+                Check("the journal opens on what is new, split up by kind", Tabs().StartsWith("What's new (") && Tabs().Contains("*Things /") && ((GuiTab[])Get("tabs")).Length <= 13, Tabs());
                 HarmonyLib.AccessTools.Method(typeof(JournalDialog), "Compose").Invoke(journal, null);
                 var list = List();
-                string names = string.Join(", ", list.Select(page => ((ThingPage)page).Title));
+                string names = string.Join(", ", list.Select(page => page is ThingPage one ? one.Title : page.PageCode));
                 Check("each thing is listed once", list.Count > 10 && list.GroupBy(page => ((ThingPage)page).Title).All(same => same.Count() == 1) && journal.HasPage("block-leaves-grown-birch") == journal.HasPage("block-leaves-placed-birch"), names);
                 Check("list and page are one window", Get("overviewGui") == Get("detailViewGui") && Gui().GetFlatList("stacklist") != null && Gui().GetRichtext("richtext") != null && Open().Length == 0);
                 Paint("window-start");
@@ -558,7 +683,7 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
 
                 HarmonyLib.AccessTools.Method(typeof(JournalDialog), "Back").Invoke(journal, null);
                 while (((System.Collections.ICollection)Get("browseHistory")).Count > 0) HarmonyLib.AccessTools.Method(typeof(JournalDialog), "Back").Invoke(journal, null);
-                journal.ShowTab(JournalDialog.ThingCategory);
+                journal.ShowTab("wiki-plants");
                 string thingTabs = Tabs();
                 int part = List().Count;
                 Paint("window-things");
@@ -568,7 +693,7 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
                 journal.OpenDetailPageFor("item-knife-generic-flint");
                 string jumped = Tabs();
                 Check("a long list is split up by kind, and every entry is in one of them", part < list.Count && thingTabs.Contains("Plants and land") && makeTabs != thingTabs, thingTabs + "; " + makeTabs);
-                Check("a page opened from the world shows where it stands", jumped.Contains("*Tools and gear") && Open() == "item-knife-generic-flint", jumped);
+                Check("a page opened from the world shows where it stands", jumped.Contains("*Tools /") && Open() == "item-knife-generic-flint", jumped);
                 journal.ShowTab(JournalDialog.NewCategory);
 
                 int flax = List().FindIndex(page => page.PageCode.Contains("flax"));
@@ -582,7 +707,7 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
                 int found = List().Count;
                 Click(0);
                 Check("no tab is marked during a search", !Tabs().Contains('*'), Tabs());
-                Check("a search stays while reading what it found", found is > 0 and < 8 && List().Count == found && Gui().GetTextInput("searchField").GetText() == "flint", found);
+                Check("a search stays while reading what it found", found is > 0 and < 20 && List().Count == found && Gui().GetTextInput("searchField").GetText() == "flint", found);
                 for (int i = 0; i < 80; i++) HarmonyLib.AccessTools.Method(typeof(JournalDialog), "Back").Invoke(journal, null);
                 Check("Back goes to the start and stops there", Open().Length == 0);
                 journal.ShowTab(JournalDialog.NewCategory);
@@ -612,6 +737,7 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
                 journal.Refresh();
                 journal.ShowTab(JournalDialog.GuideCategory);
                 foreach (GuiHandbookPage page in List()) { journal.OpenDetailPageFor(page.PageCode); Paint("guide-" + page.PageCode); }
+                foreach (string code in new[] { "wiki-trees", "wikitopic-craft" }) { journal.ShowTab(code); Click(0); Paint("window-" + code); }
 
                 var library = new LibraryDialog(capi, system.Content, _ => { });
                 HarmonyLib.AccessTools.Method(typeof(JournalDialog), "Compose").Invoke(library, null);
@@ -677,8 +803,8 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
             Check("every link on them goes somewhere", dead.Count == 0, dead.Count + ": " + string.Join(", ", dead.Take(40)));
 
             var things = allStacks.Select(stack => stack.Collectible).Distinct().ToList();
-            Check("the first lines of every page are understood", topics.Written.All(topic => !Regex.IsMatch(topic.Text, "^(things|tab):", RegexOptions.Multiline)), "");
-            var unused = topics.AllLinked.SelectMany(topic => topic.Things.Where(pattern => !things.Any(thing => WildcardUtil.Match(pattern, thing.Code))).Select(pattern => topic.Code + " " + pattern)).ToList();
+            Check("the first lines of every page are understood", topics.Written.All(topic => !Regex.IsMatch(topic.Text, "^(things|tab|opens):", RegexOptions.Multiline)), "");
+            var unused = topics.AllLinked.SelectMany(topic => topic.Things.Concat(topic.Opens ?? Array.Empty<AssetLocation>()).Where(pattern => !things.Any(thing => WildcardUtil.Match(pattern, thing.Code))).Select(pattern => topic.Code + " " + pattern)).ToList();
             Check("every pattern fits something", unused.Count == 0, string.Join(", ", unused));
             var linked = things.Count(thing => topics.LinksFor(new ItemStack(thing)) != null);
             var most = things.OrderByDescending(thing => topics.LinksFor(new ItemStack(thing))?.Count(c => c == '•') ?? 0).First();

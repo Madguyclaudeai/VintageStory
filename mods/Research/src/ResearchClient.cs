@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
 using Vintagestory.GameContent;
@@ -75,11 +76,14 @@ namespace Research
             Outdate();
         }
 
-        void Outdate()
+        internal void Outdate()
         {
             news = null;
             journal?.MarkOutdated();
         }
+
+        /// <summary>The wiki's pages that aren't about a thing. The journal shares them.</summary>
+        public List<GuiHandbookPage> WikiPages { get; set; }
 
         /// <summary>The journal's pages with something new on them.</summary>
         public Dictionary<string, double> News => news ??= JournalNews.Of(capi.World, Book, system.Content, Recipes);
@@ -166,27 +170,31 @@ namespace Research
             ItemStack hovered = capi.World.Player.InventoryManager.CurrentHoveredSlot?.Itemstack;
             string page = hovered == null ? null : GuiHandbookItemStackPage.PageCodeForStack(new ItemStack(hovered.Collectible));
             journal.Refresh();
-            if (hovered != null && !journal.HasPage(page) && system.Config.HandbookInJournal)
-            {
-                OpenHandbook(hovered);
-                Wiki.Handbook(capi).ignoreNextKeyPress = true;
-                return true;
-            }
             journal.TryOpen();
             journal.ignoreNextKeyPress = true;
-            if (hovered != null) journal.OpenDetailPageFor(page);
+            if (hovered != null) OpenPage(page);
             return true;
         }
 
         void OpenPage(string pageCode)
         {
             if (!journal.IsOpened()) journal.Refresh();
-            if (!journal.HasPage(pageCode) && system.Config.HandbookInJournal)
-            {
-                OpenHandbook(null);
-                Wiki.Handbook(capi).OpenDetailPageFor(pageCode);
-            }
-            else journal.OpenPage(pageCode);
+            // What the player hasn't found has a page to look up how to get it
+            if (!journal.HasPage(pageCode) && ThingOf(pageCode) is ItemStack stack) pageCode = JournalNews.PageOf(stack.Collectible);
+            if (!journal.HasPage(pageCode) && ThingOf(pageCode) is ItemStack unfound) journal.Visit(unfound);
+            journal.OpenPage(pageCode);
+        }
+
+        /// <summary>Opens the journal's page of a thing, found or not.</summary>
+        public void Open(ItemStack stack) => OpenPage(JournalNews.PageOf(stack.Collectible));
+
+        /// <summary>The thing that a page of the wiki is about.</summary>
+        ItemStack ThingOf(string pageCode)
+        {
+            if (Families.Of(pageCode)?.Versions.Find(one => GuiHandbookItemStackPage.PageCodeForStack(one) == pageCode) is ItemStack stack) return stack;
+            string[] split = pageCode.Split('-', 2);
+            CollectibleObject thing = split.Length < 2 ? null : split[0] switch { "item" => capi.World.GetItem(new AssetLocation(split[1])), "block" => capi.World.GetBlock(new AssetLocation(split[1])), _ => null };
+            return thing == null || thing.IsMissing || thing.Id == 0 ? null : new ItemStack(thing);
         }
 
         /// <param name="about">The item to open the page of, or null for the overview.</param>
@@ -202,8 +210,18 @@ namespace Research
         bool OnExamineKey(KeyCombination combination)
         {
             ItemStack stack = capi.World.Player.InventoryManager.CurrentHoveredSlot?.Itemstack;
+            if (stack == null && capi.World.Player.CurrentEntitySelection?.Entity is Entity creature && Topics.PageOfCreature(creature.Code.ToString()) is WikiTopicPage about)
+            {
+                channel.SendPacket(new ExaminePacket { Entity = creature.EntityId });
+                if (journal.IsOpened()) journal.TryClose();
+                NoteAtOnce(Subjects.Creature(creature.Code.ToString()), Subjects.Met);
+                journal.Refresh();
+                journal.OpenPage(about.PageCode);
+                journal.ignoreNextKeyPress = true;
+                return true;
+            }
             BlockPos pos = stack == null ? capi.World.Player.CurrentBlockSelection?.Position : null;
-            CollectibleObject target = pos != null ? capi.World.BlockAccessor.GetBlock(pos) : (stack ?? capi.World.Player.InventoryManager.ActiveHotbarSlot?.Itemstack)?.Collectible;
+            CollectibleObject target = pos != null ? Subjects.At(capi.World, pos) : (stack ?? capi.World.Player.InventoryManager.ActiveHotbarSlot?.Itemstack)?.Collectible;
             if (target?.Code == null || target is Block { Id: 0 })
             {
                 capi.TriggerIngameError(this, "research-nothing", Lang.Get("research:examine-nothing"));
@@ -223,6 +241,12 @@ namespace Research
             return true;
         }
 
+        void NoteAtOnce(string subject, string property)
+        {
+            if (!Book.Knows(subject, property)) Book.Learn(new Fact(subject, property) { Day = Math.Max(Book.NewestDay, capi.World.Calendar?.TotalDays ?? 0) });
+            Outdate();
+        }
+
         /// <summary>Writes down what the server is about to, so that the page can open right away. The journal may pause the game, and the server with it.</summary>
         void NoteAtOnce(CollectibleObject target)
         {
@@ -236,8 +260,6 @@ namespace Research
             foreach (ObservationDef observation in system.Content.Observations.Where(observation => observation.Fits(target))) Note("observed/" + observation.Code, observation.Text);
             Outdate();
         }
-
-        public bool InJournal(string page) => journal?.HasPage(page) == true;
 
         /// <summary>Makes a page for something the player hasn't found, so that they can look up how to get it.</summary>
         public bool Visit(ItemStack stack) => journal?.Visit(stack) == true;

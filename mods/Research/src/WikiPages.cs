@@ -142,10 +142,15 @@ namespace Research
             }
 
             // What goes by one name needs only one page
+            var joined = new Dictionary<WikiFamily, WikiFamily>();
             All = families.Values.GroupBy(family => family.Versions[0].Class + family.Versions[0].Collectible.Code.Domain + family.Versions[0].Collectible.FirstCodePart() + family.Title).Select(same =>
             {
                 WikiFamily family = same.First();
-                foreach (WikiFamily other in same.Skip(1)) family.Versions.AddRange(other.Versions);
+                foreach (WikiFamily other in same.Skip(1))
+                {
+                    family.Versions.AddRange(other.Versions);
+                    joined[other] = family;
+                }
                 return family;
             }).ToList();
             foreach (var same in All.GroupBy(family => family.Title.ToLowerInvariant()).Where(same => same.Count() > 1)) TellApart(same.ToList());
@@ -158,6 +163,13 @@ namespace Research
                     byPage[GuiHandbookItemStackPage.PageCodeForStack(stack)] = family;
                     byThing.TryAdd(stack.Collectible, family);
                 }
+            }
+            // The handbook leaves out what grows in the world, such as the trunks of trees
+            foreach (CollectibleObject thing in api.World.Collectibles)
+            {
+                if (thing?.Code == null || byThing.ContainsKey(thing)) continue;
+                WikiPageRule rule = rules.Find(one => one.Things.Any(pattern => WildcardUtil.Match(pattern, thing.Code))).Rule;
+                if (families.TryGetValue(KeyOf(new ItemStack(thing), rule), out WikiFamily family)) byThing[thing] = joined.GetValueOrDefault(family) ?? family;
             }
             ready = true;
             Sorted?.Invoke();
@@ -198,7 +210,7 @@ namespace Research
             return Lang.GetIfExists("research:page-" + string.Join("-", rule.By.Select(group => thing.Variant[group]).Prepend(rule.Name)), shared) ?? Lang.GetIfExists("research:page-" + rule.Name, shared) ?? shared;
         }
 
-        string CategoryOf(ItemStack stack)
+        public string CategoryOf(ItemStack stack)
         {
             CollectibleObject thing = stack.Collectible;
             string category = sorted.Find(one => WildcardUtil.Match(one.Thing, thing.Code)).Category;
@@ -311,7 +323,11 @@ namespace Research
         {
             ResearchClient client = ResearchSystem.Of(___capi)?.Client;
             if (client == null || ___capi.IsShuttingDown) return;
+            // The pages that aren't about a thing, for the journal to share
+            client.WikiPages = __result.Where(page => page is not GuiHandbookItemStackPage && !page.IsDuplicate).ToList();
+            __result.InsertRange(0, GuidePage.Whole(___capi));
             __result = WikiFamilyPage.Merge(___capi, __result, client.Families, client.Topics.HasCreature);
+            client.Outdate();
         }
     }
 
@@ -378,7 +394,7 @@ namespace Research
 
         static void Postfix(ref GuiTab[] __result, ref int curTab, List<string> ___categoryCodes, string ___currentCatgoryCode)
         {
-            __result = Tabs(___categoryCodes, ___currentCatgoryCode);
+            __result = Tabs(___categoryCodes, ___currentCatgoryCode ?? First);
             curTab = Math.Max(IndexOf(__result, ___currentCatgoryCode), IndexOf(__result, First));
         }
 
@@ -386,17 +402,20 @@ namespace Research
         public static int IndexOf(GuiTab[] tabs, string category) => Array.FindIndex(tabs ?? Array.Empty<GuiTab>(), tab => tab is HandbookTab and not GroupTab && ((HandbookTab)tab).CategoryCode == category);
 
         /// <param name="codes">The categories of the game and of other mods.</param>
-        /// <param name="open">The category that is listed. Only its group shows what is inside.</param>
-        public static GuiTab[] Tabs(IEnumerable<string> codes, string open)
+        /// <param name="open">The category that is listed. Only its group shows what is inside. None if null.</param>
+        /// <param name="has">Whether there is anything in a category. The others are left out.</param>
+        public static GuiTab[] Tabs(IEnumerable<string> codes, string open, System.Func<string, bool> has = null)
         {
             var others = codes.Where(code => code != "stack" && !WikiFamilies.Groups.Any(group => group.Categories.Contains(code))).ToList();
-            string openGroup = WikiFamilies.GroupOf(open);
+            string openGroup = open == null ? null : WikiFamilies.GroupOf(open);
             var tabs = new List<GuiTab>();
-            foreach (var (group, categories) in WikiFamilies.Groups)
+            foreach (var (group, all) in WikiFamilies.Groups)
             {
+                var categories = (group == "guides" ? all.Concat(others) : all).Where(code => has?.Invoke(code) != false).ToArray();
+                if (categories.Length == 0) continue;
                 tabs.Add(new GroupTab { CategoryCode = categories[0], Name = Lang.Get("research:group-" + group), PaddingTop = tabs.Count == 0 ? 0 : 6 });
                 if (group != openGroup) continue;
-                foreach (string code in group == "guides" ? categories.Concat(others) : categories)
+                foreach (string code in categories)
                     tabs.Add(new HandbookTab { CategoryCode = code, Name = Inside + (Lang.GetIfExists("research:category-" + code) ?? Lang.Get("handbook-category-" + code)) });
             }
             for (int i = 0; i < tabs.Count; i++) tabs[i].DataInt = i;

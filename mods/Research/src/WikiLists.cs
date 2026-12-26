@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using HarmonyLib;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
@@ -284,7 +285,7 @@ namespace Research
         // ---- Pages with a list of their own ----
 
         /// <summary>A page for each kind of trader, with everything they may have on offer.</summary>
-        public static IEnumerable<GuiHandbookPage> Traders(ICoreClientAPI capi)
+        public static IEnumerable<WikiTraderPage> Traders(ICoreClientAPI capi)
         {
             var kinds = capi.World.EntityTypes.Where(type => type?.Attributes?["tradePropsFile"].AsString() != null).GroupBy(type => AssetLocation.Create(type.Attributes["tradePropsFile"].AsString(), type.Code.Domain).WithPathAppendixOnce(".json"));
             foreach (var kind in kinds)
@@ -295,18 +296,21 @@ namespace Research
                 if (goods == null) continue;
                 string name = WikiNames.Shared(kind.Select(WikiCreature.NameOf).Distinct().ToList());
                 bool story = kind.All(type => type.Class != "EntityTrader");
-                yield return new WikiTopicPage("goods-" + kind.Key.Path.Split('/')[^1].Split('.')[0], Text("goods", name), "", () => (story ? Lang.Get("research:wiki-spoilers") + "\n\n" : "") + Goods(capi, goods), story ? WikiTopicPage.StoryTab : "wikitopic");
+                yield return new WikiTraderPage(kind.Select(type => type.Code.ToString()).ToHashSet(), "goods-" + kind.Key.Path.Split('/')[^1].Split('.')[0], Text("goods", name), "", () => (story ? Lang.Get("research:wiki-spoilers") + "\n\n" : "") + Goods(capi, goods), story ? WikiTopicPage.StoryTab : "wikitopic");
             }
         }
 
         /// <summary>A page for each tale that books, tapestries and the like tell bit by bit.</summary>
         public static IEnumerable<GuiHandbookPage> Lore(ICoreClientAPI capi)
         {
+            // Which tales the player has a piece of, by the game's own journal of them
+            var told = AccessTools.FieldRefAccess<ModJournal, Journal>("ownJournal");
             foreach (var (_, tale) in capi.Assets.GetMany<JournalAsset>(capi.Logger, "config/lore/"))
             {
                 if (tale.Code == null || tale.Title == null || tale.Pieces == null) continue;
                 yield return new WikiTopicPage("lore-" + tale.Code, Text("lore", Lang.Get(tale.Title)), "", () => Lang.Get("research:wiki-spoilers") + "\n\n" + Text("lore-intro", tale.Pieces.Length) + "\n\n"
-                    + string.Join("\n\n", tale.Pieces.Select(piece => Lang.Get(piece).Replace("___NEWPAGE___", "").Trim())), WikiTopicPage.StoryTab);
+                    + string.Join("\n\n", tale.Pieces.Select(piece => Lang.Get(piece).Replace("___NEWPAGE___", "").Trim())), WikiTopicPage.StoryTab)
+                    { OpensWhen = _ => capi.ModLoader.GetModSystem<ModJournal>() is ModJournal lore && told(lore)?.Entries?.Any(entry => entry?.LoreCode == tale.Code) == true };
             }
         }
 
@@ -328,6 +332,19 @@ namespace Research
         }
     }
 
+    /// <summary>What a kind of trader deals in.</summary>
+    public class WikiTraderPage : WikiTopicPage
+    {
+        /// <summary>The codes of the people who trade so.</summary>
+        public HashSet<string> Kinds { get; }
+
+        public WikiTraderPage(HashSet<string> kinds, string code, string title, string searchText, System.Func<string> body, string category) : base(code, title, searchText, body, category)
+        {
+            Kinds = kinds;
+            OpensWhen = seen => kinds.Any(seen.Met);
+        }
+    }
+
     /// <summary>Clothes that belong together, from hat to shoes.</summary>
     public class WikiClothesPage : WikiTopicPage
     {
@@ -337,7 +354,11 @@ namespace Research
 
         readonly List<ItemStack> clothes;
 
-        WikiClothesPage(string code, string title, List<ItemStack> clothes) : base("clothes-" + code, title, string.Join(" ", clothes.Select(stack => stack.GetName())), null, WikiFamilies.CategoryPrefix + "clothing") => this.clothes = clothes;
+        WikiClothesPage(string code, string title, List<ItemStack> clothes) : base("clothes-" + code, title, string.Join(" ", clothes.Select(stack => stack.GetName())), null, WikiFamilies.CategoryPrefix + "clothing")
+        {
+            this.clothes = clothes;
+            OpensWhen = seen => clothes.Any(seen.Found);
+        }
 
         /// <summary>The body part and the set in the code of a garment: "clothes-foot-hunter-boots", or "clothes-nadiya-foot-hunter" for the people of one place.</summary>
         static (string Part, string Set) Split(CollectibleObject thing)
@@ -371,8 +392,9 @@ namespace Research
 
         public bool Holds(ItemStack stack) => clothes.Any(one => one.Collectible == stack.Collectible);
 
-        public override RichTextComponentBase[] Parts(ICoreClientAPI capi, ActionConsumable<string> openPage)
+        public override RichTextComponentBase[] Parts(ICoreClientAPI capi, ActionConsumable<string> openPage, Uncovered seen = null)
         {
+            var clothes = seen == null ? this.clothes : this.clothes.Where(seen.Found).ToList();
             var parts = VtmlUtil.Richtextify(capi, "<strong>" + Title + "</strong>\n", CairoFont.WhiteSmallishText()).ToList();
             parts.Add(new ClearFloatTextComponent(capi, 7));
             parts.Add(new WikiListTile(capi, clothes, stack => openPage(Wiki.PageOf(capi, stack))));
@@ -382,7 +404,8 @@ namespace Research
             double Warmth(ItemStack stack) => stack.ItemAttributes?["warmth"].AsDouble() ?? 0;
             var lines = clothes.Select(stack => "- " + WikiTopics.Link(capi, stack) + (Warmth(stack) > 0 ? ": " + Lang.Get("research:clothes-warmth", Number(Warmth(stack))) : ""));
             string text = Lang.Get("research:clothes-total", Number(clothes.GroupBy(stack => Split(stack.Collectible).Part).Sum(part => part.Max(Warmth)))) + "\n\n" + string.Join("\n", lines);
-            var wearers = capi.ModLoader.GetModSystem<CharacterSystem>().characterClasses.Where(one => one.Enabled && one.Gear?.Count(gear => clothes.Any(stack => stack.Collectible.Code.Equals(gear.Code))) >= Least).Select(one => Lang.Get("characterclass-" + one.Code)).ToList();
+            if (clothes.Count < this.clothes.Count) text += "\n\n" + Uncovered.Grey(Lang.Get("research:part-kinds", this.clothes.Count - clothes.Count));
+            var wearers = capi.ModLoader.GetModSystem<CharacterSystem>().characterClasses.Where(one => one.Enabled && one.Gear?.Count(gear => this.clothes.Any(stack => stack.Collectible.Code.Equals(gear.Code))) >= Least).Select(one => Lang.Get("characterclass-" + one.Code)).ToList();
             if (wearers.Count > 0) text += "\n\n" + Lang.Get("research:clothes-class", string.Join(", ", wearers));
             text += "\n\n" + Lang.Get("research:clothes-where");
             parts.AddRange(VtmlUtil.Richtextify(capi, WikiTopics.Format(text), CairoFont.WhiteSmallText().WithLineHeightMultiplier(1.2)));

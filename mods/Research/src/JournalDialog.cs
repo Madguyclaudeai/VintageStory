@@ -14,7 +14,7 @@ namespace Research
     /// <summary>The handbook window, filled only with what the player has found out.</summary>
     public class JournalDialog : GuiDialogHandbook
     {
-        public const string GuideCategory = "research-guide", ThingCategory = "stack", MakeCategory = "research-make";
+        public const string GuideCategory = "guide", ThingCategory = "stack", MakeCategory = "research-make";
 
         static readonly AccessTools.FieldRef<GuiDialogHandbook, List<GuiHandbookPage>> AllPages =
             AccessTools.FieldRefAccess<GuiDialogHandbook, List<GuiHandbookPage>>("allHandbookPages");
@@ -41,26 +41,43 @@ namespace Research
 
         protected JournalDialog(ICoreClientAPI capi, OnCreatePagesDelegate createPages) : base(capi, createPages, ComposePage) { }
 
+        /// <summary>The pages of the wiki that the player has uncovered, and the player's own step by step pages.</summary>
         static List<GuiHandbookPage> CreatePages(ICoreClientAPI capi, ResearchContent content, KnowledgeBook book)
         {
+            ResearchClient client = ResearchSystem.Of(capi)?.Client;
+            WikiFamilies families = client?.Families;
+            KnownRecipes recipes = client?.Recipes;
+            var seen = new Uncovered(capi, book, recipes, families);
             var pages = new List<GuiHandbookPage>();
             pages.AddRange(content.Pages.Where(page => page.IsUnlocked(book)).Select(page => new GuidePage(capi, page, book, true)));
+            pages.AddRange((client?.WikiPages ?? new()).Where(seen.Opens).Select(page => new SharedPage(capi, page, seen)));
 
-            var recipes = ResearchSystem.Of(capi)?.Client?.Recipes;
-            if (recipes != null) pages.AddRange(recipes.Known().Values.Select(makeable => new MakeablePage(capi, makeable, book.About(makeable.Example), book)).OrderBy(page => page.Title, StringComparer.CurrentCulture));
-
-            // Everything the player has a fact about gets a page
+            // Everything the player has a fact about has a page. All kinds of a thing share it, as in the wiki.
+            var makeable = recipes?.Known().ToDictionary(entry => entry.Key, entry => entry.Value) ?? new();
             var things = book.Facts.Values
                 .GroupBy(fact => fact.Subject)
                 .Select(facts => (facts, collectible: Subjects.Resolve(capi.World, facts.Key)))
                 .Where(entry => entry.collectible != null)
-                // Leaves that grew and leaves that were placed, or the stages of a crop, are one thing to a player. What was found last stands for all.
-                .GroupBy(entry => (entry.collectible.ItemClass, entry.collectible.Code.Domain, entry.collectible.FirstCodePart(), new ItemStack(entry.collectible).GetName()))
+                // A trunk in the woods is the log it gives
+                .Select(entry => (entry.facts, entry.collectible, named: Subjects.Named(entry.collectible)))
+                // The game has no words for a few things, such as fire, so there is nothing to list
+                .Where(entry => Subjects.HasName(entry.named) || families?.Of(entry.named) != null)
+                // Leaves that grew and leaves that were placed, or the stages of a crop, are one kind to a player. What was found last stands for all.
+                .GroupBy(entry => (entry.named.ItemClass, entry.named.Code.Domain, entry.named.FirstCodePart(), new ItemStack(entry.named).GetName()))
                 .Select(same => same.OrderByDescending(entry => entry.facts.Max(fact => fact.Day)).ToList())
-                .Select(same => ThingPage.TryMake(capi, same[0].collectible, same.SelectMany(entry => entry.facts).DistinctBy(fact => fact.Property).ToList(), book, same.Select(entry => entry.collectible).ToList()))
-                .Where(page => page != null)
-                .ToList();
-            // Cattails in the bag and cattails by the water are two things with one name
+                .Select(same => (day: same[0].facts.Max(fact => fact.Day), version: new ThingVersion(same.SelectMany(entry => new[] { entry.collectible, entry.named }).Distinct().ToList(), same.SelectMany(entry => entry.facts).DistinctBy(fact => fact.Property).ToList())))
+                .GroupBy(entry => (object)families?.Of(entry.version.Kinds[0]) ?? entry.version)
+                .Select(same =>
+                {
+                    var family = same.Key as WikiFamily;
+                    Makeable known = null;
+                    if (family != null) makeable.Remove(family.Key, out known);
+                    return ThingPage.TryMake(capi, same.OrderByDescending(entry => entry.day).Select(entry => entry.version).ToList(), seen, family, known);
+                }).ToList();
+            // What was never held, but can be made
+            things.AddRange(makeable.Values.Select(known => ThingPage.TryMake(capi, new() { new ThingVersion(new() { known.Example.Collectible }, new()) }, seen, known.Family, known)));
+            things.RemoveAll(page => page == null);
+            // An item and a block with one name and no page in the wiki
             foreach (var same in things.GroupBy(page => page.Title).Where(same => same.Count() > 1).ToList())
                 foreach (ThingPage page in same.Where(page => page.Stack.Block != null)) page.Specify();
             pages.AddRange(things.OrderBy(page => page.TextCacheTitle, StringComparer.CurrentCulture));
@@ -93,20 +110,28 @@ namespace Research
 
         // ---- Tabs ----
 
-        /// <summary>The kind of thing a page is about, as the wiki sorts them, or what kind of page it is among the new ones.</summary>
-        string PartOf(GuiHandbookPage page, string main) =>
-            main == NewCategory ? page.CategoryCode : page is ThingPage thing && ResearchSystem.Of(capi)?.Client?.Families?.Of(thing.Stack) is WikiFamily family ? WikiFamilies.GroupOf(WikiFamilies.CategoryPrefix + family.Category) : "other";
+        /// <summary>What part of a tab a page is in: the kind of page among the new ones, else one of the wiki's groups.</summary>
+        static string PartOf(GuiHandbookPage page, string main) =>
+            main != NewCategory ? WikiFamilies.GroupOf(page.CategoryCode) : page is not ThingPage thing ? GuideCategory : thing.WasFound ? ThingCategory : MakeCategory;
 
-        IEnumerable<GuiHandbookPage> PagesOf(string main) => AllPages(this).Where(page => !page.IsDuplicate && (main == NewCategory ? fresh?.Contains(page) == true : page.CategoryCode == main));
+        /// <summary>The tabs at the top have pages of all categories. The others are the categories of the wiki.</summary>
+        bool IsIn(GuiHandbookPage page, string main) => main switch
+        {
+            NewCategory => fresh?.Contains(page) == true,
+            MakeCategory => page is ThingPage { CanMake: true },
+            _ => page.CategoryCode == main
+        };
 
-        /// <summary>What a tab is split up into. Nothing if its list is short.</summary>
+        IEnumerable<GuiHandbookPage> PagesOf(string main) => AllPages(this).Where(page => !page.IsDuplicate && IsIn(page, main));
+
+        /// <summary>What a tab at the top is split up into. Nothing if its list is short.</summary>
         List<string> PartsOf(string main)
         {
-            if (main == GuideCategory) return new();
+            if (main is not (NewCategory or MakeCategory)) return new();
             var pages = PagesOf(main).ToList();
             if (pages.Count <= LongList) return new();
             var there = pages.Select(page => PartOf(page, main)).ToHashSet();
-            var order = main == NewCategory ? new[] { ThingCategory, GuideCategory, MakeCategory } : WikiFamilies.Groups.Select(group => group.Code).Append("other");
+            var order = main == NewCategory ? new[] { ThingCategory, GuideCategory, MakeCategory } : WikiFamilies.Groups.Select(group => group.Code);
             var parts = order.Where(there.Contains).ToList();
             return parts.Count > 1 ? parts : new();
         }
@@ -115,8 +140,15 @@ namespace Research
         protected virtual string Resolve(string code)
         {
             string[] split = (code ?? NewCategory).Split('/');
-            string main = split[0] is ThingCategory or MakeCategory or NewCategory ? split[0] : GuideCategory;
-            if (main == NewCategory && !(fresh?.Count > 0)) main = GuideCategory;
+            string main = split[0];
+            if (main == NewCategory && !(fresh?.Count > 0) || main == MakeCategory && !PagesOf(main).Any()) main = GuideCategory;
+            if (main is not (NewCategory or MakeCategory))
+            {
+                if (PagesOf(main).Any()) return main;
+                // The first of its group with something in it
+                string group = WikiFamilies.GroupOf(main);
+                return WikiFamilies.Groups.First(one => one.Code == group).Categories.FirstOrDefault(one => PagesOf(one).Any()) ?? GuideCategory;
+            }
             var parts = PartsOf(main);
             return parts.Count == 0 ? main : main + "/" + (split.Length > 1 && parts.Contains(split[1]) ? split[1] : parts[0]);
         }
@@ -124,7 +156,7 @@ namespace Research
         protected virtual bool Belongs(GuiHandbookPage page, string code)
         {
             string[] split = code.Split('/');
-            return (split[0] == NewCategory ? fresh?.Contains(page) == true : page.CategoryCode == split[0]) && (split.Length == 1 || PartOf(page, split[0]) == split[1]);
+            return IsIn(page, split[0]) && (split.Length == 1 || PartOf(page, split[0]) == split[1]);
         }
 
         /// <summary>Leaves only the pages of the open tab in the list.</summary>
@@ -149,7 +181,7 @@ namespace Research
                 tabs.Add(parts.Count > 0 ? new GroupTab { Name = name, CategoryCode = main, PaddingTop = tabs.Count == 0 ? 0 : 6 } : new HandbookTab { Name = name, CategoryCode = main, PaddingTop = tabs.Count == 0 ? 0 : 6 });
                 foreach (string part in parts)
                 {
-                    string key = part switch { GuideCategory => "new-guides", ThingCategory => "new-things", MakeCategory => "new-make", _ => "group-" + part };
+                    string key = main == MakeCategory ? "group-" + part : part switch { GuideCategory => "new-guides", ThingCategory => "new-things", _ => "new-make" };
                     tabs.Add(new HandbookTab { Name = HandbookTabsPatch.Inside + Lang.Get("research:" + key), CategoryCode = main + "/" + part });
                 }
             }
@@ -159,9 +191,12 @@ namespace Research
                 int count = fresh.Count(page => ((INewPage)page).IsNew);
                 Add(NewCategory, count == 0 ? Lang.Get("research:tab-new") : Lang.Get("research:tab-news", Lang.Get("research:tab-new"), count));
             }
-            Add(GuideCategory, Lang.Get("research:tab-guides"));
-            Add(ThingCategory, Lang.Get("research:tab-things"));
-            Add(MakeCategory, Lang.Get("research:tab-make"));
+            if (PagesOf(MakeCategory).Any()) Add(MakeCategory, Lang.Get("research:tab-make"));
+            // The rest is as in the wiki
+            var there = AllPages(this).Where(page => !page.IsDuplicate).Select(page => page.CategoryCode).ToHashSet();
+            var groups = HandbookTabsPatch.Tabs(there, open is NewCategory or MakeCategory ? null : open, there.Contains);
+            if (groups.Length > 0 && tabs.Count > 0) groups[0].PaddingTop = 18;
+            tabs.AddRange(groups);
             if (ResearchSystem.Of(capi).Config.HandbookInJournal) tabs.Add(new HandbookTab { Name = Lang.Get("research:tab-handbook"), CategoryCode = HandbookCategory, PaddingTop = 26 });
             for (int i = 0; i < tabs.Count; i++) tabs[i].DataInt = i;
             curTab = HandbookTabsPatch.IndexOf(tabs.ToArray(), code);
@@ -426,7 +461,7 @@ namespace Research
             Compose();
         }
 
-        protected virtual string TabOf(GuiHandbookPage page) => page.CategoryCode + "/" + PartOf(page, page.CategoryCode);
+        protected virtual string TabOf(GuiHandbookPage page) => page.CategoryCode;
 
         public override bool OpenDetailPageFor(string pageCode)
         {
@@ -447,10 +482,12 @@ namespace Research
         /// <summary>Makes a page for something the player hasn't found. It can be opened, but isn't listed, and is gone when the journal is made anew.</summary>
         public bool Visit(ItemStack stack)
         {
-            if (ThingPage.TryMake(capi, stack.Collectible, new(), new KnowledgeBook()) is not ThingPage page) return false;
+            ResearchClient client = ResearchSystem.Of(capi)?.Client;
+            var seen = new Uncovered(capi, client?.Book ?? new(), client?.Recipes, client?.Families);
+            if (ThingPage.TryMake(capi, new() { new ThingVersion(new() { stack.Collectible }, new()) }, seen, client?.Families?.Of(stack)) is not ThingPage page) return false;
             page.Unlisted = true;
             AllPages(this).Add(page);
-            pageNumberByPageCode[page.PageCode] = AllPages(this).Count - 1;
+            foreach (string code in page.Codes) pageNumberByPageCode[code] = AllPages(this).Count - 1;
             return true;
         }
 
@@ -546,6 +583,11 @@ namespace Research
         /// <param name="links">Whether links to the handbook lead anywhere.</param>
         public GuidePage(ICoreClientAPI capi, JournalPageDef def, KnowledgeBook book, bool links = false) : base(capi, def.Code, JournalDialog.GuideCategory, Lang.Get(def.Title), ComposeText(def, book, links && ResearchSystem.Of(capi).Config.HandbookInJournal)) { }
 
+        GuidePage(ICoreClientAPI capi, JournalPageDef def) : base(capi, def.Code, JournalDialog.GuideCategory, Lang.Get(def.Title), string.Join("\n\n", def.Sections.Where(section => section.Text != null).Select(section => Lang.Get(section.Text)))) { }
+
+        /// <summary>The same pages with everything on them, for the wiki.</summary>
+        public static IEnumerable<GuidePage> Whole(ICoreClientAPI capi) => (ResearchSystem.Of(capi)?.Content.Pages ?? new()).Select(def => new GuidePage(capi, def));
+
         static string ComposeText(JournalPageDef def, KnowledgeBook book, bool links)
         {
             var parts = new List<string>();
@@ -565,6 +607,73 @@ namespace Research
                 parts.AddRange(attempts.Select(entry => Lang.Get("research:log-line", (int)entry.Day + 1, LabRules.Text(entry.Outcome, entry.Args))));
             }
             return string.Join("\n\n", parts);
+        }
+    }
+
+    /// <summary>A page of the wiki that isn't about a thing, as it stands in the journal.</summary>
+    public class SharedPage : GuiHandbookPage, INewPage, IFlatListItemInteractable
+    {
+        readonly ICoreClientAPI capi;
+        readonly GuiHandbookPage page;
+        readonly Uncovered seen;
+        readonly string title;
+        LoadedTexture texture;
+
+        public SharedPage(ICoreClientAPI capi, GuiHandbookPage page, Uncovered seen)
+        {
+            this.capi = capi;
+            this.page = page;
+            this.seen = seen;
+            title = page is GuiHandbookTextPage text ? Lang.Get(text.Title) : page.GetPageText().Title;
+        }
+
+        /// <summary>The wiki's own page.</summary>
+        public GuiHandbookPage Page => page;
+        public string Title => title;
+        public override string PageCode => page.PageCode;
+        public override string CategoryCode => page.CategoryCode;
+        public override bool IsDuplicate => false;
+        public override float SearchWeightOffset => page.SearchWeightOffset;
+
+        public bool IsNew
+        {
+            get => isNew;
+            set
+            {
+                if (isNew == value) return;
+                isNew = value;
+                Dispose();
+            }
+        }
+        bool isNew;
+        public bool IsOpen { get; set; }
+        /// <summary>A page about creatures also goes by each that the player has met.</summary>
+        public IEnumerable<string> Codes => (page switch { WikiCreaturePage creatures => creatures.Codes, WikiTraderPage traders => traders.Kinds, _ => Enumerable.Empty<string>() }).Where(seen.Met).Select(Subjects.Creature).Prepend(PageCode);
+
+        public override PageText GetPageText() => page.GetPageText();
+
+        public override void ComposePage(GuiComposer composer, ElementBounds textBounds, ItemStack[] allstacks, ActionConsumable<string> openPage)
+        {
+            if (page is WikiTopicPage topic) composer.AddRichtext(topic.Parts(capi, openPage, seen), textBounds, "richtext");
+            else page.ComposePage(composer, textBounds, allstacks ?? ObjectCacheUtil.TryGet<ItemStack[]>(capi, "handbookallstacks"), openPage);
+        }
+
+        public override void RenderListEntryTo(ICoreClientAPI capi, float dt, double x, double y, double cellWidth, double cellHeight)
+        {
+            // A tutorial is started from the list
+            if (page is GuiHandbookTutorialPage) page.RenderListEntryTo(capi, dt, x, y, cellWidth, cellHeight);
+            else ListEntry.Draw(capi, this, ref texture, title, 10, x, y, cellWidth, cellHeight);
+        }
+
+        public void OnMouseMove(ICoreClientAPI api, MouseEvent args) => (page as IFlatListItemInteractable)?.OnMouseMove(api, args);
+        public void OnMouseDown(ICoreClientAPI api, MouseEvent args) => (page as IFlatListItemInteractable)?.OnMouseDown(api, args);
+        public void OnMouseUp(ICoreClientAPI api, MouseEvent args) => (page as IFlatListItemInteractable)?.OnMouseUp(api, args);
+
+        /// <summary>The page itself belongs to the wiki.</summary>
+        public override void Dispose()
+        {
+            texture?.Dispose();
+            texture = null;
         }
     }
 
@@ -595,13 +704,16 @@ namespace Research
         }
     }
 
+    /// <summary>Things that go by one name, such as the stages of a crop, and what the player knows about them.</summary>
+    public record ThingVersion(List<CollectibleObject> Kinds, List<Fact> Facts);
+
     /// <summary>What the player knows about one item or block.</summary>
     public class ThingPage : GuiHandbookItemStackPage, INewPage
     {
         const double IconSize = 40;
         const int MaxUses = 24;
 
-        readonly List<Fact> facts;
+        List<Fact> facts;
         readonly KnowledgeBook book;
 
         /// <summary>Marked in the list.</summary>
@@ -619,15 +731,27 @@ namespace Research
         }
         bool isNew;
         public bool IsOpen { get; set; }
-        /// <summary>All things that go by this name here, such as the stages of a crop.</summary>
-        IReadOnlyList<CollectibleObject> kinds = Array.Empty<CollectibleObject>();
-        public virtual IEnumerable<string> Codes => kinds.Select(JournalNews.PageOf).Prepend(PageCode).Distinct();
+        /// <summary>All that this entry is about, what was found last first. More than one if it is about a whole family, such as all logs.</summary>
+        IReadOnlyList<ThingVersion> versions = Array.Empty<ThingVersion>();
+        WikiFamily family;
+        Uncovered seen;
+        Makeable makeable;
+        /// <summary>The player has held everything it takes.</summary>
+        public bool CanMake => makeable != null;
+        /// <summary>Not only worked out how to make it.</summary>
+        public bool WasFound => versions.Any(version => version.Facts.Count > 0);
+        public override string CategoryCode => category ?? base.CategoryCode;
+        string category;
+        public virtual IEnumerable<string> Codes => versions.SelectMany(version => version.Kinds).Select(JournalNews.PageOf).Prepend(PageCode).Concat(makeable == null ? Array.Empty<string>() : new[] { JournalNews.MakePrefix + makeable.Family.Key }).Distinct();
 
         /// <summary>Turns to the very thing a link or a look was about. Returns whether that is another than before.</summary>
         public bool Show(string code)
         {
-            if (kinds.FirstOrDefault(kind => JournalNews.PageOf(kind) == code) is not CollectibleObject wanted || wanted == Stack.Collectible) return false;
+            CollectibleObject wanted = null;
+            ThingVersion version = versions.FirstOrDefault(one => (wanted = one.Kinds.Find(kind => JournalNews.PageOf(kind) == code)) != null);
+            if (version == null || (wanted = Subjects.Named(wanted)) == Stack.Collectible) return false;
             Stack = new ItemStack(wanted);
+            facts = version.Facts;
             dummySlot.Itemstack = Stack;
             return true;
         }
@@ -639,11 +763,19 @@ namespace Research
         public override bool IsDuplicate => Unlisted || base.IsDuplicate;
 
         /// <summary>Null for the few things, such as a bowl with a meal, that the game can't describe without what is in them.</summary>
-        public static ThingPage TryMake(ICoreClientAPI capi, CollectibleObject thing, List<Fact> facts, KnowledgeBook book, List<CollectibleObject> kinds = null)
+        /// <param name="family">The page of the wiki that this is a part of.</param>
+        public static ThingPage TryMake(ICoreClientAPI capi, List<ThingVersion> versions, Uncovered seen, WikiFamily family = null, Makeable makeable = null)
         {
+            CollectibleObject thing = Subjects.Named(versions[0].Kinds[0]);
             try
             {
-                return new ThingPage(capi, new ItemStack(thing), facts, book) { kinds = (IReadOnlyList<CollectibleObject>)kinds ?? Array.Empty<CollectibleObject>() };
+                var page = new ThingPage(capi, new ItemStack(thing), versions[0].Facts, seen.Book) { versions = versions, family = family, seen = seen, makeable = makeable };
+                page.category = WikiFamilies.CategoryPrefix + (family?.Category ?? ResearchSystem.Of(capi)?.Client?.Families?.CategoryOf(page.Stack) ?? "building");
+                if (family == null) return page;
+                // Listed under the name for all, and found by the name of each
+                page.TextCacheTitle = family.Title.ToSearchFriendly();
+                page.TextCacheAll = string.Join(" ", versions.Select(version => new ItemStack(Subjects.Named(version.Kinds[0])).GetName()).Append(page.TextCacheAll)).ToSearchFriendly();
+                return page;
             }
             catch (Exception e)
             {
@@ -661,8 +793,9 @@ namespace Research
         /// <summary>Some things, such as clutter, only have a name together with details that a find doesn't note.</summary>
         string Name()
         {
-            string name = Stack.GetName();
-            return name.Contains(':') && ResearchSystem.Of(Api)?.Client?.Families?.Of(Stack)?.Title is string family ? family : name;
+            if (family != null) return family.Title;
+            string name = new ItemStack(Subjects.Named(Stack.Collectible)).GetName();
+            return name.Contains(':') && ResearchSystem.Of(Api)?.Client?.Families?.Of(Stack)?.Title is string shared ? shared : name;
         }
 
         ICoreAPI Api { get; }
@@ -674,17 +807,23 @@ namespace Research
             ListEntry.Draw(capi, this, ref Texture, Title, 48, x, y, cellWidth, cellHeight);
         }
 
-        /// <summary>The journal's page of this thing, or null for the plain list of findings that a library shows.</summary>
+        /// <summary>The wiki's page of this thing as far as the player has uncovered it, or null for the plain list of findings that a library shows.</summary>
         protected virtual RichTextComponentBase[] WholePage(ICoreClientAPI capi, ActionConsumable<string> openPage)
         {
             ResearchClient client = ResearchSystem.Of(capi)?.Client;
-            if (client == null) return null;
+            ItemStack[] all = ObjectCacheUtil.TryGet<ItemStack[]>(capi, "handbookallstacks");
+            if (client == null || all == null) return null;
             try
             {
-                var findings = new List<RichTextComponentBase>();
-                AddFindings(capi, findings, openPage, client.Recipes.WaysTo(Stack).Count > 0);
-                Action wiki = client.WikiPageOf(Stack);
-                return new JournalPage(capi, client.Recipes, client.Families, client.InJournal, openPage, client.Visit, new HowToGet(capi, client.Recipes, client.Families, client.Topics.Creatures)).Compose(Stack, Intro(capi, openPage), FactLines(capi, Stack.Block == null), findings, wiki);
+                var journal = new JournalPage(capi, seen ?? new Uncovered(capi, book, client.Recipes, client.Families), client.Recipes, client.Families, new HowToGet(capi, client.Recipes, client.Families, client.Topics.Creatures), client.Open)
+                {
+                    FullWiki = client.WikiPageOf(Stack),
+                    Notes = () => OwnNotes(capi, openPage)
+                };
+                RichTextComponentBase[] parts = base.GetPageText(capi, all, openPage);
+                // The game writes nothing about some things that only grow
+                if (parts.Length == 0) parts = new RichTextComponentBase[] { new ItemstackTextComponent(capi, Stack, 100, 10, EnumFloat.Left), new RichTextComponent(capi, new ItemStack(Subjects.Named(Stack.Collectible)).GetName() + "\n", CairoFont.WhiteSmallishText()) };
+                return Wiki.Improve(capi, this, parts, book, client.Topics, client.Families, openPage, client.Recipes, journal);
             }
             catch (Exception e)
             {
@@ -693,17 +832,18 @@ namespace Research
             }
         }
 
-        /// <summary>Picture, name and description, as the game writes them.</summary>
-        List<RichTextComponentBase> Intro(ICoreClientAPI capi, ActionConsumable<string> openPage)
+        /// <summary>What the player noted about this very kind: what they saw, and what came from what.</summary>
+        List<RichTextComponentBase> OwnNotes(ICoreClientAPI capi, ActionConsumable<string> openPage)
         {
-            ItemStack[] all = ObjectCacheUtil.TryGet<ItemStack[]>(capi, "handbookallstacks");
-            var intro = all == null ? new() : Wiki.TakeApart(base.GetPageText(capi, all, openPage)).Intro;
-            if (intro.Count > 0 && !Title.Contains(':')) return intro;
-            return new()
-            {
-                new ItemstackTextComponent(capi, Stack, 100, 10, EnumFloat.Left),
-                new RichTextComponent(capi, Title + "\n", CairoFont.WhiteSmallishText())
-            };
+            var parts = new List<RichTextComponentBase>();
+            var lines = FactLines(capi, Stack.Block == null).ToList();
+            var findings = new List<RichTextComponentBase>();
+            AddFindings(capi, findings, openPage, true);
+            if (lines.Count == 0 && findings.Count == 0) return parts;
+            parts.Add(new ClearFloatTextComponent(capi, 14));
+            AddText(capi, parts, "<strong>" + Lang.Get("research:wiki-notes") + "</strong>" + (lines.Count == 0 ? "" : "\n" + string.Join("\n", lines)));
+            parts.AddRange(findings);
+            return parts;
         }
 
         public ThingPage(ICoreClientAPI capi, ItemStack stack, List<Fact> facts, KnowledgeBook book) : base(capi, stack)
@@ -724,7 +864,7 @@ namespace Research
             var parts = new List<RichTextComponentBase>
             {
                 new ItemstackTextComponent(capi, Stack, 100, 10, EnumFloat.Left),
-                new RichTextComponent(capi, Stack.GetName() + "\n", CairoFont.WhiteSmallishText())
+                new RichTextComponent(capi, Title + "\n", CairoFont.WhiteSmallishText())
             };
 
             var lines = FactLines(capi).ToList();
@@ -736,8 +876,8 @@ namespace Research
             return parts.ToArray();
         }
 
-        /// <param name="recipesShown">Whether the page has the recipes already. Null on a page without recipes and uses.</param>
-        void AddFindings(ICoreClientAPI capi, List<RichTextComponentBase> parts, ActionConsumable<string> openPage, bool? recipesShown = null)
+        /// <param name="sections">Whether the page has sections for recipes, drops and uses already.</param>
+        void AddFindings(ICoreClientAPI capi, List<RichTextComponentBase> parts, ActionConsumable<string> openPage, bool sections = false)
         {
             string subject = Subjects.Of(Stack);
             foreach (Fact fact in facts.OrderBy(fact => fact.Property, StringComparer.Ordinal))
@@ -745,16 +885,17 @@ namespace Research
                 string group = fact.Property.Split('/')[0], variant = fact.Property.Substring(group.Length).TrimStart('/');
                 switch (group)
                 {
-                    case "crafted": if (recipesShown != true) AddThings(capi, parts, Lang.Get("research:thing-crafted"), Split(fact.Value), openPage); break;
+                    case "crafted": if (!sections) AddThings(capi, parts, Lang.Get("research:thing-crafted"), Split(fact.Value), openPage); break;
                     case "madefrom": AddThings(capi, parts, Lang.Get("research:thing-madefrom-" + variant), Split(fact.Value), openPage); break;
                     case "becomes": AddThings(capi, parts, Lang.Get("research:thing-becomes-" + variant), Split(fact.Value), openPage); break;
-                    case "drops": if (recipesShown == null || Stack.Block == null || Collecting.For(capi, Stack) == null) AddThings(capi, parts, Lang.Get(variant.Length == 0 ? "research:thing-drops" : "research:thing-drops-tool", Lang.Get("research:tool-" + variant)), Split(fact.Value), openPage); break;
+                    case "drops": if (!sections) AddThings(capi, parts, Lang.Get(variant.Length == 0 ? "research:thing-drops" : "research:thing-drops-tool", Lang.Get("research:tool-" + variant)), Split(fact.Value), openPage); break;
                     case "alloyed": AddThings(capi, parts, Lang.Get("research:thing-alloyed"), Split(fact.Value).Select(part => part.Split('=')[0]), openPage); break;
                 }
             }
 
+            if (sections) return;
             var uses = book.Facts.Values.Where(fact => fact.Property.StartsWith("crafted/", StringComparison.Ordinal) && Split(fact.Value).Contains(subject)).Select(fact => fact.Subject);
-            if (recipesShown == null) AddThings(capi, parts, Lang.Get("research:thing-usedfor"), uses, openPage);
+            AddThings(capi, parts, Lang.Get("research:thing-usedfor"), uses, openPage);
             var sources = book.Facts.Values.Where(fact => (fact.Property == "drops" || fact.Property.StartsWith("drops/", StringComparison.Ordinal)) && Split(fact.Value).Contains(subject)).Select(fact => fact.Subject);
             AddThings(capi, parts, Lang.Get("research:thing-foundin"), sources, openPage);
         }
@@ -844,21 +985,5 @@ namespace Research
         /// <summary>The colour the game draws hot things in (see ColorUtil.GetIncandescenceColorAsColor4f).</summary>
         public static string GlowAt(double temperature) =>
             temperature < 550 ? "none" : temperature < 700 ? "darkred" : temperature < 900 ? "red" : temperature < 1100 ? "orange" : temperature < 1300 ? "yellow" : "white";
-    }
-
-    /// <summary>Something the player has held everything for. Shows the page of the thing.</summary>
-    public class MakeablePage : ThingPage
-    {
-        readonly string code, title;
-        public override string PageCode => code;
-        public override string CategoryCode => JournalDialog.MakeCategory;
-        public override string Title => title;
-
-        public MakeablePage(ICoreClientAPI capi, Makeable makeable, List<Fact> facts, KnowledgeBook book) : base(capi, makeable.Example, facts, book)
-        {
-            code = JournalNews.MakePrefix + makeable.Family.Key;
-            title = makeable.Family.Title;
-            TextCacheTitle = title.ToSearchFriendly();
-        }
     }
 }

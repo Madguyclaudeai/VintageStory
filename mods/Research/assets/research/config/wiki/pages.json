@@ -1,5 +1,9 @@
 {
 	"pages": [
+		{ "things": ["game:log-*", "game:lognarrow-*", "game:logsection-*"], "name": "log" },
+		{ "things": ["game:logquad-*"], "name": "logquad" },
+		{ "things": ["game:debarkedlog-*"], "name": "debarkedlog" },
+		{ "things": ["game:leaves-*", "game:leavesbranchy-*", "game:leavesbranchystatic-*", "game:leavesnarrow-*", "game:bambooleaves-*"], "name": "leaves" },
 		{ "things": ["game:clothes-*"], "by": ["category"], "name": "clothes" },
 		{ "things": ["game:armor-*"], "by": ["construction"], "name": "armor" },
 		{ "things": ["game:hoovedwearables-*"], "by": ["category"], "name": "hooved" },
@@ -9,7 +13,7 @@
 		{ "things": ["game:ore-*", "game:crystalizedore-*"], "by": ["ore", "type"], "name": "orechunk" },
 		{ "things": ["game:ingot-*"], "by": ["metal"] },
 		{ "things": ["game:crushed-*"], "by": ["material"] },
-		{ "things": ["game:powder-*", "game:clay-*", "game:grain-*", "game:crystal-*", "game:coral-*", "game:aquatic-*", "game:fruitingbush-*", "game:fruitingbushcutting-*", "game:bread-*", "game:cheese-*", "game:logquad-*", "game:bomb-*", "game:schematic-*", "game:gear-*", "game:sulfate-*", "game:oilportion-*"], "by": ["type"] },
+		{ "things": ["game:powder-*", "game:clay-*", "game:grain-*", "game:crystal-*", "game:coral-*", "game:aquatic-*", "game:fruitingbush-*", "game:fruitingbushcutting-*", "game:bread-*", "game:cheese-*", "game:bomb-*", "game:schematic-*", "game:gear-*", "game:sulfate-*", "game:oilportion-*"], "by": ["type"] },
 		{ "things": ["game:vegetable-*"], "by": ["type"] },
 		{ "things": ["game:fruit-*"], "by": ["fruit"] },
 		{ "things": ["game:mushroom-*"], "by": ["mushroom"] },
@@ -89,7 +93,7 @@
 		{ "things": ["game:fishchunk-*"], "name": "fishchunk" },
 		{ "things": ["game:fish-*"], "name": "fish" },
 		{ "things": ["game:crop-*"], "by": ["type"], "name": "crop" },
-		{ "things": ["game:lantern-*", "game:brickstairs-*", "game:brickslabs-*", "game:daub-*", "game:cabinet-*", "game:cabinetdoor-*", "game:bed-*", "game:ladder-*", "game:painting-*", "game:metaldoor-*", "game:palisadewall-*", "game:displaycase-*", "game:talldisplaycase-*", "game:locustnest-*", "game:letter-*", "game:wallpaper-*", "game:carcass-*", "game:reefblock-*", "game:reefstructure-*", "game:reefledge-*", "game:hanginglichen-*", "game:dirtygravel-*", "game:glowworms-*", "game:devastatedsoil-*", "game:rammed-*", "game:skep-*", "game:redmeat-*", "game:bushmeat-*", "game:poultry-*", "game:flour-*", "game:dough-*", "game:farmland-*", "game:leaves-*", "game:leavesbranchy-*", "game:leavesnarrow-*", "game:bambooleaves-*", "game:ferntree-*", "game:bamboo-*", "game:firepit-*", "game:metalpartpile-*", "game:tile-*", "game:tileslab-*", "game:diamond-*", "game:plaster-*", "game:linen-*", "game:log-*", "game:sapling-*", "game:fern-*", "game:doorkiln-*", "game:mannequin-*", "game:statictranslocator-*", "game:windmillrotor-*", "game:shingle-*", "game:polishedrockold-*", "game:axe-*", "game:knife-*", "game:club-*", "game:spear-*", "game:bow-*", "game:backpack-*", "game:bandage-*", "game:wildvine-*", "game:mudbrick-*", "game:mudbrickslab-*", "game:metal-*", "game:quartz-*", "game:hotspringbacteria*", "game:torchholder-*", "game:chute-*", "game:trough-*", "game:rawclay-*", "game:clayshattered-*", "game:sail-*", "game:aquaticplant-*"] }
+		{ "things": ["game:lantern-*", "game:brickstairs-*", "game:brickslabs-*", "game:daub-*", "game:cabinet-*", "game:cabinetdoor-*", "game:bed-*", "game:ladder-*", "game:painting-*", "game:metaldoor-*", "game:palisadewall-*", "game:displaycase-*", "game:talldisplaycase-*", "game:locustnest-*", "game:letter-*", "game:wallpaper-*", "game:carcass-*", "game:reefblock-*", "game:reefstructure-*", "game:reefledge-*", "game:hanginglichen-*", "game:dirtygravel-*", "game:glowworms-*", "game:devastatedsoil-*", "game:rammed-*", "game:skep-*", "game:redmeat-*", "game:bushmeat-*", "game:poultry-*", "game:flour-*", "game:dough-*", "game:farmland-*", "game:ferntree-*", "game:bamboo-*", "game:firepit-*", "game:metalpartpile-*", "game:tile-*", "game:tileslab-*", "game:diamond-*", "game:plaster-*", "game:linen-*", "game:log-*", "game:sapling-*", "game:fern-*", "game:doorkiln-*", "game:mannequin-*", "game:statictranslocator-*", "game:windmillrotor-*", "game:shingle-*", "game:polishedrockold-*", "game:axe-*", "game:knife-*", "game:club-*", "game:spear-*", "game:bow-*", "game:backpack-*", "game:bandage-*", "game:wildvine-*", "game:mudbrick-*", "game:mudbrickslab-*", "game:metal-*", "game:quartz-*", "game:hotspringbacteria*", "game:torchholder-*", "game:chute-*", "game:trough-*", "game:rawclay-*", "game:clayshattered-*", "game:sail-*", "game:aquaticplant-*"] }
 	],
 	"categories": {
 		"ores": ["game:ore-*", "game:crystalizedore-*", "game:looseores-*", "game:gem-*", "game:crystal-*", "game:clearquartz*", "game:rosequartz*", "game:smokyquartz*", "game:amethyst*", "game:meteorite*"],

@@ -137,17 +137,25 @@ namespace Research
         }
 
         /// <summary>The name for all versions of a thing, and the table that tells them apart.</summary>
-        static (List<RichTextComponentBase> Title, List<RichTextComponentBase> Table) Versions(ICoreClientAPI capi, WikiFamily family, ItemStack shown, ActionConsumable<string> openPage)
+        static (List<RichTextComponentBase> Title, List<RichTextComponentBase> Table) Versions(ICoreClientAPI capi, WikiFamily family, ItemStack shown, Action<ItemStack> open, JournalPage journal)
         {
-            var (columns, rows) = WikiStats.Compare(capi, family.Versions);
+            var versions = journal?.Kinds(family, shown) ?? family.Versions;
+            var (columns, rows) = WikiStats.Compare(capi, versions, journal?.HiddenStats(shown));
+            int all = CountNames(family.Versions), found = CountNames(journal == null ? versions : versions.Where(journal.Seen.Found).ToList());
             var title = new List<RichTextComponentBase>(VtmlUtil.Richtextify(capi, "<strong>" + family.Title + "</strong>\n", CairoFont.WhiteSmallishText()));
-            title.AddRange(VtmlUtil.Richtextify(capi, Lang.Get("research:wiki-count", family.Versions.Count, shown.GetName()) + " " + Lang.Get("research:wiki-below") + "\n", CairoFont.WhiteDetailText()));
+            string count = journal == null ? Lang.Get("research:wiki-count", family.Versions.Count, shown.GetName()) + " " + Lang.Get("research:wiki-below") : Lang.Get(found < all ? "research:journal-kinds" : "research:journal-kinds-all", found, all, shown.GetName());
+            title.AddRange(VtmlUtil.Richtextify(capi, count + "\n", CairoFont.WhiteDetailText()));
             title.Add(new ClearFloatTextComponent(capi, 7));
+            if (journal != null && found < 2) return (title, new());
             var table = Section(capi, "research:wiki-allversions", Lang.Get("research:wiki-pick"));
             table.Add(new ClearFloatTextComponent(capi, 7));
-            table.Add(new WikiVersionsTile(capi, columns, rows, shown, stack => openPage(PageOf(capi, stack))));
+            table.Add(new WikiVersionsTile(capi, columns, rows, shown, open));
+            table.Add(new ClearFloatTextComponent(capi, 3));
+            if (found < all) table.AddRange(VtmlUtil.Richtextify(capi, Uncovered.Grey(Lang.Get("research:part-kinds", all - found)) + "\n", CairoFont.WhiteDetailText()));
             return (title, table);
         }
+
+        static int CountNames(List<ItemStack> stacks) => stacks.Select(stack => stack.GetName()).Distinct().Count();
 
         /// <summary>Adds what the player has written down about a thing.</summary>
         static IEnumerable<RichTextComponentBase> Notes(ICoreClientAPI capi, ItemStack stack, KnowledgeBook book)
@@ -161,8 +169,8 @@ namespace Research
         }
 
         /// <summary>What the game heads a page's sections with: how to get the thing, and what it is for. The rest follows after.</summary>
-        static readonly string[] GetTitles = { "Created by", "Obtained by breaking", "handbook-obtainedby-block-harvesting", "Obtained by killing", "handbook-obtainedby-killing-harvesting", "Found in", "Occurs in host rock", "Alloyed from", "Drops when broken" };
-        static readonly string[] UseTitles = { "Ingredient for", "Alloy for" };
+        internal static readonly string[] GetTitles = { "Created by", "Obtained by breaking", "handbook-obtainedby-block-harvesting", "Obtained by killing", "handbook-obtainedby-killing-harvesting", "Found in", "Occurs in host rock", "Alloyed from", "Drops when broken", "research:journal-get" };
+        internal static readonly string[] UseTitles = { "Ingredient for", "Alloy for" };
 
         /// <summary>Takes a page apart at its headings. What comes before the first one is the description.</summary>
         internal static (List<RichTextComponentBase> Intro, List<(string Title, List<RichTextComponentBase> Parts)> Sections) TakeApart(RichTextComponentBase[] parts)
@@ -192,8 +200,9 @@ namespace Research
 
         internal static List<RichTextComponentBase> Section(ICoreClientAPI capi, string title, string text)
         {
-            var parts = new List<RichTextComponentBase> { new ClearFloatTextComponent(capi, 14) };
-            ThingPage.AddText(capi, parts, "<strong>" + Lang.Get(title) + "</strong>" + (text == null ? "" : "\n" + text));
+            // The same kind of heading as the game's, so that a page can be taken apart at it
+            var parts = new List<RichTextComponentBase> { new ClearFloatTextComponent(capi, 14), new RichTextComponent(capi, Lang.Get(title) + "\n", CairoFont.WhiteSmallText().WithWeight(FontWeight.Bold).WithLineHeightMultiplier(1.2)) };
+            if (text != null) ThingPage.AddText(capi, parts, text);
             return parts;
         }
 
@@ -234,19 +243,27 @@ namespace Research
             return collect;
         }
 
-        public static RichTextComponentBase[] Improve(ICoreClientAPI capi, GuiHandbookPage page, RichTextComponentBase[] parts, KnowledgeBook book, WikiTopics topics, WikiFamilies families, ActionConsumable<string> openPage, KnownRecipes recipes = null)
+        /// <summary>The page of a thing. The wiki shows all of it.</summary>
+        /// <param name="parts">The page as the game writes it.</param>
+        /// <param name="journal">For the same page in a player's journal: what they have uncovered of it.</param>
+        public static RichTextComponentBase[] Improve(ICoreClientAPI capi, GuiHandbookPage page, RichTextComponentBase[] parts, KnowledgeBook book, WikiTopics topics, WikiFamilies families, ActionConsumable<string> openPage, KnownRecipes recipes = null, JournalPage journal = null)
         {
             ItemStack stack = (page as GuiHandbookItemStackPage)?.Stack;
             if (stack == null) return StandStill(capi, parts, openPage, families);
-            void Open(ItemStack other) => openPage(PageOf(capi, other));
+            void Open(ItemStack other)
+            {
+                if (journal != null) journal.Open(other);
+                else openPage(PageOf(capi, other));
+            }
 
-            WikiFamily family = families.Of(GuiHandbookItemStackPage.PageCodeForStack(stack));
+            WikiFamily family = journal == null ? families.Of(GuiHandbookItemStackPage.PageCodeForStack(stack)) : families.Of(stack);
             if (family?.Versions.Count < 2) family = null;
-            var (intro, sections) = TakeApart(topics.LinkCreatures(StandStill(capi, parts, openPage, families, family == null ? null : families.RecipesFor(family))).ToArray());
+            var (intro, sections) = TakeApart(topics.LinkCreatures(StandStill(capi, journal?.Reduce(parts, stack) ?? parts, openPage, families, family == null || journal != null ? null : families.RecipesFor(family))).ToArray());
             var result = new List<RichTextComponentBase>();
-            var (title, table) = family == null ? (new(), new()) : Versions(capi, family, stack, openPage);
+            var (title, table) = family == null ? (new(), new()) : Versions(capi, family, stack, Open, journal);
 
             Collecting collect = AddTools(capi, intro, stack, recipes, Open);
+            if (collect?.ForHarvest == true) journal?.DropMaterialFacts(intro);
 
             // The game's own order of the titles is by how it works them out; this is by what helps most
             List<RichTextComponentBase> Take(string[] titles)
@@ -260,8 +277,8 @@ namespace Research
             var get = Take(IsNatural(capi, stack.Collectible) ? GetTitles.Skip(1).Append(GetTitles[0]).ToArray() : GetTitles);
             bool drops = get.OfType<RichTextComponent>().Any(part => part.DisplayText.Trim() == Lang.Get("Drops when broken")), gettable = get.OfType<RichTextComponent>().Any(part => part.Font?.FontWeight == FontWeight.Bold && part.DisplayText.Trim() != Lang.Get("Drops when broken"));
             var use = Take(UseTitles);
-            if (WikiTables.PlaceOf(capi, topics, stack) is string place) get.AddRange(Section(capi, "research:wiki-place", WikiTopics.Format(place)));
-            var links = topics.LinksFor(stack) is string about ? Section(capi, "research:wiki-howitworks", about) : new();
+            if (journal?.Seen.Found(stack) != false && WikiTables.PlaceOf(capi, topics, stack) is string place) get.AddRange(Section(capi, "research:wiki-place", WikiTopics.Format(place)));
+            var links = topics.LinksFor(stack, journal?.Seen) is string about ? Section(capi, "research:wiki-howitworks", about) : new();
 
             result.AddRange(title);
             result.AddRange(intro);
@@ -269,8 +286,8 @@ namespace Research
             if (recipes != null)
             {
                 bool canMake = family == null ? families.Of(stack) is WikiFamily only && recipes.Known().ContainsKey(only.Key) : recipes.Known().ContainsKey(family.Key);
-                string status = Lang.Get(held ? "research:wiki-held" : "research:wiki-unheld") + (canMake ? " " + Lang.Get("research:wiki-canmake") : !held && gettable ? " " + Lang.Get("research:wiki-unheld-get") : !held && drops ? " " + Lang.Get("research:wiki-unheld-break") : "");
-                if (held && MainUses(stack, recipes) is string main) status += "\n" + main;
+                string status = Lang.Get(held ? "research:wiki-held" : "research:wiki-unheld") + (canMake ? " " + Lang.Get("research:wiki-canmake") : !held && gettable ? " " + Lang.Get("research:wiki-unheld-get") : !held && drops && journal == null ? " " + Lang.Get("research:wiki-unheld-break") : "");
+                if (held && journal == null && MainUses(stack, recipes) is string main) status += "\n" + main;
                 result.Add(new ClearFloatTextComponent(capi, 7));
                 if (held || canMake || gettable || collect?.Whole != ToolFit.Useless) ThingPage.AddText(capi, result, "<font color=\"" + (held ? "#9edb8f" : "#f2c14e") + "\">" + status + "</font>");
                 if (held) result.AddRange(Uses(capi, stack, recipes, Open));
@@ -279,7 +296,12 @@ namespace Research
             result.AddRange(table);
             if (held) result.AddRange(links);
             result.AddRange(sections.SelectMany(section => section.Parts));
-            result.AddRange(Notes(capi, stack, book));
+            result.AddRange(journal?.Notes() ?? Notes(capi, stack, book));
+            if (journal?.FullWiki != null)
+            {
+                result.Add(new ClearFloatTextComponent(capi, 14));
+                result.Add(new LinkTextComponent(capi, Lang.Get("research:journal-wiki") + "\n", CairoFont.WhiteSmallText(), _ => journal.FullWiki()));
+            }
             return result.ToArray();
         }
     }
@@ -290,7 +312,7 @@ namespace Research
         static void Postfix(GuiHandbookPage page, GuiComposer detailViewGui, ActionConsumable<string> openDetailPageFor)
         {
             // Guides flip through pictures as decoration
-            if (page is GuiHandbookTextPage or GuiHandbookTutorialPage) return;
+            if (page is GuiHandbookTextPage or GuiHandbookTutorialPage or TextPage) return;
             ICoreClientAPI capi = detailViewGui.Api;
             ResearchClient client = ResearchSystem.Of(capi)?.Client;
             GuiElementRichtext text = detailViewGui.GetRichtext("richtext");

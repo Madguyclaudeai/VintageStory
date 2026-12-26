@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using ProtoBuf;
 using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
 using Vintagestory.API.Util;
 
 namespace Research
@@ -182,6 +183,12 @@ namespace Research
         public static string Process(string code) => "process:" + code;
         public static string KnapShape(string key) => "shape:knapping:" + key;
 
+        /// <summary>A kind of creature, by its full code.</summary>
+        public static string Creature(string code) => "creature:" + code;
+        public static string CreatureOf(string subject) => subject.StartsWith("creature:", StringComparison.Ordinal) ? subject.Substring("creature:".Length) : null;
+        /// <summary>What is noted about a creature: seen up close, or killed.</summary>
+        public const string Met = "met", Hunted = "hunted";
+
         public static CollectibleObject Resolve(IWorldAccessor world, string subject)
         {
             if (subject.StartsWith("block:", StringComparison.Ordinal))
@@ -192,5 +199,24 @@ namespace Research
             if (subject.StartsWith("item:", StringComparison.Ordinal)) return world.GetItem(new AssetLocation(subject.Substring(5)));
             return null;
         }
+
+        /// <summary>The game has no name for some blocks, such as the trunks of trees. What they give when broken stands in for them.</summary>
+        public static CollectibleObject Named(CollectibleObject thing)
+        {
+            if (thing is not Block block || HasName(block)) return thing;
+            var drops = (block.Drops ?? Array.Empty<BlockDropItemStack>()).Select(drop => drop?.ResolvedItemstack?.Collectible).Where(drop => drop?.Code != null && HasName(drop)).ToList();
+            return drops.Find(drop => drop is Block && drop.FirstCodePart() == block.FirstCodePart()) ?? (drops.Count == 1 ? drops[0] : thing);
+        }
+
+        /// <summary>What a player sees at a place. A pile of planks is the planks in it.</summary>
+        public static CollectibleObject At(IWorldAccessor world, BlockPos pos)
+        {
+            Block block = world.BlockAccessor.GetBlock(pos);
+            if (block.Id == 0 || HasName(Named(block))) return block;
+            return block.OnPickBlock(world, pos)?.Collectible is { Code: not null } picked && HasName(picked) ? picked : block;
+        }
+
+        /// <summary>The game shows the plain code of what it can't name.</summary>
+        public static bool HasName(CollectibleObject thing) => !new ItemStack(thing).GetName().StartsWith(thing.Code.Domain + ":", StringComparison.Ordinal);
     }
 }

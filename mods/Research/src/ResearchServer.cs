@@ -31,6 +31,8 @@ namespace Research
         /// <summary>The block looked at, or null for something carried.</summary>
         [ProtoMember(1)] public BlockPos Block;
         [ProtoMember(2)] public string Subject;
+        /// <summary>The creature looked at, or 0.</summary>
+        [ProtoMember(3)] public long Entity;
     }
 
     /// <summary>Client to server: the player has opened the journal, which was up to date until this day.</summary>
@@ -191,11 +193,16 @@ namespace Research
 
         void OnExamine(IServerPlayer player, ExaminePacket packet)
         {
+            if (packet.Entity != 0)
+            {
+                if (sapi.World.GetEntityById(packet.Entity) is { } creature && creature is not EntityPlayer && creature.Pos.SquareDistanceTo(player.Entity.Pos) <= ExamineRange * ExamineRange) Learn(player.PlayerUID, new Fact(Subjects.Creature(creature.Code.ToString()), Subjects.Met));
+                return;
+            }
             CollectibleObject target;
             if (packet.Block != null)
             {
                 if (player.Entity.Pos.SquareDistanceTo(packet.Block.X + 0.5, packet.Block.Y + 0.5, packet.Block.Z + 0.5) > ExamineRange * ExamineRange) return;
-                target = sapi.World.BlockAccessor.GetBlock(packet.Block);
+                target = Subjects.At(sapi.World, packet.Block);
                 if (target.Id == 0) return;
             }
             else

@@ -199,6 +199,16 @@ namespace Research
         /// <summary>How many of the ingredients the player has never held.</summary>
         public int Lacks(KnownWay way) => way.Needs.Count(place => double.IsPositiveInfinity(since[place]));
 
+        /// <summary>The way to make any version of a thing that the player lacks the least for, or null if it isn't made.</summary>
+        public KnownWay Nearest(ItemStack stack)
+        {
+            WikiFamily family = families.Of(stack);
+            return Ways.Where(way => family == null ? way.Output.Collectible == stack.Collectible : families.Of(way.Output) == family).MinBy(way => Lacks(way));
+        }
+
+        /// <summary>What the player has never held of the ingredients.</summary>
+        public IEnumerable<ItemStack> Unheld(KnownWay way) => way.Ingredients.Where(ingredient => ingredient != null && HeldFor(ingredient).All(stack => !HasHeld(stack))).Select(PictureOf).Where(stack => stack != null);
+
         /// <summary>Something that does for an ingredient, if possible something the player has held.</summary>
         public ItemStack PictureOf(CraftingRecipeIngredient ingredient)
         {

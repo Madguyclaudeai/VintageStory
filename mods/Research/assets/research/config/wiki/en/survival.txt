@@ -19,6 +19,7 @@ Fruit, vegetables, protein, grain and dairy each have their own bar. A food fill
 You come back with half your satiety and half of each food group.
 
 == health | Health and healing
+opens: 
 things: game:bandage-*, game:poultice-*
 In a standard world you have 15 health to begin with. Exploration gives 20, Wilderness survival and Homo sapiens 10, see [World settings](worldsettings). [Eating well](hunger) adds up to 12.5 more, and some [classes](table-classes) have more or less.
 
@@ -35,6 +36,7 @@ A fall of more than three and a half blocks hurts, and every block beyond that a
 Standing in fire costs 2 health at a time. When you are alight yourself you lose half a health a second, for up to 12 seconds or until you jump in water. Cold, hunger and running out of air hurt slowly but don't stop by themselves, and armour doesn't help against them.
 
 == combat | Fighting
+opens: 
 things: game:spear-*, game:blade-*, game:club-*, game:bow-*, game:arrow-*, game:shield-*, game:sling
 Damage is blunt, piercing or slashing, and every attack has a tier. The higher the tier, the less armour helps against it. Stone weapons have a low tier, steel the highest.
 
@@ -78,6 +80,7 @@ The page of each piece shows its own numbers. Healing by itself is not affected.
 The game's own guide has more on making it: [Armor](craftinginfo-armor).
 
 == bodywarmth | Staying warm
+opens: 
 things: game:clothes-*, game:firepit-*
 Your body is normally at 37 °C. If it stays more than 4 degrees below that for over three hours, you start to freeze and lose health.
 
@@ -96,6 +99,7 @@ Your body is normally at 37 °C. If it stays more than 4 degrees below that for 
 Eat well, wear full sets of clothes, carry firewood for a firepit and dig yourself a small closed shelter for the night.
 
 == sleep | Sleep and breath
+opens: 
 things: game:bed-*
 # Sleeping
 You can go to bed once you are tired, which takes about 11 hours awake. Better beds let you sleep longer: a hay bed about 7 hours, a wooden bed 8 and a half, an aged bed 9 and a half.

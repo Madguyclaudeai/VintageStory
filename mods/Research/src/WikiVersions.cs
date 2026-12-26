@@ -62,10 +62,10 @@ namespace Research
         };
         public const int MaxColumns = 4;
 
-        public static (List<string> Columns, List<WikiVersionRow> Rows) Compare(ICoreClientAPI capi, List<ItemStack> versions)
+        public static (List<string> Columns, List<WikiVersionRow> Rows) Compare(ICoreClientAPI capi, List<ItemStack> versions, IEnumerable<string> without = null)
         {
             var values = versions.Select(stack => All.Select(stat => Math.Round(stat.Of(capi, stack), 1, MidpointRounding.AwayFromZero)).ToArray()).ToList();
-            var differ = Enumerable.Range(0, All.Length).Where(i => values.Any(value => value[i] != values[0][i])).Take(MaxColumns).ToList();
+            var differ = Enumerable.Range(0, All.Length).Where(i => without?.Contains(All[i].Code) != true && values.Any(value => value[i] != values[0][i])).Take(MaxColumns).ToList();
             var rows = new Dictionary<string, WikiVersionRow>();
             var all = new List<WikiVersionRow>();
             // Tools with the same numbers only share a row if they are neighbours, so that the order of the materials stays
@@ -93,7 +93,7 @@ namespace Research
     /// <summary>All versions of a thing with the numbers in which they differ. The one the page is about is framed.</summary>
     public class WikiVersionsTile : WikiTile
     {
-        const double Width = 480, ColumnWidth = 66, Size = 32, Step = 35, RowGap = 5, HeaderHeight = 20;
+        const double Width = 480, LeastColumn = 66, ColumnGap = 12, Size = 32, Step = 35, RowGap = 5, HeaderHeight = 20;
         readonly List<string> columns;
         readonly List<(WikiVersionRow Row, double Y, double Height, string Name)> lines = new();
         readonly List<WikiCell> shown;
@@ -101,11 +101,17 @@ namespace Research
         static CairoFont Font => CairoFont.WhiteDetailText();
         static double S(double value) => GuiElement.scaled(value);
 
-        double NamesWidth => Width - columns.Count * ColumnWidth;
+        /// <summary>Where each column ends. A column is as wide as its heading, which depends on the player's font.</summary>
+        readonly List<double> ends = new();
+        double NamesWidth { get; }
+        static string Heading(string column) => Lang.Get("research:stat-" + column);
 
         public WikiVersionsTile(ICoreClientAPI capi, List<string> columns, List<WikiVersionRow> rows, ItemStack shown, Action<ItemStack> onClick) : base(capi, S(Width), 0, onClick)
         {
             this.columns = columns;
+            var widths = columns.Select(column => Math.Max(LeastColumn, Font.GetTextExtents(Heading(column)).XAdvance / RuntimeEnv.GUIScale + ColumnGap)).ToList();
+            NamesWidth = Width - widths.Sum();
+            foreach (double width in widths) ends.Add((ends.Count == 0 ? NamesWidth : ends[^1]) + width);
             string code = WikiRecipe.KeyOf(shown);
             int perRow = Math.Max(1, (int)(NamesWidth / Step));
             double y = columns.Count > 0 ? HeaderHeight : 0;
@@ -133,7 +139,7 @@ namespace Research
         {
             double left = BoundsPerLine[0].X, top = BoundsPerLine[0].Y;
             CairoFont header = Font.WithColor(new[] { 0.93, 0.74, 0.4, 1 }).WithOrientation(EnumTextOrientation.Right);
-            for (int i = 0; i < columns.Count; i++) Write(ctx, header, Lang.Get("research:stat-" + columns[i]), left, top, i);
+            for (int i = 0; i < columns.Count; i++) Write(ctx, header, Heading(columns[i]), left, top, i);
             foreach (var (row, y, height, name) in lines)
             {
                 bool about = shown.Any(cell => cell.Y >= S(y) - 1 && cell.Y < S(y + height));
@@ -164,7 +170,7 @@ namespace Research
         {
             font.SetupContext(ctx);
             double width = ctx.TextExtents(text).XAdvance;
-            Text.DrawTextLine(ctx, font, text, left + S(NamesWidth + (column + 1) * ColumnWidth - 5) - width, y);
+            Text.DrawTextLine(ctx, font, text, left + S(ends[column] - 5) - width, y);
         }
     }
 }

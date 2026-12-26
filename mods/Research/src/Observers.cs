@@ -32,6 +32,7 @@ namespace Research
             PrecisionOf = PrecisionFromStats;
             sapi.Event.PlayerNowPlaying += WatchInventory;
             sapi.Event.DidBreakBlock += OnBlockBroken;
+            sapi.Event.OnEntityDeath += OnCreatureDied;
             sapi.Event.RegisterEventBusListener(OnKnapped, 0.5, "onitemknapped");
         }
 
@@ -95,6 +96,20 @@ namespace Research
             if (!noticed.Add(uid + "|" + subject)) return;
             server.Learn(uid, new Fact(subject, "handled"));
             server.Notice(uid, thing);
+        }
+
+        // ---- Creatures ----
+
+        void OnCreatureDied(Entity creature, DamageSource source)
+        {
+            if (creature is EntityPlayer || source?.GetCauseEntity() is not EntityPlayer player || player.Player?.WorldData.CurrentGameMode == EnumGameMode.Creative) return;
+            Hunted(player.PlayerUID, creature.Code.ToString());
+        }
+
+        public void Hunted(string uid, string creature)
+        {
+            server.Learn(uid, new Fact(Subjects.Creature(creature), Subjects.Met));
+            server.Learn(uid, new Fact(Subjects.Creature(creature), Subjects.Hunted));
         }
 
         // ---- Which tool suits what ----

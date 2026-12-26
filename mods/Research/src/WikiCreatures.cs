@@ -147,7 +147,7 @@ namespace Research
 
         static string Number(double value) => Math.Round(value, 2).ToString(GlobalConstants.DefaultCultureInfo);
 
-        public static string Describe(ICoreClientAPI capi, List<EntityProperties> types, List<WikiCreature> all)
+        public static string Describe(ICoreClientAPI capi, List<EntityProperties> types, List<WikiCreature> all, Uncovered seen = null)
         {
             var codes = types.ToDictionary(type => type.Code.ToString());
             var known = all.Where(creature => codes.ContainsKey(creature.Code)).ToList();
@@ -166,7 +166,8 @@ namespace Research
                     if (where.Count > 0) lines.Add("- " + Text("lives", string.Join(", ", where)));
                 }
                 var drops = one.Drops.Select(drop => (drop, stack: Stack(capi, drop))).Where(drop => drop.stack != null).ToList();
-                if (drops.Count > 0) lines.Add("- " + Text("gives", string.Join(", ", drops.Select(drop => (drop.drop.Amount < 1 ? Math.Round(drop.drop.Amount * 100, 1).ToString(GlobalConstants.DefaultCultureInfo) + "% " : Number(drop.drop.Amount) + " × ") + WikiTopics.Link(capi, drop.stack)))));
+                if (drops.Count > 0 && seen != null && !same.Any(creature => seen.HasHunted(creature.Code))) lines.Add("- " + Uncovered.Grey(Lang.Get("research:part-hunt")));
+                else if (drops.Count > 0) lines.Add("- " + Text("gives", string.Join(", ", drops.Select(drop => (drop.drop.Amount < 1 ? Math.Round(drop.drop.Amount * 100, 1).ToString(GlobalConstants.DefaultCultureInfo) + "% " : Number(drop.drop.Amount) + " × ") + WikiTopics.Link(capi, drop.stack)))));
                 return string.Join("\n", lines);
             }));
         }
@@ -212,17 +213,21 @@ namespace Research
             : base("creature-" + group, WikiCreature.GroupName(group), string.Join(" ", types.Select(WikiCreature.NameOf).Distinct()), null, "wikicreature")
         {
             this.types = types;
+            OpensWhen = seen => Codes.Any(seen.Met);
             this.creatures = creatures;
         }
 
-        public override RichTextComponentBase[] Parts(ICoreClientAPI capi, ActionConsumable<string> openPage)
+        public IEnumerable<string> Codes => types.Select(type => type.Code.ToString());
+
+        public override RichTextComponentBase[] Parts(ICoreClientAPI capi, ActionConsumable<string> openPage, Uncovered seen = null)
         {
+            var types = seen == null ? this.types : this.types.Where(type => seen.Met(type.Code.ToString())).ToList();
             var parts = VtmlUtil.Richtextify(capi, "<strong>" + Title + "</strong>\n", CairoFont.WhiteSmallishText()).ToList();
             var pictures = types.Select(type => WikiCreature.ItemOf(capi, type)).Where(stack => stack != null).ToList();
             parts.Add(new ClearFloatTextComponent(capi, 7));
             parts.Add(new WikiListTile(capi, pictures, stack => openPage(Wiki.PageOf(capi, stack))));
             parts.Add(new ClearFloatTextComponent(capi, 7));
-            string text = WikiCreature.Describe(capi, types, creatures()) + "\n\n" + Lang.Get("research:creature-note");
+            string text = WikiCreature.Describe(capi, types, creatures(), seen) + "\n\n" + (types.Count == this.types.Count ? "" : Uncovered.Grey(Lang.Get("research:part-creatures", this.types.Count - types.Count, "Shift + H")) + "\n\n") + Lang.Get("research:creature-note");
             parts.AddRange(VtmlUtil.Richtextify(capi, WikiTopics.Format(text), CairoFont.WhiteSmallText().WithLineHeightMultiplier(1.2)));
             return parts.ToArray();
         }

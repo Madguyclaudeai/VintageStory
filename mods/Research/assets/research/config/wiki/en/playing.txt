@@ -42,6 +42,7 @@ Press T and type. Commands for the world start with / and those for your own gam
 - **/nexttempstorm** tells the days until the next [temporal storm](temporalstorms), if you run the server.
 
 == temporalstorms | Temporal storms
+opens: 
 things: game:gear-temporal
 Every now and then the rust world breaks through everywhere at once. The game's guide explains [temporal stability](gamemechanicinfo-temporalstability). This page has the numbers.
 
@@ -61,6 +62,7 @@ In a standard world a storm comes every 10 to 20 days. Each is 10 percent strong
 - A temporal gear in your other hand and a knife in your main hand, held with right-click, gives much more back. It uses up the gear and some health.
 
 == caveins | Cave-ins and falling ground
+opens: 
 things: game:supportbeam-*
 Loose sand and gravel always fall when nothing holds them. Rock only does in worlds with cave-ins turned on, as in Wilderness survival. [The settings table](table-settings) shows how it is in yours.
 
@@ -89,6 +91,7 @@ Longer months give you longer summers and longer winters. Things measured in mon
 What the seasons do is in [Climate and seasons](climate).
 
 == findingway | Finding your way
+opens: 
 things: game:locatormap-*, game:signpost
 # Where am I
 - **Ctrl + V** shows your coordinates. The first number grows to the east, the last one to the south, and the middle one is the height. They count from the middle of the world.
@@ -141,6 +144,7 @@ You need both a saddle and a bridle. With a snaffle bit you steer as when you wa
 A medallion on it makes it yours: it shows on your map, and nobody else can take it. A bone flute calls it, as long as it is not too far away. Tie it to a fence with a rope at night.
 
 == foraging | Living off the land
+opens: 
 things: game:cattailtops, game:papyrustops, game:stick, game:flint, game:resin, game:drygrass, game:cattailroot, game:lootvessel-*
 What you can get on the first day without any metal:
 

@@ -1,6 +1,7 @@
 tab: wikitopic-craft
 
 == firepit | Firepits and fuel
+opens: game:stick, game:drygrass
 things: game:firepit-*, game:firewood, game:firestarter, game:charcoal, game:coke, game:peatbrick
 # Building one
 Put dry grass on the ground, add 4 firewood and light it with a firestarter or a torch. A firestarter doesn't catch every time; just try again.
@@ -19,6 +20,7 @@ Small stacks heat faster than big ones. The last stretch, at the melting point i
 What has cooked stays hot for a while after half an hour, and the hotter it is, the faster it cools.
 
 == firespread | Fire and how it spreads
+opens: game:firewood
 things: game:torch-*, game:firestarter
 Fire burns whatever burns: wood, grass, leaves, hay. When a block has burnt, it is gone, and what was in it falls out.
 

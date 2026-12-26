@@ -78,6 +78,7 @@ New ones appear within about 100 blocks of you, where it is dark. What counts is
 Wolves and bears belong to forests in cool and mild climates.
 
 == monsters | Monsters and rifts
+opens: 
 tab: wikicreature
 things: game:gear-temporal, game:riftward
 # Rifts
@@ -108,6 +109,7 @@ Metal insects in caves with nests on the walls. Break the nest to stop them comi
 Search a dead drifter with a knife, as you would an animal. It can hold flax fibre, a rusty gear and now and then a temporal gear. The strong ones hold more.
 
 == traders | Traders
+opens: 
 tab: wikitopic
 things: game:gear-rusty
 Traders live in camps and villages, each with their own trade: farming, crafts, building materials, clothing, goods, furniture, luxuries, survival goods and treasure.
@@ -122,6 +124,7 @@ Traders live in camps and villages, each with their own trade: farming, crafts, 
 Mark them on your map. It is easier to find one again than to find a new one.
 
 == water | How water behaves
+opens: 
 things: game:woodbucket
 A full block of water never runs dry, so you can fill any number of buckets from one lake.
 
@@ -138,6 +141,7 @@ Flowing water pushes you, boats and things that float.
 Still water freezes at -4 °C, see [Climate and seasons](climate).
 
 == caves | Caves
+opens: 
 things: game:ladder-*, game:rope
 Caves wind through the rock at every depth, from openings on the surface down to lava near the bottom of the world.
 
@@ -148,6 +152,7 @@ Caves wind through the rock at every depth, from openings on the surface down to
 - Ruins, crystal hollows and old storerooms lie underground too. Cracked vessels in them hold seeds, food, ore or tools: just break them.
 
 == orefinding | Where ores are
+opens: game:flint, game:stone-*, game:loosestones-*
 things: game:ore-*, game:nugget-*, game:prospectingpick-*
 Ores need the right rock around them, and lie at their own depth. Most areas have none of a given ore, a few have a lot. So look for a good area first, then dig. The game's guide shows how to [prospect](gamemechanicinfo-prospecting).
 

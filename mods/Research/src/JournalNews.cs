@@ -18,6 +18,7 @@ namespace Research
             foreach (var facts in book.Facts.Values.GroupBy(fact => fact.Subject))
             {
                 double day = facts.Min(fact => fact.Day);
+                if (book.IsNew(day) && Subjects.CreatureOf(facts.Key) != null) Add(facts.Key, day);
                 if (book.IsNew(day) && Subjects.Resolve(world, facts.Key) is CollectibleObject thing) Add(PageOf(thing), day);
             }
             if (recipes != null) foreach (Makeable makeable in recipes.Known().Values) if (book.IsNew(makeable.Day)) Add(MakePrefix + makeable.Family.Key, makeable.Day);
