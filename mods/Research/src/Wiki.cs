@@ -172,10 +172,19 @@ namespace Research
         internal static readonly string[] GetTitles = { "Created by", "Obtained by breaking", "handbook-obtainedby-block-harvesting", "Obtained by killing", "handbook-obtainedby-killing-harvesting", "Found in", "Occurs in host rock", "Alloyed from", "Drops when broken", "research:journal-get" };
         internal static readonly string[] UseTitles = { "Ingredient for", "Alloy for" };
 
+        /// <summary>Sections about what a thing can be made into, besides the recipes it is in. A page keeps them apart from what the thing itself is like.</summary>
+        static readonly string[] CraftTitles =
+        {
+            "game:smeltdesc-bake-title", "game:smeltdesc-smelt-title", "game:smeltdesc-cook-title", "game:smeltdesc-convert-title", "game:smeltdesc-fire-title", "game:smeltdesc-beehivekiln-title",
+            "carburizesdesc-title", "pulverizesdesc-title", "squeezesdesc-title", "oresmasheddesc-title", "Grinds into", "Juices into", "One liter distills into",
+            "handbook-processorfor-metalmolding-title", "handbook-processorfor-smithing-title", "handbook-processorfor-grinding-title", "handbook-processorfor-juicing-title",
+            "research:wiki-fits", "research:wiki-versions"
+        };
+
         /// <summary>Takes a page apart at its headings. What comes before the first one is the description.</summary>
         internal static (List<RichTextComponentBase> Intro, List<(string Title, List<RichTextComponentBase> Parts)> Sections) TakeApart(RichTextComponentBase[] parts)
         {
-            var known = GetTitles.Concat(UseTitles).Select(title => Lang.Get(title)).ToHashSet();
+            var known = GetTitles.Concat(UseTitles).Concat(CraftTitles).Select(title => Lang.Get(title)).ToHashSet();
             var intro = new List<RichTextComponentBase>();
             var sections = new List<(string Title, List<RichTextComponentBase> Parts)>();
             for (int i = 0; i < parts.Length; i++)
@@ -192,11 +201,6 @@ namespace Research
             }
             return (intro, sections);
         }
-
-        /// <summary>Whether something that grows or lies in the world gives a thing when broken.</summary>
-        static bool IsNatural(ICoreAPI api, CollectibleObject thing) => ObjectCacheUtil.GetOrCreate(api, "research-natural", () =>
-            api.World.Blocks.Where(block => block?.Code != null && block.CreativeInventoryTabs?.Any(tab => tab is "flora" or "terrain") == true).SelectMany(block => block.Drops ?? Array.Empty<BlockDropItemStack>())
-                .Select(drop => drop?.ResolvedItemstack?.Collectible).Where(one => one != null).ToHashSet()).Contains(thing);
 
         internal static List<RichTextComponentBase> Section(ICoreClientAPI capi, string title, string text)
         {
@@ -243,6 +247,16 @@ namespace Research
             return collect;
         }
 
+        static bool IsHeading(RichTextComponentBase part, string title) => part is RichTextComponent text && text.DisplayText.Trim() == Lang.Get(title);
+
+        static void AddPart(ICoreClientAPI capi, List<RichTextComponentBase> page, string title, List<RichTextComponentBase> parts)
+        {
+            if (parts.Count == 0) return;
+            page.Add(new ClearFloatTextComponent(capi, 20));
+            page.Add(new PartHeading(capi, Lang.Get(title)));
+            page.AddRange(parts);
+        }
+
         /// <summary>The page of a thing. The wiki shows all of it.</summary>
         /// <param name="parts">The page as the game writes it.</param>
         /// <param name="journal">For the same page in a player's journal: what they have uncovered of it.</param>
@@ -273,36 +287,70 @@ namespace Research
                 sections.RemoveAll(some.Contains);
                 return some.SelectMany(section => section.Parts).ToList();
             }
-            // Reeds are cut, even though a basket can be taken apart into reeds
-            var get = Take(IsNatural(capi, stack.Collectible) ? GetTitles.Skip(1).Append(GetTitles[0]).ToArray() : GetTitles);
-            bool drops = get.OfType<RichTextComponent>().Any(part => part.DisplayText.Trim() == Lang.Get("Drops when broken")), gettable = get.OfType<RichTextComponent>().Any(part => part.Font?.FontWeight == FontWeight.Bold && part.DisplayText.Trim() != Lang.Get("Drops when broken"));
+            // A page has up to three parts: the thing itself, what is crafted, and its other kinds with what else there is to read
+            bool crafted = WikiFamilies.IsCrafted((family ?? families.Of(stack))?.Category ?? families.CategoryOf(stack));
+            var how = Take(new[] { "research:journal-get" });
+            var recipe = Take(new[] { "Created by", "Alloyed from" });
+            var get = Take(GetTitles);
             var use = Take(UseTitles);
+            if (crafted) recipe.InsertRange(0, how);
+            else get.InsertRange(0, how);
+            bool drops = get.Concat(recipe).Any(part => IsHeading(part, "Drops when broken")), gettable = get.Concat(recipe).Any(part => part is RichTextComponent { Font.FontWeight: FontWeight.Bold } && !IsHeading(part, "Drops when broken"));
+            var processed = Take(CraftTitles);
             if (journal?.Seen.Found(stack) != false && WikiTables.PlaceOf(capi, topics, stack) is string place) get.AddRange(Section(capi, "research:wiki-place", WikiTopics.Format(place)));
-            var links = topics.LinksFor(stack, journal?.Seen) is string about ? Section(capi, "research:wiki-howitworks", about) : new();
 
             result.AddRange(title);
+            result.Add(new PartHeading(capi, Lang.Get(stack.Class == EnumItemClass.Block ? "research:part-block" : "research:part-item")));
             result.AddRange(intro);
             bool held = recipes?.HasHeld(stack) == true;
+            var craft = new List<RichTextComponentBase>();
             if (recipes != null)
             {
                 bool canMake = family == null ? families.Of(stack) is WikiFamily only && recipes.Known().ContainsKey(only.Key) : recipes.Known().ContainsKey(family.Key);
                 string status = Lang.Get(held ? "research:wiki-held" : "research:wiki-unheld") + (canMake ? " " + Lang.Get("research:wiki-canmake") : !held && gettable ? " " + Lang.Get("research:wiki-unheld-get") : !held && drops && journal == null ? " " + Lang.Get("research:wiki-unheld-break") : "");
-                if (held && journal == null && MainUses(stack, recipes) is string main) status += "\n" + main;
                 result.Add(new ClearFloatTextComponent(capi, 7));
                 if (held || canMake || gettable || collect?.Whole != ToolFit.Useless) ThingPage.AddText(capi, result, "<font color=\"" + (held ? "#9edb8f" : "#f2c14e") + "\">" + status + "</font>");
-                if (held) result.AddRange(Uses(capi, stack, recipes, Open));
+                if (held && journal == null && MainUses(stack, recipes) is string main) ThingPage.AddText(capi, craft, main);
+                if (held) craft.AddRange(Uses(capi, stack, recipes, Open));
             }
-            result.AddRange(held ? use.Concat(get) : get.Concat(links).Concat(use));
-            result.AddRange(table);
-            if (held) result.AddRange(links);
+            result.AddRange(get);
             result.AddRange(sections.SelectMany(section => section.Parts));
-            result.AddRange(journal?.Notes() ?? Notes(capi, stack, book));
+
+            // Someone who has it wants to use it, anyone else to make it
+            craft.AddRange(held ? use.Concat(processed).Concat(recipe) : recipe.Concat(use).Concat(processed));
+            AddPart(capi, result, "research:part-craft", craft);
+
+            var more = new List<RichTextComponentBase>(table);
+            if (topics.LinksFor(stack, journal?.Seen) is string about) more.AddRange(Section(capi, "research:wiki-howitworks", about));
+            more.AddRange(journal?.Notes() ?? Notes(capi, stack, book));
+            AddPart(capi, result, table.Count > 0 ? "research:part-kindsmore" : "research:part-readmore", more);
             if (journal?.FullWiki != null)
             {
                 result.Add(new ClearFloatTextComponent(capi, 14));
                 result.Add(new LinkTextComponent(capi, Lang.Get("research:journal-wiki") + "\n", CairoFont.WhiteSmallText(), _ => journal.FullWiki()));
             }
             return result.ToArray();
+        }
+    }
+
+    /// <summary>The name of a part of a page, on a bar across it.</summary>
+    public class PartHeading : RichTextComponent
+    {
+        const double Width = 480;
+
+        public PartHeading(ICoreClientAPI capi, string title) : base(capi, title + "\n", CairoFont.WhiteSmallishText().WithColor(new[] { 0.95, 0.76, 0.31, 1 }).WithLineHeightMultiplier(1.2)) => PaddingLeft = 6;
+
+        public override void ComposeElements(Context ctx, ImageSurface surface)
+        {
+            LineRectangled line = BoundsPerLine[0];
+            double left = line.X - GuiElement.scaled(PaddingLeft);
+            ctx.SetSourceRGBA(0.95, 0.76, 0.31, 0.13);
+            ctx.Rectangle(left, line.Y, GuiElement.scaled(Width), line.Height);
+            ctx.Fill();
+            ctx.SetSourceRGBA(0.95, 0.76, 0.31, 0.8);
+            ctx.Rectangle(left, line.Y, GuiElement.scaled(3), line.Height);
+            ctx.Fill();
+            base.ComposeElements(ctx, surface);
         }
     }
 

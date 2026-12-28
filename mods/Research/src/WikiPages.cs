@@ -57,18 +57,28 @@ namespace Research
     {
         public const string CategoryPrefix = "wiki-";
 
+        /// <summary>The two halves of the list: what the world has, and what players make.</summary>
+        public const string World = "world", Craft = "craft";
+
         /// <summary>The tabs beside the handbook, and what is one step inside each. Codes without the prefix are kinds of pages that aren't about a thing.</summary>
-        public static readonly (string Code, string[] Categories)[] Groups =
+        public static readonly (string Code, string Half, string[] Categories)[] Groups =
         {
-            ("guides", new[] { "guide", "wikitopic", "tutorial" }),
-            ("food", new[] { "wikitopic-food", "wiki-food", "wiki-liquids", "wiki-farming" }),
-            ("animals", new[] { "wikicreature", "wiki-animals" }),
-            ("land", new[] { "wikitopic-land", "wiki-plants", "wiki-trees", "wiki-ground", "wiki-ores" }),
-            ("gear", new[] { "wiki-tools", "wiki-combat", "wiki-clothing" }),
-            ("crafting", new[] { "wikitopic-craft", "wiki-materials", "wiki-metal", "wiki-machines", "wiki-storage" }),
-            ("building", new[] { "wiki-building", "wiki-doors", "wiki-furniture" }),
-            ("ruins", new[] { "wiki-ruins", "wikistory" })
+            ("guides", null, new[] { "guide", "wikitopic", "tutorial" }),
+            ("land", World, new[] { "wikitopic-land", "wiki-ground", "wiki-ores", "wiki-trees", "wiki-plants" }),
+            ("farming", World, new[] { "wikitopic-food", "wiki-farming", "wiki-produce" }),
+            ("animals", World, new[] { "wikicreature", "wiki-animals" }),
+            ("ruins", World, new[] { "wiki-ruins", "wikistory" }),
+            ("gear", Craft, new[] { "wiki-tools", "wiki-combat", "wiki-clothing" }),
+            ("food", Craft, new[] { "wiki-food", "wiki-liquids" }),
+            ("crafting", Craft, new[] { "wikitopic-craft", "wiki-materials", "wiki-metal", "wiki-machines", "wiki-storage" }),
+            ("building", Craft, new[] { "wiki-building", "wiki-doors", "wiki-furniture" })
         };
+
+        /// <summary>Whether a category is one of things that players make, rather than find.</summary>
+        public static bool IsCrafted(string category) => HalfOf(GroupOf(CategoryPrefix + category)) == Craft;
+
+        /// <summary>The half of the list that a group is in, or null for the guides.</summary>
+        public static string HalfOf(string group) => Groups.FirstOrDefault(one => one.Code == group).Half;
 
         /// <summary>The kinds of things.</summary>
         public static readonly string[] Categories = Groups.SelectMany(group => group.Categories).Where(code => code.StartsWith(CategoryPrefix)).Select(code => code.Substring(CategoryPrefix.Length)).ToArray();
@@ -390,7 +400,8 @@ namespace Research
     {
         /// <summary>Where the handbook opens the first time.</summary>
         public const string First = "guide";
-        public const string Inside = "•  ";
+        /// <summary>Stand before the names of what is inside a group, and inside one of the two halves. The game leaves spaces at the start out when it makes room for a name, so neither can be only spaces.</summary>
+        public const string Inside = "•  ", Step = "|   ";
 
         static void Postfix(ref GuiTab[] __result, ref int curTab, List<string> ___categoryCodes, string ___currentCatgoryCode)
         {
@@ -402,28 +413,34 @@ namespace Research
         public static int IndexOf(GuiTab[] tabs, string category) => Array.FindIndex(tabs ?? Array.Empty<GuiTab>(), tab => tab is HandbookTab and not GroupTab && ((HandbookTab)tab).CategoryCode == category);
 
         /// <param name="codes">The categories of the game and of other mods.</param>
-        /// <param name="open">The category that is listed. Only its group shows what is inside. None if null.</param>
+        /// <param name="open">The category that is listed. Only its half and its group show what is inside. None if null.</param>
         /// <param name="has">Whether there is anything in a category. The others are left out.</param>
         public static GuiTab[] Tabs(IEnumerable<string> codes, string open, System.Func<string, bool> has = null)
         {
             var others = codes.Where(code => code != "stack" && !WikiFamilies.Groups.Any(group => group.Categories.Contains(code))).ToList();
-            string openGroup = open == null ? null : WikiFamilies.GroupOf(open);
+            string openGroup = open == null ? null : WikiFamilies.GroupOf(open), openHalf = WikiFamilies.HalfOf(openGroup);
+            var groups = WikiFamilies.Groups.Select(group => (group.Code, group.Half, Categories: (group.Code == "guides" ? group.Categories.Concat(others) : group.Categories).Where(code => has?.Invoke(code) != false).ToArray())).Where(group => group.Categories.Length > 0);
             var tabs = new List<GuiTab>();
-            foreach (var (group, all) in WikiFamilies.Groups)
+            string half = null;
+            foreach (var group in groups)
             {
-                var categories = (group == "guides" ? all.Concat(others) : all).Where(code => has?.Invoke(code) != false).ToArray();
-                if (categories.Length == 0) continue;
-                tabs.Add(new GroupTab { CategoryCode = categories[0], Name = Lang.Get("research:group-" + group), PaddingTop = tabs.Count == 0 ? 0 : 6 });
-                if (group != openGroup) continue;
-                foreach (string code in categories)
-                    tabs.Add(new HandbookTab { CategoryCode = code, Name = Inside + (Lang.GetIfExists("research:category-" + code) ?? Lang.Get("handbook-category-" + code)) });
+                if (group.Half != half)
+                {
+                    half = group.Half;
+                    tabs.Add(new GroupTab { CategoryCode = group.Categories[0], Name = Lang.Get("research:half-" + half), PaddingTop = tabs.Count == 0 ? 0 : 10 });
+                }
+                if (half != null && half != openHalf) continue;
+                tabs.Add(new GroupTab { CategoryCode = group.Categories[0], Name = (half == null ? "" : Step) + Lang.Get("research:group-" + group.Code) });
+                if (group.Code != openGroup) continue;
+                foreach (string code in group.Categories)
+                    tabs.Add(new HandbookTab { CategoryCode = code, Name = (half == null ? "" : Step) + Inside + (Lang.GetIfExists("research:category-" + code) ?? Lang.Get("handbook-category-" + code)) });
             }
             for (int i = 0; i < tabs.Count; i++) tabs[i].DataInt = i;
             return tabs.ToArray();
         }
     }
 
-    /// <summary>The name of a group of tabs. A click opens the group, at the first thing inside.</summary>
+    /// <summary>The name of a group of tabs. A click opens the group, or the half, at the first thing inside.</summary>
     public class GroupTab : HandbookTab { }
 
     /// <summary>The game gives the tabs beside the handbook a fixed width, and cuts the first letters off when a name needs more.</summary>

@@ -192,12 +192,19 @@ namespace ResearchTests
             sapi.Logger.Notification("[wikitest] by category: {0}", string.Join(", ", families.All.GroupBy(family => family.Category).OrderByDescending(some => some.Count()).Select(some => some.Key + " " + some.Count())));
             File.WriteAllLines(System.IO.Path.Combine(folder, "pages.tsv"), families.All.Select(family => string.Join("\t", family.Category, family.Title, family.Versions.Count, family.Key, string.Join(" / ", family.Versions.Select(stack => stack.GetName()).Distinct().Take(5)))));
 
+            // What the world has is kept apart from what players make
+            var known = new KnownRecipes(capi, families);
+            var apart = families.All.ToLookup(family => WikiFamilies.IsCrafted(family.Category));
+            string Half(string title) => families.All.Find(family => family.Title == title) is not WikiFamily one ? "no page" : WikiFamilies.IsCrafted(one.Category) ? "made" : "found";
+            string mixed = string.Join(", ", new[] { "Logs", "Leaves", "Stick", "Rock", "Flint", "Raw hide", "Eggs", "Resin" }.Where(title => Half(title) != "found").Concat(new[] { "Hammer", "Firestarter", "Trough", "Leather", "Firewood", "Chest", "Quern", "Thatch", "Skep" }.Where(title => Half(title) != "made")));
+            Check("blocks are listed apart from what is crafted", mixed.Length == 0 && apart[false].Count() > 100 && apart[true].Count() > 100, "wrong: " + mixed + "; " + apart[false].Count() + " found, " + apart[true].Count() + " made");
+            sapi.Logger.Notification("[wikitest] found, though there is a recipe: {0}", string.Join(", ", apart[false].Where(family => family.Versions.Any(stack => known.AllWaysTo(stack).Any())).Select(family => family.Title)));
             var codes = merged.GroupBy(page => page.PageCode).ToDictionary(page => page.Key, page => page.Count());
             var lost = pages.Where(page => !codes.ContainsKey(page.PageCode)).ToList();
             Check("every version still has its page for links", lost.Count == 0 && usual.All(page => families.Of(page.PageCode) != null || topics.HasCreature(((GuiHandbookItemStackPage)page).Stack)), lost.Count);
             Check("every category has pages", WikiFamilies.Categories.All(category => families.All.Any(family => family.Category == category)));
-            var allTabs = WikiFamilies.Groups.SelectMany(group => HandbookTabsPatch.Tabs(new[] { "stack", "guide", "elsewhere" }, group.Categories[0])).ToList();
-            Check("every tab has a name, and only the open group shows what is inside", allTabs.All(tab => ((HandbookTab)tab).CategoryCode == "elsewhere" || !tab.Name.Contains("category-") && !tab.Name.Contains("group-")) && WikiFamilies.Groups.All(group => HandbookTabsPatch.Tabs(new[] { "stack" }, group.Categories[^1]).Length is >= 10 and <= 13), string.Join("; ", allTabs.Select(tab => tab.Name.Trim()).Distinct()));
+            var allTabs = WikiFamilies.Groups.SelectMany(group => HandbookTabsPatch.Tabs(new[] { "stack", "guide" }, group.Categories[0])).ToList();
+            Check("every tab has a name, and only the open group shows what is inside", allTabs.All(tab => ((HandbookTab)tab).CategoryCode == "elsewhere" || !tab.Name.Contains("category-") && !tab.Name.Contains("group-")) && WikiFamilies.Groups.All(group => HandbookTabsPatch.Tabs(new[] { "stack" }, group.Categories[^1]).Length is >= 6 and <= 12) && allTabs.Count > 0 && HandbookTabWidthPatch.WidthFor(allTabs.ToArray()) <= 210 && allTabs.All(tab => tab.Name == tab.Name.Trim()), HandbookTabWidthPatch.WidthFor(allTabs.ToArray()) + " wide: " + string.Join("; ", allTabs.Select(tab => tab.Name.Trim()).Distinct()));
 
             // As the search box does it
             WikiFamilyPage Find(string search)
@@ -291,6 +298,15 @@ namespace ResearchTests
                 picture = null;
             }
             RuntimeEnv.GUIScale = scale;
+            // Also with a half and a group of it open
+            foreach (var (_, _, categories) in WikiFamilies.Groups)
+            {
+                dialog.selectTab(categories[^1]);
+                GuiElementVerticalTabs element = ((GuiComposer)Get("overviewGui")).GetVerticalTab("verticalTabs");
+                double needed = Tabs().Max(tab => CairoFont.WhiteDetailText().WithFontSize(17).GetTextExtents(tab.Name).XAdvance);
+                int wide = ((int[])HarmonyLib.AccessTools.Field(typeof(GuiElementVerticalTabs), "tabWidths").GetValue(element)).Max();
+                if (needed + 3 > wide || wide + 1 > element.Bounds.InnerWidth) cut.Add(categories[^1] + ": " + needed + " in " + wide + " of " + element.Bounds.InnerWidth);
+            }
             Check("the names on the tabs aren't cut off", cut.Count == 0, string.Join(", ", cut));
 
             void Click(string category) => ((GuiComposer)Get(((System.Collections.ICollection)Get("browseHistory")).Count > 0 ? "detailViewGui" : "overviewGui")).GetVerticalTab("verticalTabs").SetValue(HandbookTabsPatch.IndexOf(HandbookTabsPatch.Tabs(Array.Empty<string>(), category), category));
@@ -302,7 +318,11 @@ namespace ResearchTests
             Click("wiki-liquids");
             string inside = State();
             Call("onLeftClickListElement", 0);
-            Click("wiki-farming");
+            // The heading of the other half opens it at the first thing inside
+            ((GuiComposer)Get("detailViewGui")).GetVerticalTab("verticalTabs").SetValue(Array.FindIndex(Tabs(), tab => tab.Name == Lang.Get("research:half-world")));
+            string half = string.Join("/", Tabs().Select(tab => tab.Name.Trim()));
+            Check("a click on a half opens it and closes the other", half.Contains(Lang.Get("research:group-land")) && !half.Contains(Lang.Get("research:group-gear")), half);
+            dialog.selectTab("wiki-farming");
             string second = State();
             Call("FilterItemsBySearchText", "hammer");
             string search = State();
@@ -314,7 +334,7 @@ namespace ResearchTests
             Check("a link to a search does the same", Marked() == "" && Shown().Contains("wiki-tools"), State());
 
             screen.On = true;
-            foreach (var (group, categories) in WikiFamilies.Groups)
+            foreach (var (group, _, categories) in WikiFamilies.Groups)
             {
                 string code = categories.First(one => one.StartsWith("wiki-") || group == "guides");
                 dialog.selectTab(code);
@@ -384,6 +404,10 @@ namespace ResearchTests
             foreach (string code in new[] { "fruitingbush-wild-cranberry-free", "leaves-placed-oak", "tallplant-coopersreed-land-normal-free", "loosestones-basalt-free", "drygrass", "stick", "flint", "firestarter", "cattailtops", "planks-oak-ud", "log-placed-oak-ud", "bread-spelt-perfect", "soil-medium-normal", "rock-basalt", "hammer-copper", "ore-poor-hematite-limestone", "ingot-copper", "tallgrass-tall-free" }) Picture(Page(code), System.IO.Path.Combine(folder, "page-" + code + ".png"));
             string held = Words(Page("stick")), unheld = Words(Page("firestarter")), created = Lang.Get("Created by"), used = Lang.Get("Ingredient for");
             Check("a page leads with what to do with a thing you have held", held.IndexOf(used) > 0 && (held.IndexOf(created) < 0 || held.IndexOf(used) < held.IndexOf(created)), held.Length);
+            string[] parts = new[] { "part-block", "part-craft", "part-kindsmore" }.Select(part => Lang.Get("research:" + part) + "\n").ToArray();
+            string whole = Words(Page("log-placed-oak-ud"));
+            var at = parts.Select(part => whole.IndexOf(part)).Concat(new[] { whole.IndexOf(Lang.Get("Drops when broken")), whole.IndexOf(used) }).ToList();
+            Check("a page keeps the block apart from crafting", at.All(place => place >= 0) && at[0] < at[3] && at[3] < at[1] && at[1] < at[4] && at[4] < at[2], string.Join(", ", at));
             Check("a page leads with how to get a thing you have never held", unheld.IndexOf(created) > 0 && unheld.IndexOf(created) < 400 && unheld.Contains(Lang.Get("research:wiki-unheld")) && Words(Page("pickaxe-copper")).Contains(Lang.Get("research:wiki-unheld-get")), unheld.Substring(0, Math.Min(300, unheld.Length)).Replace("\n", " | "));
 
             // The journal window, with a client that has just what the pages look at
@@ -655,7 +679,7 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
             try
             {
                 journal.ShowTab(null);
-                string Tabs() => string.Join(" / ", ((GuiTab[])Get("tabs")).Select(tab => (tab.Active ? "*" : "") + tab.Name.TrimStart('•', ' ')));
+                string Tabs() => string.Join(" / ", ((GuiTab[])Get("tabs")).Select(tab => (tab.Active ? "*" : "") + tab.Name.TrimStart('•', '|', ' ')));
                 Check("the journal opens on what is new, split up by kind", Tabs().StartsWith("What's new (") && Tabs().Contains("*Things /") && ((GuiTab[])Get("tabs")).Length <= 13, Tabs());
                 HarmonyLib.AccessTools.Method(typeof(JournalDialog), "Compose").Invoke(journal, null);
                 var list = List();
@@ -720,7 +744,7 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
                     HarmonyLib.AccessTools.Method(typeof(JournalDialog), "Compose").Invoke(journal, null);
                     Paint("window-" + width + "-" + scale);
                     ElementBounds all = Gui().Bounds;
-                    if (all.absX - GuiElement.scaled(200) < -1 || all.absX + all.OuterWidth > width || all.absY + all.OuterHeight > height) over.Add(width + "x" + height + " at " + scale + ": " + (int)(all.absX - GuiElement.scaled(200)) + " to " + (int)(all.absX + all.OuterWidth) + ", down to " + (int)(all.absY + all.OuterHeight));
+                    if (all.absX - GuiElement.scaled(Math.Max(200, HandbookTabWidthPatch.WidthFor((GuiTab[])Get("tabs")))) < -1 || all.absX + all.OuterWidth > width || all.absY + all.OuterHeight > height) over.Add(width + "x" + height + " at " + scale + ": " + (int)(all.absX - GuiElement.scaled(Math.Max(200, HandbookTabWidthPatch.WidthFor((GuiTab[])Get("tabs"))))) + " to " + (int)(all.absX + all.OuterWidth) + ", down to " + (int)(all.absY + all.OuterHeight));
                 }
                 Check("the window fits on small and large screens", over.Count == 0, string.Join("; ", over));
 
