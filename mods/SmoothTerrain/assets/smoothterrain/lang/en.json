@@ -1,0 +1,13 @@
+{
+	"block-soillayer-*-verylow-*": "Barren soil layer",
+	"item-soilclump-verylow": "Barren soil clump",
+	"block-soillayer-*-low-*": "Low fertility soil layer",
+	"item-soilclump-low": "Low fertility soil clump",
+	"block-soillayer-*-medium-*": "Medium fertility soil layer",
+	"item-soilclump-medium": "Medium fertility soil clump",
+	"block-forestfloorlayer-*": "Forest floor layer",
+	"block-rockpiece-*": "Cliff rock",
+	"itemdesc-soilclump-*": "An eighth of a block of soil. Place clumps to raise the ground one thin layer at a time.",
+	"ingameerror-nosoilbelow": "Needs soil below this layer",
+	"heldhelp-addlayer": "Add a thin layer"
+}
