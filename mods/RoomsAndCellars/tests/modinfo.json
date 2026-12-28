@@ -1,0 +1,11 @@
+{
+  "type": "code",
+  "modid": "roomstest",
+  "name": "Rooms and Cellars tests",
+  "description": "Server tests. Never use it in a world you want to keep.",
+  "authors": ["Ginest"],
+  "version": "0.1.0",
+  "side": "Server",
+  "requiredOnClient": false,
+  "dependencies": { "game": "1.22.7", "roomsandcellars": "" }
+}

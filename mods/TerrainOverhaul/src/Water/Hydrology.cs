@@ -9,7 +9,7 @@ namespace TerrainOverhaul.Water
 {
     /// <summary>
     /// Which land below sea level holds water. The game floods all of it. Here water needs a source: the sea, a planned
-    /// river, a channel with snowmelt from the mountains, or a climate wet enough to keep a lake filled. From a source it spreads through connected low ground, up to
+    /// river, a channel with snowmelt from the mountains, groundwater, or a climate wet enough to keep a lake filled. From a source it spreads through connected low ground, up to
     /// <see cref="Spread"/> grid steps; other low ground is dry. Where the two meet in open low ground the land rises to
     /// sea level, so no water stands next to a drop.
     ///
@@ -37,14 +37,17 @@ namespace TerrainOverhaul.Water
         readonly RiverPlanner planner;
         readonly IRoutingTerrain terrain;
         readonly TerrainOverhaulConfig config;
+        /// <summary>Null in worlds without groundwater lakes.</summary>
+        readonly WaterTable table;
         readonly SimplexNoise warpX, warpZ;
         readonly NormalizedSimplexNoise rimNoise, spreadNoise;
         readonly Dictionary<long, Tile> tiles = new Dictionary<long, Tile>(PlaceKeys.Comparer);
         readonly Dictionary<long, bool> rainy = new Dictionary<long, bool>(PlaceKeys.Comparer);
         readonly object sync = new object();
 
-        public Hydrology(RiverPlanner planner, IRoutingTerrain terrain, TerrainOverhaulConfig config, long seed)
+        public Hydrology(RiverPlanner planner, IRoutingTerrain terrain, TerrainOverhaulConfig config, long seed, WaterTable table)
         {
+            this.table = table;
             this.planner = planner;
             this.terrain = terrain;
             this.config = config;
@@ -134,6 +137,12 @@ namespace TerrainOverhaul.Water
             return rainy[key] = r;
         }
 
+        /// <summary>Low ground here lies under the groundwater.</summary>
+        bool Soaked(int x, int z) => table != null && table.Natural(Math.Max(0, x), Math.Max(0, z)) >= terrain.SeaLevel;
+
+        /// <summary>Steps of <see cref="Step"/> blocks to the nearest lake, sea or river, up to <see cref="Far"/>.</summary>
+        internal float StepsToWater(int x, int z) => Sample(x, z, true);
+
         Tile Build(int ti, int tj)
         {
             // Everything that can affect a point of this tile: water spreading to it, then distances to that water.
@@ -159,7 +168,7 @@ namespace TerrainOverhaul.Water
             for (int at = 0; at < cost.Length; at++)
             {
                 int x = (i0 + at % n) * Step, z = (j0 + at / n) * Step;
-                bool source = sea[at] || low[at] && (river[at] || Rainy(x, z));
+                bool source = sea[at] || low[at] && (river[at] || Rainy(x, z) || Soaked(x, z));
                 cost[at] = source ? 0 : float.MaxValue;
                 if (source) open.Enqueue(at, 0);
             }

@@ -1,0 +1,17 @@
+{
+	code: "strawceiling",
+	class: "Block",
+	attributes: { roomFeature: "roomsandcellars:straw" },
+	shape: { base: "block/strawceiling" },
+	textures: { "straw": { base: "game:block/hay/normal-top" }, "wood": { base: "game:block/wood/planks/oak1" } },
+	creativeinventory: { "general": ["*"], "construction": ["*"] },
+	drawtype: "json",
+	blockmaterial: "Plant",
+	resistance: 0.5,
+	replaceable: 500,
+	lightAbsorption: 0,
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	collisionselectionbox: { x1: 0, y1: 0.8125, z1: 0, x2: 1, y2: 1, z2: 1 },
+	sounds: { place: "game:block/plant", break: "game:block/plant", hit: "game:block/plant", walk: "game:walk/grass" }
+}

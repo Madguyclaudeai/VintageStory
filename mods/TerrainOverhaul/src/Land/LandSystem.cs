@@ -17,7 +17,7 @@ namespace TerrainOverhaul.Land
     /// </summary>
     public class LandSystem : ModSystem
     {
-        const string SaveKey = "terrainoverhaul:land", SeaKey = "terrainoverhaul:seadrop";
+        const string SaveKey = "terrainoverhaul:land", SeaKey = "terrainoverhaul:seadrop", WaterKey = "terrainoverhaul:groundwater";
         /// <summary>Blocks below sea level in a world of the game's normal height. Taller worlds get the same, and the rest goes above.</summary>
         const int NormalSea = 110;
         int seaDrop;
@@ -32,6 +32,16 @@ namespace TerrainOverhaul.Land
         public MountainField Mountains { get; private set; }
         /// <summary>Null in worlds without our plateaus.</summary>
         public TableField Tables { get; private set; }
+        /// <summary>Null in worlds without our badlands.</summary>
+        public BadlandField Badlands { get; private set; }
+        /// <summary>Null in worlds without our rift valleys.</summary>
+        public RiftField Rifts { get; private set; }
+        /// <summary>Null in worlds without our plains and hills.</summary>
+        public LowlandField Lowlands { get; private set; }
+        /// <summary>Null in worlds without our salt lakes.</summary>
+        public SaltLakeField SaltLakes { get; private set; }
+        /// <summary>The world was made with groundwater, so it may have springs and lakes fed by it.</summary>
+        public bool HasGroundwater { get; private set; }
         /// <summary>All our land shapes together. Null in worlds without any.</summary>
         public IGroundShaper Land { get; private set; }
 
@@ -68,20 +78,36 @@ namespace TerrainOverhaul.Land
 
             if (seaDrop > 0) api.Event.InitWorldGenerator(LowerLand, "standard");
             var save = api.WorldManager.SaveGame;
-            if (save.IsNew) save.StoreData(SaveKey, !config.Mountains ? 0 : config.Plateaus ? 2 : 1);
-            // 1: mountains only, as before 0.6.0.
+            if (save.IsNew) save.StoreData(SaveKey, !config.Mountains ? 0 : 1 | (config.Plateaus ? 2 : 0) | (config.Badlands ? 4 : 0) | (config.Rifts ? 8 : 0) | (config.Lowlands ? 16 : 0) | 32 | (config.SaltLakes ? 64 : 0));
+            if (save.IsNew) save.StoreData(WaterKey, true);
+            HasGroundwater = save.GetData(WaterKey, false);
+            // Bits: 1 mountains, 2 plateaus (since 0.6.0, which stored 2 alone), 4 badlands (since 0.7.0), 8 rift valleys (since 0.8.0), 16 plains and hills, 32 mesas without thin fins (both since 0.9.0), 64 salt lakes (since 0.11.0).
             int made = save.GetData(SaveKey, 0);
             if (made < 1) return;
 
-            var ranges = new RangeMap(() => planets.Planet, Quiet, api.WorldManager.Seed);
+            var ranges = new RangeMap(() => planets.Planet, Quiet, api.WorldManager.Seed) { HasRifts = (made & 8) != 0 };
             Mountains = new MountainField(ranges, api.WorldManager.Seed, api.World.SeaLevel, api.WorldManager.MapSizeY, GameMath.Clamp(config.MountainHeight, 0.2f, 1.2f));
-            if (made >= 2) Tables = new TableField(ranges, api.WorldManager.Seed, api.World.SeaLevel, api.WorldManager.MapSizeY);
-            Land = Tables == null ? Mountains : new Both(Tables, Mountains);
-            api.ModLoader.GetModSystem<RiverRouting>().Shaper = Land;
+            if ((made & 2) != 0) Tables = new TableField(ranges, api.WorldManager.Seed, api.World.SeaLevel, api.WorldManager.MapSizeY, (made & 32) != 0);
+            if ((made & 4) != 0) Badlands = new BadlandField(ranges, api.WorldManager.Seed, api.World.SeaLevel, api.WorldManager.MapSizeY);
+            Land = Mountains;
+            if ((made & 8) != 0) Rifts = new RiftField(ranges, api.WorldManager.Seed, api.World.SeaLevel, api.WorldManager.MapSizeY);
+            if (Rifts != null) Land = new Both(Rifts, Land);
+            if (Badlands != null) Land = new Both(Badlands, Land);
+            if (Tables != null) Land = new Both(Tables, Land);
+            if ((made & 16) != 0) Lowlands = new LowlandField(ranges, api.WorldManager.Seed, api.World.SeaLevel, api.WorldManager.MapSizeY);
+            if (Lowlands != null) Land = new Both(Lowlands, Land);
+            var routing = api.ModLoader.GetModSystem<RiverRouting>();
+            if ((made & 64) != 0)
+            {
+                SaltLakes = new SaltLakeField(ranges, () => planets.Planet, api.WorldManager.Seed, api.World.SeaLevel);
+                Land = new Both(Land, SaltLakes);
+                routing.EndLakes = SaltLakes.IsLake;
+            }
+            routing.Shaper = Land;
             api.Event.InitWorldGenerator(InitWorldGen, "standard");
         }
 
-        /// <summary>Mountains on top of the land that the plateaus made. The two hardly meet: plateaus end where a range begins.</summary>
+        /// <summary>One shape on top of the land that another made. They hardly meet: plateaus and badlands end where a range begins.</summary>
         class Both : IGroundShaper
         {
             readonly IGroundShaper first, second;

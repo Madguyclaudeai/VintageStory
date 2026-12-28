@@ -42,6 +42,9 @@ namespace TerrainOverhaul.Valleys
         /// <summary>Null until the first chunk, or when the game's own lakes are kept.</summary>
         public Hydrology Hydro { get; private set; }
         public RiverRouting Routing => routing;
+        public WaterTable Groundwater { get; private set; }
+        /// <summary>Null in worlds made before there were springs.</summary>
+        public Springs Springs { get; private set; }
 
         public override bool ShouldLoad(EnumAppSide forSide) => forSide == EnumAppSide.Server;
 
@@ -74,8 +77,14 @@ namespace TerrainOverhaul.Valleys
                 waterId = blocks.waterBlockId;
                 saltWaterId = blocks.saltWaterBlockId;
                 bool rivers = sapi.ModLoader.IsModEnabled("rivercurrents");
-                if (config.FedLakes) Hydro = new Hydrology(routing.Planner, routing.Terrain, config, sapi.WorldManager.Seed);
-                field = new ValleyField(routing.Planner, routing.Terrain, Climate, Hydro, config, sapi.WorldManager.Seed, rivers);
+                long seed = sapi.WorldManager.Seed;
+                Groundwater = new WaterTable(routing.Terrain, config, seed);
+                if (config.FedLakes) Hydro = new Hydrology(routing.Planner, routing.Terrain, config, seed, land.HasGroundwater && config.GroundwaterLakes ? Groundwater : null);
+                var made = new ValleyField(routing.Planner, routing.Terrain, Climate, Hydro, config, seed, rivers);
+                if (land.HasGroundwater && config.SpringShare > 0)
+                    Springs = new Springs(Groundwater, made, (List<ValleyField.Segment> s, int x, int z, out bool lake, out Springs.Bed bed) => PlannedHeight(made, s, x, z, rivers, out lake, out bed),
+                        (x, z) => CornerStrength(x / Cs, z / Cs) < 1 || CornerStrength(x / Cs + 1, z / Cs + 1) < 1, routing.Terrain.SeaLevel, seed, config.SpringShare);
+                field = made;
                 return true;
             }
         }
@@ -112,6 +121,8 @@ namespace TerrainOverhaul.Valleys
             var mapChunk = chunks[0].MapChunk;
             ushort[] terrainH = mapChunk.WorldGenTerrainHeightMap, rainH = mapChunk.RainHeightMap;
             int changed = 0;
+            // The game's ground between whole blocks, only there when a mod wants to lay layers on it. Ours is stored in its place.
+            var fine = PlannedGround.Read(mapChunk);
             for (int lz = 0; lz < Cs; lz++)
                 for (int lx = 0; lx < Cs; lx++)
                 {
@@ -119,9 +130,14 @@ namespace TerrainOverhaul.Valleys
                     int ground = terrainH[mapIndex];
                     float border = BorderStrength(request, lx, lz);
                     float strength = GameMath.BiLerp(s00, s10, s01, s11, lx / (float)Cs, lz / (float)Cs) * border;
-                    int risen = shaper == null ? ground : (int)Math.Round(ground + (shaper.Shape(x0 + lx, z0 + lz, ground) - ground) * border);
+                    bool isFine = fine != null && Math.Abs(fine[mapIndex] - ground) <= 0.51f;
+                    float before = isFine ? fine[mapIndex] : ground;
+                    float risen = shaper == null ? before : before + (shaper.Shape(x0 + lx, z0 + lz, before) - before) * border;
+                    if (!isFine) risen = (float)Math.Round(risen);
                     float wetness = field.Wetness(x0 + lx, z0 + lz, strength);
-                    int target = field.NewHeight(segments, x0 + lx, z0 + lz, risen, wetness, strength);
+                    float planned = field.FineHeight(segments, x0 + lx, z0 + lz, risen, wetness, strength);
+                    int target = (int)Math.Round(planned);
+                    if (fine != null) fine[mapIndex] = isFine ? planned : float.NaN;
                     if (wetness < Hydrology.RimHalfWidth) SealOrDry(chunks, lx, lz, ground, sea, wetness > -Hydrology.RimHalfWidth);
                     bool dry = wetness < 0;
                     if (dry && ground < sea - 1) { StatDried++; rainH[mapIndex] = (ushort)ground; changed++; }
@@ -131,18 +147,42 @@ namespace TerrainOverhaul.Valleys
                     if (target > ground) { Raise(chunks, lx, lz, ground, target); StatRaised++; }
                     else { Lower(chunks, lx, lz, ground, target); StatLowered++; }
                     // Low ground between mountains that belongs to a lake: it was land before, so it has no water yet.
-                    if (!dry && target < Math.Min(ground, sea - 1)) Flood(chunks, lx, lz, target, sea, routing.Terrain.Exact.Oceanicity(x0 + lx, z0 + lz) > 1 ? saltWaterId : waterId);
+                    if (!dry && target < Math.Min(ground, sea - 1)) Flood(chunks, lx, lz, target, sea, routing.Terrain.Exact.Oceanicity(x0 + lx, z0 + lz) > 1 || land.SaltLakes?.IsSalty(x0 + lx, z0 + lz) == true ? saltWaterId : waterId);
                     terrainH[mapIndex] = (ushort)target;
                     // Lake beds stay under water.
                     rainH[mapIndex] = (ushort)(dry ? target : Math.Max(target, sea - 1));
                     changed++;
                 }
+            if (fine != null) PlannedGround.Write(mapChunk, fine);
             if (changed == 0) return;
             Interlocked.Add(ref StatColumns, changed);
 
             ushort ymax = 0;
             for (int i = 0; i < rainH.Length; i++) ymax = Math.Max(ymax, rainH[i]);
             mapChunk.YMax = ymax;
+        }
+
+        /// <summary>
+        /// Groundwater at a column: the natural level, raised close to lakes, rivers at sea level and the sea, which soak the
+        /// ground beside them.
+        /// </summary>
+        public float GroundwaterLevel(int x, int z)
+        {
+            float level = Groundwater.Natural(x, z);
+            if (Hydro == null) return level;
+            float steps = Hydro.StepsToWater(x, z);
+            return steps >= 8 ? level : Math.Max(level, routing.Terrain.SeaLevel - 2 - 1.5f * steps);
+        }
+
+        /// <summary>Finished ground as planned, for laying out springs.</summary>
+        int PlannedHeight(ValleyField field, List<ValleyField.Segment> segments, int x, int z, bool rivers, out bool lake, out Springs.Bed bed)
+        {
+            float wetness = field.Wetness(x, z);
+            int h = field.NewHeight(segments, x, z, GroundBeforeValleys(x, z), wetness);
+            lake = wetness >= 0 && h < routing.Terrain.SeaLevel - 1;
+            // Only River Currents digs beds.
+            bed = rivers ? ValleyField.BedAt(segments, x, z) : Springs.Bed.None;
+            return h;
         }
 
         /// <summary>Planned ground with the mountains and plateaus on it, before valleys are cut.</summary>

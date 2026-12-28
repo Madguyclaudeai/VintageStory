@@ -236,6 +236,23 @@ namespace TerrainOverhaul.Valleys
             return result;
         }
 
+        /// <summary>Whether a column lies in the bed of a river or a dry channel, or right beside it.</summary>
+        public static Springs.Bed BedAt(List<Segment> segments, int x, int z)
+        {
+            var bed = Springs.Bed.None;
+            foreach (var s in segments)
+            {
+                if (s.Dry && bed != Springs.Bed.None) continue;
+                float dx = s.Bx - s.Ax, dz = s.Bz - s.Az, px = x + 0.5f - s.Ax, pz = z + 0.5f - s.Az;
+                float t = GameMath.Clamp((px * dx + pz * dz) / Math.Max(0.01f, dx * dx + dz * dz), 0, 1);
+                float ex = px - t * dx, ez = pz - t * dz, reach = (s.RiverA + (s.RiverB - s.RiverA) * t) / 2 + 1.5f;
+                if (ex * ex + ez * ez >= reach * reach) continue;
+                if (!s.Dry) return Springs.Bed.River;
+                bed = Springs.Bed.Wash;
+            }
+            return bed;
+        }
+
         /// <summary>
         /// The valley at a column. A plain "distance to the nearest river" leaves creases wherever two stretches are
         /// equally near (inside bends, between tributaries). Instead every piece of river adds up over its length,
@@ -310,13 +327,17 @@ namespace TerrainOverhaul.Valleys
 
         /// <summary>Ground height (top solid block) a column should have, given what the game made and the column's <see cref="Wetness"/>.</summary>
         public int NewHeight(List<Segment> segments, int x, int z, int ground, float wetness, float strength = 1)
+            => (int)Math.Round(FineHeight(segments, x, z, ground, wetness, strength));
+
+        /// <summary>The same, between whole blocks.</summary>
+        public float FineHeight(List<Segment> segments, int x, int z, float ground, float wetness, float strength = 1)
         {
             float h = ValleyHeight(segments, x, z, ground, wetness, strength);
             if (hydro != null) h = hydro.LowGround(x, z, h, wetness);
-            return (int)Math.Round(h);
+            return h;
         }
 
-        float ValleyHeight(List<Segment> segments, int x, int z, int ground, float wetness, float strength)
+        float ValleyHeight(List<Segment> segments, int x, int z, float ground, float wetness, float strength)
         {
             bool dry = wetness < 0;
             int sea = terrain.SeaLevel;
