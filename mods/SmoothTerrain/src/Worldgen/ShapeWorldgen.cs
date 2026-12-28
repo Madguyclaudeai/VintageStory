@@ -128,7 +128,7 @@ namespace SmoothTerrain.Worldgen
                 int top = (eighths + 3 >> 3) - 1, h = (int)land.Heights[at] - 1;
                 targets[i] = land.Freedom[at] < 0.5f ? NoTarget : (short)eighths;
                 if (land.Fixed[at]) continue;
-                bool face = InFace(land, i % 32, i / 32);
+                bool face = land.AtCliff(i % 32, i / 32) && InFace(land, i % 32, i / 32);
                 if (top == h && !face) continue;
                 if (!Move(request.Chunks, map, i, h, top, face)) targets[i] = NoTarget;
             }

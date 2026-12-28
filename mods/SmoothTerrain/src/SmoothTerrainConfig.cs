@@ -3,7 +3,7 @@ namespace SmoothTerrain
     /// <summary>ModConfig/smoothterrain.json. Changes only affect chunks generated afterwards.</summary>
     public class SmoothTerrainConfig
     {
-        /// <summary>Move the ground of steep land into even slopes and sheer walls. Needs new land.</summary>
+        /// <summary>Give hills even slopes and make cliffs straight. Needs new land.</summary>
         public bool ReshapeSlopes = true;
         /// <summary>Lay thin layers on soil, forest floor, sand and gravel slopes.</summary>
         public bool Layers = true;

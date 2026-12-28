@@ -4,6 +4,6 @@ A series of Vintage Story overhaul mods. Each mod lives in its own folder under 
 
 | Mod | Folder | Status |
 |---|---|---|
-| Smooth Terrain | `mods/SmoothTerrain` | 0.3.0, not yet tried in the game |
+| Smooth Terrain | `mods/SmoothTerrain` | 0.4.0, not yet tried in the game |
 
 `tools/` holds helper scripts used to build mod assets.

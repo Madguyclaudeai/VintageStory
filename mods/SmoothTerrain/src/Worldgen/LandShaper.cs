@@ -4,26 +4,37 @@ using Vintagestory.API.MathTools;
 namespace SmoothTerrain.Worldgen
 {
     /// <summary>
-    /// The shape the land should have: hills with even slopes, and steep ground gathered into one sheer wall. Works on
-    /// ground heights only. A column's result depends on the heights up to 30 blocks around it, so a chunk and its eight
-    /// neighbours are enough, and every chunk gets the same answer for the same place.
+    /// The shape the land should have: hills with even slopes, and cliffs that are straight and sheer. Only cliffs that
+    /// were there already: a steep hillside stays a slope. Works on ground heights only. A column's
+    /// result depends on the heights up to 30 blocks around it, so a chunk and its eight neighbours are enough, and every chunk gets the same answer for the same place.
     /// </summary>
     public class LandShaper
     {
         public const int Margin = 32;
         public const int Size = 32 + 2 * Margin;
 
-        /// <summary>How far steep ground can be pushed sideways to form a wall.</summary>
-        private const int WallReach = 14;
-        /// <summary>The slopes, in blocks up per block across, where walls begin to form and where they form fully.</summary>
-        private const float SteepFrom = 1.0f, SteepFull = 1.5f;
+        /// <summary>How far ground can be pushed sideways to straighten a cliff.</summary>
+        private const int WallReach = 3;
+        /// <summary>A cliff is a drop of this many blocks from one column to the next, or over two columns.</summary>
+        private const int DropAtOnce = 8, DropOverTwo = 14;
+        /// <summary>Only ground this close to a cliff is made sheer, fully up to the first distance. Other hillsides stay slopes.</summary>
+        private const int CliffFull = 1, CliffReach = 2;
+        private const int FewestColumns = 5;
+        private static readonly int[] Across = { 1, Size };
         /// <summary>Ground this close to water keeps its height, and it changes freely from the second distance on.</summary>
         private const float KeepNear = 2, FreeFrom = 12;
+
+        /// <summary>
+        /// Where flat ground meets steep ground, each column rises twice as much as the one before: 1/8, 1/4, 1/2, 1, 2 and
+        /// then the steep part itself. The curve is this wide, and next to the steep part it has moved this many blocks.
+        /// </summary>
+        private const int BendReach = 6;
+        private const float BendHeight = 4;
 
         /// <summary>Within this distance of a wall's top and foot there are no heights in between, if the wall is at least this high.</summary>
         private const int SnapReach = 2, SnapHeight = 5;
 
-        private static readonly float[] Wide = Kernel(3f, 8), Middle = Kernel(2.5f, 7), Fine = Kernel(2f, 3);
+        private static readonly float[] Wide = Kernel(3f, 8), Fine = Kernel(2f, 3);
 
         /// <summary>Heights of the ground's surface, and the columns that must keep theirs. Row by row, z then x.</summary>
         public readonly float[] Heights = new float[Size * Size];
@@ -36,55 +47,103 @@ namespace SmoothTerrain.Worldgen
         private readonly float[] smooth = new float[Size * Size], next = new float[Size * Size], steep = new float[Size * Size],
             bend = new float[Size * Size], blurred = new float[Size * Size], scratch = new float[Size * Size];
         private readonly float[] near = new float[49];
+        private readonly bool[] cliff = new bool[Size * Size];
+
+        private static readonly (int step, float share)[] Bends = BendSteps();
+
+        private static (int, float)[] BendSteps()
+        {
+            var steps = new System.Collections.Generic.List<(int, float)>();
+            for (int dz = -BendReach; dz <= BendReach; dz++)
+                for (int dx = -BendReach; dx <= BendReach; dx++)
+                {
+                    float distance = (float)Math.Sqrt(dx * dx + dz * dz);
+                    if (distance > 0 && distance <= BendReach) steps.Add((dz * Size + dx, (float)Math.Pow(2, 1 - distance)));
+                }
+            return steps.ToArray();
+        }
 
         public static int Index(int x, int z) => (z + Margin) * Size + x + Margin;
 
         public void Shape()
         {
-            const int wall = 2 + SnapReach + 3 + WallReach;
+            const int wall = 2 + BendReach + SnapReach + 3 + WallReach;
             Array.Copy(Heights, smooth, smooth.Length);
             Soften(wall + 4);
             Soften(wall + 1);
 
-            // Where the ground is steep
-            Blur(Heights, blurred, Middle, wall + 3);
-            for (int z = -wall - 2; z < 32 + wall + 2; z++)
-                for (int x = -wall - 2; x < 32 + wall + 2; x++)
-                {
-                    int i = Index(x, z);
-                    float dx = (blurred[i + 1] - blurred[i - 1]) / 2, dz = (blurred[i + Size] - blurred[i - Size]) / 2;
-                    scratch[i] = (float)Math.Sqrt(dx * dx + dz * dz);
-                }
+            FindCliffs(wall);
             bool any = false;
             for (int z = -wall; z < 32 + wall; z++)
-                for (int x = -wall; x < 32 + wall; x++)
-                {
-                    float sum = 0;
-                    for (int dz = -2; dz <= 2; dz++)
-                        for (int dx = -2; dx <= 2; dx++) sum += scratch[Index(x + dx, z + dz)];
-                    any |= (steep[Index(x, z)] = Step(SteepFrom, SteepFull, sum / 25)) > 0;
-                }
+                for (int x = -wall; x < 32 + wall; x++) any |= (steep[Index(x, z)] = NearCliff(x, z)) > 0;
             if (any) BuildWalls(wall);
 
-            if (any)
-            {
-                const int margin = 2 + SnapReach;
-                for (int z = -margin; z < 32 + margin; z++)
-                    for (int x = -margin; x < 32 + margin; x++)
-                    {
-                        int i = Index(x, z);
-                        next[i] = steep[i] > 0 ? smooth[i] + (Median(x, z) - smooth[i]) * steep[i] : smooth[i];
-                    }
-            }
+            const int bends = 2 + BendReach, snaps = bends + SnapReach;
+            for (int z = -snaps; z < 32 + snaps; z++)
+                for (int x = -snaps; x < 32 + snaps; x++)
+                {
+                    int i = Index(x, z);
+                    next[i] = steep[i] > 0 ? smooth[i] + (Median(x, z) - smooth[i]) * steep[i] : smooth[i];
+                }
+            for (int z = -bends; z < 32 + bends; z++)
+                for (int x = -bends; x < 32 + bends; x++) blurred[Index(x, z)] = steep[Index(x, z)] > 0 ? Snap(x, z) : next[Index(x, z)];
             FindFreedom();
             for (int z = -2; z < 34; z++)
                 for (int x = -2; x < 34; x++)
                 {
                     int i = Index(x, z);
-                    float wanted = smooth[i];
-                    if (any && steep[i] > 0) wanted = Snap(x, z);
-                    Result[i] = Heights[i] + (wanted - Heights[i]) * Freedom[i];
+                    Result[i] = Heights[i] + (blurred[i] + Bend(i) - Heights[i]) * Freedom[i];
                 }
+        }
+
+        /// <summary>
+        /// Raises the foot of steep ground and lowers its edge, less with each block away from it. On an even slope the two
+        /// cancel out, so only the places where the steepness changes are rounded.
+        /// </summary>
+        private float Bend(int at)
+        {
+            float height = blurred[at], up = 0, down = 0;
+            foreach (var (step, share) in Bends)
+            {
+                float d = (blurred[at + step] - height) / 2;
+                if (d > 0) up = Math.Max(up, Math.Min(BendHeight, d) * share);
+                else down = Math.Max(down, Math.Min(BendHeight, -d) * share);
+            }
+            return up - down;
+        }
+
+        /// <summary>Whether a column is at a cliff that the land came with.</summary>
+        public bool AtCliff(int x, int z) => steep[Index(x, z)] > 0;
+
+        /// <summary>Marks the columns at the top and the foot of the drops that the land came with.</summary>
+        private void FindCliffs(int wall)
+        {
+            Array.Clear(cliff, 0, cliff.Length);
+            int margin = wall + CliffReach + 1;
+            for (int z = -margin; z < 32 + margin; z++)
+                for (int x = -margin; x < 32 + margin; x++)
+                {
+                    int at = Index(x, z);
+                    foreach (int step in Across)
+                    {
+                        if (Math.Abs(Heights[at + step] - Heights[at]) >= DropAtOnce) cliff[at] = cliff[at + step] = true;
+                        else if (Math.Abs(Heights[at + 2 * step] - Heights[at]) >= DropOverTwo) cliff[at] = cliff[at + step] = cliff[at + 2 * step] = true;
+                    }
+                }
+        }
+
+        /// <summary>1 at a cliff, 0 away from cliffs. A few odd columns, such as a boulder or a pit, are no cliff.</summary>
+        private float NearCliff(int x, int z)
+        {
+            int count = 0, nearest = int.MaxValue;
+            for (int dz = -CliffReach; dz <= CliffReach; dz++)
+                for (int dx = -CliffReach; dx <= CliffReach; dx++)
+                {
+                    if (!cliff[Index(x + dx, z + dz)]) continue;
+                    count++;
+                    nearest = Math.Min(nearest, dx * dx + dz * dz);
+                }
+            return count < FewestColumns ? 0 : 1 - Step(CliffFull, CliffReach, (float)Math.Sqrt(nearest));
         }
 
         /// <summary>Evens out small steps, but keeps large ones: columns count less the more their height differs.</summary>
