@@ -35,7 +35,7 @@ public class SmoothTest : ModSystem
             .BeginSubCommand("dump").WithArgs(p.Int("x"), p.Int("z"), p.Int("blocks"), p.Word("name")).HandleWith(a => { Dump((int)a[0], (int)a[1], (int)a[2], (string)a[3]); return TextCommandResult.Success(); }).EndSubCommand()
             .BeginSubCommand("rules").WithArgs(p.Int("x"), p.Int("z")).HandleWith(a => { Rules((int)a[0], (int)a[1]); return TextCommandResult.Success(); }).EndSubCommand()
             .BeginSubCommand("top").WithArgs(p.Int("x"), p.Int("z"), p.Int("blocks")).HandleWith(a => { Top((int)a[0], (int)a[1], (int)a[2]); return TextCommandResult.Success(); }).EndSubCommand()
-            .BeginSubCommand("farm").WithArgs(p.Int("x"), p.Int("z")).HandleWith(a => { FarmTest.Run(api, (int)a[0], (int)a[1]); return TextCommandResult.Success(); }).EndSubCommand()
+            .BeginSubCommand("farm").WithArgs(p.Int("x"), p.Int("z")).HandleWith(a => { failed = 0; FarmTest.Run(api, (int)a[0], (int)a[1], Check); Mod.Logger.Notification("FARM {0} failed", failed); return TextCommandResult.Success(); }).EndSubCommand()
             .BeginSubCommand("seasons").WithArgs(p.Int("x"), p.Int("z")).HandleWith(a => { Seasons((int)a[0] / 32, (int)a[1] / 32); return TextCommandResult.Success(); }).EndSubCommand();
     }
 

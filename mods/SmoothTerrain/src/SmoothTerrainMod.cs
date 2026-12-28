@@ -31,6 +31,10 @@ namespace SmoothTerrain
                     shared = new Harmony(HarmonyId);
                     shared.CreateClassProcessor(typeof(CollisionBoxPatch)).Patch();
                     shared.CreateClassProcessor(typeof(SelectionBoxPatch)).Patch();
+                    shared.CreateClassProcessor(typeof(LayerWear.BreakPatch)).Patch();
+                    shared.CreateClassProcessor(typeof(LayerWear.DamagePatch)).Patch();
+                    shared.CreateClassProcessor(typeof(LayerTilling.StartPatch)).Patch();
+                    shared.CreateClassProcessor(typeof(LayerTilling.TillPatch)).Patch();
                 }
             }
 

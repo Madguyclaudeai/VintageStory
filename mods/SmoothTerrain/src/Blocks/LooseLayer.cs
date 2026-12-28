@@ -17,6 +17,8 @@ namespace SmoothTerrain.Blocks
             // Snow, grass and stones may lie on top, and falling blocks don't pass through.
             SideSolid[BlockFacing.indexUP] = true;
             Replaceable = 2000;
+            // The game gives every height the digging time of a full block.
+            if (Layer > 0) Resistance *= Layer / 8f;
         }
 
         public Block FullBlock(IWorldAccessor world) => world.GetBlock(new AssetLocation("game", FirstCodePart() + "-" + Variant["rock"]));

@@ -6,7 +6,9 @@ Softens the block steps of the land. Works on its own, on any land: vanilla, Ter
 - **The planned slope.** Blocks only show where the ground steps, so on its own the mod has to guess the slope between two steps. With **Overhaul Core** 0.8.0 or later installed it doesn't: the layers follow the height the land was planned with, on the game's own land too. With **Terrain Overhaul** 0.12.0 or later that includes its mountains and valleys. Where something else changed the ground afterwards, such as a cave or a river bed, it guesses as before.
 - **What stays.** Cliffs and other rock stay exactly as they were made. Dips and bumps only get a softer edge. Meteorite craters and the ground right around them are left alone.
 - **Soil clumps.** Digging takes one soil layer at a time and gives a clump. 8 clumps make a soil block, and a soil block makes 8 clumps. Place clumps to build layers up; the 8th makes a full block.
-- **Building.** Plants, loose stones and snow rest on layers. Anything else you put on a layer fills it up to a full block, so nothing floats. Blocks replace layers up to half a block high. A hoe turns a layer into farmland.
+- **Building.** Plants, loose stones and snow rest on layers. Anything else you put on a layer fills it up to a full block, so nothing floats. Blocks replace layers up to half a block high.
+- **Farming.** A hoe turns a layer higher than half a block into farmland. It takes a lower one off as clumps and tills the soil block below. As in the game, nothing may stand on the layer, and forest floor has to be dug first.
+- **Tools.** Digging a layer wears the tool as much as its share of a full block, on average. Sand and gravel layers dig faster the thinner they are.
 
 New land is smoothed as it is made. For land that already exists:
 

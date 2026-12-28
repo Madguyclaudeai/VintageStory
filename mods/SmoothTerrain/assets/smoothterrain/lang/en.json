@@ -8,5 +8,6 @@
 	"block-forestfloorlayer-*": "Forest floor layer",
 	"block-rockpiece-*": "Cliff rock",
 	"itemdesc-soilclump-*": "An eighth of a block of soil. Place clumps to raise the ground one thin layer at a time.",
+	"ingameerror-nosoilbelow": "Needs soil below this layer",
 	"heldhelp-addlayer": "Add a thin layer"
 }

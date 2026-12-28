@@ -18,7 +18,7 @@ public static class FarmTest
     static bool TheHand(ref ItemSlot __result) { __result = hand; return false; }
     static bool ThePlayer(ref IPlayer __result) { __result = player; return false; }
 
-    public static void Run(ICoreServerAPI api, int x, int z)
+    public static void Run(ICoreServerAPI api, int x, int z, Action<string, bool, object> check)
     {
         var w = api.World;
         var ba = w.BlockAccessor;
@@ -86,6 +86,14 @@ public static class FarmTest
                 hand.Itemstack = Held("hoe-flint").Itemstack; hand.Itemstack.StackSize = 1;
                 ((ItemHoe)hand.Itemstack.Collectible).DoTill(1, hand, entity, Sel(spot), null);
                 string tilled = At(spot);
+                bool below = tilled == "game:air";
+                if (below) { spot.Down(); tilled = "air over " + At(spot); }
+                int clumps = w.LoadedEntities.Values.Where(e => !seen.Contains(e.EntityId)).OfType<EntityItem>().Where(e => e.Alive).Sum(e => e.Itemstack.StackSize);
+                foreach (var e in w.LoadedEntities.Values.Where(e => !seen.Contains(e.EntityId)).OfType<EntityItem>().ToList()) e.Die(EnumDespawnReason.Removed);
+                tilled += ", clumps " + clumps;
+                int high = LayerTable.Height(B(kind).Id);
+                bool soil = kind.Contains(":soil"), thin = soil && high > 0 && high <= 4;
+                check(kind + " tills right", At(spot).StartsWith("game:farmland") == soil && below == thin && clumps == (thin ? high : 0), tilled);
                 var farmland = ba.GetBlockEntity(spot) as BlockEntityFarmland;
                 if (farmland != null)
                 {
@@ -105,6 +113,30 @@ public static class FarmTest
             hand.Itemstack = Held("shovel-flint").Itemstack;
             hand.Itemstack.Collectible.OnBlockBrokenWith(w, entity, hand, Sel(forest));
             Say("forest floor 3 after one dig: " + At(forest));
+
+            // a layer on stone can't be tilled
+            var stone = Next();
+            ba.SetBlock(B("rock-granite").Id, stone.DownCopy()); ba.SetBlock(B("smoothterrain:soillayer-2-medium-none").Id, stone);
+            hand.Itemstack = Held("hoe-flint").Itemstack;
+            ((ItemHoe)hand.Itemstack.Collectible).DoTill(1, hand, entity, Sel(stone), null);
+            check("a thin layer on stone stays", At(stone) == "smoothterrain:soillayer-2-medium-none" && At(stone.DownCopy()) == "game:rock-granite", At(stone));
+
+            // wear over many digs
+            int Wear(string kind, int count)
+            {
+                var at = Next();
+                hand.Itemstack = new ItemStack(w.GetItem(new AssetLocation("shovel-steel")));
+                int start = hand.Itemstack.Collectible.GetRemainingDurability(hand.Itemstack);
+                var old = new HashSet<long>(w.LoadedEntities.Keys);
+                for (int i = 0; i < count; i++) { ba.SetBlock(B(kind).Id, at); hand.Itemstack.Collectible.OnBlockBrokenWith(w, entity, hand, Sel(at)); }
+                foreach (var e in w.LoadedEntities.Values.Where(e => !old.Contains(e.EntityId)).OfType<EntityItem>().ToList()) e.Die(EnumDespawnReason.Removed);
+                return start - hand.Itemstack.Collectible.GetRemainingDurability(hand.Itemstack);
+            }
+            int a = Wear("smoothterrain:soillayer-5-low-none", 800), b = Wear("smoothterrain:soillayer-1-low-none", 800), c = Wear("game:sand-granite-4", 800), d = Wear("game:soil-low-none", 200);
+            check("800 soil layers wear about 100", Math.Abs(a - 100) < 40 && Math.Abs(b - 100) < 40, a + " " + b);
+            check("800 half blocks of sand wear about 400", Math.Abs(c - 400) < 60, c);
+            check("full blocks wear as before", d == 200, d);
+            Say("wear " + a + " " + b + " " + c + " " + d);
             Say("done");
         }
         finally { harmony.UnpatchAll("smoothtest.farm"); }
