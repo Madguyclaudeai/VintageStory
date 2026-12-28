@@ -35,6 +35,26 @@ With `AutoExportOnStart` (default on), registries, recipes, the mod list and log
 | `/dbx find <code>` | `find/<code>_<time>.json`: full reflection dump of matching blocks and items, wildcards allowed (`/dbx find game:waterwheel-*`) |
 | `/dbx all` | registries and logs, plus climate, chunks, region and look when run by a player |
 
+## Testing panel (press O)
+
+A window for getting around and setting up tests without typing. Every button sends an ordinary chat command (so the server's privileges apply, and the same thing can be typed or scripted).
+
+- **Travel**: go to the ground at X Z (loads or generates the land first, so you never fall into the void), exact X Y Z, back to where you were before, up to the surface, world spawn, and jumps of 100 to 20,000 blocks in the direction you look. Saved places per world (kept in `ModConfig/debugexport-panel.json` on your PC).
+- **Player and world**: creative, survival, spectator; heal and feed; empty inventory (asks twice); time of day, stop or resume time, skip ahead a month or six; clear sky, heavy rain, normal weather.
+- **Debug**: the `/dbx` exports, recordings and the performance monitor.
+- **Buttons**: type any command and run it, or save it as a button. It starts with the test commands of our other mods (`/scar tp heart`, `/caves near`, `/planet tour`, `/valley tour`, `/rivertest`); a mod that isn't installed just answers "no such command".
+
+The travel buttons use these commands, which also work on their own:
+
+| Command | Does |
+|---|---|
+| `/dbx go X Z` | Stand on the ground there. X and Z as the game shows them; `=X =Z` absolute; `~` relative to you |
+| `/dbx goto X Y Z` | Exact teleport, like `/tp` |
+| `/dbx back` | Undo the last `/dbx` teleport (30 steps) |
+| `/dbx forward [blocks=100]` | Land on the ground that far ahead |
+| `/dbx up` | Up to the surface above you |
+| `/dbx heal` | Full health and food, normal body temperature and temporal stability, fire out |
+
 ## Lag spike watcher
 
 Always on (config `SpikeWatchMs`, default 250, 0 turns it off): every server tick slower than that is appended to `perf/spikes.csv` with the time and what was loaded, so lag during normal play is caught without starting a run.

@@ -23,6 +23,7 @@
     <Reference Include="VintagestoryAPI"><HintPath>$(VSPath)/VintagestoryAPI.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="VSSurvivalMod"><HintPath>$(VSMods)/VSSurvivalMod.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="VSEssentials"><HintPath>$(VSMods)/VSEssentials.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="cairo-sharp"><HintPath>$(VSLib)/cairo-sharp.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Newtonsoft.Json"><HintPath>$(VSLib)/Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 

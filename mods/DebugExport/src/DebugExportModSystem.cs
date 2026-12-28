@@ -36,6 +36,8 @@ namespace DebugExport
         private CommandInbox inbox;
         private PerfMonitor perf;
         private ClientPerf clientPerf;
+        private TravelCommands travel;
+        private TestPanelClient panel;
 
         public override bool ShouldLoad(EnumAppSide forSide) => true;
 
@@ -44,6 +46,7 @@ namespace DebugExport
             // Only frame timing lives on the client; see ClientPerf.
             clientPerf = new ClientPerf(capi);
             capi.Event.RegisterRenderer(clientPerf, Vintagestory.API.Client.EnumRenderStage.Before, "debugexport-perf");
+            panel = new TestPanelClient(capi);
         }
 
         public override double ExecuteOrder() => 0; // start early so the log hook sees as much as possible
@@ -62,6 +65,7 @@ namespace DebugExport
             logs = new LogExporter(api, files);
             recorder = new Recorder(api, files);
             perf = new PerfMonitor(api, files, config.SpikeWatchMs);
+            travel = new TravelCommands(api);
             api.Event.ServerRunPhase(EnumServerRunPhase.RunGame, () => perf.StartWatching());
             if (config.EnableCommandInbox)
             {
@@ -141,7 +145,7 @@ namespace DebugExport
             sapi.ChatCommands.Create("dbx")
                 .WithDescription("Debug exports: write game data to the Debug exports folder")
                 .RequiresPrivilege(Privilege.controlserver)
-                .HandleWith(_ => TextCommandResult.Success("Exports go to " + files.Root + ". Subcommands: all, registries, logs, look, inspect, entities, record, perf, climate, chunks, region, find"))
+                .HandleWith(_ => TextCommandResult.Success("Exports go to " + files.Root + ". Subcommands: all, registries, logs, look, inspect, entities, record, perf, go, goto, back, forward, up, heal, climate, chunks, region, find"))
 
                 .BeginSubCommand("registries")
                     .WithDescription("Every block, item, entity type and recipe as loaded (after patches)")
@@ -234,6 +238,44 @@ namespace DebugExport
                         .WithDescription("Counts of loaded chunks, entities and block entities by type")
                         .HandleWith(_ => Reply("perf snapshot", () => perf.WriteSnapshot()))
                     .EndSubCommand()
+                .EndSubCommand()
+
+                .BeginSubCommand("go")
+                    .WithDescription("/dbx go X Z: stand on the ground there (X Z as the game shows them, =X =Z absolute), loading the land first")
+                    .RequiresPlayer()
+                    .WithArgs(p.WorldPosition2D("pos"))
+                    .HandleWith(args =>
+                    {
+                        var v = (Vintagestory.API.MathTools.Vec2i)args[0];
+                        return travel.GoSurface(args.Caller.Player as IServerPlayer, v.X + 0.5, v.Y + 0.5);
+                    })
+                .EndSubCommand()
+                .BeginSubCommand("goto")
+                    .WithDescription("/dbx goto X Y Z: exact teleport (like /tp) that /dbx back can undo")
+                    .RequiresPlayer()
+                    .WithArgs(p.WorldPosition("pos"))
+                    .HandleWith(args => travel.GoExact(args.Caller.Player as IServerPlayer, (Vintagestory.API.MathTools.Vec3d)args[0]))
+                .EndSubCommand()
+                .BeginSubCommand("back")
+                    .WithDescription("Return to where you were before the last /dbx teleport")
+                    .RequiresPlayer()
+                    .HandleWith(args => travel.Back(args.Caller.Player as IServerPlayer))
+                .EndSubCommand()
+                .BeginSubCommand("forward")
+                    .WithDescription("/dbx forward [blocks=100]: land on the ground that far in the direction you look")
+                    .RequiresPlayer()
+                    .WithArgs(p.OptionalIntRange("blocks", 1, 1000000, 100))
+                    .HandleWith(args => travel.Forward(args.Caller.Player as IServerPlayer, (int)args[0]))
+                .EndSubCommand()
+                .BeginSubCommand("up")
+                    .WithDescription("Go up to the surface above you (out of caves)")
+                    .RequiresPlayer()
+                    .HandleWith(args => travel.Up(args.Caller.Player as IServerPlayer))
+                .EndSubCommand()
+                .BeginSubCommand("heal")
+                    .WithDescription("Full health and food, normal body temperature and temporal stability, fire out")
+                    .RequiresPlayer()
+                    .HandleWith(args => travel.Heal(args.Caller.Player as IServerPlayer))
                 .EndSubCommand()
 
                 .BeginSubCommand("climate")
