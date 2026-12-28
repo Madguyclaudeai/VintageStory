@@ -181,6 +181,7 @@ namespace ResearchTests
             var topics = new WikiTopics(capi);
             topics.AddPages(new List<GuiHandbookPage>());
             families = new WikiFamilies(capi);
+            topics.Families = families;
             var pages = allStacks.Select(stack => (GuiHandbookPage)new GuiHandbookItemStackPage(capi, stack)).ToList();
             var usual = pages.Where(page => !page.IsDuplicate).ToList();
             var clock = Stopwatch.StartNew();
@@ -204,7 +205,12 @@ namespace ResearchTests
             Check("every version still has its page for links", lost.Count == 0 && usual.All(page => families.Of(page.PageCode) != null || topics.HasCreature(((GuiHandbookItemStackPage)page).Stack)), lost.Count);
             Check("every category has pages", WikiFamilies.Categories.All(category => families.All.Any(family => family.Category == category)));
             var allTabs = WikiFamilies.Groups.SelectMany(group => HandbookTabsPatch.Tabs(new[] { "stack", "guide" }, group.Categories[0])).ToList();
-            Check("every tab has a name, and only the open group shows what is inside", allTabs.All(tab => ((HandbookTab)tab).CategoryCode == "elsewhere" || !tab.Name.Contains("category-") && !tab.Name.Contains("group-")) && WikiFamilies.Groups.All(group => HandbookTabsPatch.Tabs(new[] { "stack" }, group.Categories[^1]).Length is >= 6 and <= 12) && allTabs.Count > 0 && HandbookTabWidthPatch.WidthFor(allTabs.ToArray()) <= 210 && allTabs.All(tab => tab.Name == tab.Name.Trim()), HandbookTabWidthPatch.WidthFor(allTabs.ToArray()) + " wide: " + string.Join("; ", allTabs.Select(tab => tab.Name.Trim()).Distinct()));
+            Check("every tab has a name, and only the open group shows what is inside", allTabs.All(tab => ((HandbookTab)tab).CategoryCode == "elsewhere" || !tab.Name.Contains("category-") && !tab.Name.Contains("group-")) && WikiFamilies.Groups.All(group => HandbookTabsPatch.Tabs(new[] { "stack" }, group.Categories[^1]).Length is >= 8 and <= 15) && allTabs.Count > 0 && HandbookTabWidthPatch.WidthFor(allTabs.ToArray()) <= 210 && allTabs.All(tab => tab.Name == tab.Name.Trim()), HandbookTabWidthPatch.WidthFor(allTabs.ToArray()) + " wide: " + string.Join("; ", allTabs.Select(tab => tab.Name.Trim()).Distinct()));
+
+            // What is a part of something is told there
+            string Listed(string category) => string.Join(", ", listed.Where(page => page.CategoryCode == "wiki-" + category).Cast<WikiFamilyPage>().Select(page => page.Family.Title));
+            sapi.Logger.Notification("[wikitest] listed plants: {0}; crops: {1}; animals: {2}", Listed("plants"), Listed("farming"), Listed("animals"));
+            Check("parts of trees, crops and animals aren't listed by themselves", new[] { "Leaves", "Logs", "Stick", "Carrot,", "Carrot seeds", "Bones", "Raw hide", "Feather" }.All(part => !(Listed("plants") + "," + Listed("farming") + "," + Listed("animals") + ",").Contains(part)) && Listed("farming").Contains("Carrots (crop)") && families.Wholes.PartsOf("wiki-trees").Count >= 8 && families.Wholes.PartsOf(families.All.Find(family => family.Title == "Flax (crop)")).Count == 3, string.Join(", ", families.Wholes.PartsOf("wiki-trees").Select(part => part.Title)));
 
             // As the search box does it
             WikiFamilyPage Find(string search)
@@ -299,7 +305,7 @@ namespace ResearchTests
             }
             RuntimeEnv.GUIScale = scale;
             // Also with a half and a group of it open
-            foreach (var (_, _, categories) in WikiFamilies.Groups)
+            foreach (var (_, categories) in WikiFamilies.Groups)
             {
                 dialog.selectTab(categories[^1]);
                 GuiElementVerticalTabs element = ((GuiComposer)Get("overviewGui")).GetVerticalTab("verticalTabs");
@@ -318,10 +324,13 @@ namespace ResearchTests
             Click("wiki-liquids");
             string inside = State();
             Call("onLeftClickListElement", 0);
-            // The heading of the other half opens it at the first thing inside
-            ((GuiComposer)Get("detailViewGui")).GetVerticalTab("verticalTabs").SetValue(Array.FindIndex(Tabs(), tab => tab.Name == Lang.Get("research:half-world")));
-            string half = string.Join("/", Tabs().Select(tab => tab.Name.Trim()));
-            Check("a click on a half opens it and closes the other", half.Contains(Lang.Get("research:group-land")) && !half.Contains(Lang.Get("research:group-gear")), half);
+            // The heading of another group opens it at the first thing inside
+            ((GuiComposer)Get("detailViewGui")).GetVerticalTab("verticalTabs").SetValue(Array.FindIndex(Tabs(), tab => tab.Name == Lang.Get("research:group-flora")));
+            string opened = string.Join("/", Tabs().Select(tab => tab.Name.Trim()));
+            Check("the broad categories are there, and a click on one opens it and closes the other", opened.Contains("Flora/") && opened.Contains("Fauna/Engineering/Geology/Processing/") && opened.EndsWith("All blocks") && opened.Contains("Trees and plants") && !opened.Contains("Metals"), opened);
+            dialog.selectTab(WikiFamilies.AllBlocks);
+            var blocks = ((IEnumerable<IFlatListItem>)Get("shownHandbookPages")).Cast<WikiFamilyPage>().ToList();
+            Check("all blocks are in one list, and nothing else is", Marked() == WikiFamilies.AllBlocks && blocks.Count == families.All.Count(family => family.Versions[0].Block != null) && blocks.All(page => page.Stack.Block != null) && blocks.Any(page => page.Family.Title == "Logs") && blocks.Any(page => page.Family.Title == "Quern"), blocks.Count + " blocks, marked " + Marked());
             dialog.selectTab("wiki-farming");
             string second = State();
             Call("FilterItemsBySearchText", "hammer");
@@ -334,9 +343,9 @@ namespace ResearchTests
             Check("a link to a search does the same", Marked() == "" && Shown().Contains("wiki-tools"), State());
 
             screen.On = true;
-            foreach (var (group, _, categories) in WikiFamilies.Groups)
+            foreach (var (group, categories) in WikiFamilies.Groups)
             {
-                string code = categories.First(one => one.StartsWith("wiki-") || group == "guides");
+                string code = categories.First(one => one.StartsWith("wiki-") || group is "guides" or "blocks");
                 dialog.selectTab(code);
                 screen.Paint(System.IO.Path.Combine(folder, "tabs-of-" + group + ".png"), () => ((GuiComposer)Get("overviewGui")).Render(0.1f));
             }
@@ -397,6 +406,7 @@ namespace ResearchTests
             sapi.Logger.Notification("[wikitest] noted as fuel: {0}", string.Join(", ", allStacks.Where(stack => ResearchSystem.Of(sapi).Content.Observations.Find(one => one.Code == "burns").Fits(stack.Collectible)).Select(stack => families.Of(stack)?.Title).Distinct()));
 
             var topics = new WikiTopics(capi);
+            topics.Families = families;
             var wikiPages = new List<GuiHandbookPage>();
             topics.AddPages(wikiPages);
             topics.SetNature(new CreaturePacket { Creatures = WikiCreature.Collect(sapi), Places = WikiPlace.Collect(sapi) });
@@ -603,6 +613,25 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
                 client.Book.Learn(new Fact(Subjects.Creature(wolf), Subjects.Hunted) { Day = 5 });
                 Check("a creature has a page once it was met, and tells what it leaves once it was hunted", none && met.Count == 1 && met[0].IsNew && looked.Contains("Hunt one") && !Creature().Contains("Hunt one"), looked.Replace("\n", " | "));
 
+                // Parts of a tree or an animal are on its page once there is one
+                string Tab(string category) => string.Join(", ", pages.Where(page => WikiFamilies.IsIn(page, category)).Select(page => page is ThingPage part ? part.Title : ((SharedPage)page).Title));
+                Hold("feather");
+                Hold("seeds-carrot");
+                (pages, journal) = Make();
+                bool alone = Tab("wiki-animals").Contains("Feather") && Tab("wiki-farming").Contains("Carrot seeds");
+                WikiCreature owner = topics.Creatures.First(creature => topics.PageOfCreature(creature.Code) is WikiCreaturePage && creature.DropsOf(capi).Any(stack => stack.Collectible.Code.Path == "feather"));
+                foreach (string property in new[] { Subjects.Met, Subjects.Hunted }) client.Book.Learn(new Fact(Subjects.Creature(owner.Code), property) { Day = 5 });
+                Hold("crop-carrot-7");
+                (pages, journal) = Make();
+                Check("feathers and seeds are listed until the animal or plant they are from has a page", alone && !Tab("wiki-animals").Contains("Feather") && !Tab("wiki-farming").Contains("seeds") && Tab("wiki-farming").Contains("Carrots") && Tab("wiki-plants").Contains("Trees") && !Tab("wiki-plants").Contains("Logs") && Tab(WikiFamilies.AllBlocks).Contains("Logs") && pages.OfType<ThingPage>().Any(page => page.Title == "Feather"), Tab("wiki-animals") + " / " + Tab("wiki-farming") + " / " + Tab("wiki-plants") + " / all blocks: " + Tab(WikiFamilies.AllBlocks));
+                var whole = new Uncovered(capi, client.Book, client.Recipes, families);
+                var animal = topics.PageOfCreature(owner.Code).Parts(capi, _ => true, whole);
+                var trees = wikiPages.OfType<WikiTopicPage>().First(page => page.PageCode == "wiki-trees").Parts(capi, _ => true, whole);
+                Check("their pages have what comes from them", Words(animal).Contains(Lang.Get("research:part-animal")) && Words(animal).Contains("Feather") && Words(trees).Contains("Leaves") && Words(trees).Contains("more to find"), Words(animal).Replace("\n", " | "));
+                Picture(animal, System.IO.Path.Combine(folder, "whole-animal.png"));
+                Picture(trees, System.IO.Path.Combine(folder, "whole-trees.png"));
+                Picture(Read(pages.OfType<ThingPage>().First(page => page.Title.StartsWith("Carrots"))), System.IO.Path.Combine(folder, "whole-carrot.png"));
+
                 // Everything found and done: the journal is the wiki
                 var clock = Stopwatch.StartNew();
                 Fresh();
@@ -716,7 +745,7 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
                 string makeTabs = Tabs();
                 journal.OpenDetailPageFor("item-knife-generic-flint");
                 string jumped = Tabs();
-                Check("a long list is split up by kind, and every entry is in one of them", part < list.Count && thingTabs.Contains("Plants and land") && makeTabs != thingTabs, thingTabs + "; " + makeTabs);
+                Check("a long list is split up by kind, and every entry is in one of them", part < list.Count && thingTabs.Contains("Flora") && makeTabs != thingTabs, thingTabs + "; " + makeTabs);
                 Check("a page opened from the world shows where it stands", jumped.Contains("*Tools /") && Open() == "item-knife-generic-flint", jumped);
                 journal.ShowTab(JournalDialog.NewCategory);
 
@@ -761,7 +790,7 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
                 journal.Refresh();
                 journal.ShowTab(JournalDialog.GuideCategory);
                 foreach (GuiHandbookPage page in List()) { journal.OpenDetailPageFor(page.PageCode); Paint("guide-" + page.PageCode); }
-                foreach (string code in new[] { "wiki-trees", "wikitopic-craft" }) { journal.ShowTab(code); Click(0); Paint("window-" + code); }
+                foreach (string code in new[] { "wiki-plants", "wiki-farming", "wikicreature", "wiki-tools", "wikitopic-processing", WikiFamilies.AllBlocks }) { journal.ShowTab(code); Click(0); Paint("window-" + code); }
 
                 var library = new LibraryDialog(capi, system.Content, _ => { });
                 HarmonyLib.AccessTools.Method(typeof(JournalDialog), "Compose").Invoke(library, null);
@@ -790,6 +819,7 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
         {
             foreach (string old in Directory.GetFiles(folder, "text-*.txt")) File.Delete(old);
             var topics = new WikiTopics(capi);
+            topics.Families = families;
             byte[] sent = SerializerUtil.Serialize(new CreaturePacket { Creatures = WikiCreature.Collect(sapi), Places = WikiPlace.Collect(sapi) });
             topics.SetNature(SerializerUtil.Deserialize<CreaturePacket>(sent));
             Check("places are known", topics.Places.GroupBy(place => place.Kind).Count() == 3, string.Join(", ", topics.Places.GroupBy(place => place.Kind).Select(kind => kind.Key + " " + kind.Count())));

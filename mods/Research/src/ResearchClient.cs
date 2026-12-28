@@ -39,6 +39,7 @@ namespace Research
 
             Topics = new WikiTopics(capi);
             Families = new WikiFamilies(capi);
+            Topics.Families = Families;
             Recipes = new KnownRecipes(capi, Families);
             Families.Sorted += Outdate;
             channel.SetMessageHandler<CreaturePacket>(packet => Topics.SetNature(packet));

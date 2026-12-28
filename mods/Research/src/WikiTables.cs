@@ -23,10 +23,11 @@ namespace Research
         /// <summary>A table stands with the pages on the same subject.</summary>
         public static string TabOf(string code) => code switch
         {
-            "crops" or "food" => "wikitopic-food",
-            "ores" or "plants" or "trees" => "wikitopic-land",
-            "alloys" or "barrel" or "fuels" or "light" or "metals" or "tools" => "wikitopic-craft",
-            "creatures" or "fish" => "wikicreature",
+            "crops" or "plants" or "trees" => "wikitopic-flora",
+            "creatures" or "fish" => "wikitopic-fauna",
+            "light" or "tools" or "weapons" => "wikitopic-engineering",
+            "ores" => "wikitopic-geology",
+            "alloys" or "barrel" or "food" or "fuels" or "metals" => "wikitopic-processing",
             _ => "wikitopic"
         };
 

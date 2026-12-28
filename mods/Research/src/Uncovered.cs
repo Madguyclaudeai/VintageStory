@@ -83,7 +83,8 @@ namespace Research
         /// <summary>Whether the journal has this page of the wiki. Things aren't asked about here, since the journal makes their pages from what was found.</summary>
         public bool Opens(GuiHandbookPage page) => page switch
         {
-            WikiTopicPage topic => topic.OpensWhen(this),
+            WikiCreaturePage creature => creature.OpensWhen(this),
+            WikiTopicPage topic => topic.OpensWhen(this) || families?.Wholes?.PartsOf(topic.PageCode).Any(part => part.Versions.Any(Found)) == true,
             GuiHandbookMealRecipePage => FoundAny(Cookware),
             // The game's own guides are for everyone from the start
             GuiHandbookTextPage => true,

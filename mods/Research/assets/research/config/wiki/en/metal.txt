@@ -1,6 +1,5 @@
-tab: wikitopic-craft
-
 == metalages | The way through the metals
+tab: wikitopic-processing
 things: game:anvil-*
 Each step makes the next one possible.
 
@@ -12,6 +11,7 @@ Each step makes the next one possible.
 How hot each metal has to be is in [the metal table](table-metals).
 
 == orecrushing | From ore to nuggets
+tab: wikitopic-processing
 things: game:ore-*, game:nugget-*, game:hammer-*
 Mining ore gives chunks of poor, medium, rich or bountiful ore. Break them into nuggets:
 
@@ -23,6 +23,7 @@ Every nugget is 5 units of metal, and 20 nuggets are one ingot. The page of each
 Then melt them in a [crucible](casting). Iron goes in a [bloomery](bloomery) instead.
 
 == casting | Melting and casting metal
+tab: wikitopic-processing
 things: game:crucible-*, game:toolmold-*, game:ingotmold-*, game:ingot-*
 # Melting
 - Put a fired crucible in the firepit and fill its slots with nuggets or bits of metal.
@@ -40,6 +41,7 @@ The metal has to cool before you can take it out. Did the metal run out halfway?
 If the metal gets hard in the crucible, just heat it again.
 
 == bloomery | Bloomery
+tab: wikitopic-processing
 things: game:bloomerybase-*, game:bloomerychimney, game:ironbloom
 Iron melts at 1,482 °C, more than any firepit reaches. In a bloomery it becomes an iron bloom.
 
@@ -52,6 +54,7 @@ Iron melts at 1,482 °C, more than any firepit reaches. In a bloomery it becomes
 A bloom is iron with slag in it. While it is hot, put it on a bronze or better anvil and hammer it into an ingot: split off the dark slag and push the iron into the shape. See [Smithing](craftinginfo-smithing).
 
 == forge | Forge and bellows
+tab: wikitopic-processing
 things: game:forge, game:bellows-*, game:tongs*
 A forge heats metal for the anvil. It doesn't melt anything.
 
@@ -65,6 +68,7 @@ You can work a metal from about half its melting point: copper from 542 °C, iro
 Rain puts a forge out. Take a hot piece out with tongs, or it burns your hands.
 
 == anvils | Which anvil for which metal
+tab: wikitopic-processing
 things: game:anvil-*
 - **Copper anvil:** copper, gold, silver and the bronzes
 - **Bronze anvil:** also iron, iron blooms and meteoric iron
@@ -82,6 +86,7 @@ Too little left? Put a second hot ingot of the same metal on top.
 The game's guide shows [how to smith](craftinginfo-smithing).
 
 == helvehammer | Using a helve hammer
+tab: wikitopic-processing
 things: game:helvehammer-*, game:helvehammerbase-*
 A helve hammer is driven by an axle and does the dull work on an anvil by itself. It works on:
 - iron blooms
@@ -94,6 +99,7 @@ Put the anvil exactly 3 blocks in front of the base, and a toggle axle behind it
 It needs a good wind, or more than one mill. See [Mechanical power](gamemechanicinfo-mechanicalpower).
 
 == pulverizer | Pulverizer
+tab: wikitopic-processing
 things: game:pulverizerframe-*, game:pounder-*, game:poundercap-*, game:crushed-*
 A pulverizer crushes ore and minerals into bits that a quern or a crucible can use.
 

@@ -313,6 +313,9 @@ namespace Research
                 if (held && journal == null && MainUses(stack, recipes) is string main) ThingPage.AddText(capi, craft, main);
                 if (held) craft.AddRange(Uses(capi, stack, recipes, Open));
             }
+            WikiFamily shared = family ?? families.Of(stack);
+            if (shared != null && topics.WholesFor(shared, journal?.Seen) is string wholes) ThingPage.AddText(capi, result, Lang.Get("research:part-of", wholes));
+            if (shared != null && families.Wholes?.PartsOf(shared) is { Count: > 0 } its) result.AddRange(WikiWholes.Section(capi, "research:part-whole", its, journal?.Seen, page => { openPage(page); return true; }));
             result.AddRange(get);
             result.AddRange(sections.SelectMany(section => section.Parts));
 

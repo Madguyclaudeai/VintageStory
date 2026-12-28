@@ -80,6 +80,12 @@ namespace Research
             // An item and a block with one name and no page in the wiki
             foreach (var same in things.GroupBy(page => page.Title).Where(same => same.Count() > 1).ToList())
                 foreach (ThingPage page in same.Where(page => page.Stack.Block != null)) page.Specify();
+            // A part of something that has a page as well is told there, and needn't be listed too
+            var open = pages.Select(page => page.PageCode).ToHashSet();
+            bool Leaves(WikiCreature creature, WikiFamily part) => seen.HasHunted(creature.Code) && creature.DropsOf(capi).Any(stack => families.Of(stack) == part);
+            bool IsThere(WikiWhole whole, WikiFamily part) => whole.Family != null ? things.Any(page => page.Family == whole.Family && page.WasFound) :
+                whole.Page == WikiWholes.AnyCreature ? client.Topics?.Creatures.Any(creature => Leaves(creature, part)) == true : open.Contains(whole.Page);
+            if (families?.Wholes is WikiWholes wholes) foreach (ThingPage page in things.Where(page => page.Family != null)) page.IsPart = wholes.WholesOf(page.Family).Any(whole => IsThere(whole, page.Family));
             pages.AddRange(things.OrderBy(page => page.TextCacheTitle, StringComparer.CurrentCulture));
 
             var news = JournalNews.Of(capi.World, book, content, recipes);
@@ -119,7 +125,7 @@ namespace Research
         {
             NewCategory => fresh?.Contains(page) == true,
             MakeCategory => page is ThingPage { CanMake: true },
-            _ => page.CategoryCode == main
+            _ => WikiFamilies.IsIn(page, main)
         };
 
         IEnumerable<GuiHandbookPage> PagesOf(string main) => AllPages(this).Where(page => !page.IsDuplicate && IsIn(page, main));
@@ -193,7 +199,8 @@ namespace Research
             }
             if (PagesOf(MakeCategory).Any()) Add(MakeCategory, Lang.Get("research:tab-make"));
             // The rest is as in the wiki
-            var there = AllPages(this).Where(page => !page.IsDuplicate).Select(page => page.CategoryCode).ToHashSet();
+            var there = AllPages(this).Where(page => !page.IsDuplicate && WikiFamilies.IsIn(page, page.CategoryCode)).Select(page => page.CategoryCode).ToHashSet();
+            if (PagesOf(WikiFamilies.AllBlocks).Any()) there.Add(WikiFamilies.AllBlocks);
             var groups = HandbookTabsPatch.Tabs(there, open is NewCategory or MakeCategory ? null : open, there.Contains);
             if (groups.Length > 0 && tabs.Count > 0) groups[0].PaddingTop = 18;
             tabs.AddRange(groups);
@@ -461,7 +468,8 @@ namespace Research
             Compose();
         }
 
-        protected virtual string TabOf(GuiHandbookPage page) => page.CategoryCode;
+        protected virtual string TabOf(GuiHandbookPage page) => page is not ThingPage { IsPart: true } part ? page.CategoryCode :
+            fresh?.Contains(page) == true ? NewCategory + "/" + PartOf(page, NewCategory) : part.Stack.Block != null ? WikiFamilies.AllBlocks : page.CategoryCode;
 
         public override bool OpenDetailPageFor(string pageCode)
         {
@@ -734,6 +742,9 @@ namespace Research
         /// <summary>All that this entry is about, what was found last first. More than one if it is about a whole family, such as all logs.</summary>
         IReadOnlyList<ThingVersion> versions = Array.Empty<ThingVersion>();
         WikiFamily family;
+        public WikiFamily Family => family;
+        /// <summary>Told on the page of something bigger, such as a leaf on that of trees, so it is only listed where everything is.</summary>
+        public bool IsPart;
         Uncovered seen;
         Makeable makeable;
         /// <summary>The player has held everything it takes.</summary>

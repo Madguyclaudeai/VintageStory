@@ -111,6 +111,9 @@ namespace Research
             }
         }
 
+        /// <summary>For the pages of things that come apart into others.</summary>
+        public WikiFamilies Families;
+
         public List<WikiPlace> Places { get; private set; } = new();
         List<WikiClothesPage> clothes = new();
 
@@ -141,6 +144,7 @@ namespace Research
                 }
                 creaturePages[page.Title] = page.PageCode;
             }
+            foreach (WikiTopicPage page in pages.OfType<WikiTopicPage>()) page.Families = () => Families;
         }
 
         /// <summary>The page of a kind of creature or trader, by its code. Null if it has none.</summary>
@@ -156,6 +160,19 @@ namespace Research
         public string CreaturePageFor(string pageCode) => pageCode != null && pageCode.StartsWith("item-") ? creatureItems.GetValueOrDefault(pageCode.Substring("item-".Length))?.PageCode : null;
 
         static string WithNote(string text) => text + "\n\n" + Lang.Get("research:wiki-numbers");
+
+        /// <summary>Links to the pages of what a thing is a part of, or null.</summary>
+        public string WholesFor(WikiFamily part, Uncovered seen = null)
+        {
+            var links = new List<string>();
+            foreach (WikiWhole whole in Families?.Wholes?.WholesOf(part) ?? Enumerable.Empty<WikiWhole>())
+            {
+                if (whole.Family != null && (seen == null ? whole.Family.Versions[0] : whole.Family.Versions.Find(seen.Found)) is ItemStack stack) links.Add(Link(capi, stack, whole.Family.Title));
+                else if (Written.Find(topic => WikiTopicPage.Prefix + topic.Code == whole.Page) is WikiTopic written) links.Add(Link(whole.Page, written.Title));
+                else if (CreaturePage(whole.Page) is WikiCreaturePage creature && seen?.Opens(creature) != false) links.Add(Link(whole.Page, creature.Title));
+            }
+            return links.Count == 0 ? null : string.Join(", ", links);
+        }
 
         /// <summary>Links to the pages that explain how to use a thing, or null.</summary>
         public string LinksFor(ItemStack stack, Uncovered seen = null)
@@ -248,6 +265,7 @@ namespace Research
         public System.Func<Uncovered, bool> OpensWhen = _ => true;
         /// <summary>The text for a player who has uncovered only some of it. Null if the page is either there or not.</summary>
         public System.Func<Uncovered, string> Partly;
+        public System.Func<WikiFamilies> Families;
 
         /// <param name="searchText">What the search box looks through.</param>
         /// <param name="body">Makes the text when the page is opened, since tables take a moment and creatures arrive from the server later.</param>
@@ -266,6 +284,7 @@ namespace Research
         {
             CairoFont font = CairoFont.WhiteSmallText().WithLineHeightMultiplier(1.2);
             var title = VtmlUtil.Richtextify(capi, "<strong>" + Title + "</strong>\n\n", CairoFont.WhiteSmallishText());
+            if (Families?.Invoke()?.Wholes?.PartsOf(PageCode) is { Count: > 0 } its) title = title.Concat(WikiWholes.Section(capi, "research:part-whole", its, seen, openPage)).ToArray();
             return title.Concat(VtmlUtil.Richtextify(capi, WikiTopics.Format(seen != null && Partly != null ? Partly(seen) : body()), font)).ToArray();
         }
 

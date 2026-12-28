@@ -55,6 +55,9 @@ namespace Research
         [ProtoMember(16)] public bool LampsOnly;
         [ProtoMember(17)] public float SmallestGroup;
         [ProtoMember(18)] public float LargestGroup;
+        /// <summary>The block that a dead one left lying turns into, such as a carcass with bones, or null.</summary>
+        [ProtoMember(19)] public string Remains;
+        [ProtoMember(20)] public float HoursToRemains;
 
         // ---- Server ----
 
@@ -100,6 +103,12 @@ namespace Research
                 }
             }
 
+            if (Behavior("deaddecay") is JsonObject decay && decay["decayedBlock"].AsString() is { } remains)
+            {
+                creature.Remains = AssetLocation.Create(remains, type.Code.Domain).ToString();
+                creature.HoursToRemains = decay["hoursToDecay"].AsFloat(96);
+            }
+
             BaseSpawnConditions place = type.Server.SpawnConditions?.Worldgen?.TriesPerChunk?.avg > 0 ? type.Server.SpawnConditions.Worldgen : type.Server.SpawnConditions?.Runtime;
             if (place != null)
             {
@@ -122,6 +131,14 @@ namespace Research
 
         // ---- Client ----
 
+        /// <summary>What it leaves, as far as that has a page.</summary>
+        public List<ItemStack> DropsOf(ICoreClientAPI capi) => drops ??= Drops.Select(drop => Stack(capi, drop)).Concat(LeftOvers(capi).Select(drop => drop.ResolvedItemstack)).Where(stack => stack != null).ToList();
+        List<ItemStack> drops;
+
+        /// <summary>What the carcass gives when broken.</summary>
+        IEnumerable<BlockDropItemStack> LeftOvers(ICoreClientAPI capi) => Remains == null ? Enumerable.Empty<BlockDropItemStack>() :
+            capi.World.GetBlock(new AssetLocation(Remains))?.Drops?.Where(drop => drop?.ResolvedItemstack != null && drop.Quantity.avg > 0) ?? Enumerable.Empty<BlockDropItemStack>();
+
         /// <summary>Creatures share a page if the game groups them ("deer") or else if their codes begin alike.</summary>
         public static string GroupOf(EntityProperties type) => type.Attributes?["handbook"]["groupcode"].AsString() ?? type.Code.Domain + "-" + type.Code.FirstCodePart();
 
@@ -141,7 +158,7 @@ namespace Research
         public static string NameOf(EntityProperties type) => Lang.GetMatching(type.Code.Domain + ":item-creature-" + type.Code.Path);
 
         /// <summary>What makes two creatures the same to a reader.</summary>
-        string Facts => string.Join("|", Damage, Tier, string.Join(";", Drops.Select(drop => drop.Code + drop.Amount)));
+        string Facts => string.Join("|", Damage, Tier, string.Join(";", Drops.Select(drop => drop.Code + drop.Amount)), Remains);
 
         static string Text(string key, params object[] args) => Lang.Get("research:creature-" + key, args);
 
@@ -168,6 +185,8 @@ namespace Research
                 var drops = one.Drops.Select(drop => (drop, stack: Stack(capi, drop))).Where(drop => drop.stack != null).ToList();
                 if (drops.Count > 0 && seen != null && !same.Any(creature => seen.HasHunted(creature.Code))) lines.Add("- " + Uncovered.Grey(Lang.Get("research:part-hunt")));
                 else if (drops.Count > 0) lines.Add("- " + Text("gives", string.Join(", ", drops.Select(drop => (drop.drop.Amount < 1 ? Math.Round(drop.drop.Amount * 100, 1).ToString(GlobalConstants.DefaultCultureInfo) + "% " : Number(drop.drop.Amount) + " × ") + WikiTopics.Link(capi, drop.stack)))));
+                var bones = one.LeftOvers(capi).ToList();
+                if (bones.Count > 0 && (seen == null || same.Any(creature => seen.HasHunted(creature.Code)))) lines.Add("- " + Text("remains", Number(one.HoursToRemains / capi.World.Calendar.HoursPerDay), string.Join(", ", bones.Select(drop => Number(drop.Quantity.avg) + " × " + WikiTopics.Link(capi, drop.ResolvedItemstack)))));
                 return string.Join("\n", lines);
             }));
         }
@@ -229,6 +248,12 @@ namespace Research
             parts.Add(new ClearFloatTextComponent(capi, 7));
             string text = WikiCreature.Describe(capi, types, creatures(), seen) + "\n\n" + (types.Count == this.types.Count ? "" : Uncovered.Grey(Lang.Get("research:part-creatures", this.types.Count - types.Count, "Shift + H")) + "\n\n") + Lang.Get("research:creature-note");
             parts.AddRange(VtmlUtil.Richtextify(capi, WikiTopics.Format(text), CairoFont.WhiteSmallText().WithLineHeightMultiplier(1.2)));
+            // Everything that comes from it, in one place
+            var codes = types.Select(type => type.Code.ToString()).ToHashSet();
+            var families = Families?.Invoke();
+            if (families?.Wholes == null) return parts.ToArray();
+            var its = creatures().Where(creature => codes.Contains(creature.Code) && seen?.HasHunted(creature.Code) != false).SelectMany(creature => creature.DropsOf(capi)).Select(families.Of).Where(family => family != null);
+            parts.AddRange(WikiWholes.Section(capi, "research:part-animal", its.Concat(families.Wholes.PartsOf(PageCode)).Distinct().ToList(), seen, openPage));
             return parts.ToArray();
         }
     }

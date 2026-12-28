@@ -1,6 +1,5 @@
-tab: wikitopic-land
-
 == landmaking | How the land is made
+tab: wikitopic-geology
 things: 
 The game makes the land when someone first comes near it. A world with the same seed and the same settings always gets the same land.
 
@@ -19,6 +18,7 @@ There are no rivers. A pond forms wherever a hollow is closed on all sides, more
 What lies in the ground is in [Rock and soil](rocks), and the weather in [Climate and seasons](climate).
 
 == rocks | Rock and soil
+tab: wikitopic-geology
 things: game:rock-*, game:soil-*, game:gravel-*, game:sand-*
 # Rock
 Rock lies in layers. The kind on top tells what can be below, because the order is always the same:
@@ -36,6 +36,7 @@ On top lies up to about 8 blocks of soil, less on high ground. Warm and wet plac
 - Where it is -10 °C or colder on average, snow and ice cover the ground all year.
 
 == sea | Oceans and reefs
+tab: wikitopic-geology
 things: game:reefblock-*, game:seashell-*, game:coral*, game:saltwater*
 In a standard world only a small part is sea: the settings ask for 97.5 percent land. The seabed can be up to 85 blocks lower than the land around it.
 
@@ -48,6 +49,7 @@ In a standard world only a small part is sea: the settings ask for 97.5 percent 
 A raft takes you across small waters, a sailing ship across the sea. See the guide to [building ships](gamemechanicinfo-shipbuilding).
 
 == hotsprings | Hot springs
+tab: wikitopic-geology
 things: game:hotspringbacteria*, game:sludgygravel
 Pools of hot water, ringed with bright bacteria and dark sludgy gravel. They form above large caves that reach down to the lava, on land that is fairly level and above the sea.
 
@@ -56,6 +58,7 @@ Pools of hot water, ringed with bright bacteria and dark sludgy gravel. They for
 - They are rare. A world made with more geologic activity has more of them, and lava closer to the surface.
 
 == meteorites | Meteorites
+tab: wikitopic-geology
 things: game:meteorite-iron, game:ingot-meteoriciron
 Now and then a lump of meteoric iron lies on the ground, left from an old impact. It can be anywhere, in every climate, and is rare.
 
