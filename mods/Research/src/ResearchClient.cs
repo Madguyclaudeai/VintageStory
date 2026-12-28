@@ -45,6 +45,8 @@ namespace Research
             channel.SetMessageHandler<CreaturePacket>(packet => Topics.SetNature(packet));
             capi.ModLoader.GetModSystem<ModSystemSurvivalHandbook>().OnInitCustomPages += Topics.AddPages;
 
+            // The handbook collects its things once the level is there
+            capi.Event.BlockTexturesLoaded += () => WikiIncluded.Apply(capi);
             capi.Event.LevelFinalize += TakeOverHandbook;
         }
 

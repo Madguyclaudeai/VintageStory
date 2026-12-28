@@ -116,6 +116,7 @@ namespace ResearchTests
             // A server doesn't have the pictures behind the window
             var harmony = new HarmonyLib.Harmony("researchtests");
             foreach (var method in typeof(GuiElement).GetMethods(BindingFlags.Static | BindingFlags.Public).Where(method => method.Name == "getImageSurfaceFromAsset")) harmony.Patch(method, new HarmonyLib.HarmonyMethod(typeof(WikiTestSystem), nameof(NoPicture)));
+            WikiIncluded.Apply(sapi);
             allStacks = sapi.World.Collectibles.SelectMany(thing => thing.GetHandBookStacks(capi) ?? new()).ToArray();
             // The handbook fills these when it loads
             sapi.ObjectCache["handbookallstacks"] = allStacks;
@@ -193,6 +194,20 @@ namespace ResearchTests
             sapi.Logger.Notification("[wikitest] by category: {0}", string.Join(", ", families.All.GroupBy(family => family.Category).OrderByDescending(some => some.Count()).Select(some => some.Key + " " + some.Count())));
             File.WriteAllLines(System.IO.Path.Combine(folder, "pages.tsv"), families.All.Select(family => string.Join("\t", family.Category, family.Title, family.Versions.Count, family.Key, string.Join(" / ", family.Versions.Select(stack => stack.GetName()).Distinct().Take(5)))));
 
+            // How well the sorting would do without any list of codes, as with other people's mods
+            var guesses = families.All.Where(family => family.Versions[0].Collectible.Code.Domain == "game").Select(family => (Family: family, Guess: WikiFamilies.Guess(family.Versions[0]))).ToList();
+            static string TabOf(string category) => WikiFamilies.GroupOf(WikiFamilies.CategoryPrefix + category);
+            int right = guesses.Count(one => TabOf(one.Guess) == TabOf(one.Family.Category));
+            File.WriteAllLines(System.IO.Path.Combine(folder, "guesses.tsv"), families.All.Select(family => { var thing = family.Versions[0]; return string.Join("\t", family.Title, family.Category, WikiFamilies.Guess(thing), thing.Collectible.Code, string.Join(",", (thing.Collectible.CreativeInventoryTabs ?? Array.Empty<string>()).Concat((thing.Collectible.CreativeInventoryStacks ?? Array.Empty<CreativeTabAndStackList>()).SelectMany(list => list.Tabs)).Distinct()), thing.Block?.BlockMaterial, thing.Collectible.GetType().Name); }));
+            Check("things that no list names mostly end up on the right tab", right > guesses.Count * 0.7, right + " of " + guesses.Count);
+
+            var tagged = new ItemStack(sapi.World.GetBlock(new AssetLocation("rock-granite")));
+            var before = tagged.Collectible.Tags;
+            string With(string tag) { tagged.Collectible.Tags = sapi.CollectibleTagRegistry.CreateTagSet(tag); return families.CategoryOf(tagged); }
+            string[] sorts = { families.CategoryOf(tagged), With("wiki-food"), With("wiki-flora"), With("wiki-geology"), With("weapon") };
+            tagged.Collectible.Tags = before;
+            Check("a tag says where a thing belongs, before anything else", string.Join(" ", sorts) == "ground food plants ground ground", string.Join(" ", sorts));
+
             // What the world has is kept apart from what players make
             var known = new KnownRecipes(capi, families);
             var apart = families.All.ToLookup(family => WikiFamilies.IsCrafted(family.Category));
@@ -206,6 +221,12 @@ namespace ResearchTests
             Check("every category has pages", WikiFamilies.Categories.All(category => families.All.Any(family => family.Category == category)));
             var allTabs = WikiFamilies.Groups.SelectMany(group => HandbookTabsPatch.Tabs(new[] { "stack", "guide" }, group.Categories[0])).ToList();
             Check("every tab has a name, and only the open group shows what is inside", allTabs.All(tab => ((HandbookTab)tab).CategoryCode == "elsewhere" || !tab.Name.Contains("category-") && !tab.Name.Contains("group-")) && WikiFamilies.Groups.All(group => HandbookTabsPatch.Tabs(new[] { "stack" }, group.Categories[^1]).Length is >= 8 and <= 15) && allTabs.Count > 0 && HandbookTabWidthPatch.WidthFor(allTabs.ToArray()) <= 210 && allTabs.All(tab => tab.Name == tab.Name.Trim()), HandbookTabWidthPatch.WidthFor(allTabs.ToArray()) + " wide: " + string.Join("; ", allTabs.Select(tab => tab.Name.Trim()).Distinct()));
+
+            // What the game's handbook leaves out, though players meet it
+            WikiFamily Page(string code) => families.Of(sapi.World.GetBlock(new AssetLocation(code)));
+            string[] met = { "forestfloor-3", "sandwavy-granite", "loosegears-2", "attachingplant-moss", "mosslayertinted-patchy", "crystallayer-amethyst-normal", "scribbles-black-1-4-1", "wallscribbles-maze", "symbols-geometry-1-3-1", "overlay-grime-dirtlight-top", "supportrope-one-old", "supportchain-two", "caveart-charcoal-1-2-1", "crop-pumpkin-4", "supportbeam-tarnishedmetal-iron" };
+            var pageless = met.Where(code => Page(code) is not WikiFamily page || !listed.OfType<WikiFamilyPage>().Any(one => one.Family == page && WikiFamilies.IsIn(one, WikiFamilies.AllBlocks))).ToList();
+            Check("blocks that the handbook leaves out are in all blocks", pageless.Count == 0 && Page("crop-pumpkin-4") == Page("pumpkin-fruit-4") && Page("overlay-grime-dirtlight-top") != Page("overlay-leather-stitch1-normal"), string.Join(", ", pageless) + " missing; " + string.Join(", ", met.Select(code => Page(code)?.Title + " (" + Page(code)?.Category + ")").Distinct()));
 
             // What is a part of something is told there
             string Listed(string category) => string.Join(", ", listed.Where(page => page.CategoryCode == "wiki-" + category).Cast<WikiFamilyPage>().Select(page => page.Family.Title));
@@ -262,7 +283,7 @@ namespace ResearchTests
             Check("every merged page has its table with the right version framed", problems.Count == 0, problems.Count + ": " + string.Join(" || ", problems.Take(6)));
             sapi.Logger.Notification("[wikitest] {0} recipes on merged pages, slowest page {1} with {2} ms", recipes, slow, slowest);
 
-            foreach (string code in new[] { "hammer-iron", "axe-felling-copper", "clothes-foot-knee-high-fur-boots", "armor-body-plate-iron", "bread-spelt-perfect", "soil-medium-none", "plankslab-oak-down-free", "redmeat-cooked", "lantern-large-up", "chest-east", "ore-poor-malachite-limestone" })
+            foreach (string code in new[] { "forestfloor-7", "caveart-charcoal-1-1-1", "pumpkin-fruit-4", "loosegears-1", "attachingplant-moss", "crystallayer-amethyst-normal", "hammer-iron", "axe-felling-copper", "clothes-foot-knee-high-fur-boots", "armor-body-plate-iron", "bread-spelt-perfect", "soil-medium-none", "plankslab-oak-down-free", "redmeat-cooked", "lantern-large-up", "chest-east", "ore-poor-malachite-limestone" })
             {
                 ItemStack stack = allStacks.FirstOrDefault(one => one.Collectible.Code.Path == code);
                 if (stack == null) { sapi.Logger.Notification("[wikitest] no {0}", code); continue; }
