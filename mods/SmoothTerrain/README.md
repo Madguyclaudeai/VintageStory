@@ -36,8 +36,8 @@ Land smoothed by 0.1.0 stays as it is until you run `/smooth area` on it, which 
 ## Building and testing
 `VINTAGE_STORY=<game folder> dotnet build -c Release` makes `bin/SmoothTerrain.zip`. `tests/SmoothTest` is a server mod with the checks, `tests/SmoothView` draws pictures.
 
-The shape comes from `LandShaper`. `GroundNotes` writes down the height of every column at the end of the `Terrain` pass, and `ShapeWorldgen` moves the ground at the start of `TerrainFeatures` (order 0.02), before ores, ponds, buildings and plants. It reads only those notes from the chunks around it, so the land doesn't depend on which chunk is made first. The wanted height is kept in eighths for the layers. It costs 3 to 5 ms per chunk column.
+The shape comes from `LandShaper`. `GroundNotes` writes down the height of every column at the end of the `Terrain` pass, and `ShapeWorldgen` moves the ground at the start of `TerrainFeatures` (order 0.02), before ores, ponds, buildings and plants. It reads only those notes from the chunks around it, so the land doesn't depend on which chunk is made first. The wanted height is kept in eighths for the layers. It costs 3.5 to 6 ms per chunk column.
 
-The layer pass runs in `NeighbourSunLightFlood` at -0.1, after trees and plants and before the first snow. It costs 1 to 1.5 ms per chunk column.
+The layer pass runs in `NeighbourSunLightFlood` at -0.1, after trees and plants and before the first snow. It costs 1 to 2 ms per chunk column.
 
 Layers 5 to 7 are what is left of a cut block, layers 1 to 4 lie on the ground. Chunks done this way are marked `smoothterrain:cut`; without the mark all layers are read as lying on the ground, as in 0.1.0.
