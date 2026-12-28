@@ -17,6 +17,7 @@ using Vintagestory.GameContent;
 /// /st load x z chunks   generate land and keep it loaded
 /// /st dump x z blocks name   write the blocks to a file for tests/SmoothView
 /// /st rules x z   check digging, placing, building on layers, snow and collision
+/// /st farm x z   dig, till and plant on every kind of layer, and log what happens
 /// /st seasons x z   let it snow and melt, then tick the soil
 /// </summary>
 public class SmoothTest : ModSystem
@@ -34,6 +35,7 @@ public class SmoothTest : ModSystem
             .BeginSubCommand("dump").WithArgs(p.Int("x"), p.Int("z"), p.Int("blocks"), p.Word("name")).HandleWith(a => { Dump((int)a[0], (int)a[1], (int)a[2], (string)a[3]); return TextCommandResult.Success(); }).EndSubCommand()
             .BeginSubCommand("rules").WithArgs(p.Int("x"), p.Int("z")).HandleWith(a => { Rules((int)a[0], (int)a[1]); return TextCommandResult.Success(); }).EndSubCommand()
             .BeginSubCommand("top").WithArgs(p.Int("x"), p.Int("z"), p.Int("blocks")).HandleWith(a => { Top((int)a[0], (int)a[1], (int)a[2]); return TextCommandResult.Success(); }).EndSubCommand()
+            .BeginSubCommand("farm").WithArgs(p.Int("x"), p.Int("z")).HandleWith(a => { FarmTest.Run(api, (int)a[0], (int)a[1]); return TextCommandResult.Success(); }).EndSubCommand()
             .BeginSubCommand("seasons").WithArgs(p.Int("x"), p.Int("z")).HandleWith(a => { Seasons((int)a[0] / 32, (int)a[1] / 32); return TextCommandResult.Success(); }).EndSubCommand();
     }
 
