@@ -9,7 +9,7 @@ namespace TerrainOverhaul.Water
 {
     /// <summary>
     /// Which land below sea level holds water. The game floods all of it. Here water needs a source: the sea, a planned
-    /// river, a channel with snowmelt from the mountains, or a climate wet enough to keep a lake filled. From a source it spreads through connected low ground, up to
+    /// river, a channel with snowmelt from the mountains, groundwater, or a climate wet enough to keep a lake filled. From a source it spreads through connected low ground, up to
     /// <see cref="Spread"/> grid steps; other low ground is dry. Where the two meet in open low ground the land rises to
     /// sea level, so no water stands next to a drop.
     ///
@@ -37,14 +37,17 @@ namespace TerrainOverhaul.Water
         readonly RiverPlanner planner;
         readonly IRoutingTerrain terrain;
         readonly TerrainOverhaulConfig config;
+        /// <summary>Null in worlds without groundwater lakes.</summary>
+        readonly WaterTable table;
         readonly SimplexNoise warpX, warpZ;
         readonly NormalizedSimplexNoise rimNoise, spreadNoise;
-        readonly Dictionary<long, Tile> tiles = new Dictionary<long, Tile>();
-        readonly Dictionary<long, bool> rainy = new Dictionary<long, bool>();
+        readonly Dictionary<long, Tile> tiles = new Dictionary<long, Tile>(PlaceKeys.Comparer);
+        readonly Dictionary<long, bool> rainy = new Dictionary<long, bool>(PlaceKeys.Comparer);
         readonly object sync = new object();
 
-        public Hydrology(RiverPlanner planner, IRoutingTerrain terrain, TerrainOverhaulConfig config, long seed)
+        public Hydrology(RiverPlanner planner, IRoutingTerrain terrain, TerrainOverhaulConfig config, long seed, WaterTable table)
         {
+            this.table = table;
             this.planner = planner;
             this.terrain = terrain;
             this.config = config;
@@ -134,6 +137,12 @@ namespace TerrainOverhaul.Water
             return rainy[key] = r;
         }
 
+        /// <summary>Low ground here lies under the groundwater.</summary>
+        bool Soaked(int x, int z) => table != null && table.Natural(Math.Max(0, x), Math.Max(0, z)) >= terrain.SeaLevel;
+
+        /// <summary>Steps of <see cref="Step"/> blocks to the nearest lake, sea or river, up to <see cref="Far"/>.</summary>
+        internal float StepsToWater(int x, int z) => Sample(x, z, true);
+
         Tile Build(int ti, int tj)
         {
             // Everything that can affect a point of this tile: water spreading to it, then distances to that water.
@@ -159,7 +168,7 @@ namespace TerrainOverhaul.Water
             for (int at = 0; at < cost.Length; at++)
             {
                 int x = (i0 + at % n) * Step, z = (j0 + at / n) * Step;
-                bool source = sea[at] || low[at] && (river[at] || Rainy(x, z));
+                bool source = sea[at] || low[at] && (river[at] || Rainy(x, z) || Soaked(x, z));
                 cost[at] = source ? 0 : float.MaxValue;
                 if (source) open.Enqueue(at, 0);
             }
@@ -257,14 +266,14 @@ namespace TerrainOverhaul.Water
             int a0 = Math.Max(0, i0 * Step / RiverPlanner.Grid - 3), b0 = Math.Max(0, j0 * Step / RiverPlanner.Grid - 3);
             var plan = planner.PlanFor(a0, b0, (i0 + n) * Step / RiverPlanner.Grid + 3, (j0 + n) * Step / RiverPlanner.Grid + 3, config.DryValleys);
             foreach (var e in plan.Edges)
-                if (e.Discharge > 0 || config.SnowmeltLakes && e.MeltDischarge > 0) MarkRiver(river, i0, j0, n, e.From.X, e.From.Z, e.To.X, e.To.Z);
+                if (e.Discharge > 0 || config.SnowmeltLakes && e.MeltDischarge > 0) MarkRiver(river, i0, j0, n, e.From.X, e.From.Z, e.To.X, e.To.Z, RiverReach + e.Width / 2);
             return river;
         }
 
-        static void MarkRiver(bool[] river, int i0, int j0, int n, float ax, float az, float bx, float bz)
+        static void MarkRiver(bool[] river, int i0, int j0, int n, float ax, float az, float bx, float bz, float reach)
         {
-            int iFrom = Math.Max(0, (int)Math.Floor((Math.Min(ax, bx) - RiverReach) / Step) - i0), iTo = Math.Min(n - 1, (int)Math.Ceiling((Math.Max(ax, bx) + RiverReach) / Step) - i0);
-            int jFrom = Math.Max(0, (int)Math.Floor((Math.Min(az, bz) - RiverReach) / Step) - j0), jTo = Math.Min(n - 1, (int)Math.Ceiling((Math.Max(az, bz) + RiverReach) / Step) - j0);
+            int iFrom = Math.Max(0, (int)Math.Floor((Math.Min(ax, bx) - reach) / Step) - i0), iTo = Math.Min(n - 1, (int)Math.Ceiling((Math.Max(ax, bx) + reach) / Step) - i0);
+            int jFrom = Math.Max(0, (int)Math.Floor((Math.Min(az, bz) - reach) / Step) - j0), jTo = Math.Min(n - 1, (int)Math.Ceiling((Math.Max(az, bz) + reach) / Step) - j0);
             float dx = bx - ax, dz = bz - az, len2 = Math.Max(1, dx * dx + dz * dz);
             for (int j = jFrom; j <= jTo; j++)
                 for (int i = iFrom; i <= iTo; i++)
@@ -272,7 +281,7 @@ namespace TerrainOverhaul.Water
                     float px = (i0 + i) * Step - ax, pz = (j0 + j) * Step - az;
                     float t = GameMath.Clamp((px * dx + pz * dz) / len2, 0, 1);
                     float ex = px - t * dx, ez = pz - t * dz;
-                    if (ex * ex + ez * ez <= RiverReach * RiverReach) river[j * n + i] = true;
+                    if (ex * ex + ez * ez <= reach * reach) river[j * n + i] = true;
                 }
         }
     }

@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
 using OverhaulCore.Routing;
+using TerrainOverhaul.Land;
 using TerrainOverhaul.Water;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
@@ -14,7 +15,8 @@ using Vintagestory.ServerMods.NoObf;
 namespace TerrainOverhaul.Valleys
 {
     /// <summary>
-    /// Reshapes each new chunk column into its valleys right after GenTerra, while the ground is still plain rock. Rock
+    /// Raises each new chunk column into its mountains and cuts its valleys right after GenTerra, while the ground is still
+    /// plain rock. Rock
     /// layers, caves, ores, soil and plants are all made afterwards, so they follow the valley as if it had always been
     /// there. Runs before River Currents (0.05), which then only has to dig the river bed.
     /// </summary>
@@ -26,10 +28,11 @@ namespace TerrainOverhaul.Valleys
         TerrainOverhaulConfig config;
         RiverRouting routing;
         ModSystemWorldGenStructures structures;
+        LandSystem land;
         ValleyField field;
-        int rockId;
+        int rockId, waterId, saltWaterId;
         readonly object initLock = new object();
-        readonly ConcurrentDictionary<long, float> cornerStrength = new ConcurrentDictionary<long, float>();
+        readonly ConcurrentDictionary<long, float> cornerStrength = new ConcurrentDictionary<long, float>(PlaceKeys.Comparer);
 
         public long StatChunks, StatNotReady, StatWithValleys, StatColumns, StatLowered, StatRaised, StatErrors, StatMs, StatDried, StatLowGround;
         public string LastError;
@@ -39,6 +42,9 @@ namespace TerrainOverhaul.Valleys
         /// <summary>Null until the first chunk, or when the game's own lakes are kept.</summary>
         public Hydrology Hydro { get; private set; }
         public RiverRouting Routing => routing;
+        public WaterTable Groundwater { get; private set; }
+        /// <summary>Null in worlds made before there were springs.</summary>
+        public Springs Springs { get; private set; }
 
         public override bool ShouldLoad(EnumAppSide forSide) => forSide == EnumAppSide.Server;
 
@@ -48,7 +54,8 @@ namespace TerrainOverhaul.Valleys
         public override void StartServerSide(ICoreServerAPI api)
         {
             sapi = api;
-            config = LoadConfig(api);
+            config = TerrainOverhaulConfig.Load(api);
+            land = api.ModLoader.GetModSystem<LandSystem>();
             routing = api.ModLoader.GetModSystem<RiverRouting>();
             structures = api.ModLoader.GetModSystem<ModSystemWorldGenStructures>();
             Climate = new ValleyClimate(config, () => routing.Terrain, api.WorldManager.Seed, api.WorldManager.MapSizeY);
@@ -58,21 +65,6 @@ namespace TerrainOverhaul.Valleys
             ValleyCommands.Register(api, this);
         }
 
-        static TerrainOverhaulConfig LoadConfig(ICoreServerAPI api)
-        {
-            const string file = "terrainoverhaul.json";
-            TerrainOverhaulConfig cfg = null;
-            try { cfg = api.LoadModConfig<TerrainOverhaulConfig>(file); }
-            catch (Exception e)
-            {
-                api.Logger.Error("[terrainoverhaul] ModConfig/{0} could not be read, using defaults: {1}", file, e.Message);
-                return new TerrainOverhaulConfig();   // leave the broken file for its owner to fix
-            }
-            cfg ??= new TerrainOverhaulConfig();
-            api.StoreModConfig(cfg, file);
-            return cfg;
-        }
-
         public bool EnsureReady()
         {
             if (field != null) return true;
@@ -80,17 +72,26 @@ namespace TerrainOverhaul.Valleys
             {
                 if (field != null) return true;
                 if (!routing.EnsureReady()) return false;
-                rockId = GlobalConfig.GetInstance(sapi).defaultRockId;
+                var blocks = GlobalConfig.GetInstance(sapi);
+                rockId = blocks.defaultRockId;
+                waterId = blocks.waterBlockId;
+                saltWaterId = blocks.saltWaterBlockId;
                 bool rivers = sapi.ModLoader.IsModEnabled("rivercurrents");
-                if (config.FedLakes) Hydro = new Hydrology(routing.Planner, routing.Terrain, config, sapi.WorldManager.Seed);
-                field = new ValleyField(routing.Planner, routing.Terrain, Climate, Hydro, config, sapi.WorldManager.Seed, rivers);
+                long seed = sapi.WorldManager.Seed;
+                Groundwater = new WaterTable(routing.Terrain, config, seed);
+                if (config.FedLakes) Hydro = new Hydrology(routing.Planner, routing.Terrain, config, seed, land.HasGroundwater && config.GroundwaterLakes ? Groundwater : null);
+                var made = new ValleyField(routing.Planner, routing.Terrain, Climate, Hydro, config, seed, rivers);
+                if (land.HasGroundwater && config.SpringShare > 0)
+                    Springs = new Springs(Groundwater, made, (List<ValleyField.Segment> s, int x, int z, out bool lake, out Springs.Bed bed) => PlannedHeight(made, s, x, z, rivers, out lake, out bed),
+                        (x, z) => CornerStrength(x / Cs, z / Cs) < 1 || CornerStrength(x / Cs + 1, z / Cs + 1) < 1, routing.Terrain.SeaLevel, seed, config.SpringShare);
+                field = made;
                 return true;
             }
         }
 
         void OnChunkColumnGen(IChunkColumnGenerateRequest request)
         {
-            if (!config.Valleys && !config.FedLakes) return;
+            if (!config.Valleys && !config.FedLakes && land.Land == null) return;
             Interlocked.Increment(ref StatChunks);
             if (!EnsureReady()) { Interlocked.Increment(ref StatNotReady); return; }
             var watch = System.Diagnostics.Stopwatch.StartNew();
@@ -108,7 +109,8 @@ namespace TerrainOverhaul.Valleys
         {
             int x0 = request.ChunkX * Cs, z0 = request.ChunkZ * Cs;
             var segments = config.Valleys ? field.Collect(x0, z0, x0 + Cs - 1, z0 + Cs - 1) : new List<ValleyField.Segment>();
-            if (segments.Count == 0 && Hydro == null) return;
+            var shaper = land.Land;
+            if (segments.Count == 0 && Hydro == null && shaper == null) return;
             if (segments.Count > 0) Interlocked.Increment(ref StatWithValleys);
             int sea = routing.Terrain.SeaLevel;
 
@@ -119,14 +121,23 @@ namespace TerrainOverhaul.Valleys
             var mapChunk = chunks[0].MapChunk;
             ushort[] terrainH = mapChunk.WorldGenTerrainHeightMap, rainH = mapChunk.RainHeightMap;
             int changed = 0;
+            // The game's ground between whole blocks, only there when a mod wants to lay layers on it. Ours is stored in its place.
+            var fine = PlannedGround.Read(mapChunk);
             for (int lz = 0; lz < Cs; lz++)
                 for (int lx = 0; lx < Cs; lx++)
                 {
                     int mapIndex = lz * Cs + lx;
                     int ground = terrainH[mapIndex];
-                    float strength = GameMath.BiLerp(s00, s10, s01, s11, lx / (float)Cs, lz / (float)Cs) * BorderStrength(request, lx, lz);
+                    float border = BorderStrength(request, lx, lz);
+                    float strength = GameMath.BiLerp(s00, s10, s01, s11, lx / (float)Cs, lz / (float)Cs) * border;
+                    bool isFine = fine != null && Math.Abs(fine[mapIndex] - ground) <= 0.51f;
+                    float before = isFine ? fine[mapIndex] : ground;
+                    float risen = shaper == null ? before : before + (shaper.Shape(x0 + lx, z0 + lz, before) - before) * border;
+                    if (!isFine) risen = (float)Math.Round(risen);
                     float wetness = field.Wetness(x0 + lx, z0 + lz, strength);
-                    int target = field.NewHeight(segments, x0 + lx, z0 + lz, ground, wetness, strength);
+                    float planned = field.FineHeight(segments, x0 + lx, z0 + lz, risen, wetness, strength);
+                    int target = (int)Math.Round(planned);
+                    if (fine != null) fine[mapIndex] = isFine ? planned : float.NaN;
                     if (wetness < Hydrology.RimHalfWidth) SealOrDry(chunks, lx, lz, ground, sea, wetness > -Hydrology.RimHalfWidth);
                     bool dry = wetness < 0;
                     if (dry && ground < sea - 1) { StatDried++; rainH[mapIndex] = (ushort)ground; changed++; }
@@ -135,17 +146,50 @@ namespace TerrainOverhaul.Valleys
 
                     if (target > ground) { Raise(chunks, lx, lz, ground, target); StatRaised++; }
                     else { Lower(chunks, lx, lz, ground, target); StatLowered++; }
+                    // Low ground between mountains that belongs to a lake: it was land before, so it has no water yet.
+                    if (!dry && target < Math.Min(ground, sea - 1)) Flood(chunks, lx, lz, target, sea, routing.Terrain.Exact.Oceanicity(x0 + lx, z0 + lz) > 1 || land.SaltLakes?.IsSalty(x0 + lx, z0 + lz) == true ? saltWaterId : waterId);
                     terrainH[mapIndex] = (ushort)target;
                     // Lake beds stay under water.
                     rainH[mapIndex] = (ushort)(dry ? target : Math.Max(target, sea - 1));
                     changed++;
                 }
+            if (fine != null) PlannedGround.Write(mapChunk, fine);
             if (changed == 0) return;
             Interlocked.Add(ref StatColumns, changed);
 
             ushort ymax = 0;
             for (int i = 0; i < rainH.Length; i++) ymax = Math.Max(ymax, rainH[i]);
             mapChunk.YMax = ymax;
+        }
+
+        /// <summary>
+        /// Groundwater at a column: the natural level, raised close to lakes, rivers at sea level and the sea, which soak the
+        /// ground beside them.
+        /// </summary>
+        public float GroundwaterLevel(int x, int z)
+        {
+            float level = Groundwater.Natural(x, z);
+            if (Hydro == null) return level;
+            float steps = Hydro.StepsToWater(x, z);
+            return steps >= 8 ? level : Math.Max(level, routing.Terrain.SeaLevel - 2 - 1.5f * steps);
+        }
+
+        /// <summary>Finished ground as planned, for laying out springs.</summary>
+        int PlannedHeight(ValleyField field, List<ValleyField.Segment> segments, int x, int z, bool rivers, out bool lake, out Springs.Bed bed)
+        {
+            float wetness = field.Wetness(x, z);
+            int h = field.NewHeight(segments, x, z, GroundBeforeValleys(x, z), wetness);
+            lake = wetness >= 0 && h < routing.Terrain.SeaLevel - 1;
+            // Only River Currents digs beds.
+            bed = rivers ? ValleyField.BedAt(segments, x, z) : Springs.Bed.None;
+            return h;
+        }
+
+        /// <summary>Planned ground with the mountains and plateaus on it, before valleys are cut.</summary>
+        internal int GroundBeforeValleys(int x, int z)
+        {
+            int ground = routing.Terrain.Exact.Height(x, z);
+            return land.Land == null ? ground : (int)Math.Round(land.Land.Shape(x, z, ground));
         }
 
         /// <summary>
@@ -205,8 +249,24 @@ namespace TerrainOverhaul.Valleys
             }
         }
 
+        /// <summary>Fills a lowered column with still water up to sea level.</summary>
+        void Flood(IServerChunk[] chunks, int lx, int lz, int target, int sea, int water)
+        {
+            for (int y = target + 1; y < sea; y++)
+            {
+                var data = chunks[y / Cs].Data;
+                int idx = Index(lx, y, lz);
+                data[idx] = 0;
+                data.SetFluid(idx, water);
+            }
+        }
+
         void Raise(IServerChunk[] chunks, int lx, int lz, int ground, int target)
         {
+            // Under new mountains the game's overhangs would stay behind as long low hollows, so they are filled.
+            if (target > ground + 6)
+                for (int y = routing.Terrain.SeaLevel; y < ground; y++)
+                    if (!IsSolid(chunks, lx, y, lz)) chunks[y / Cs].Data[Index(lx, y, lz)] = rockId;
             for (int y = ground + 1; y <= target; y++)
             {
                 var data = chunks[y / Cs].Data;
