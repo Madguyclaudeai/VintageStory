@@ -57,11 +57,31 @@ if (Environment.GetEnvironmentVariable("CHECK") is string check)
         long seed = 1 + (n + int.Parse(Environment.GetEnvironmentVariable("FROM") ?? "0")) * 7919L;
         var plan = Make(seed);
         var counts = wanted.Select(t => plan.Landmasses.Count(l => l.Type == t && l.Area > 0)).ToArray();
-        bool ok = counts.All(c => c >= 2) && plan.TouchingContinents().Count == 0 && Math.Abs(plan.LandShare() - plan.LandTarget) < 0.03;
+        bool ok = counts.All(c => c >= 1) && (Environment.GetEnvironmentVariable("DRIFT") != null || counts.Sum() == PlanetPlan.Continents + 2) && plan.TouchingContinents().Count == 0 && Math.Abs(plan.LandShare() - plan.LandTarget) < 0.03;
         if (!ok) bad++;
         Console.WriteLine($"{(ok ? "ok " : "BAD")} seed {seed}: compact, broken, island, archipelago, polar = {string.Join(" ", counts)}, land {plan.LandShare():P1}, touching {plan.TouchingContinents().Count}, smallest {plan.Landmasses.Where(l => wanted.Contains(l.Type)).Min(l => l.Area) / 1e9:0.0}");
     }
     Console.WriteLine($"{bad} of {check} broke a rule");
+    return;
+}
+// TIGHT=n: how much of the coast has another landmass close by, world by world, in percent within 8,000, 12,000 and 16,000 blocks.
+if (Environment.GetEnvironmentVariable("TIGHT") is string tight)
+{
+    int from = int.Parse(Environment.GetEnvironmentVariable("FROM") ?? "1");
+    for (int n = from; n < from + int.Parse(tight); n++)
+    {
+        var plan = Make(n);
+        plan.Gaps(out var coast);
+        string Share(float d) => $"{100.0 * coast.Count(c => c < d) / coast.Count:0.0}";
+        Console.WriteLine($"{plan.Pattern} {n} {Share(8000)} {Share(12000)} {Share(16000)} land {100 * plan.LandShare():0.0}");
+    }
+    return;
+}
+// SWIRL=n: how clearly spirals swirl, on n seeds.
+if (Environment.GetEnvironmentVariable("SWIRL") is string swirls)
+{
+    int from = int.Parse(Environment.GetEnvironmentVariable("FROM") ?? "1");
+    for (int n = from; n < from + int.Parse(swirls); n++) Console.WriteLine($"{n} {Make(n).Swirl():0.000}");
     return;
 }
 bool all = Environment.GetEnvironmentVariable("ALL") == "1";
@@ -84,4 +104,8 @@ foreach (long seed in seeds)
     }
 }
 
-PlanetPlan Make(long seed) => new PlanetPlan(seed, sizeX, sizeZ, float.Parse(Environment.GetEnvironmentVariable("LAND") ?? "0.3", System.Globalization.CultureInfo.InvariantCulture));
+// DRIFT=0..1: made by continental drift, from the supercontinent (0) to the finished planet (1).
+PlanetPlan Make(long seed) => new PlanetPlan(seed, sizeX, sizeZ, float.Parse(Environment.GetEnvironmentVariable("LAND") ?? "0.35", System.Globalization.CultureInfo.InvariantCulture),
+    Environment.GetEnvironmentVariable("DRIFT") is string d ? float.Parse(d, System.Globalization.CultureInfo.InvariantCulture) : null,
+    Environment.GetEnvironmentVariable("PATTERN") is string way ? Enum.Parse<DriftPattern>(way) : null,
+    int.Parse(Environment.GetEnvironmentVariable("PLAN") ?? PlanetPlan.Version.ToString()));

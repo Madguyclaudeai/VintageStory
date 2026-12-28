@@ -19,6 +19,8 @@ namespace WorldLayout
         /// <summary>The start's height has been checked against real ground.</summary>
         [ProtoMember(6)] public bool SpawnChecked;
         /// <summary>Land, in percent of the planet.</summary>
-        [ProtoMember(7)] public int LandPercent = 30;
+        [ProtoMember(7)] public int LandPercent = 35;
+        /// <summary>The <see cref="Plan.DriftPattern"/> picked in the world settings, by name. Empty: the seed picks.</summary>
+        [ProtoMember(8)] public string Drift = "";
     }
 }
