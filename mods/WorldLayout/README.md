@@ -33,6 +33,11 @@ with the mod are changed; older worlds keep the game's own maps.
 | Start on | mainland | Great or broken continent, island continent, archipelago or any |
 | Choose the start on a map | on | The first player sees the planet and can click a place to start |
 
+With Planet layout on, the game's own climate distribution, landcover, landcover scale, polar-equator distance and world edge
+settings do nothing, and world width and length only count with a custom planet size. The game can't hide settings, so
+`assets/game/lang/worldconfig-en.json` says so in their names. That file is the only one the main menu reads before a world
+has been opened, so all setting names belong there.
+
 ## Commands
 
 - `/planet map`, `/planet here`, `/planet continents`: from Overhaul Core.
