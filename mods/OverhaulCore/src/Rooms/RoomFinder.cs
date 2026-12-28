@@ -25,6 +25,8 @@ namespace OverhaulCore.Rooms
 
         /// <summary>A space is searched again at most once per this many times the last search took, so big caves stay cheap.</summary>
         private const int RestFactor = 250;
+        /// <summary>But never longer than this, or one hiccup during a search would keep a small room out of date for many seconds.</summary>
+        private const int LongestRestMs = 3000;
         /// <summary>The game relights about one block per millisecond, so after a pasted building the light can lag for a minute. When to look again after a change.</summary>
         private static readonly int[] LightRechecksMs = { 10000, 60000 };
         private const int IncompleteRetryMs = 2000;
@@ -168,7 +170,7 @@ namespace OverhaulCore.Rooms
             if (known != null)
             {
                 bool outdated = known.Dirty || (known.RecheckMs > 0 && now >= known.RecheckMs) || (known.Incomplete && now - known.SearchedMs > IncompleteRetryMs);
-                if (!outdated || now - known.SearchedMs < known.CostMs * RestFactor) return known;
+                if (!outdated || now - known.SearchedMs < Math.Min(known.CostMs * RestFactor, LongestRestMs)) return known;
                 Forget(known);
             }
 
