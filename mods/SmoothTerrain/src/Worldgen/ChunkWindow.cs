@@ -8,6 +8,7 @@ namespace SmoothTerrain.Worldgen
         private readonly IWorldChunk[][] columns = new IWorldChunk[9][];
         private readonly IMapChunk[] maps = new IMapChunk[9];
         private readonly bool[] cut = new bool[9];
+        private readonly byte[][] plans = new byte[9][];
         public readonly int Height;
 
         /// <param name="middle">The chunks of the middle column, or null to read them like the others.</param>
@@ -28,6 +29,8 @@ namespace SmoothTerrain.Worldgen
                 maps[i] = column[0].MapChunk;
                 if (maps[i]?.WorldGenTerrainHeightMap == null) return;
                 cut[i] = IsCut(maps[i]);
+                plans[i] = maps[i].GetModdata(PlanKey);
+                if (plans[i]?.Length != 2 * 32 * 32) plans[i] = null;
             }
             Complete = true;
         }
@@ -51,6 +54,21 @@ namespace SmoothTerrain.Worldgen
 
         /// <summary>Whether a layer of this height at x, z was cut from the ground.</summary>
         public bool IsCutLayer(int x, int z, int layer) => layer > Smoother.HighestAdded && cut[Column(x, z)];
+
+        /// <summary>
+        /// Overhaul Core's plan of the ground (PlannedGround there): 64ths of a block, two bytes a column, 0 for unknown.
+        /// Read straight from the map chunk, so that this mod doesn't need that one.
+        /// </summary>
+        private const string PlanKey = "overhaulcore:plannedground";
+
+        /// <summary>The planned height of the top block with its fraction, or NaN.</summary>
+        public float Planned(int x, int z)
+        {
+            var plan = plans[Column(x, z)];
+            if (plan == null) return float.NaN;
+            int at = 2 * ((z & 31) * 32 + (x & 31)), parts = plan[at] | plan[at + 1] << 8;
+            return parts == 0 ? float.NaN : parts / 64f;
+        }
 
         private static int Column(int x, int z) => ((z >> 5) + 1) * 3 + (x >> 5) + 1;
         private static int Index(int x, int y, int z) => ((y & 31) * 32 + (z & 31)) * 32 + (x & 31);

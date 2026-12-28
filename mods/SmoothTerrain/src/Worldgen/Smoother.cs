@@ -6,8 +6,9 @@ using Vintagestory.API.MathTools;
 namespace SmoothTerrain.Worldgen
 {
     /// <summary>
-    /// Decides where layers go in one chunk column. It only looks at how high the finished ground is,
-    /// so it works on any land, whichever mods made it. The same land always gives the same result.
+    /// Decides where layers go in one chunk column. Where Overhaul Core knows the slope the land was planned with, layers
+    /// follow it. Everywhere else it only looks at how high the finished ground is, so it works on any land, whichever mods
+    /// made it. The same land always gives the same result.
     /// </summary>
     public class Smoother
     {
@@ -21,6 +22,9 @@ namespace SmoothTerrain.Worldgen
         private const int CraterRim = 3, CraterDepth = 8;
         /// <summary>Two steps closer together than this are a slope that is as steep as blocks can show.</summary>
         private const float Climb = 1.5f;
+
+        /// <summary>Half a block, and a little for rounding.</summary>
+        private const float PlanFits = 0.52f;
 
         private readonly LandBlocks blocks;
         private readonly SmoothTerrainConfig config;
@@ -42,6 +46,9 @@ namespace SmoothTerrain.Worldgen
                       select (dx, dz, d)).ToArray();
         }
 
+        /// <summary>How far the planned ground is above the middle of the top block, NaN where there is no plan.</summary>
+        private readonly float[] planned = new float[Size * Size];
+
         private int H(int x, int z) => ground[(z + Margin) * Size + x + Margin];
 
         /// <param name="blocked">Columns to leave alone, such as inside structures.</param>
@@ -53,6 +60,9 @@ namespace SmoothTerrain.Worldgen
                     int at = (z + Margin) * Size + x + Margin, h = GroundHeight(land, x, z);
                     ground[at] = h;
                     crater[at] = false;
+                    // The plan only counts where the ground still is as planned, so not in caves, river beds and craters.
+                    float plan = config.PlannedSlope ? land.Planned(x, z) - h : float.NaN;
+                    planned[at] = Math.Abs(plan) <= PlanFits ? plan : float.NaN;
                     // Soil can lie over a meteorite, and the dip above it is what gives it away.
                     for (int y = h; y >= 0 && y > h - CraterDepth && !crater[at]; y--) crater[at] = blocks.Crater[land.Solid(x, y, z)];
                 }
@@ -100,13 +110,32 @@ namespace SmoothTerrain.Worldgen
         /// <summary>Layers up to this height are added on the ground. Higher ones are what is left of a cut block.</summary>
         public const int HighestAdded = 4;
 
+        /// <summary>How far the ground should move, from half a block down to half a block up.</summary>
+        public float Offset(int x, int z, int h)
+        {
+            float own = planned[(z + Margin) * Size + x + Margin];
+            if (float.IsNaN(own)) return Guess(x, z, h);
+            // On ground steeper than 45 degrees the plan makes some one block steps higher than a block. Both sides give way,
+            // so they stay as easy to climb as they were.
+            float raise = 0, lower = 0;
+            foreach (var side in BlockFacing.HORIZONTALS)
+            {
+                int nx = x + side.Normali.X, nz = z + side.Normali.Z, step = H(nx, nz) - h;
+                float other = planned[(nz + Margin) * Size + nx + Margin];
+                if (float.IsNaN(other)) other = 0;
+                if (step == 1) raise = Math.Max(raise, other - own);
+                else if (step == -1) lower = Math.Max(lower, own - other);
+            }
+            return own + (raise - lower) / 2;
+        }
+
         /// <summary>
-        /// How far the ground should move, from half a block down to half a block up. Steps are treated like contour lines
+        /// The offset without a plan. Steps are treated like contour lines
         /// on a map: the ground is at its old height halfway between two lines, and each line itself is a slope that is
         /// half cut from the upper block and half laid on the lower one. So the land keeps its height on the whole, and a
         /// dip or a bump stays one with a softer edge.
         /// </summary>
-        public float Offset(int x, int z, int h)
+        private float Guess(int x, int z, int h)
         {
             float up = 0, down = 0, up2 = 0, down2 = 0;
             int sides = 0;
