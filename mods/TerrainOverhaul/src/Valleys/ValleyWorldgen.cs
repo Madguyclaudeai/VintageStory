@@ -82,7 +82,7 @@ namespace TerrainOverhaul.Valleys
                 if (config.FedLakes) Hydro = new Hydrology(routing.Planner, routing.Terrain, config, seed, land.HasGroundwater && config.GroundwaterLakes ? Groundwater : null);
                 var made = new ValleyField(routing.Planner, routing.Terrain, Climate, Hydro, config, seed, rivers);
                 if (land.HasGroundwater && config.SpringShare > 0)
-                    Springs = new Springs(Groundwater, made, (List<ValleyField.Segment> s, int x, int z, out bool lake, out Springs.Bed bed) => PlannedGround(made, s, x, z, rivers, out lake, out bed),
+                    Springs = new Springs(Groundwater, made, (List<ValleyField.Segment> s, int x, int z, out bool lake, out Springs.Bed bed) => PlannedHeight(made, s, x, z, rivers, out lake, out bed),
                         (x, z) => CornerStrength(x / Cs, z / Cs) < 1 || CornerStrength(x / Cs + 1, z / Cs + 1) < 1, routing.Terrain.SeaLevel, seed, config.SpringShare);
                 field = made;
                 return true;
@@ -121,6 +121,8 @@ namespace TerrainOverhaul.Valleys
             var mapChunk = chunks[0].MapChunk;
             ushort[] terrainH = mapChunk.WorldGenTerrainHeightMap, rainH = mapChunk.RainHeightMap;
             int changed = 0;
+            // The game's ground between whole blocks, only there when a mod wants to lay layers on it. Ours is stored in its place.
+            var fine = PlannedGround.Read(mapChunk);
             for (int lz = 0; lz < Cs; lz++)
                 for (int lx = 0; lx < Cs; lx++)
                 {
@@ -128,9 +130,14 @@ namespace TerrainOverhaul.Valleys
                     int ground = terrainH[mapIndex];
                     float border = BorderStrength(request, lx, lz);
                     float strength = GameMath.BiLerp(s00, s10, s01, s11, lx / (float)Cs, lz / (float)Cs) * border;
-                    int risen = shaper == null ? ground : (int)Math.Round(ground + (shaper.Shape(x0 + lx, z0 + lz, ground) - ground) * border);
+                    bool isFine = fine != null && Math.Abs(fine[mapIndex] - ground) <= 0.51f;
+                    float before = isFine ? fine[mapIndex] : ground;
+                    float risen = shaper == null ? before : before + (shaper.Shape(x0 + lx, z0 + lz, before) - before) * border;
+                    if (!isFine) risen = (float)Math.Round(risen);
                     float wetness = field.Wetness(x0 + lx, z0 + lz, strength);
-                    int target = field.NewHeight(segments, x0 + lx, z0 + lz, risen, wetness, strength);
+                    float planned = field.FineHeight(segments, x0 + lx, z0 + lz, risen, wetness, strength);
+                    int target = (int)Math.Round(planned);
+                    if (fine != null) fine[mapIndex] = isFine ? planned : float.NaN;
                     if (wetness < Hydrology.RimHalfWidth) SealOrDry(chunks, lx, lz, ground, sea, wetness > -Hydrology.RimHalfWidth);
                     bool dry = wetness < 0;
                     if (dry && ground < sea - 1) { StatDried++; rainH[mapIndex] = (ushort)ground; changed++; }
@@ -146,6 +153,7 @@ namespace TerrainOverhaul.Valleys
                     rainH[mapIndex] = (ushort)(dry ? target : Math.Max(target, sea - 1));
                     changed++;
                 }
+            if (fine != null) PlannedGround.Write(mapChunk, fine);
             if (changed == 0) return;
             Interlocked.Add(ref StatColumns, changed);
 
@@ -167,7 +175,7 @@ namespace TerrainOverhaul.Valleys
         }
 
         /// <summary>Finished ground as planned, for laying out springs.</summary>
-        int PlannedGround(ValleyField field, List<ValleyField.Segment> segments, int x, int z, bool rivers, out bool lake, out Springs.Bed bed)
+        int PlannedHeight(ValleyField field, List<ValleyField.Segment> segments, int x, int z, bool rivers, out bool lake, out Springs.Bed bed)
         {
             float wetness = field.Wetness(x, z);
             int h = field.NewHeight(segments, x, z, GroundBeforeValleys(x, z), wetness);

@@ -205,11 +205,7 @@ namespace OverhaulCore.Routing
             float[] colW = r.LandLerp.WeightsAt(baseX + lX * chunkPixelBlockStep, baseZ + lZ * chunkPixelBlockStep, new float[landforms.Length]);
 
             // Distortion.
-            SimplexNoise.NoiseFairWarpVector(distortX, distortZ, wx / 400.0, wz / 400.0, out double dX, out double dZ);
-            double tX = dX * TerrainDistortionMultiplier, tZ = dZ * TerrainDistortionMultiplier;
-            ApplyThreshold(ref tX, ref tZ, TerrainDistortionThreshold, TerrainDistortionMultiplier * MaxDistortionAmount);
-            double gX = dX * GeoDistortionMultiplier, gZ = dZ * GeoDistortionMultiplier;
-            ApplyThreshold(ref gX, ref gZ, GeoDistortionThreshold, GeoDistortionMultiplier * MaxDistortionAmount);
+            Distort(wx, wz, out double tX, out double tZ, out double gX, out double gZ);
 
             float upNoise = (float)upheavalNoise.Noise((wx + gX) / 400.0, (wz + gZ) / 400.0) * 0.9f;
             float distY = oceanicity + upheaval * Math.Min(0, 0.5f - upNoise);
@@ -247,6 +243,88 @@ namespace OverhaulCore.Routing
                 }
             }
             return top;
+        }
+
+        /// <summary>
+        /// The ground of one new chunk between whole blocks: where solid turns to air above the top block, less half a block.
+        /// So the top block is the nearest whole number. NaN where the made ground is not what this class expects, such as
+        /// next to a story place. Much faster than <see cref="Height(int, int)"/>, because the made ground says where to look.
+        /// </summary>
+        /// <param name="tops">GenTerra's height map of the chunk, before anything else changed the land.</param>
+        public float[] FineHeights(int chunkX, int chunkZ, ushort[] tops)
+        {
+            const int halvings = 5;
+            int wx0 = chunkX * Cs, wz0 = chunkZ * Cs;
+            Corner(wx0, wz0, out var r, out int rlX, out int rlZ, out _, out _);
+            float pixels = r.Landform.InnerSize / regionChunkSize;   // integer division, as in GenTerra
+            float baseX = rlX * pixels, baseZ = rlZ * pixels, step = pixels * (1f / Cs);
+            var w = new float[landforms.Length];
+            var amp = new double[4][];
+            var limit = new double[4][];
+            for (int i = 0; i < 4; i++)
+                Octaves(r.LandLerp.WeightsAt(baseX + (i & 1) * pixels, baseZ + (i >> 1) * pixels, w), amp[i] = new double[octaves], limit[i] = new double[octaves]);
+
+            var amps = new double[octaves];
+            var ths = new double[octaves];
+            var used = new int[landforms.Length];
+            var fine = new float[Cs * Cs];
+            int highest = mapSizeY - 2, taper = (int)(mapSizeY * 0.9f);
+            for (int lz = 0; lz < Cs; lz++)
+                for (int lx = 0; lx < Cs; lx++)
+                {
+                    int at = lz * Cs + lx, top = tops[at];
+                    fine[at] = float.NaN;
+                    if (top < 1 || top >= highest) continue;
+                    int wx = wx0 + lx, wz = wz0 + lz;
+                    float fx = lx * (1f / Cs), fz = lz * (1f / Cs);
+                    for (int i = 0; i < octaves; i++)
+                    {
+                        amps[i] = GameMath.BiLerp(amp[0][i], amp[1][i], amp[2][i], amp[3][i], fx, fz);
+                        ths[i] = GameMath.BiLerp(limit[0][i], limit[1][i], limit[2][i], limit[3][i], fx, fz);
+                    }
+                    var weights = r.LandLerp.WeightsAt(baseX + lx * step, baseZ + lz * step, w);
+                    int forms = 0;
+                    for (int i = 0; i < weights.Length; i++) if (weights[i] != 0) used[forms++] = i;
+
+                    Distort(wx, wz, out double tX, out double tZ, out double gX, out double gZ);
+                    float upNoise = (float)upheavalNoise.Noise((wx + gX) / 400.0, (wz + gZ) / 400.0) * 0.9f;
+                    float distY = Bilerp(r.Ocean, rlX, rlZ, fx, fz) * oceanicityFac + Bilerp(r.Upheaval, rlX, rlZ, fx, fz) * Math.Min(0, 0.5f - upNoise);
+                    var column = terrainNoise.ForColumn(0.5 / TerraGenConfig.terrainNoiseVerticalScale, amps, ths, wx + tX, wz + tZ);
+
+                    bool Solid(double y)
+                    {
+                        double level = y + distY;
+                        int below = GameMath.Clamp((int)Math.Floor(level), 0, highest);
+                        float part = (float)(level - Math.Floor(level));
+                        double threshold = 0;
+                        for (int i = 0; i < forms; i++)
+                        {
+                            float[] solid = landforms[used[i]].TerrainYThresholds;
+                            threshold += weights[used[i]] * GameMath.Lerp(solid[below], solid[below + 1], part);
+                        }
+                        if (y > taper && distY < -2) threshold += (y - taper) * GameMath.Clamp(-distY, y - mapSizeY, y) / (40.0 * 255);
+                        return threshold <= column.BoundMin || threshold < column.BoundMax && column.NoiseSign(y, -NormalizedSimplexNoise.NoiseValueCurveInverse(threshold)) > 0;
+                    }
+
+                    if (!Solid(top) || Solid(top + 1)) continue;
+                    double low = top, high = top + 1;
+                    for (int n = 0; n < halvings; n++)
+                    {
+                        double y = (low + high) / 2;
+                        if (Solid(y)) low = y; else high = y;
+                    }
+                    fine[at] = (float)((low + high) / 2 - 0.5);
+                }
+            return fine;
+        }
+
+        void Distort(int wx, int wz, out double tX, out double tZ, out double gX, out double gZ)
+        {
+            SimplexNoise.NoiseFairWarpVector(distortX, distortZ, wx / 400.0, wz / 400.0, out double dX, out double dZ);
+            tX = dX * TerrainDistortionMultiplier; tZ = dZ * TerrainDistortionMultiplier;
+            ApplyThreshold(ref tX, ref tZ, TerrainDistortionThreshold, TerrainDistortionMultiplier * MaxDistortionAmount);
+            gX = dX * GeoDistortionMultiplier; gZ = dZ * GeoDistortionMultiplier;
+            ApplyThreshold(ref gX, ref gZ, GeoDistortionThreshold, GeoDistortionMultiplier * MaxDistortionAmount);
         }
     }
 }

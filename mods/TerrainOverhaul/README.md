@@ -42,6 +42,9 @@ A few long rifts inland, on up to 1% of the land, often more than 10,000 blocks 
 ## Plains and rolling hills (since 0.9.0)
 The game's ordinary land is mostly small, crowded lumps. Away from the coast, about a third of the land is now open plains (long low swells, some wide hollows that can hold a lake) and about a quarter rolling hills (rounded, about 20 to 50 blocks high, with dales between). The rest stays as the game makes it. Only in worlds made with 0.9.0 or later (stored in the save).
 
+## Planned ground (since 0.12.0)
+When `PlannedGround` in Overhaul Core is in use (Smooth Terrain is installed), mountains and valleys start from the game's ground between whole blocks, and the result is stored there before it is rounded. The land can then differ by a block from what the same world gets without Smooth Terrain. Otherwise nothing changes.
+
 ## Salt lakes (since 0.11.0)
 Wide shallow basins in dry inland country, away from ranges, plateaus and badlands. The rivers around end there instead of cutting through to the sea.
 

@@ -327,13 +327,17 @@ namespace TerrainOverhaul.Valleys
 
         /// <summary>Ground height (top solid block) a column should have, given what the game made and the column's <see cref="Wetness"/>.</summary>
         public int NewHeight(List<Segment> segments, int x, int z, int ground, float wetness, float strength = 1)
+            => (int)Math.Round(FineHeight(segments, x, z, ground, wetness, strength));
+
+        /// <summary>The same, between whole blocks.</summary>
+        public float FineHeight(List<Segment> segments, int x, int z, float ground, float wetness, float strength = 1)
         {
             float h = ValleyHeight(segments, x, z, ground, wetness, strength);
             if (hydro != null) h = hydro.LowGround(x, z, h, wetness);
-            return (int)Math.Round(h);
+            return h;
         }
 
-        float ValleyHeight(List<Segment> segments, int x, int z, int ground, float wetness, float strength)
+        float ValleyHeight(List<Segment> segments, int x, int z, float ground, float wetness, float strength)
         {
             bool dry = wetness < 0;
             int sea = terrain.SeaLevel;
