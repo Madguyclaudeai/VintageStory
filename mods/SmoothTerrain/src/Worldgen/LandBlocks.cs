@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using SmoothTerrain.Blocks;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
@@ -14,20 +13,14 @@ namespace SmoothTerrain.Worldgen
         public readonly int[][] Layers;
         /// <summary>What the full block turns into under a layer, such as soil without grass.</summary>
         public readonly int[] Under;
-        /// <summary>For rock: the piece for each set of corners, 0 where there is none.</summary>
-        public readonly int[][] Pieces;
+        /// <summary>What a meteorite leaves: its iron, and the rock of the crater.</summary>
+        public readonly bool[] Crater;
         /// <summary>For layers and for pieces: what to put back when the smoothing is undone. -1 for all other blocks.</summary>
         public readonly int[] Restore;
+        /// <summary>Half rock blocks. Versions 0.1.0 to 0.4.0 put them on cliffs. They aren't placed any more, only taken away.</summary>
         public readonly bool[] IsPiece;
-        /// <summary>For pieces: their corners, and all pieces of the same rock.</summary>
-        public readonly int[] Corners;
-        public readonly int[][] PieceSet;
-        /// <summary>Natural rock, with or without ore in it.</summary>
-        public readonly bool[] IsRock;
         /// <summary>For pieces: the whole rock they are cut from.</summary>
         public readonly int[] Rock;
-        /// <summary>Blocks that stay up on a piece: rock, soil and the like, but nothing that falls.</summary>
-        public readonly bool[] Carried;
 
         public LandBlocks(IWorldAccessor world)
         {
@@ -35,26 +28,16 @@ namespace SmoothTerrain.Worldgen
             Ground = new bool[count];
             Layers = new int[count][];
             Under = new int[count];
-            Pieces = new int[count][];
             Restore = new int[count];
             IsPiece = new bool[count];
-            Corners = new int[count];
-            PieceSet = new int[count][];
             Rock = new int[count];
-            Carried = new bool[count];
-            IsRock = new bool[count];
+            Crater = new bool[count];
 
-            var pieces = new Dictionary<string, int[]>();
             foreach (var block in world.Blocks)
             {
                 if (!(block is RockPiece) || block.Code == null) continue;
                 IsPiece[block.Id] = true;
-                string rock = block.Variant["rock"];
-                if (!pieces.TryGetValue(rock, out var set)) pieces[rock] = set = new int[16];
-                set[RockPiece.CornersOf(block)] = block.Id;
-                Corners[block.Id] = RockPiece.CornersOf(block);
-                PieceSet[block.Id] = set;
-                Rock[block.Id] = Id(world, "game:rock-" + rock, 0);
+                Rock[block.Id] = Id(world, "game:rock-" + block.Variant["rock"], 0);
             }
 
             for (int id = 0; id < count; id++)
@@ -64,11 +47,9 @@ namespace SmoothTerrain.Worldgen
                 Restore[id] = -1;
                 if (block?.Code == null || id == 0) continue;
                 Ground[id] = IsGround(block);
-                IsRock[id] = Ground[id] && (block.BlockMaterial == EnumBlockMaterial.Stone || block.BlockMaterial == EnumBlockMaterial.Ore);
-                Carried[id] = IsPiece[id] || (Ground[id] || block is ILayerBlock)
-                    && block.BlockMaterial != EnumBlockMaterial.Sand && block.BlockMaterial != EnumBlockMaterial.Gravel;
                 if (block.Code.Domain != "game") continue;
                 string first = block.FirstCodePart(), rock = block.Variant?["rock"];
+                Crater[id] = first == "meteorite" || first == "rock" && rock == "suevite";
                 switch (first)
                 {
                     case "soil":
@@ -84,9 +65,6 @@ namespace SmoothTerrain.Worldgen
                     case "gravel":
                         if (rock != null && block.Variant["layer"] == null)
                             Layers[id] = Find(world, n => "game:" + first + "-" + rock + (first == "gravel" ? "-land-" : "-") + n);
-                        break;
-                    case "rock":
-                        if (rock != null) pieces.TryGetValue(rock, out Pieces[id]);
                         break;
                 }
             }

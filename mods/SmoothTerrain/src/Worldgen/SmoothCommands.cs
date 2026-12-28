@@ -25,17 +25,17 @@ namespace SmoothTerrain.Worldgen
                 .WithDescription("Smooth the land around you, or undo that")
                 .RequiresPrivilege(Privilege.controlserver)
                 .BeginSubCommand("area")
-                    .WithDescription("Lay layers and cliff pieces on the loaded land within a number of blocks. Also touches land you have built on")
+                    .WithDescription("Lay layers on the loaded land within a number of blocks. Also touches land you have built on")
                     .WithArgs(parsers.Int("radius"), parsers.OptionalWorldPosition("middle"))
                     .HandleWith(args => Run(args, true))
                 .EndSubCommand()
                 .BeginSubCommand("undo")
-                    .WithDescription("Take away all layers and cliff pieces within a number of blocks, also those placed by hand")
+                    .WithDescription("Take away all layers, and the half rock blocks of older versions, within a number of blocks, also those placed by hand")
                     .WithArgs(parsers.Int("radius"), parsers.OptionalWorldPosition("middle"))
                     .HandleWith(args => Run(args, false))
                 .EndSubCommand()
                 .BeginSubCommand("stats")
-                    .WithDescription("Count the layers and cliff pieces within a number of blocks and look for faults")
+                    .WithDescription("Count the layers within a number of blocks and look for faults")
                     .WithArgs(parsers.Int("radius"), parsers.OptionalWorldPosition("middle"))
                     .HandleWith(Stats)
                 .EndSubCommand();
@@ -207,12 +207,6 @@ namespace SmoothTerrain.Worldgen
                             {
                                 bool cut = y < ground;
                                 Count(counts, (cut ? "cut piece " : "added piece ") + all[id].Variant["part"].Split('-')[0]);
-                                var corners = ((RockPiece)all[id]).Corners;
-                                bool held = false;
-                                foreach (var face in BlockFacing.HORIZONTALS)
-                                    held |= smoother.RockAt(land, x + face.Normali.X, y, z + face.Normali.Z) != null;
-                                held |= cut;
-                                if (!held || corners == 0) Fault("loose piece", column, x, y, z);
                                 if (land.Fluid(x, y, z) != 0) Fault("piece in " + all[land.Fluid(x, y, z)].Code.Path, column, x, y, z);
                                 continue;
                             }
@@ -229,9 +223,8 @@ namespace SmoothTerrain.Worldgen
                     }
             }
             var cost = worldgen.Cost;
-            var shape = api.ModLoader.GetModSystem<ShapeWorldgen>().Cost;
-            string text = string.Format("{0} columns, {1:0.0}% with a layer, {6:+0.000;-0.000} blocks higher on average. {2}. Faults: {3}. {4:0.00} ms per chunk over {5} chunks, reshaping {7:0.00} ms over {8}.",
-                columns, 100.0 * layerColumns / Math.Max(1, columns), Join(counts), faults.Count == 0 ? "none" : Join(faults), cost.ms, cost.columns, eighths / 8.0 / Math.Max(1, columns), shape.ms, shape.columns);
+            string text = string.Format("{0} columns, {1:0.0}% with a layer, {6:+0.000;-0.000} blocks higher on average. {2}. Faults: {3}. {4:0.00} ms per chunk over {5} chunks.",
+                columns, 100.0 * layerColumns / Math.Max(1, columns), Join(counts), faults.Count == 0 ? "none" : Join(faults), cost.ms, cost.columns, eighths / 8.0 / Math.Max(1, columns));
             worldgen.Mod.Logger.Notification("STATS " + text);
             return TextCommandResult.Success(text);
         }
