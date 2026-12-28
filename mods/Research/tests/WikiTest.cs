@@ -195,10 +195,10 @@ namespace ResearchTests
             File.WriteAllLines(System.IO.Path.Combine(folder, "pages.tsv"), families.All.Select(family => string.Join("\t", family.Category, family.Title, family.Versions.Count, family.Key, string.Join(" / ", family.Versions.Select(stack => stack.GetName()).Distinct().Take(5)))));
 
             // How well the sorting would do without any list of codes, as with other people's mods
-            var guesses = families.All.Where(family => family.Versions[0].Collectible.Code.Domain == "game").Select(family => (Family: family, Guess: WikiFamilies.Guess(family.Versions[0]))).ToList();
+            var guesses = families.All.Where(family => family.Versions[0].Collectible.Code.Domain == "game").Select(family => (Family: family, Guess: families.SortingOf(family).Guess)).ToList();
             static string TabOf(string category) => WikiFamilies.GroupOf(WikiFamilies.CategoryPrefix + category);
             int right = guesses.Count(one => TabOf(one.Guess) == TabOf(one.Family.Category));
-            File.WriteAllLines(System.IO.Path.Combine(folder, "guesses.tsv"), families.All.Select(family => { var thing = family.Versions[0]; return string.Join("\t", family.Title, family.Category, WikiFamilies.Guess(thing), thing.Collectible.Code, string.Join(",", (thing.Collectible.CreativeInventoryTabs ?? Array.Empty<string>()).Concat((thing.Collectible.CreativeInventoryStacks ?? Array.Empty<CreativeTabAndStackList>()).SelectMany(list => list.Tabs)).Distinct()), thing.Block?.BlockMaterial, thing.Collectible.GetType().Name); }));
+            File.WriteAllLines(System.IO.Path.Combine(folder, "guesses.tsv"), families.All.Select(family => { var thing = family.Versions[0]; return string.Join("\t", family.Title, family.Category, families.SortingOf(family).Guess, thing.Collectible.Code, string.Join(",", (thing.Collectible.CreativeInventoryTabs ?? Array.Empty<string>()).Concat((thing.Collectible.CreativeInventoryStacks ?? Array.Empty<CreativeTabAndStackList>()).SelectMany(list => list.Tabs)).Distinct()), thing.Block?.BlockMaterial, thing.Collectible.GetType().Name); }));
             Check("things that no list names mostly end up on the right tab", right > guesses.Count * 0.7, right + " of " + guesses.Count);
 
             var tagged = new ItemStack(sapi.World.GetBlock(new AssetLocation("rock-granite")));
@@ -207,6 +207,19 @@ namespace ResearchTests
             string[] sorts = { families.CategoryOf(tagged), With("wiki-food"), With("wiki-flora"), With("wiki-geology"), With("weapon") };
             tagged.Collectible.Tags = before;
             Check("a tag says where a thing belongs, before anything else", string.Join(" ", sorts) == "ground food plants ground ground", string.Join(" ", sorts));
+
+            // What shows how that went. Only for testing, so the rest of these tests see it as testers do
+            var config = ResearchSystem.Of(capi).Config;
+            bool Shows(string setting) { config.ShowSorting = setting; return Words(Wiki.Improve(capi, new GuiHandbookItemStackPage(capi, new ItemStack(sapi.World.GetBlock(new AssetLocation("rock-granite")))), Array.Empty<RichTextComponentBase>(), new KnowledgeBook(), topics, families, _ => true)).Contains(Lang.Get("research:part-sorting")); }
+            string shows = string.Join(" ", new[] { config.ShowSorting, "off", null, "on" }.Select(Shows));
+            bool tool = sapi.ModLoader.IsModEnabled("debugexport");
+            Check("normal players don't see how things were sorted, testers do", shows == tool + " False " + tool + " True", shows + ", with the developer tool: " + tool);
+            string How(string code) { var sorting = families.SortingOf(Page(code)); return sorting.By + " " + sorting.Category + " " + string.Join("/", sorting.Answers.Select(answer => answer.Category ?? "-")); }
+            string[] ways = { How("soil-medium-none"), How("rock-granite"), How("log-placed-oak-ud") };
+            Check("every way of sorting says where it would put a thing", string.Join("; ", ways) == "List ground -/ground/-/-/plants/ground; List ground -/ground/-/-/ground/-; List plants -/plants/-/-/plants/-", string.Join("; ", ways));
+            string table = System.IO.Path.Combine(folder, "sorting.csv");
+            int rows = WikiSorting.Write(table, families);
+            Check("the table of how all was sorted has every page", rows == families.All.Count && File.ReadAllLines(table).Length == rows + 1 && families.All.All(family => families.SortingOf(family).Category == family.Category), rows);
 
             // What the world has is kept apart from what players make
             var known = new KnownRecipes(capi, families);
@@ -594,7 +607,10 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
                 Learn("log-grown-walnut-ud", "examined");
                 var (pages, journal) = Make();
                 var logs = pages.OfType<ThingPage>().ToList();
-                string first = Words(Read(logs[0]));
+                // The part for testing names codes on purpose
+                string[] split = Words(Read(logs[0])).Split(Lang.Get("research:part-sorting"));
+                string first = split[0];
+                Check("a journal page tells how it was sorted, without naming what wasn't found", split.Length == 2 && split[1].Contains("game:log") && !split[1].Contains("Oak") && !split[1].Contains("Redwood"), split.Length);
                 Picture(Read(logs[0]), System.IO.Path.Combine(folder, "logs-1.png"));
                 Check("a walnut trunk opens the page of logs, with its name", logs.Count == 1 && logs[0].Title == "Logs" && first.Contains("Walnut log") && !first.Contains("game:") && !first.Contains("Oak"), first.Replace("\n", " | "));
                 Check("it says how to go on", first.Contains("Break one") && first.Contains("How it burns") && !first.Contains("Burn temperature"));

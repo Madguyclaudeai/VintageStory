@@ -24,5 +24,7 @@ namespace Research
         [ProtoMember(9, IsRequired = true)] public int LibraryShelves = 1;
         /// <summary>Where the journal's symbol is on the screen: bottomright, bottomleft, topright, topleft or off.</summary>
         [ProtoMember(11)] public string JournalSymbol = "bottomright";
+        /// <summary>Shows on every page how it got its category, for testing how the things of other mods are sorted: on, off, or auto for those who have the Debug Export mod.</summary>
+        [ProtoMember(12)] public string ShowSorting = "auto";
     }
 }

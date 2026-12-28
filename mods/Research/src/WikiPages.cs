@@ -11,7 +11,6 @@ using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Util;
 using Vintagestory.GameContent;
-using Vintagestory.GameContent.Mechanics;
 
 namespace Research
 {
@@ -61,6 +60,8 @@ namespace Research
     {
         public string Key, Title, Category;
         public List<ItemStack> Versions = new();
+        /// <summary>The version that decided the category.</summary>
+        public ItemStack SortedBy;
 
         /// <summary>The version that search words fit best, or null if the title fits them just as well.</summary>
         public ItemStack BestFor(string[] words)
@@ -118,13 +119,6 @@ namespace Research
             "knobOrientation", "attachment", "updown", "vertical", "facing", "xz", "grade", "height", "flow", "grasscoverage", "rockwithdeposit", "variant", "variants", "stage", "size", "tier", "part", "amount", "pattern", "layout"
         };
 
-        /// <summary>The creative inventory's tabs, the most telling first.</summary>
-        static readonly (string Tab, string Category)[] Tabs =
-        {
-            ("clothing", "clothing"), ("tools", "tools"), ("creatures", "animals"), ("mechanics", "mechanics"), ("clutter", "ruins"), ("flora", "plants"),
-            ("construction", "building"), ("terrain", "ground"), ("aquatic", "ground"), ("decorative", "furniture")
-        };
-
         public static readonly HashSet<EnumTool> Weapons = new() { EnumTool.Sword, EnumTool.Spear, EnumTool.Bow, EnumTool.Shield, EnumTool.Sling, EnumTool.Club, EnumTool.Mace, EnumTool.Halberd, EnumTool.Polearm, EnumTool.Warhammer, EnumTool.Javelin };
 
         readonly ICoreAPI api;
@@ -177,7 +171,8 @@ namespace Research
             {
                 CollectibleObject thing = family.Versions[0].Collectible;
                 family.Title = TitleOf(family, ruleOf[thing]);
-                family.Category = CategoryOf(family.Versions[0]);
+                family.SortedBy = family.Versions[0];
+                family.Category = CategoryOf(family.SortedBy);
             }
 
             // What goes by one name needs only one page
@@ -250,77 +245,10 @@ namespace Research
             return Lang.GetIfExists("research:page-" + string.Join("-", rule.By.Select(group => thing.Variant[group]).Prepend(rule.Name)), shared) ?? Lang.GetIfExists("research:page-" + rule.Name, shared) ?? shared;
         }
 
-        public string CategoryOf(ItemStack stack)
-        {
-            CollectibleObject thing = stack.Collectible;
-            var tags = api.CollectibleTagRegistry.SlowEnumerateTagNames(thing.GetTags(stack)).Where(tag => tag.StartsWith(CategoryPrefix)).Select(tag => tag.Substring(CategoryPrefix.Length)).ToList();
-            if (tags.Find(Categories.Contains) is string tagged) return tagged;
+        public string CategoryOf(ItemStack stack) => WikiSorting.Of(api, stack, sorted).Category;
 
-            string category = sorted.Find(one => WildcardUtil.Match(one.Thing, thing.Code)).Category;
-            // Many mods name their things the way the game does, such as ingot-something
-            if (category == null && thing.Code.Domain != "game") category = sorted.Find(one => one.Category != "ruins" && one.Thing.Domain == "game" && WildcardUtil.Match(one.Thing.Path, thing.Code.Path)).Category;
-            if (category == null || !Categories.Contains(category)) category = Guess(stack);
-            // A tag can also name just the tab, and leave it to the rest to say where in there
-            string group = tags.Find(tag => TabTags.ContainsKey(tag));
-            return group == null || GroupOf(CategoryPrefix + category) == group ? category : TabTags[group];
-        }
-
-        /// <summary>The tags that name a tab, and what to list a thing under when nothing says more.</summary>
-        public static readonly Dictionary<string, string> TabTags = new()
-        {
-            ["flora"] = "plants", ["fauna"] = "animals", ["engineering"] = "building", ["geology"] = "ground", ["processing"] = "materials"
-        };
-
-        /// <summary>Where a thing seems to belong that nothing is known about, such as one of another mod: by what it does, then the creative inventory's tabs, then its material.</summary>
-        public static string Guess(ItemStack stack)
-        {
-            CollectibleObject thing = stack.Collectible;
-            if (thing.GetTool(new DummySlot(stack)) is EnumTool tool) return Weapons.Contains(tool) ? "combat" : "tools";
-            if (ByKind(thing) is string kind) return kind;
-            bool liquid = thing.Attributes?["waterTightContainerProps"].Exists == true;
-            if (thing.NutritionProps != null) return !liquid && thing.NutritionProps.FoodCategory is EnumFoodCategory.Fruit or EnumFoodCategory.Vegetable ? "farming" : "food";
-            if (liquid && stack.Class == EnumItemClass.Item) return "liquids";
-            if (thing.Attributes?["protectionModifiers"].Exists == true) return "combat";
-            if (thing.Attributes?["backpack"].Exists == true) return "clothing";
-
-            var tabs = (thing.CreativeInventoryTabs ?? Array.Empty<string>()).Concat((thing.CreativeInventoryStacks ?? Array.Empty<CreativeTabAndStackList>()).SelectMany(list => list.Tabs)).ToHashSet();
-            string material = stack.Block == null ? null : ByMaterial(stack.Block.BlockMaterial);
-            // Soil with grass on it is also under flora, and rock under construction
-            if (tabs.Contains("terrain") && (material == "ground" || tabs.Contains("construction") && !tabs.Contains("flora"))) return "ground";
-            foreach (var (tab, its) in Tabs)
-            {
-                if (!tabs.Contains(tab)) continue;
-                // These two hold more than their name says
-                return tab is "terrain" or "aquatic" ? material ?? its : its;
-            }
-            return material ?? (stack.Class == EnumItemClass.Item ? "materials" : "building");
-        }
-
-        /// <summary>What the game's own code for a thing tells, which other mods use as well. Null if nothing.</summary>
-        static string ByKind(CollectibleObject thing) => thing switch
-        {
-            ItemPlantableSeed or BlockCrop or BlockFarmland => "farming",
-            BlockMushroom => "plants",
-            ItemOre or BlockLooseOres or BlockCrystal => "ores",
-            ItemIngot => "metal",
-            ItemClay or ItemStone or BlockLooseStones or BlockLooseRock => "ground",
-            BlockToolMold or BlockIngotMold or BlockAnimalTrap => "tools",
-            BlockBomb or ItemArrow => "combat",
-            IMechanicalPowerBlock => "mechanics",
-            BlockAnvil or BlockForge or BlockSmeltingContainer or BlockBarrel or BlockFirepit or BlockBloomery or BlockClayOven => "machines",
-            BlockGenericTypedContainer => "furniture",
-            BlockSeashell => "animals",
-            _ => null
-        };
-
-        /// <summary>What a block's material tells, or null. A block whose file names none counts as stone, so stone tells nothing.</summary>
-        static string ByMaterial(EnumBlockMaterial material) => material switch
-        {
-            EnumBlockMaterial.Plant or EnumBlockMaterial.Leaves => "plants",
-            EnumBlockMaterial.Ore => "ores",
-            EnumBlockMaterial.Soil or EnumBlockMaterial.Gravel or EnumBlockMaterial.Sand or EnumBlockMaterial.Snow or EnumBlockMaterial.Ice or EnumBlockMaterial.Water or EnumBlockMaterial.Lava => "ground",
-            _ => null
-        };
+        /// <summary>How the page of a thing got its category.</summary>
+        public WikiSorting SortingOf(WikiFamily family) => WikiSorting.Of(api, family.SortedBy, sorted);
 
         /// <summary>Recipes that make any version of a thing.</summary>
         public GridRecipe[] RecipesFor(WikiFamily family)

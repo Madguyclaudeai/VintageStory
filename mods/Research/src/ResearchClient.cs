@@ -48,6 +48,17 @@ namespace Research
             // The handbook collects its things once the level is there
             capi.Event.BlockTexturesLoaded += () => WikiIncluded.Apply(capi);
             capi.Event.LevelFinalize += TakeOverHandbook;
+            capi.ChatCommands.Create("wikisorting").WithDescription(Lang.Get("research:cmd-sorting")).HandleWith(_ => WriteSorting());
+        }
+
+        TextCommandResult WriteSorting()
+        {
+            if (!WikiSorting.IsShown(capi)) return TextCommandResult.Error(Lang.Get("research:sorting-off"));
+            if (!Families.Ready) return TextCommandResult.Error(Lang.Get("research:sorting-wait"));
+            string path = System.IO.Path.Combine(GamePaths.Logs, "wiki-sorting.csv");
+            try { return TextCommandResult.Success(Lang.Get("research:sorting-written", WikiSorting.Write(path, Families), path)); }
+            // Such as when a spreadsheet has it open
+            catch (System.Exception e) when (e is System.IO.IOException or System.UnauthorizedAccessException) { return TextCommandResult.Error(Lang.Get("research:sorting-failed", path)); }
         }
 
         /// <summary>The journal stands in for the handbook, except in creative and spectator mode.</summary>

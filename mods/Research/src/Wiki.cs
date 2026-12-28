@@ -327,6 +327,12 @@ namespace Research
             if (topics.LinksFor(stack, journal?.Seen) is string about) more.AddRange(Section(capi, "research:wiki-howitworks", about));
             more.AddRange(journal?.Notes() ?? Notes(capi, stack, book));
             AddPart(capi, result, table.Count > 0 ? "research:part-kindsmore" : "research:part-readmore", more);
+            if (shared != null && WikiSorting.IsShown(capi))
+            {
+                var sorting = new List<RichTextComponentBase>();
+                ThingPage.AddText(capi, sorting, families.SortingOf(shared).Describe(shared, topics.WholesFor(shared, journal?.Seen), journal?.Seen));
+                AddPart(capi, result, "research:part-sorting", sorting);
+            }
             if (journal?.FullWiki != null)
             {
                 result.Add(new ClearFloatTextComponent(capi, 14));

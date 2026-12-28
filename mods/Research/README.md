@@ -53,6 +53,7 @@ World setting **Knowledge lost on death** (`researchDeathLoss`): `off` (default)
 | `ReplaceHandbook` | `true` | Journal instead of handbook in survival |
 | `HandbookInJournal` | `true` | The full wiki has a tab beside the journal while the mod is in development. `false` hides it, leaving only what players found out, as planned for 1.0 |
 | `JournalSymbol` | `"bottomright"` | Where the journal's symbol is: `bottomright`, `bottomleft`, `topright`, `topleft` or `off` |
+| `ShowSorting` | `"auto"` | For testing with other mods. Every page ends with how it got its category: its tags, what decided, and what each way of sorting says. The command `.wikisorting` writes the same for all pages to `Logs/wiki-sorting.csv`. `auto` shows it to players who have the Debug Export mod installed themselves, `on` to everyone, `off` to nobody |
 | `ObserveRange` | `12` | Blocks from a fire, forge or kiln within which players learn |
 | `HeatStep` | `50` | Heat readings are rounded outward to this many degrees |
 | `LibraryNeedsRoom` | `true` | The library desk needs an enclosed room with bookshelves |
