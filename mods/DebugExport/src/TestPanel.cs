@@ -269,7 +269,7 @@ namespace DebugExport
             y += Row + 6;
 
             Heading(c, "Performance", y); y += 28;
-            ButtonRow(c, y, ("Monitor 60 s", () => Send("/dbx perf 60")), ("Monitor 5 min", () => Send("/dbx perf 300")), ("Stop", () => Send("/dbx perf stop")), ("What's loaded", () => Send("/dbx perf snapshot")));
+            ButtonRow(c, y, ("Monitor 60 s", () => Send("/dbx perf start 60")), ("Monitor 5 min", () => Send("/dbx perf start 300")), ("Stop", () => Send("/dbx perf stop")), ("What's loaded", () => Send("/dbx perf snapshot")));
             y += Row + 6;
 
             Heading(c, "World here", y); y += 28;

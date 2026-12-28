@@ -211,7 +211,7 @@ namespace DebugExport
             };
             files.WriteJson(baseName + ".summary.json", summary);
             files.WriteJson("perf/latest.summary.json", summary);
-            return $"perf: {summary["tpsMean"]} TPS, tick p99 {summary["tickMs"]["p99"]}ms, max {summary["tickMs"]["max"]}ms, {r.Spikes.Count} spikes, written to {baseName}.summary.json";
+            return $"{summary["tpsMean"]} TPS, tick p99 {summary["tickMs"]["p99"]}ms, max {summary["tickMs"]["max"]}ms, {r.Spikes.Count} spikes, written to {baseName}.summary.json";
         }
 
         /// <summary>What is loaded right now: counts of chunks, entities and block entities by type.</summary>
