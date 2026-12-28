@@ -87,7 +87,7 @@ namespace RoomsTest
             for (int z = z1; z <= z2; z++) Set(id, x, y, z);
         }
 
-        private Place Look(int x, int y, int z) => rooms.Finder.Look(At(x, y, z)) ?? throw new InvalidOperationException($"not loaded: {x}, {y}, {z}");
+        private Place Look(int x, int y, int z) => rooms.Finder.Look(At(x, y, z)) ?? throw new InvalidOperationException($"no place at {x}, {y}, {z}: {(api.World.BlockAccessor.GetChunkAtBlockPos(At(x, y, z)) == null ? "not loaded" : api.World.BlockAccessor.GetBlock(At(x, y, z)).Code)}");
 
         private float RateAt25(int x, int y, int z) => rooms.CellarOf(Look(x, y, z).Space).PerishRate(25, api.World.BlockAccessor.GetLightLevel(At(x, y, z), EnumLightLevelType.OnlySunLight));
 
@@ -102,7 +102,8 @@ namespace RoomsTest
             BlockPos spawn = api.World.DefaultSpawnPosition.AsBlockPos;
             baseX = spawn.X / 32 * 32;
             baseZ = spawn.Z / 32 * 32;
-            baseY = (api.World.BlockAccessor.MapSizeY - 90) / 32 * 32;
+            // In the topmost layer of chunks, because mountains reach into the ones below.
+            baseY = api.World.BlockAccessor.MapSizeY - 32;
             // The game relights one placed block per millisecond, which would take half a minute here, so Build does it in one go.
             blocks = api.World.GetBlockAccessorBulkUpdate(true, false);
             stone = Id("game:rock-granite");
@@ -112,27 +113,7 @@ namespace RoomsTest
             slabDown = Id("game:plankslab-oak-down-free");
 
             int cx = baseX / 32, cz = baseZ / 32;
-            api.WorldManager.LoadChunkColumnPriority(cx - 1, cz - 1, cx + Wide - 2, cz + Deep - 2, new ChunkLoadOptions { KeepLoaded = true, OnLoaded = () => After(1500, () => BuildWhenLoaded(cx - 1, cz - 1, cx + Wide - 2, cz + Deep - 2)) });
-        }
-
-        /// <summary>A column can still be missing when the game says the whole range is loaded, so ask for it again.</summary>
-        private void BuildWhenLoaded(int cx1, int cz1, int cx2, int cz2)
-        {
-            int missing = 0;
-            for (int cx = cx1; cx <= cx2; cx++)
-            for (int cz = cz1; cz <= cz2; cz++)
-            {
-                if (api.World.BlockAccessor.GetChunk(cx, baseY / 32, cz) != null) continue;
-                missing++;
-                api.WorldManager.LoadChunkColumnPriority(cx, cz, new ChunkLoadOptions { KeepLoaded = true });
-            }
-            if (missing == 0)
-            {
-                Build();
-                return;
-            }
-            Log($"{missing} chunk columns are still missing");
-            After(3000, () => BuildWhenLoaded(cx1, cz1, cx2, cz2));
+            api.WorldManager.LoadChunkColumnPriority(cx - 1, cz - 1, cx + Wide - 2, cz + Deep - 2, new ChunkLoadOptions { KeepLoaded = true, OnLoaded = () => After(1500, Build) });
         }
 
         private void Build()
@@ -333,6 +314,12 @@ namespace RoomsTest
                 Check("recipe for " + block, api.World.GridRecipes.Any(r => r.Output?.ResolvedItemStack?.Collectible.Code.ToString() == "roomsandcellars:" + block));
             }
 
+            foreach (Block block in api.World.Blocks.Where(b => b.Code?.Domain == "roomsandcellars"))
+            {
+                string name = new ItemStack(block).GetName(), description = Lang.GetMatchingIfExists("roomsandcellars:blockdesc-" + block.Code.Path);
+                Check($"{block.Code.Path} has a name and a description", !name.Contains("block-") && description != null, name);
+            }
+
             CheckContainer();
 
             Room near = registry.GetRoomForPosition(At(30, 5, 105));
@@ -386,7 +373,10 @@ namespace RoomsTest
 
         private void CheckChanges()
         {
-            Check("hole across the border noticed", registry.GetRoomForPosition(At(30, 5, 105)).ExitCount > 0);
+            bool holed = registry.GetRoomForPosition(At(30, 5, 105)).ExitCount > 0;
+            AirSpace border = Look(30, 5, 105).Space;
+            object Hidden(string field) => typeof(AirSpace).GetField(field, BindingFlags.NonPublic | BindingFlags.Instance).GetValue(border);
+            Check("hole across the border noticed", holed, $"last search {api.World.ElapsedMilliseconds - (long)Hidden("SearchedMs")} ms ago took {Hidden("CostMs"):0.0} ms, slowest {rooms.Finder.SlowestMs:0.0} ms");
             Set(stone, 35, 6, 106);
             blocks.Commit();
             CheckKind("open crude door still seals", PlaceKind.Room, 10, 5, 74);

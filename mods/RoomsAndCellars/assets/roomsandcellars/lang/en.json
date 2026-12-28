@@ -6,8 +6,8 @@
 	"blockdesc-icepit-*": "Fill it with ice or snow and the cellar around it stays colder. Filled up in winter it lasts all year. Empty, it does no harm.",
 	"block-strawceiling": "Straw ceiling",
 	"blockdesc-strawceiling": "Hang it under at least half of a cellar's ceiling and a bigger cellar still cools fully.",
-	"block-waterjars": "Water jars",
-	"blockdesc-waterjars": "Jars full of water soak up the sun by day and warm a greenhouse by night. One rack is enough for the whole greenhouse.",
+	"block-waterjars-*": "Water jars",
+	"blockdesc-waterjars-*": "Jars full of water soak up the sun by day and warm a greenhouse by night. One rack is enough for the whole greenhouse.",
 	"block-curtain-*": "Hide curtain",
 	"blockdesc-curtain-*": "Hang one over the other in a doorway. You can walk right through, but it keeps the air in.",
 
