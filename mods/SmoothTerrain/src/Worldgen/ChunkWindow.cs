@@ -1,0 +1,44 @@
+using Vintagestory.API.Common;
+
+namespace SmoothTerrain.Worldgen
+{
+    /// <summary>Reads one chunk column and its eight neighbours. Coordinates are blocks from the middle column's corner, -32 to 63.</summary>
+    public class ChunkWindow
+    {
+        private readonly IWorldChunk[][] columns = new IWorldChunk[9][];
+        private readonly IMapChunk[] maps = new IMapChunk[9];
+        public readonly int Height;
+
+        /// <param name="middle">The chunks of the middle column, or null to read them like the others.</param>
+        public ChunkWindow(IBlockAccessor accessor, int chunkX, int chunkZ, IWorldChunk[] middle)
+        {
+            Height = accessor.MapSizeY;
+            for (int i = 0; i < 9; i++)
+            {
+                int cx = chunkX + i % 3 - 1, cz = chunkZ + i / 3 - 1;
+                var column = i == 4 && middle != null ? middle : new IWorldChunk[Height / 32];
+                for (int y = 0; y < column.Length; y++)
+                {
+                    if (column[y] == null) column[y] = accessor.GetChunk(cx, y, cz);
+                    if (column[y] == null) return;
+                    column[y].Unpack_ReadOnly();
+                }
+                columns[i] = column;
+                maps[i] = column[0].MapChunk;
+                if (maps[i]?.WorldGenTerrainHeightMap == null) return;
+            }
+            Complete = true;
+        }
+
+        /// <summary>False when a neighbour isn't loaded.</summary>
+        public bool Complete { get; }
+        public IMapChunk Map => maps[4];
+
+        private static int Column(int x, int z) => ((z >> 5) + 1) * 3 + (x >> 5) + 1;
+        private static int Index(int x, int y, int z) => ((y & 31) * 32 + (z & 31)) * 32 + (x & 31);
+
+        public int Solid(int x, int y, int z) => columns[Column(x, z)][y >> 5].Data.GetBlockId(Index(x, y, z), BlockLayersAccess.Solid);
+        public int Fluid(int x, int y, int z) => columns[Column(x, z)][y >> 5].Data.GetFluid(Index(x, y, z));
+        public int TerrainHeight(int x, int z) => maps[Column(x, z)].WorldGenTerrainHeightMap[(z & 31) * 32 + (x & 31)];
+    }
+}

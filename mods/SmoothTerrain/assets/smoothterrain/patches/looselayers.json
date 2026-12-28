@@ -1,0 +1,14 @@
+[
+	{
+		"file": "game:blocktypes/stone/sand-layered.json",
+		"op": "replace",
+		"path": "/class",
+		"value": "smoothterrain.LooseLayer"
+	},
+	{
+		"file": "game:blocktypes/stone/gravel-layered.json",
+		"op": "replace",
+		"path": "/class",
+		"value": "smoothterrain.LooseLayer"
+	}
+]

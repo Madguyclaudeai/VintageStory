@@ -1,0 +1,247 @@
+{
+	"code": "soillayer",
+	"class": "smoothterrain.SoilLayer",
+	"variantgroups": [
+		{
+			"code": "layer",
+			"states": [
+				"1",
+				"2",
+				"3",
+				"4",
+				"5",
+				"6",
+				"7"
+			]
+		},
+		{
+			"code": "fertility",
+			"states": [
+				"verylow",
+				"low",
+				"medium"
+			]
+		},
+		{
+			"code": "grasscoverage",
+			"states": [
+				"none",
+				"verysparse",
+				"sparse",
+				"normal"
+			]
+		}
+	],
+	"creativeinventory": {
+		"terrain": [
+			"*-none",
+			"*-normal"
+		]
+	},
+	"drawtypeByType": {
+		"*-none": "JSON",
+		"*": "TopSoil"
+	},
+	"renderpassByType": {
+		"*-none": "Opaque",
+		"*": "TopSoil"
+	},
+	"particlesTextureCodeByType": {
+		"*-none": "up",
+		"*": "particletop"
+	},
+	"textures": {
+		"all": {
+			"base": "game:block/soil/fert{fertility}"
+		},
+		"particletop": {
+			"base": "game:block/plant/grasscoverage/normal-top"
+		},
+		"snowed": {
+			"base": "game:block/plant/grasscoverage/snow/normal"
+		},
+		"specialSecondTexture": {
+			"base": "game:block/plant/grasscoverage/{grasscoverage}"
+		}
+	},
+	"texturesInventory": {
+		"down": {
+			"base": "game:block/soil/fert{fertility}"
+		},
+		"horizontals": {
+			"base": "game:block/soil/fert{fertility}",
+			"overlays": [
+				"game:block/plant/grasscoverage/inventory/side_{grasscoverage}"
+			]
+		},
+		"up": {
+			"base": "game:block/soil/fert{fertility}",
+			"overlays": [
+				"game:block/plant/grasscoverage/inventory/top_{grasscoverage}"
+			]
+		}
+	},
+	"attributes": {
+		"mapColorCode": "land",
+		"ignoreTintInventory": true,
+		"growthBlockLayer": "l1soilwithgrass",
+		"growthLightLevel": 7,
+		"preventsDecay": true,
+		"tallGrassGrowthChance": 0.3,
+		"spreadsGrassByType": {
+			"*-none": false,
+			"*": true
+		},
+		"handbook": {
+			"exclude": true
+		}
+	},
+	"climateColorMapByType": {
+		"*-none": null,
+		"*": "climatePlantTint"
+	},
+	"seasonColorMapByType": {
+		"*-none": null,
+		"*": "seasonalGrass"
+	},
+	"frostableByType": {
+		"*-none": false,
+		"*": true
+	},
+	"fertilityByType": {
+		"*-verylow-*": 100,
+		"*-low-*": 150,
+		"*-medium-*": 200
+	},
+	"blockmaterial": "Soil",
+	"faceCullMode": "Callback",
+	"sidesolid": {
+		"all": false,
+		"down": true,
+		"up": true
+	},
+	"sideopaque": {
+		"all": false,
+		"down": true
+	},
+	"emitSideAo": {
+		"all": false,
+		"down": true
+	},
+	"lightAbsorption": 0,
+	"replaceable": 2000,
+	"resistance": 0.25,
+	"sounds": {
+		"place": "game:block/dirt",
+		"break": "game:block/dirt",
+		"hit": "game:block/dirt",
+		"walk": "game:walk/grass"
+	},
+	"shapeByType": {
+		"soillayer-1-*": {
+			"base": "game:block/basic/layers/2voxel"
+		},
+		"soillayer-2-*": {
+			"base": "game:block/basic/layers/4voxel"
+		},
+		"soillayer-3-*": {
+			"base": "game:block/basic/layers/6voxel"
+		},
+		"soillayer-4-*": {
+			"base": "game:block/basic/layers/8voxel"
+		},
+		"soillayer-5-*": {
+			"base": "game:block/basic/layers/10voxel"
+		},
+		"soillayer-6-*": {
+			"base": "game:block/basic/layers/12voxel"
+		},
+		"soillayer-7-*": {
+			"base": "game:block/basic/layers/14voxel"
+		}
+	},
+	"collisionSelectionBoxByType": {
+		"soillayer-1-*": {
+			"x1": 0,
+			"y1": 0,
+			"z1": 0,
+			"x2": 1,
+			"y2": 0.125,
+			"z2": 1
+		},
+		"soillayer-2-*": {
+			"x1": 0,
+			"y1": 0,
+			"z1": 0,
+			"x2": 1,
+			"y2": 0.25,
+			"z2": 1
+		},
+		"soillayer-3-*": {
+			"x1": 0,
+			"y1": 0,
+			"z1": 0,
+			"x2": 1,
+			"y2": 0.375,
+			"z2": 1
+		},
+		"soillayer-4-*": {
+			"x1": 0,
+			"y1": 0,
+			"z1": 0,
+			"x2": 1,
+			"y2": 0.5,
+			"z2": 1
+		},
+		"soillayer-5-*": {
+			"x1": 0,
+			"y1": 0,
+			"z1": 0,
+			"x2": 1,
+			"y2": 0.625,
+			"z2": 1
+		},
+		"soillayer-6-*": {
+			"x1": 0,
+			"y1": 0,
+			"z1": 0,
+			"x2": 1,
+			"y2": 0.75,
+			"z2": 1
+		},
+		"soillayer-7-*": {
+			"x1": 0,
+			"y1": 0,
+			"z1": 0,
+			"x2": 1,
+			"y2": 0.875,
+			"z2": 1
+		}
+	},
+	"drops": [
+		{
+			"type": "item",
+			"code": "soilclump-{fertility}",
+			"quantity": {
+				"avg": 1,
+				"var": 0
+			}
+		}
+	],
+	"heldTpIdleAnimation": "holdbothhandslarge",
+	"heldRightReadyAnimation": "heldblockready",
+	"heldTpUseAnimation": "twohandplaceblock",
+	"tpHandTransform": {
+		"translation": {
+			"x": -1.23,
+			"y": -0.91,
+			"z": -0.8
+		},
+		"rotation": {
+			"x": -2,
+			"y": 25,
+			"z": -78
+		},
+		"scale": 0.4
+	}
+}

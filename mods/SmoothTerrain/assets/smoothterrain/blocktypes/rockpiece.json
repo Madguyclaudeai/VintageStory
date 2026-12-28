@@ -1,0 +1,402 @@
+{
+	"code": "rockpiece",
+	"class": "smoothterrain.RockPiece",
+	"behaviors": [
+		{
+			"name": "BreakIfFloating"
+		}
+	],
+	"variantgroups": [
+		{
+			"code": "rock",
+			"loadFromProperties": "game:block/rockwithdeposit"
+		},
+		{
+			"code": "part",
+			"states": [
+				"half-north",
+				"half-east",
+				"half-south",
+				"half-west",
+				"outer-northwest",
+				"outer-northeast",
+				"outer-southwest",
+				"outer-southeast",
+				"inner-northwest",
+				"inner-northeast",
+				"inner-southwest",
+				"inner-southeast"
+			]
+		}
+	],
+	"creativeinventory": {
+		"terrain": [
+			"*-half-north",
+			"*-outer-northwest",
+			"*-inner-northwest"
+		]
+	},
+	"attributes": {
+		"handbook": {
+			"exclude": true
+		},
+		"cornersByType": {
+			"*-half-north": 3,
+			"*-half-east": 10,
+			"*-half-south": 12,
+			"*-half-west": 5,
+			"*-outer-northwest": 1,
+			"*-outer-northeast": 2,
+			"*-outer-southwest": 4,
+			"*-outer-southeast": 8,
+			"*-inner-northwest": 7,
+			"*-inner-northeast": 11,
+			"*-inner-southwest": 13,
+			"*-inner-southeast": 14
+		}
+	},
+	"shapeByType": {
+		"*-half-north": {
+			"base": "smoothterrain:block/piece/half-north"
+		},
+		"*-half-east": {
+			"base": "smoothterrain:block/piece/half-east"
+		},
+		"*-half-south": {
+			"base": "smoothterrain:block/piece/half-south"
+		},
+		"*-half-west": {
+			"base": "smoothterrain:block/piece/half-west"
+		},
+		"*-outer-northwest": {
+			"base": "smoothterrain:block/piece/outer-northwest"
+		},
+		"*-outer-northeast": {
+			"base": "smoothterrain:block/piece/outer-northeast"
+		},
+		"*-outer-southwest": {
+			"base": "smoothterrain:block/piece/outer-southwest"
+		},
+		"*-outer-southeast": {
+			"base": "smoothterrain:block/piece/outer-southeast"
+		},
+		"*-inner-northwest": {
+			"base": "smoothterrain:block/piece/inner-northwest"
+		},
+		"*-inner-northeast": {
+			"base": "smoothterrain:block/piece/inner-northeast"
+		},
+		"*-inner-southwest": {
+			"base": "smoothterrain:block/piece/inner-southwest"
+		},
+		"*-inner-southeast": {
+			"base": "smoothterrain:block/piece/inner-southeast"
+		}
+	},
+	"drawtype": "JSON",
+	"textures": {
+		"all": {
+			"base": "game:block/stone/rock/{rock}*"
+		}
+	},
+	"blockmaterial": "Stone",
+	"faceCullMode": "Callback",
+	"collisionSelectionBoxesByType": {
+		"*-half-north": [
+			{
+				"x1": 0.0,
+				"y1": 0,
+				"z1": 0.0,
+				"x2": 1.0,
+				"y2": 1,
+				"z2": 0.5
+			}
+		],
+		"*-half-east": [
+			{
+				"x1": 0.5,
+				"y1": 0,
+				"z1": 0.0,
+				"x2": 1.0,
+				"y2": 1,
+				"z2": 1.0
+			}
+		],
+		"*-half-south": [
+			{
+				"x1": 0.0,
+				"y1": 0,
+				"z1": 0.5,
+				"x2": 1.0,
+				"y2": 1,
+				"z2": 1.0
+			}
+		],
+		"*-half-west": [
+			{
+				"x1": 0.0,
+				"y1": 0,
+				"z1": 0.0,
+				"x2": 0.5,
+				"y2": 1,
+				"z2": 1.0
+			}
+		],
+		"*-outer-northwest": [
+			{
+				"x1": 0.0,
+				"y1": 0,
+				"z1": 0.0,
+				"x2": 0.5,
+				"y2": 1,
+				"z2": 0.5
+			}
+		],
+		"*-outer-northeast": [
+			{
+				"x1": 0.5,
+				"y1": 0,
+				"z1": 0.0,
+				"x2": 1.0,
+				"y2": 1,
+				"z2": 0.5
+			}
+		],
+		"*-outer-southwest": [
+			{
+				"x1": 0.0,
+				"y1": 0,
+				"z1": 0.5,
+				"x2": 0.5,
+				"y2": 1,
+				"z2": 1.0
+			}
+		],
+		"*-outer-southeast": [
+			{
+				"x1": 0.5,
+				"y1": 0,
+				"z1": 0.5,
+				"x2": 1.0,
+				"y2": 1,
+				"z2": 1.0
+			}
+		],
+		"*-inner-northwest": [
+			{
+				"x1": 0.0,
+				"y1": 0,
+				"z1": 0.0,
+				"x2": 1.0,
+				"y2": 1,
+				"z2": 0.5
+			},
+			{
+				"x1": 0.0,
+				"y1": 0,
+				"z1": 0.5,
+				"x2": 0.5,
+				"y2": 1,
+				"z2": 1.0
+			}
+		],
+		"*-inner-northeast": [
+			{
+				"x1": 0.0,
+				"y1": 0,
+				"z1": 0.0,
+				"x2": 1.0,
+				"y2": 1,
+				"z2": 0.5
+			},
+			{
+				"x1": 0.5,
+				"y1": 0,
+				"z1": 0.5,
+				"x2": 1.0,
+				"y2": 1,
+				"z2": 1.0
+			}
+		],
+		"*-inner-southwest": [
+			{
+				"x1": 0.0,
+				"y1": 0,
+				"z1": 0.0,
+				"x2": 0.5,
+				"y2": 1,
+				"z2": 0.5
+			},
+			{
+				"x1": 0.0,
+				"y1": 0,
+				"z1": 0.5,
+				"x2": 1.0,
+				"y2": 1,
+				"z2": 1.0
+			}
+		],
+		"*-inner-southeast": [
+			{
+				"x1": 0.5,
+				"y1": 0,
+				"z1": 0.0,
+				"x2": 1.0,
+				"y2": 1,
+				"z2": 0.5
+			},
+			{
+				"x1": 0.0,
+				"y1": 0,
+				"z1": 0.5,
+				"x2": 1.0,
+				"y2": 1,
+				"z2": 1.0
+			}
+		]
+	},
+	"sidesolidByType": {
+		"*-half-north": {
+			"all": false,
+			"north": true
+		},
+		"*-half-east": {
+			"all": false,
+			"east": true
+		},
+		"*-half-south": {
+			"all": false,
+			"south": true
+		},
+		"*-half-west": {
+			"all": false,
+			"west": true
+		},
+		"*-outer-northwest": {
+			"all": false
+		},
+		"*-outer-northeast": {
+			"all": false
+		},
+		"*-outer-southwest": {
+			"all": false
+		},
+		"*-outer-southeast": {
+			"all": false
+		},
+		"*-inner-northwest": {
+			"all": false,
+			"north": true,
+			"west": true
+		},
+		"*-inner-northeast": {
+			"all": false,
+			"north": true,
+			"east": true
+		},
+		"*-inner-southwest": {
+			"all": false,
+			"south": true,
+			"west": true
+		},
+		"*-inner-southeast": {
+			"all": false,
+			"south": true,
+			"east": true
+		}
+	},
+	"sideopaqueByType": {
+		"*-half-north": {
+			"all": false,
+			"north": true
+		},
+		"*-half-east": {
+			"all": false,
+			"east": true
+		},
+		"*-half-south": {
+			"all": false,
+			"south": true
+		},
+		"*-half-west": {
+			"all": false,
+			"west": true
+		},
+		"*-outer-northwest": {
+			"all": false
+		},
+		"*-outer-northeast": {
+			"all": false
+		},
+		"*-outer-southwest": {
+			"all": false
+		},
+		"*-outer-southeast": {
+			"all": false
+		},
+		"*-inner-northwest": {
+			"all": false,
+			"north": true,
+			"west": true
+		},
+		"*-inner-northeast": {
+			"all": false,
+			"north": true,
+			"east": true
+		},
+		"*-inner-southwest": {
+			"all": false,
+			"south": true,
+			"west": true
+		},
+		"*-inner-southeast": {
+			"all": false,
+			"south": true,
+			"east": true
+		}
+	},
+	"emitSideAo": {
+		"all": false
+	},
+	"lightAbsorption": 0,
+	"rainPermeable": true,
+	"replaceable": 90,
+	"resistance": 4,
+	"requiredMiningTier": 2,
+	"fertility": 0,
+	"sounds": {
+		"walk": "game:walk/stone",
+		"byTool": {
+			"Pickaxe": {
+				"hit": "game:block/rock-hit-pickaxe",
+				"break": "game:block/rock-break-pickaxe"
+			}
+		}
+	},
+	"drops": [
+		{
+			"type": "item",
+			"code": "game:stone-{rock}",
+			"quantity": {
+				"avg": 1.25,
+				"var": 0.25
+			}
+		}
+	],
+	"heldTpIdleAnimation": "holdbothhandslarge",
+	"heldRightReadyAnimation": "heldblockready",
+	"heldTpUseAnimation": "twohandplaceblock",
+	"tpHandTransform": {
+		"translation": {
+			"x": -1.23,
+			"y": -0.91,
+			"z": -0.8
+		},
+		"rotation": {
+			"x": -2,
+			"y": 25,
+			"z": -78
+		},
+		"scale": 0.4
+	}
+}
