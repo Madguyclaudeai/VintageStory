@@ -221,7 +221,7 @@ public class SmoothTest : ModSystem
                     var up = pos.UpCopy();
                     if (ba.GetRainMapHeightAt(up) > up.Y) continue; // under a tree
                     layers++; var above = ba.GetBlock(up, BlockLayersAccess.Solid);
-                    if (above.GetSnowLevel(up) > 0 && ++covered <= 2) Mod.Logger.Notification("snow: {0} at {1} on {2}, rain height {3}, over it {4}", above.Code, up, ba.GetBlock(pos).Code, ba.GetRainMapHeightAt(up), ba.GetBlock(up.UpCopy()).Code);
+                    if (above.GetSnowLevel(up) > 0 && ++covered <= 2) Mod.Logger.Notification("snow at terrain height {5}: {0} at {1} on {2}, rain height {3}, over it {4}", above.Code, up, ba.GetBlock(pos).Code, ba.GetRainMapHeightAt(up), ba.GetBlock(up.UpCopy()).Code, ba.GetTerrainMapheightAt(up));
                     if (above.Id != 0 && !LayerTable.Rides(above.Id) && !LayerRules.HeldElsewhere(above)) wrong++;
                 }
             }

@@ -229,8 +229,9 @@ namespace SmoothTerrain.Worldgen
                     }
             }
             var cost = worldgen.Cost;
-            string text = string.Format("{0} columns, {1:0.0}% with a layer, {6:+0.000;-0.000} blocks higher on average. {2}. Faults: {3}. {4:0.00} ms per chunk over {5} chunks.",
-                columns, 100.0 * layerColumns / Math.Max(1, columns), Join(counts), faults.Count == 0 ? "none" : Join(faults), cost.ms, cost.columns, eighths / 8.0 / Math.Max(1, columns));
+            var shape = api.ModLoader.GetModSystem<ShapeWorldgen>().Cost;
+            string text = string.Format("{0} columns, {1:0.0}% with a layer, {6:+0.000;-0.000} blocks higher on average. {2}. Faults: {3}. {4:0.00} ms per chunk over {5} chunks, reshaping {7:0.00} ms over {8}.",
+                columns, 100.0 * layerColumns / Math.Max(1, columns), Join(counts), faults.Count == 0 ? "none" : Join(faults), cost.ms, cost.columns, eighths / 8.0 / Math.Max(1, columns), shape.ms, shape.columns);
             worldgen.Mod.Logger.Notification("STATS " + text);
             return TextCommandResult.Success(text);
         }

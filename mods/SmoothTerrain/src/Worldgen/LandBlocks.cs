@@ -22,6 +22,8 @@ namespace SmoothTerrain.Worldgen
         /// <summary>For pieces: their corners, and all pieces of the same rock.</summary>
         public readonly int[] Corners;
         public readonly int[][] PieceSet;
+        /// <summary>Natural rock, with or without ore in it.</summary>
+        public readonly bool[] IsRock;
         /// <summary>For pieces: the whole rock they are cut from.</summary>
         public readonly int[] Rock;
         /// <summary>Blocks that stay up on a piece: rock, soil and the like, but nothing that falls.</summary>
@@ -40,6 +42,7 @@ namespace SmoothTerrain.Worldgen
             PieceSet = new int[count][];
             Rock = new int[count];
             Carried = new bool[count];
+            IsRock = new bool[count];
 
             var pieces = new Dictionary<string, int[]>();
             foreach (var block in world.Blocks)
@@ -61,6 +64,7 @@ namespace SmoothTerrain.Worldgen
                 Restore[id] = -1;
                 if (block?.Code == null || id == 0) continue;
                 Ground[id] = IsGround(block);
+                IsRock[id] = Ground[id] && (block.BlockMaterial == EnumBlockMaterial.Stone || block.BlockMaterial == EnumBlockMaterial.Ore);
                 Carried[id] = IsPiece[id] || (Ground[id] || block is ILayerBlock)
                     && block.BlockMaterial != EnumBlockMaterial.Sand && block.BlockMaterial != EnumBlockMaterial.Gravel;
                 if (block.Code.Domain != "game") continue;

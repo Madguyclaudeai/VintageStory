@@ -9,14 +9,11 @@ namespace SmoothTerrain.Worldgen
         private readonly IMapChunk[] maps = new IMapChunk[9];
         private readonly bool[] cut = new bool[9];
         public readonly int Height;
-        public readonly int ChunkX, ChunkZ;
 
         /// <param name="middle">The chunks of the middle column, or null to read them like the others.</param>
         public ChunkWindow(IBlockAccessor accessor, int chunkX, int chunkZ, IWorldChunk[] middle)
         {
             Height = accessor.MapSizeY;
-            ChunkX = chunkX;
-            ChunkZ = chunkZ;
             for (int i = 0; i < 9; i++)
             {
                 int cx = chunkX + i % 3 - 1, cz = chunkZ + i / 3 - 1;
@@ -46,7 +43,11 @@ namespace SmoothTerrain.Worldgen
         /// Chunks smoothed the new way are marked, so land from 0.1.0 is still read right.
         /// </summary>
         public static bool IsCut(IMapChunk map) => map.GetModdata<bool>(CutKey);
-        public static void MarkCut(IMapChunk map) => map.SetModdata(CutKey, true);
+        public static void MarkCut(IMapChunk map)
+        {
+            map.SetModdata(CutKey, true);
+            map.MarkDirty();
+        }
 
         /// <summary>Whether a layer of this height at x, z was cut from the ground.</summary>
         public bool IsCutLayer(int x, int z, int layer) => layer > Smoother.HighestAdded && cut[Column(x, z)];
