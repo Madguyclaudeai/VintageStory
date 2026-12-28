@@ -67,8 +67,19 @@ namespace SmoothTerrain.Worldgen
                         skipped++;
                         return;
                     }
-                    if (smooth) SmoothColumn(smoother, land, column, accessor);
-                    else UndoColumn(land, column, accessor);
+                    if (!smooth) UndoColumn(smoother, land, column, accessor);
+                    else
+                    {
+                        if (!ChunkWindow.IsCut(land.Map))
+                        {
+                            // Land smoothed by 0.1.0 goes back first.
+                            UndoColumn(smoother, land, column, accessor);
+                            accessor.Commit();
+                            ChunkWindow.MarkCut(land.Map);
+                            land = new ChunkWindow(api.World.BlockAccessor, column.X, column.Y, null);
+                        }
+                        SmoothColumn(smoother, land, column, accessor);
+                    }
                     accessor.Commit();
                     done++;
                 });
@@ -126,19 +137,26 @@ namespace SmoothTerrain.Worldgen
             };
         }
 
-        private void UndoColumn(ChunkWindow land, Vec2i column, IBlockAccessor accessor)
+        private void UndoColumn(Smoother smoother, ChunkWindow land, Vec2i column, IBlockAccessor accessor)
         {
             var blocks = worldgen.Blocks;
             var place = Placer(column, accessor);
             for (int z = 0; z < 32; z++)
                 for (int x = 0; x < 32; x++)
+                {
+                    int ground = smoother.GroundHeight(land, x, z);
                     for (int y = 1; y < land.Height - 1; y++)
                     {
                         int id = land.Solid(x, y, z);
                         if (id == 0 || blocks.Restore[id] < 0) continue;
                         if (blocks.IsPiece[id])
                         {
-                            place(x, y, z, 0);
+                            place(x, y, z, y < ground ? blocks.Rock[id] : 0);
+                            continue;
+                        }
+                        if (land.IsCutLayer(x, z, LayerTable.Height(id)))
+                        {
+                            place(x, y, z, blocks.Restore[id]);
                             continue;
                         }
                         int below = land.Solid(x, y - 1, z), original = blocks.Restore[id];
@@ -148,6 +166,7 @@ namespace SmoothTerrain.Worldgen
                         place(x, y, z, rides ? above : 0);
                         if (rides) place(x, y + 1, z, 0);
                     }
+                }
         }
 
         private TextCommandResult Stats(TextCommandCallingArgs args)
@@ -158,7 +177,7 @@ namespace SmoothTerrain.Worldgen
             var counts = new SortedDictionary<string, int>();
             var faults = new SortedDictionary<string, int>();
             var smoother = new Smoother(blocks, worldgen.Config);
-            int columns = 0, layerColumns = 0;
+            int columns = 0, layerColumns = 0, eighths = 0;
             void Count(SortedDictionary<string, int> to, string key) => to[key] = to.TryGetValue(key, out int n) ? n + 1 : 1;
             void Fault(string what, Vec2i c, int x, int y, int z)
             {
@@ -175,8 +194,10 @@ namespace SmoothTerrain.Worldgen
                     {
                         columns++;
                         int ground = smoother.GroundHeight(land, x, z);
-                        if (LayerTable.Height(land.Solid(x, ground + 1, z)) > 0) layerColumns++;
-                        else if (land.Solid(x, ground + 1, z) != 0 && !LayerTable.Rides(land.Solid(x, ground + 1, z)))
+                        int cutTo = LayerTable.Height(land.Solid(x, ground, z)), added = LayerTable.Height(land.Solid(x, ground + 1, z));
+                        if (cutTo > 0 || added > 0) layerColumns++;
+                        eighths += cutTo > 0 ? cutTo - 8 : added;
+                        if (added == 0 && land.Solid(x, ground + 1, z) != 0 && !LayerTable.Rides(land.Solid(x, ground + 1, z)))
                             Count(counts, "on ground: " + all[land.Solid(x, ground + 1, z)].FirstCodePart());
                         for (int y = 1; y < land.Height - 1; y++)
                         {
@@ -184,11 +205,13 @@ namespace SmoothTerrain.Worldgen
                             if (id == 0) continue;
                             if (blocks.IsPiece[id])
                             {
-                                Count(counts, "piece " + all[id].Variant["part"].Split('-')[0]);
+                                bool cut = y < ground;
+                                Count(counts, (cut ? "cut piece " : "added piece ") + all[id].Variant["part"].Split('-')[0]);
                                 var corners = ((RockPiece)all[id]).Corners;
                                 bool held = false;
                                 foreach (var face in BlockFacing.HORIZONTALS)
-                                    held |= blocks.Pieces[land.Solid(x + face.Normali.X, y, z + face.Normali.Z)] != null;
+                                    held |= smoother.RockAt(land, x + face.Normali.X, y, z + face.Normali.Z) != null;
+                                held |= cut;
                                 if (!held || corners == 0) Fault("loose piece", column, x, y, z);
                                 if (land.Fluid(x, y, z) != 0) Fault("piece in " + all[land.Fluid(x, y, z)].Code.Path, column, x, y, z);
                                 continue;
@@ -206,8 +229,8 @@ namespace SmoothTerrain.Worldgen
                     }
             }
             var cost = worldgen.Cost;
-            string text = string.Format("{0} columns, {1:0.0}% with a layer. {2}. Faults: {3}. {4:0.00} ms per chunk over {5} chunks.",
-                columns, 100.0 * layerColumns / Math.Max(1, columns), Join(counts), faults.Count == 0 ? "none" : Join(faults), cost.ms, cost.columns);
+            string text = string.Format("{0} columns, {1:0.0}% with a layer, {6:+0.000;-0.000} blocks higher on average. {2}. Faults: {3}. {4:0.00} ms per chunk over {5} chunks.",
+                columns, 100.0 * layerColumns / Math.Max(1, columns), Join(counts), faults.Count == 0 ? "none" : Join(faults), cost.ms, cost.columns, eighths / 8.0 / Math.Max(1, columns));
             worldgen.Mod.Logger.Notification("STATS " + text);
             return TextCommandResult.Success(text);
         }

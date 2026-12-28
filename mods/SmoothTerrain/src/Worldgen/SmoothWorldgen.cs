@@ -76,6 +76,7 @@ namespace SmoothTerrain.Worldgen
             if (!land.Complete) return;
             var rain = land.Map.RainHeightMap;
             var terrain = land.Map.WorldGenTerrainHeightMap;
+            ChunkWindow.MarkCut(land.Map);
             smoother.Smooth(land, StructureTest(land.Map.MapRegion, request.ChunkX, request.ChunkZ), (x, y, z, id) =>
             {
                 request.Chunks[y / 32].Data[((y & 31) * 32 + z) * 32 + x] = id;

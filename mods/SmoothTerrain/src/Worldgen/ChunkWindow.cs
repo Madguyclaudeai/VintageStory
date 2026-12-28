@@ -7,12 +7,16 @@ namespace SmoothTerrain.Worldgen
     {
         private readonly IWorldChunk[][] columns = new IWorldChunk[9][];
         private readonly IMapChunk[] maps = new IMapChunk[9];
+        private readonly bool[] cut = new bool[9];
         public readonly int Height;
+        public readonly int ChunkX, ChunkZ;
 
         /// <param name="middle">The chunks of the middle column, or null to read them like the others.</param>
         public ChunkWindow(IBlockAccessor accessor, int chunkX, int chunkZ, IWorldChunk[] middle)
         {
             Height = accessor.MapSizeY;
+            ChunkX = chunkX;
+            ChunkZ = chunkZ;
             for (int i = 0; i < 9; i++)
             {
                 int cx = chunkX + i % 3 - 1, cz = chunkZ + i / 3 - 1;
@@ -26,6 +30,7 @@ namespace SmoothTerrain.Worldgen
                 columns[i] = column;
                 maps[i] = column[0].MapChunk;
                 if (maps[i]?.WorldGenTerrainHeightMap == null) return;
+                cut[i] = IsCut(maps[i]);
             }
             Complete = true;
         }
@@ -33,6 +38,18 @@ namespace SmoothTerrain.Worldgen
         /// <summary>False when a neighbour isn't loaded.</summary>
         public bool Complete { get; }
         public IMapChunk Map => maps[4];
+
+        private const string CutKey = "smoothterrain:cut";
+
+        /// <summary>
+        /// Since 0.2.0 layers 5 to 7 are cut from the ground, and layers 1 to 4 lie on it. In 0.1.0 all layers lay on it.
+        /// Chunks smoothed the new way are marked, so land from 0.1.0 is still read right.
+        /// </summary>
+        public static bool IsCut(IMapChunk map) => map.GetModdata<bool>(CutKey);
+        public static void MarkCut(IMapChunk map) => map.SetModdata(CutKey, true);
+
+        /// <summary>Whether a layer of this height at x, z was cut from the ground.</summary>
+        public bool IsCutLayer(int x, int z, int layer) => layer > Smoother.HighestAdded && cut[Column(x, z)];
 
         private static int Column(int x, int z) => ((z >> 5) + 1) * 3 + (x >> 5) + 1;
         private static int Index(int x, int y, int z) => ((y & 31) * 32 + (z & 31)) * 32 + (x & 31);

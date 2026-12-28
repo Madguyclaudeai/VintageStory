@@ -19,6 +19,13 @@ namespace SmoothTerrain.Worldgen
         /// <summary>For layers and for pieces: what to put back when the smoothing is undone. -1 for all other blocks.</summary>
         public readonly int[] Restore;
         public readonly bool[] IsPiece;
+        /// <summary>For pieces: their corners, and all pieces of the same rock.</summary>
+        public readonly int[] Corners;
+        public readonly int[][] PieceSet;
+        /// <summary>For pieces: the whole rock they are cut from.</summary>
+        public readonly int[] Rock;
+        /// <summary>Blocks that stay up on a piece: rock, soil and the like, but nothing that falls.</summary>
+        public readonly bool[] Carried;
 
         public LandBlocks(IWorldAccessor world)
         {
@@ -29,6 +36,10 @@ namespace SmoothTerrain.Worldgen
             Pieces = new int[count][];
             Restore = new int[count];
             IsPiece = new bool[count];
+            Corners = new int[count];
+            PieceSet = new int[count][];
+            Rock = new int[count];
+            Carried = new bool[count];
 
             var pieces = new Dictionary<string, int[]>();
             foreach (var block in world.Blocks)
@@ -38,6 +49,9 @@ namespace SmoothTerrain.Worldgen
                 string rock = block.Variant["rock"];
                 if (!pieces.TryGetValue(rock, out var set)) pieces[rock] = set = new int[16];
                 set[RockPiece.CornersOf(block)] = block.Id;
+                Corners[block.Id] = RockPiece.CornersOf(block);
+                PieceSet[block.Id] = set;
+                Rock[block.Id] = Id(world, "game:rock-" + rock, 0);
             }
 
             for (int id = 0; id < count; id++)
@@ -47,6 +61,8 @@ namespace SmoothTerrain.Worldgen
                 Restore[id] = -1;
                 if (block?.Code == null || id == 0) continue;
                 Ground[id] = IsGround(block);
+                Carried[id] = IsPiece[id] || (Ground[id] || block is ILayerBlock)
+                    && block.BlockMaterial != EnumBlockMaterial.Sand && block.BlockMaterial != EnumBlockMaterial.Gravel;
                 if (block.Code.Domain != "game") continue;
                 string first = block.FirstCodePart(), rock = block.Variant?["rock"];
                 switch (first)

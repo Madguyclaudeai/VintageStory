@@ -9,5 +9,7 @@ namespace SmoothTerrain
         public int RampLength = 6;
         /// <summary>Place half-thick rock pieces on sheer cliffs.</summary>
         public bool CliffPieces = true;
+        /// <summary>How uneven sheer cliffs are, 0 for flat faces, 1 is normal.</summary>
+        public float CliffVariation = 1;
     }
 }

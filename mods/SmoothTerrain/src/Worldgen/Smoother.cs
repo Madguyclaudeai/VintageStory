@@ -54,31 +54,42 @@ namespace SmoothTerrain.Worldgen
                     int h = H(x, z);
                     if (h < 1 || h >= land.Height - 3 || blocked != null && blocked(x, h, z)) continue;
                     bool pieceAtFoot = config.CliffPieces && PlacePieces(land, x, z, h, place);
-                    if (config.Layers && !pieceAtFoot) PlaceLayer(land, x, z, h, place);
+                    if (config.CliffPieces) CutRock(land, x, z, h, place);
+                    if (config.Layers) PlaceLayer(land, x, z, h, pieceAtFoot, place);
                 }
         }
 
-        /// <summary>The topmost full block of the ground. Plants, trees, water and our own blocks don't count.</summary>
+        /// <summary>The topmost full block of the ground, as it was before smoothing. Plants, trees and water don't count.</summary>
         public int GroundHeight(ChunkWindow land, int x, int z)
         {
             int y = Math.Min(land.TerrainHeight(x, z), land.Height - 2);
             if (y < 1) return 0;
-            if (blocks.Ground[land.Solid(x, y, z)])
+            if (IsGround(land, x, y, z))
             {
-                while (y < land.Height - 2 && blocks.Ground[land.Solid(x, y + 1, z)]) y++;
+                while (y < land.Height - 2 && IsGround(land, x, y + 1, z)) y++;
                 return y;
             }
-            while (y > 0 && !blocks.Ground[land.Solid(x, y, z)]) y--;
+            while (y > 0 && !IsGround(land, x, y, z)) y--;
             return y;
+        }
+
+        private bool IsGround(ChunkWindow land, int x, int y, int z)
+        {
+            int id = land.Solid(x, y, z);
+            return blocks.Ground[id] || land.IsCutLayer(x, z, LayerTable.Height(id));
         }
 
         // ---- Layers
 
+        /// <summary>Layers up to this height are added on the ground. Higher ones are what is left of a cut block.</summary>
+        public const int HighestAdded = 4;
+
         /// <summary>
-        /// How far the ground has risen towards the next step, 0 to 1. Steps are treated like contour lines on a map, and
-        /// the height between two lines is the share of the way from the lower to the higher one.
+        /// How far the ground should move, from half a block down to half a block up. Steps are treated like contour lines
+        /// on a map: the ground is at its old height halfway between two lines, and each line itself is a slope that is
+        /// half cut from the upper block and half laid on the lower one. So the land keeps its height on the whole.
         /// </summary>
-        public float Rise(int x, int z, int h)
+        public float Offset(int x, int z, int h)
         {
             float up = 0, down = 0;
             foreach (var (dx, dz, distance) in around)
@@ -88,29 +99,43 @@ namespace SmoothTerrain.Worldgen
                 else if (down == 0 && other < h) down = distance;
                 if (up > 0 && down > 0) break;
             }
-            if (up == 0) return 0;
-            float room = reach + 1 - up;
-            if (down == 0 || down > room) down = room;
-            return down / (down + up);
+            // The step itself is at the edge of the block, half a block before its middle.
+            up -= 0.5f;
+            down -= 0.5f;
+            if (up < 0 && down < 0) return 0;
+            if (up < 0) return -0.5f * (1 - down / reach);
+            if (down < 0) return 0.5f * (1 - up / reach);
+            return down / (down + up) - 0.5f;
         }
 
-        private void PlaceLayer(ChunkWindow land, int x, int z, int h, Place place)
+        private void PlaceLayer(ChunkWindow land, int x, int z, int h, bool pieceAtFoot, Place place)
         {
             int top = land.Solid(x, h, z);
             var layers = blocks.Layers[top];
-            if (layers == null || land.Fluid(x, h, z) != 0) return;
+            if (pieceAtFoot || layers == null || land.Fluid(x, h, z) != 0) return;
             int plant = land.Solid(x, h + 1, z);
             if (plant != 0 && (!LayerTable.Rides(plant) || land.Solid(x, h + 2, z) != 0)) return;
             if (land.Fluid(x, h + 1, z) != 0 || land.Fluid(x, h + 2, z) != 0) return;
-            if (land.Fluid(x - 1, h + 1, z) != 0 || land.Fluid(x + 1, h + 1, z) != 0
-                || land.Fluid(x, h + 1, z - 1) != 0 || land.Fluid(x, h + 1, z + 1) != 0) return;
 
-            int layer = Math.Min(7, (int)(Rise(x, z, h) * 8 + 0.5f));
-            if (layer == 0) return;
-            if (blocks.Under[top] != top) place(x, h, z, blocks.Under[top]);
-            place(x, h + 1, z, layers[layer]);
-            if (plant != 0) place(x, h + 2, z, plant);
+            int eighths = (int)Math.Round(Offset(x, z, h) * 8);
+            if (eighths > 0)
+            {
+                if (WaterBeside(land, x, h + 1, z)) return;
+                if (blocks.Under[top] != top) place(x, h, z, blocks.Under[top]);
+                place(x, h + 1, z, layers[Math.Min(eighths, HighestAdded)]);
+                if (plant != 0) place(x, h + 2, z, plant);
+            }
+            else if (eighths < 0)
+            {
+                // A cut block next to water would let it out, and one without ground below would fall.
+                if (WaterBeside(land, x, h, z) || WaterBeside(land, x, h + 1, z) || !blocks.Ground[land.Solid(x, h - 1, z)]) return;
+                if (config.CliffPieces && blocks.Pieces[land.Solid(x, h - 1, z)] != null && RockCorners(land, x, h - 1, z) != 15) return;
+                place(x, h, z, layers[Math.Max(8 + eighths, HighestAdded + 1)]);
+            }
         }
+
+        private static bool WaterBeside(ChunkWindow land, int x, int y, int z) =>
+            land.Fluid(x - 1, y, z) != 0 || land.Fluid(x + 1, y, z) != 0 || land.Fluid(x, y, z - 1) != 0 || land.Fluid(x, y, z + 1) != 0;
 
         // ---- Cliff pieces
 
@@ -150,7 +175,10 @@ namespace SmoothTerrain.Worldgen
             return top;
         }
 
-        /// <summary>Fills the hollows of a sheer face. Returns true if a piece is where a layer would go, or just above it.</summary>
+        /// <summary>
+        /// Fills hollows of a sheer face, or puts a rib on it, and cuts bumps and recesses into the rock next to it.
+        /// Returns true if a piece is where a layer would go, or just above it.
+        /// </summary>
         private bool PlacePieces(ChunkWindow land, int x, int z, int h, Place place)
         {
             int top = Math.Min(SheerTop(x, z, h), land.Height - 2);
@@ -158,25 +186,75 @@ namespace SmoothTerrain.Worldgen
             for (int y = h + 1; y <= top; y++)
             {
                 if (land.Solid(x, y, z) != 0 || land.Fluid(x, y, z) != 0) continue;
-                // Rock on each side: north, east, south, west.
                 int[] pieces = null;
                 int touching = 0;
                 foreach (var face in BlockFacing.HORIZONTALS)
                 {
                     int bx = x + face.Normali.X, bz = z + face.Normali.Z;
-                    var set = blocks.Pieces[land.Solid(bx, y, bz)];
                     if (land.Fluid(bx, y, bz) != 0) { touching = 0; break; }
+                    var set = RockAt(land, bx, y, bz);
                     if (set == null) continue;
                     pieces = pieces ?? set;
-                    touching |= CornersAt(face);
+                    touching |= Across(face, RockCorners(land, bx, y, bz));
                 }
                 if (touching == 0) continue;
-                int id = pieces[Corners(x, y, z, touching)];
+                int corners = Corners(land, x, y, z);
+                if ((corners & touching) == 0) continue;
+                int id = pieces[corners];
                 if (id == 0) continue;
                 place(x, y, z, id);
                 atFoot |= y <= h + 2;
             }
             return atFoot;
+        }
+
+        /// <summary>Cuts corners off the rock of this column where it is part of a sheer face. Its top block stays whole.</summary>
+        private void CutRock(ChunkWindow land, int x, int z, int h, Place place)
+        {
+            int lowest = h;
+            foreach (var face in BlockFacing.HORIZONTALS) lowest = Math.Min(lowest, H(x + face.Normali.X, z + face.Normali.Z));
+            if (h - lowest < 2) return;
+            for (int y = lowest + 1; y < h; y++)
+            {
+                var pieces = blocks.Pieces[land.Solid(x, y, z)];
+                if (pieces == null) continue;
+                int id = pieces[RockCorners(land, x, y, z)];
+                if (id != 0) place(x, y, z, id);
+            }
+        }
+
+        /// <summary>The pieces for the rock that is or was at this place, or null. A piece below the top of its column was cut from rock.</summary>
+        public int[] RockAt(ChunkWindow land, int x, int y, int z)
+        {
+            int id = land.Solid(x, y, z);
+            return blocks.IsPiece[id] ? y < GroundHeight(land, x, z) ? blocks.PieceSet[id] : null : blocks.Pieces[id];
+        }
+
+        /// <summary>Which corners of a rock block the smoothing keeps, 15 for all. It gives the same answer before and after the cut.</summary>
+        private int RockCorners(ChunkWindow land, int x, int y, int z)
+        {
+            const int all = 15;
+            int id = land.Solid(x, y, z);
+            if (blocks.IsPiece[id]) return blocks.Corners[id];
+            if (y >= H(x, z) || blocks.Pieces[id] == null || !blocks.Carried[land.Solid(x, y + 1, z)]) return all;
+            int open = 0, held = 0;
+            foreach (var face in BlockFacing.HORIZONTALS)
+            {
+                int bx = x + face.Normali.X, bz = z + face.Normali.Z;
+                if (land.Fluid(bx, y, bz) != 0) return all;
+                int beside = land.Solid(bx, y, bz), foot = H(bx, bz);
+                if (foot >= y)
+                {
+                    held |= CornersAt(face);
+                    continue;
+                }
+                // Vines and the like need the whole face.
+                if (beside != 0 && !blocks.IsPiece[beside]) return all;
+                if (SheerTop(bx, bz, foot) >= y) open |= CornersAt(face);
+            }
+            if (open == 0) return all;
+            int corners = Corners(land, x, y, z) | all & ~open;
+            return corners == 0 || Diagonal(corners) || (corners & held) == 0 ? all : corners;
         }
 
         private static int CornersAt(BlockFacing face)
@@ -186,11 +264,21 @@ namespace SmoothTerrain.Worldgen
             return face == BlockFacing.WEST ? RockPiece.NW | RockPiece.SW : RockPiece.NE | RockPiece.SE;
         }
 
-        /// <summary>Which corners of an open cell the smoothed cliff reaches into. Never all four, and never two that only meet at an edge.</summary>
-        private int Corners(int x, int y, int z, int touching)
+        /// <summary>The corners of a cell that touch the given corners of its neighbour on that side.</summary>
+        private static int Across(BlockFacing face, int corners)
         {
-            int corners = 0, weakest = 0;
-            float least = float.MaxValue;
+            if (face == BlockFacing.NORTH) return corners >> 2;
+            if (face == BlockFacing.SOUTH) return corners << 2 & (RockPiece.SW | RockPiece.SE);
+            return face == BlockFacing.WEST ? corners >> 1 & (RockPiece.NW | RockPiece.SW) : corners << 1 & (RockPiece.NE | RockPiece.SE);
+        }
+
+        private static bool Diagonal(int corners) =>
+            corners == (RockPiece.NW | RockPiece.SE) || corners == (RockPiece.NE | RockPiece.SW);
+
+        /// <summary>Which corners of a cell the reshaped cliff reaches into. 0 if they would only meet at an edge.</summary>
+        private int Corners(ChunkWindow land, int x, int y, int z)
+        {
+            int corners = 0;
             for (int corner = 0; corner < 4; corner++)
             {
                 float filled = 0;
@@ -201,17 +289,10 @@ namespace SmoothTerrain.Worldgen
                     // The rows above and below count too, so a face doesn't flicker from one row to the next.
                     filled += weights[i] * (height > y ? 1f : height == y ? 0.75f : height == y - 1 ? 0.25f : 0f);
                 }
-                if (filled < 0.5f) continue;
-                corners |= 1 << corner;
-                if (filled < least)
-                {
-                    least = filled;
-                    weakest = 1 << corner;
-                }
+                float wx = land.ChunkX * 32 + x + (corner & 1) * 0.5f, wz = land.ChunkZ * 32 + z + (corner >> 1) * 0.5f;
+                if (filled + CliffNoise.At(wx, y, wz) * config.CliffVariation >= 0.5f) corners |= 1 << corner;
             }
-            if (corners == 15) corners &= ~weakest;
-            if (corners == (RockPiece.NW | RockPiece.SE) || corners == (RockPiece.NE | RockPiece.SW)) return 0;
-            return (corners & touching) == 0 ? 0 : corners;
+            return Diagonal(corners) ? 0 : corners;
         }
     }
 }
