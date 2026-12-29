@@ -22,7 +22,7 @@ namespace ResearchTests
     /// /wikitest [folder]: builds, lays out and "renders" handbook pages on a server, with everything only a client has replaced by stand-ins.
     /// Item pictures become their names, so that the drawings show what stands where. It can't show how it looks in the game.
     /// </summary>
-    public class WikiTestSystem : ModSystem
+    public partial class WikiTestSystem : ModSystem
     {
         ICoreServerAPI sapi;
         ICoreClientAPI capi;
@@ -359,6 +359,25 @@ namespace ResearchTests
 
             void Click(string category) => ((GuiComposer)Get(((System.Collections.ICollection)Get("browseHistory")).Count > 0 ? "detailViewGui" : "overviewGui")).GetVerticalTab("verticalTabs").SetValue(HandbookTabsPatch.IndexOf(HandbookTabsPatch.Tabs(Array.Empty<string>(), category), category));
             string State() => Marked() + " lists " + Shown();
+            // Bookmarks, with a client that has nothing else
+            var marker = (ResearchClient)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(ResearchClient));
+            var marks = new Bookmarks(new KnowledgeBook().ToFunc(), families, null);
+            HarmonyLib.AccessTools.Field(typeof(ResearchClient), "bookmarks").SetValue(marker, marks);
+            var clientField = HarmonyLib.AccessTools.Field(typeof(ResearchSystem), "<Client>k__BackingField");
+            object clientBefore = clientField.GetValue(ResearchSystem.Of(sapi));
+            clientField.SetValue(ResearchSystem.Of(sapi), marker);
+            string Pages() => string.Join("+", ((IEnumerable<IFlatListItem>)Get("shownHandbookPages")).Select(page => ((GuiHandbookPage)page).PageCode));
+            dialog.selectTab("wiki-tools");
+            int plain = Tabs().Length;
+            foreach (int index in new[] { 3, 200 }) marks.Toggle(listed[index]);
+            dialog.selectTab(Bookmarks.Category);
+            string marked = Marked() + " lists " + Pages();
+            foreach (int index in new[] { 3, 200 }) marks.Toggle(listed[index]);
+            Call("initOverviewGui");
+            Call("FilterItems");
+            string unmarked = Marked();
+            clientField.SetValue(ResearchSystem.Of(sapi), clientBefore);
+            Check("the full wiki lists bookmarks too", marked.StartsWith(Bookmarks.Category + " lists ") && marked.Contains(listed[3].PageCode) && marked.Contains(listed[200].PageCode) && marked.Count(letter => letter == '+') == 1 && unmarked == "guide" && !marks.Any, marked + "; without any: " + unmarked);
             dialog.selectTab("guide");
             dialog.selectTab("wiki-tools");
             string first = State();
@@ -542,6 +561,7 @@ namespace ResearchTests
 
                 Unify(folder, client, topics, wikiPages, Thing);
                 JournalWindow(folder, system, families, recipes, topics, client, Thing);
+                Craft(folder, families, client, Thing);
 
                 // Opening one new page leaves the marks of the others
                 string Marked(string category) => string.Join(", ", (category == null ? ((List<GuiHandbookPage>)Get("allHandbookPages")).Where(page => !page.IsDuplicate) : List(category)).Where(page => ((INewPage)page).IsNew).Select(page => page.PageCode));
@@ -693,7 +713,7 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
                 var have = pages.OfType<ThingPage>().Select(page => page.Title).ToHashSet();
                 var lacking = families.All.Where(family => !have.Contains(family.Title)).Select(family => family.Title).Concat(wikiPages.Where(page => !page.PageCode.StartsWith("wiki-lore-") && !pages.Any(one => one.PageCode == page.PageCode)).Select(page => page.PageCode)).ToList();
                 var extra = pages.OfType<ThingPage>().Count() - families.All.Count;
-                Check("a full journal has every page of the wiki", lacking.Count == 0 && extra == 0, pages.Count + " pages, " + extra + " too many, lacks " + string.Join(", ", lacking.Take(20)) + "; filled in " + filled + " ms, made in " + made + " ms");
+                Check("a full journal has every page of the wiki", lacking.Count == 0 && extra == 0, pages.Count + " pages, " + extra + " too many (" + string.Join(", ", pages.OfType<ThingPage>().Where(page => page.Family == null).Select(page => page.Stack.Collectible.Code + " " + page.Title)) + "), lacks " + string.Join(", ", lacking.Take(20)) + "; filled in " + filled + " ms, made in " + made + " ms");
                 var odd = new List<string>();
                 foreach (string code in new[] { "log-placed-oak-ud", "leaves-placed-oak", "stick", "flint", "firestarter", "hammer-copper", "ingot-tinbronze", "ore-poor-hematite-limestone", "rock-granite", "drygrass", "planks-oak-ud" })
                 {
@@ -785,8 +805,7 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
                 string thingTabs = Tabs();
                 int part = List().Count;
                 Paint("window-things");
-                journal.ShowTab(JournalDialog.MakeCategory);
-                Paint("window-make");
+                journal.ShowTab(JournalDialog.NewCategory + "/" + JournalDialog.MakeCategory);
                 string makeTabs = Tabs();
                 journal.OpenDetailPageFor("item-knife-generic-flint");
                 string jumped = Tabs();

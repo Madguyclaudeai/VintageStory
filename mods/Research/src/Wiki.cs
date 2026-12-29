@@ -368,9 +368,23 @@ namespace Research
     {
         static void Postfix(GuiHandbookPage page, GuiComposer detailViewGui, ActionConsumable<string> openDetailPageFor)
         {
+            ICoreClientAPI capi = detailViewGui.Api;
+            Improve(capi, page, detailViewGui, openDetailPageFor);
+            BookmarkMark.AddTo(detailViewGui.GetRichtext("richtext"), capi, page, _ =>
+            {
+                // The tab for bookmarks may be new, or gone
+                GuiDialogHandbook handbook = Wiki.Handbook(capi);
+                handbook.initOverviewGui();
+                handbook.FilterItems();
+                handbook.ReloadPage();
+                ResearchSystem.Of(capi).Client.Outdate();
+            });
+        }
+
+        static void Improve(ICoreClientAPI capi, GuiHandbookPage page, GuiComposer detailViewGui, ActionConsumable<string> openDetailPageFor)
+        {
             // Guides flip through pictures as decoration
             if (page is GuiHandbookTextPage or GuiHandbookTutorialPage or TextPage) return;
-            ICoreClientAPI capi = detailViewGui.Api;
             ResearchClient client = ResearchSystem.Of(capi)?.Client;
             GuiElementRichtext text = detailViewGui.GetRichtext("richtext");
             if (client == null || text == null) return;

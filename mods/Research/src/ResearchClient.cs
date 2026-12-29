@@ -22,6 +22,9 @@ namespace Research
         public WikiFamilies Families { get; }
         public KnownRecipes Recipes { get; }
         JournalSymbol symbol;
+        InventoryPage inventoryPage;
+        Bookmarks bookmarks;
+        public Bookmarks Bookmarks => bookmarks ??= new Bookmarks(() => Book, Families, packet => channel?.SendPacket(packet));
         /// <summary>What <see cref="JournalNews"/> found, or null to look again.</summary>
         Dictionary<string, double> news;
 
@@ -48,6 +51,7 @@ namespace Research
             // The handbook collects its things once the level is there
             capi.Event.BlockTexturesLoaded += () => WikiIncluded.Apply(capi);
             capi.Event.LevelFinalize += TakeOverHandbook;
+            capi.ChatCommands.Create("journaltab").WithDescription(Lang.Get("research:cmd-journaltab")).WithArgs(capi.ChatCommands.Parsers.WordRange("tab", "inventory"), capi.ChatCommands.Parsers.OptionalBool("on")).HandleWith(SetTab);
             capi.ChatCommands.Create("wikisorting").WithDescription(Lang.Get("research:cmd-sorting")).HandleWith(_ => WriteSorting());
         }
 
@@ -73,7 +77,7 @@ namespace Research
             if (packet.Config != null)
             {
                 system.Config = packet.Config;
-                Book = new KnowledgeBook { Experiments = packet.Experiments ?? new(), LastLooked = packet.LastLooked, Opened = packet.Opened ?? new(), LastVisit = packet.LastVisit };
+                Book = new KnowledgeBook { Experiments = packet.Experiments ?? new(), LastLooked = packet.LastLooked, Opened = packet.Opened ?? new(), LastVisit = packet.LastVisit, Bookmarks = packet.Bookmarks ?? new() };
                 foreach (Fact fact in packet.Facts ?? new()) Book.Facts[fact.Key] = fact;
                 Recipes.Clear();
                 foreach (Fact fact in Book.Facts.Values) Hold(fact);
@@ -94,6 +98,17 @@ namespace Research
         {
             news = null;
             journal?.MarkOutdated();
+            bookmarks?.Outdate();
+            inventoryPage?.Outdate();
+            tabCategories = null;
+        }
+
+        /// <summary>Whether the player's class can use a recipe. The game asks the same way when something is made.</summary>
+        bool IsAllowed(IRecipeBase recipe)
+        {
+            if (string.IsNullOrEmpty((recipe as RecipeBase)?.RequiresTrait)) return true;
+            var slots = Enumerable.Range(0, 9).Select(_ => (ItemSlot)new DummySlot()).ToArray();
+            return capi.Event.TriggerMatchesRecipe(capi.World.Player, recipe, slots) && (recipe is not GridRecipe grid || capi.Event.TriggerMatchesRecipe(capi.World.Player, grid, slots, 3));
         }
 
         /// <summary>The wiki's pages that aren't about a thing. The journal shares them.</summary>
@@ -133,6 +148,98 @@ namespace Research
             if (packet.Added > 0) capi.TriggerIngameDiscovery(this, "research-library", Lang.Get("research:library-added", packet.Added));
         }
 
+        // ---- The inventory as a tab ----
+
+        const string InventoryKey = "inventorydialog", InventorySetting = "research-inventorytab", InventoryComposer = "maininventory";
+
+        /// <summary>It could not be laid out, so the game's own window is used until the next start.</summary>
+        internal bool InventoryFailed;
+
+        /// <summary>Whether the inventory is a tab of the journal, rather than the game's own window. Each player sets this for themselves.</summary>
+        public bool InventoryInJournal => !InventoryFailed && JournalActive && (!capi.Settings.Bool.Exists(InventorySetting) || capi.Settings.Bool[InventorySetting]);
+
+        GuiDialog Inventory => capi.Gui.LoadedGuis.Find(dialog => dialog.ToggleKeyCombinationCode == InventoryKey);
+
+        TextCommandResult SetTab(TextCommandCallingArgs args)
+        {
+            bool on = args.Parsers[1].IsMissing ? !InventoryInJournal : (bool)args[1];
+            if (Inventory?.IsOpened() == true) Inventory.TryClose();
+            capi.Settings.Bool[InventorySetting] = on;
+            journal?.MarkOutdated();
+            return TextCommandResult.Success(Lang.Get(on ? "research:inventorytab-on" : "research:inventorytab-off"));
+        }
+
+        internal GuiComposer ComposeInventory(GuiDialog dialog, IInventory bags, IInventory crafting)
+        {
+            inventoryPage ??= new InventoryPage(capi, new CraftNow(capi, Recipes, Families, IsAllowed), Bookmarks, Open)
+            {
+                Tabs = InventoryTabs,
+                TabClicked = category => capi.Event.EnqueueMainThreadTask(() => LeaveInventory(category), "openjournaltab")
+            };
+            inventoryPage.Relayout = () => capi.Event.EnqueueMainThreadTask(() =>
+            {
+                if (!dialog.IsOpened()) return;
+                HarmonyLib.AccessTools.Method(dialog.GetType(), "ComposeGui").Invoke(dialog, new object[] { false });
+                UncoverInventory();
+            }, "layoutinventory");
+            GuiComposer gui = inventoryPage.Compose(bags, crafting, packet => capi.Network.SendPacketClient(packet), () => dialog.TryClose());
+            gui.Enabled = journal?.IsOpened() != true;
+            return gui;
+        }
+
+        void UncoverInventory()
+        {
+            if (Inventory is GuiDialog dialog && dialog.Composers.ContainsKey(InventoryComposer) && dialog.Composers[InventoryComposer] is GuiComposer { DialogName: InventoryPage.Name } gui) gui.Enabled = !journal.IsOpened();
+        }
+
+        /// <summary>From any other tab of the journal.</summary>
+        public void OpenInventory()
+        {
+            if (journal.IsOpened()) journal.TryClose();
+            if (Inventory is GuiDialog dialog && !dialog.IsOpened()) dialog.TryOpen();
+        }
+
+        /// <summary>To another tab of the journal.</summary>
+        void LeaveInventory(string category)
+        {
+            Inventory?.TryClose();
+            if (category == JournalDialog.HandbookCategory)
+            {
+                OpenHandbook(null);
+                return;
+            }
+            journal.Refresh();
+            journal.TryOpen();
+            journal.ShowTab(category);
+        }
+
+        /// <summary>The categories with something in them. Worked out without the journal's pages, which take longer to make than an inventory may take to open.</summary>
+        HashSet<string> tabCategories;
+
+        GuiTab[] InventoryTabs()
+        {
+            if (tabCategories == null)
+            {
+                tabCategories = new HashSet<string> { JournalDialog.GuideCategory };
+                foreach (CollectibleObject thing in Book.Facts.Values.Select(fact => fact.Subject).Distinct().Select(subject => Subjects.Resolve(capi.World, subject)).Where(thing => thing != null))
+                {
+                    if (Families.Of(Subjects.Named(thing)) is WikiFamily family) tabCategories.Add(WikiFamilies.CategoryPrefix + family.Category);
+                    if (thing is Block) tabCategories.Add(WikiFamilies.AllBlocks);
+                }
+            }
+            var tabs = new List<GuiTab>();
+            void Add(string category, string name) => tabs.Add(new HandbookTab { CategoryCode = category, Name = Lang.Get("research:" + name), PaddingTop = tabs.Count switch { 0 => 0, 1 => 18, _ => 6 } });
+            Add(InventoryPage.Category, "tab-inventory");
+            if (News.Count > 0) Add(JournalDialog.NewCategory, "tab-new");
+            if (Bookmarks.Any) Add(Bookmarks.Category, "tab-bookmarks");
+            var groups = HandbookTabsPatch.Tabs(tabCategories, null, tabCategories.Contains);
+            if (groups.Length > 0) groups[0].PaddingTop = 18;
+            tabs.AddRange(groups);
+            if (system.Config.HandbookInJournal) tabs.Add(new HandbookTab { Name = Lang.Get("research:tab-handbook"), CategoryCode = JournalDialog.HandbookCategory, PaddingTop = 26 });
+            for (int i = 0; i < tabs.Count; i++) tabs[i].DataInt = i;
+            return tabs.ToArray();
+        }
+
         // ---- Keys and links ----
 
         void TakeOverHandbook()
@@ -145,6 +252,21 @@ namespace Research
             symbol = new JournalSymbol(capi, () => JournalActive, () => HasNews, () => JournalKey, () => system.Config.JournalSymbol, () => { if (!journal.TryClose()) journal.TryOpen(); });
             symbol.TryOpen();
             journal.MarkOutdated();
+
+            journal.Marked = () => inventoryPage?.Outdate();
+            // The inventory lies under a page that is looked up from it, and is there again afterwards
+            journal.OnOpened += UncoverInventory;
+            journal.OnClosed += UncoverInventory;
+            if (capi.Input.HotKeys.TryGetValue(InventoryKey, out HotKey inventoryKey))
+            {
+                ActionConsumable<KeyCombination> toggle = inventoryKey.Handler;
+                capi.Input.SetHotKeyHandler(InventoryKey, combination =>
+                {
+                    if (!InventoryInJournal || !journal.IsOpened()) return toggle?.Invoke(combination) == true;
+                    OpenInventory();
+                    return true;
+                });
+            }
 
             Override("handbook", "research:key-journal", OnJournalKey);
             Override("selectionhandbook", "research:key-examine", OnExamineKey);
@@ -203,7 +325,7 @@ namespace Research
         public void Open(ItemStack stack) => OpenPage(JournalNews.PageOf(stack.Collectible));
 
         /// <summary>The thing that a page of the wiki is about.</summary>
-        ItemStack ThingOf(string pageCode)
+        internal ItemStack ThingOf(string pageCode)
         {
             if (Families.Of(pageCode)?.Versions.Find(one => GuiHandbookItemStackPage.PageCodeForStack(one) == pageCode) is ItemStack stack) return stack;
             string[] split = pageCode.Split('-', 2);

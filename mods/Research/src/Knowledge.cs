@@ -67,7 +67,9 @@ namespace Research
         [ProtoMember(4)] public Dictionary<string, double> Opened = new();
         /// <summary>The day of the newest finding when the journal was last open. The symbol on the screen shows what came later.</summary>
         [ProtoMember(5)] public double? LastVisit;
-        const int MaxOpened = 20000, MaxCodeLength = 300;
+        /// <summary>The pages the player marked to find them again.</summary>
+        [ProtoMember(6)] public List<string> Bookmarks = new();
+        const int MaxOpened = 20000, MaxCodeLength = 300, MaxBookmarks = 2000;
 
         public readonly Dictionary<string, Fact> Facts = new();
         public bool Dirty;
@@ -86,6 +88,7 @@ namespace Research
             LastLooked ??= NewestDay;
             LastVisit ??= NewestDay;
             Opened ??= new();
+            Bookmarks ??= new();
         }
 
         public double NewestDay => Math.Max(Facts.Values.Select(fact => fact.Day).DefaultIfEmpty(-1).Max(), Experiments.Select(entry => entry.Day).DefaultIfEmpty(-1).Max());
@@ -109,6 +112,15 @@ namespace Research
                 Opened.Clear();
             }
             else if (look.Page != null && look.Page.Length <= MaxCodeLength && (Opened.Count < MaxOpened || Opened.ContainsKey(look.Page))) Opened[look.Page] = look.Day;
+            Dirty = true;
+        }
+
+        /// <summary>Sets a bookmark or takes it off.</summary>
+        public void Mark(BookmarkPacket mark)
+        {
+            if (string.IsNullOrEmpty(mark.Page) || mark.Page.Length > MaxCodeLength) return;
+            Bookmarks.Remove(mark.Page);
+            if (mark.On && Bookmarks.Count < MaxBookmarks) Bookmarks.Add(mark.Page);
             Dirty = true;
         }
 

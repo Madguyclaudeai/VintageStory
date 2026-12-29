@@ -21,7 +21,7 @@ namespace Research
 
         public const string NewCategory = "research-new";
         /// <summary>The tab that leads out of the journal. It has no pages of its own.</summary>
-        const string HandbookCategory = "research-handbook";
+        public const string HandbookCategory = "research-handbook";
         /// <summary>A longer list than this is split up by kind.</summary>
         const int LongList = 20;
 
@@ -62,6 +62,8 @@ namespace Research
                 .Select(entry => (entry.facts, entry.collectible, named: Subjects.Named(entry.collectible)))
                 // The game has no words for a few things, such as fire, so there is nothing to list
                 .Where(entry => Subjects.HasName(entry.named) || families?.Of(entry.named) != null)
+                // The item that places a creature is told on the page of the creature
+                .Where(entry => entry.named is not ItemCreature || families?.Of(entry.named) != null)
                 // Leaves that grew and leaves that were placed, or the stages of a crop, are one kind to a player. What was found last stands for all.
                 .GroupBy(entry => (entry.named.ItemClass, entry.named.Code.Domain, entry.named.FirstCodePart(), new ItemStack(entry.named).GetName()))
                 .Select(same => same.OrderByDescending(entry => entry.facts.Max(fact => fact.Day)).ToList())
@@ -87,6 +89,19 @@ namespace Research
                 whole.Page == WikiWholes.AnyCreature ? client.Topics?.Creatures.Any(creature => Leaves(creature, part)) == true : open.Contains(whole.Page);
             if (families?.Wholes is WikiWholes wholes) foreach (ThingPage page in things.Where(page => page.Family != null)) page.IsPart = WikiWholes.IsTucked(page.Family) && wholes.WholesOf(page.Family).Any(whole => IsThere(whole, page.Family));
             pages.AddRange(things.OrderBy(page => page.TextCacheTitle, StringComparer.CurrentCulture));
+
+            // Bookmarks of things that weren't found yet
+            var marked = client?.Bookmarks;
+            if (marked?.Any == true)
+            {
+                var have = pages.Select(marked.CodeOf).ToHashSet();
+                foreach (ItemStack stack in marked.Codes.Where(code => !have.Contains(code)).Select(client.ThingOf).Where(stack => stack != null).ToList())
+                {
+                    if (ThingPage.TryMake(capi, new() { new ThingVersion(new() { stack.Collectible }, new()) }, seen, families?.Of(stack)) is not ThingPage page) continue;
+                    page.Unfound = true;
+                    pages.Add(page);
+                }
+            }
 
             var news = JournalNews.Of(capi.World, book, content, recipes);
             foreach (INewPage page in pages) page.IsNew = page.Codes.Any(news.ContainsKey);
@@ -116,29 +131,33 @@ namespace Research
 
         // ---- Tabs ----
 
-        /// <summary>What part of a tab a page is in: the kind of page among the new ones, else one of the wiki's groups.</summary>
-        static string PartOf(GuiHandbookPage page, string main) =>
-            main != NewCategory ? WikiFamilies.GroupOf(page.CategoryCode) : page is not ThingPage thing ? GuideCategory : thing.WasFound ? ThingCategory : MakeCategory;
+        /// <summary>What part of the new pages a page is in.</summary>
+        static string PartOf(GuiHandbookPage page) =>
+            page is not ThingPage thing ? GuideCategory : thing.WasFound ? ThingCategory : MakeCategory;
 
         /// <summary>The tabs at the top have pages of all categories. The others are the categories of the wiki.</summary>
         bool IsIn(GuiHandbookPage page, string main) => main switch
         {
             NewCategory => fresh?.Contains(page) == true,
-            MakeCategory => page is ThingPage { CanMake: true },
+            Bookmarks.Category => Marks?.Has(page) == true,
             _ => WikiFamilies.IsIn(page, main)
         };
+
+        /// <summary>The library is shared, and has no bookmarks.</summary>
+        Bookmarks Marks => this is LibraryDialog ? null : ResearchSystem.Of(capi)?.Client?.Bookmarks;
+        /// <summary>Called when the player set a bookmark or took one off.</summary>
+        public Action Marked;
 
         IEnumerable<GuiHandbookPage> PagesOf(string main) => AllPages(this).Where(page => !page.IsDuplicate && IsIn(page, main));
 
         /// <summary>What a tab at the top is split up into. Nothing if its list is short.</summary>
         List<string> PartsOf(string main)
         {
-            if (main is not (NewCategory or MakeCategory)) return new();
+            if (main != NewCategory) return new();
             var pages = PagesOf(main).ToList();
             if (pages.Count <= LongList) return new();
-            var there = pages.Select(page => PartOf(page, main)).ToHashSet();
-            var order = main == NewCategory ? new[] { ThingCategory, GuideCategory, MakeCategory } : WikiFamilies.Groups.Select(group => group.Code);
-            var parts = order.Where(there.Contains).ToList();
+            var there = pages.Select(page => PartOf(page)).ToHashSet();
+            var parts = new[] { ThingCategory, GuideCategory, MakeCategory }.Where(there.Contains).ToList();
             return parts.Count > 1 ? parts : new();
         }
 
@@ -147,8 +166,8 @@ namespace Research
         {
             string[] split = (code ?? NewCategory).Split('/');
             string main = split[0];
-            if (main == NewCategory && !(fresh?.Count > 0) || main == MakeCategory && !PagesOf(main).Any()) main = GuideCategory;
-            if (main is not (NewCategory or MakeCategory))
+            if (main == NewCategory && !(fresh?.Count > 0) || main == Bookmarks.Category && !PagesOf(main).Any()) main = GuideCategory;
+            if (main != NewCategory)
             {
                 if (PagesOf(main).Any()) return main;
                 // The first of its group with something in it
@@ -162,7 +181,7 @@ namespace Research
         protected virtual bool Belongs(GuiHandbookPage page, string code)
         {
             string[] split = code.Split('/');
-            return IsIn(page, split[0]) && (split.Length == 1 || PartOf(page, split[0]) == split[1]);
+            return IsIn(page, split[0]) && (split.Length == 1 || PartOf(page) == split[1]);
         }
 
         /// <summary>Leaves only the pages of the open tab in the list.</summary>
@@ -181,15 +200,24 @@ namespace Research
         {
             string code = Resolve(currentCatgoryCode), open = code.Split('/')[0];
             var tabs = new List<GuiTab>();
+            int gap = 6;
             void Add(string main, string name)
             {
                 var parts = main == open ? PartsOf(main) : new();
-                tabs.Add(parts.Count > 0 ? new GroupTab { Name = name, CategoryCode = main, PaddingTop = tabs.Count == 0 ? 0 : 6 } : new HandbookTab { Name = name, CategoryCode = main, PaddingTop = tabs.Count == 0 ? 0 : 6 });
+                HandbookTab tab = parts.Count > 0 ? new GroupTab() : new HandbookTab();
+                (tab.Name, tab.CategoryCode, tab.PaddingTop) = (name, main, tabs.Count == 0 ? 0 : gap);
+                gap = 6;
+                tabs.Add(tab);
                 foreach (string part in parts)
                 {
-                    string key = main == MakeCategory ? "group-" + part : part switch { GuideCategory => "new-guides", ThingCategory => "new-things", _ => "new-make" };
+                    string key = part switch { GuideCategory => "new-guides", ThingCategory => "new-things", _ => "new-make" };
                     tabs.Add(new HandbookTab { Name = HandbookTabsPatch.Inside + Lang.Get("research:" + key), CategoryCode = main + "/" + part });
                 }
+            }
+            if (this is not LibraryDialog && ResearchSystem.Of(capi)?.Client?.InventoryInJournal == true)
+            {
+                Add(InventoryPage.Category, Lang.Get("research:tab-inventory"));
+                gap = 18;
             }
             if (fresh?.Count > 0)
             {
@@ -197,11 +225,11 @@ namespace Research
                 int count = fresh.Count(page => ((INewPage)page).IsNew);
                 Add(NewCategory, count == 0 ? Lang.Get("research:tab-new") : Lang.Get("research:tab-news", Lang.Get("research:tab-new"), count));
             }
-            if (PagesOf(MakeCategory).Any()) Add(MakeCategory, Lang.Get("research:tab-make"));
+            if (PagesOf(Bookmarks.Category).Any()) Add(Bookmarks.Category, Lang.Get("research:tab-bookmarks"));
             // The rest is as in the wiki
             var there = AllPages(this).Where(page => !page.IsDuplicate && WikiFamilies.IsIn(page, page.CategoryCode)).Select(page => page.CategoryCode).ToHashSet();
             if (PagesOf(WikiFamilies.AllBlocks).Any()) there.Add(WikiFamilies.AllBlocks);
-            var groups = HandbookTabsPatch.Tabs(there, open is NewCategory or MakeCategory ? null : open, there.Contains);
+            var groups = HandbookTabsPatch.Tabs(there, open is NewCategory or Bookmarks.Category ? null : open, there.Contains);
             if (groups.Length > 0 && tabs.Count > 0) groups[0].PaddingTop = 18;
             tabs.AddRange(groups);
             if (ResearchSystem.Of(capi).Config.HandbookInJournal) tabs.Add(new HandbookTab { Name = Lang.Get("research:tab-handbook"), CategoryCode = HandbookCategory, PaddingTop = 26 });
@@ -214,6 +242,11 @@ namespace Research
         {
             // The vanilla version remembers the tab for the vanilla handbook, which has other ones
             string category = ((HandbookTab)tab).CategoryCode;
+            if (category == InventoryPage.Category)
+            {
+                capi.Event.EnqueueMainThreadTask(() => ResearchSystem.Of(capi).Client.OpenInventory(), "openinventory");
+                return;
+            }
             if (category == HandbookCategory)
             {
                 // Not from within the click, which this window is still working through
@@ -267,7 +300,7 @@ namespace Research
 
         // ---- The window ----
 
-        const double PageWidth = 500, TabsWidth = 200, SearchHeight = 30, Gap = 10, Bar = 20, Top = 18;
+        const double PageWidth = JournalFrame.PageWidth, TabsWidth = JournalFrame.TabsWidth, SearchHeight = JournalFrame.SearchHeight, Gap = JournalFrame.Gap, Bar = JournalFrame.Bar, Top = JournalFrame.Top;
 
         /// <summary>The game's handbook has one window for the list and one for a page. The journal has both side by side, so this stands in for the first.</summary>
         [HarmonyPatch(typeof(GuiDialogHandbook), nameof(initOverviewGui))]
@@ -290,11 +323,10 @@ namespace Research
             bool typing = search == null || search.HasFocus;
             float scrolled = overviewGui?.GetScrollbar("scrollbar")?.CurrentYPosition ?? 0;
 
-            // As much as the screen has room for
-            double screenWidth = capi.Render.FrameWidth / RuntimeEnv.GUIScale, screenHeight = capi.Render.FrameHeight / RuntimeEnv.GUIScale;
-            double width = GameMath.Clamp(screenWidth - TabsWidth - PageWidth - 130, 180, 270);
-            listHeight = GameMath.Clamp(screenHeight - 70 - 170, 460, 640);
-            double listTop = Top + SearchHeight + Gap, pageLeft = width + Bar + 3 * Gap, pageHeight = listHeight + SearchHeight + Gap;
+            JournalFrame frame = JournalFrame.For(capi);
+            double width = frame.ListWidth;
+            listHeight = frame.ListHeight;
+            double listTop = Top + SearchHeight + Gap, pageLeft = frame.PageLeft, pageHeight = frame.PageHeight;
 
             ElementBounds searchBounds = ElementBounds.Fixed(0, Top, width + Bar + Gap, SearchHeight);
             ElementBounds listBounds = ElementBounds.Fixed(3, listTop + 3, width, listHeight);
@@ -304,7 +336,7 @@ namespace Research
             ElementBounds textBounds = ElementBounds.Fixed(pageLeft + 8, Top + 3, PageWidth, pageHeight);
             ElementBounds pageClip = textBounds.ForkBoundingParent();
             ElementBounds pageBar = ElementBounds.Fixed(pageLeft + PageWidth + 12 + 4, Top, Bar, pageHeight + 6);
-            double right = pageLeft + PageWidth + 12 + 4 + Bar, under = Top + pageHeight + 6 + Gap;
+            double right = frame.Right, under = frame.Under;
             ElementBounds backBounds = ElementBounds.Fixed((int)pageLeft, (int)under).WithFixedPadding(20, 4);
             ElementBounds closeBounds = ElementBounds.Fixed(right - 110, under, 70, 21).WithFixedPadding(20, 4);
 
@@ -332,7 +364,11 @@ namespace Research
                     .AddVerticalScrollbar(OnNewScrollbarvalueOverviewPage, listBar, "scrollbar")
                     .AddInset(pageInset, 3)
                     .BeginClip(pageClip);
-            if (Open != null) ComposePage(Open, gui, textBounds, OpenDetailPageFor);
+            if (Open is GuiHandbookPage shown)
+            {
+                ComposePage(shown, gui, textBounds, OpenDetailPageFor);
+                if (Marks != null) BookmarkMark.AddTo(gui.GetRichtext("richtext"), capi, shown, on => MarkSet(shown, on));
+            }
             else gui.AddRichtext(Lang.Get("research:journal-pick"), CairoFont.WhiteSmallText().WithLineHeightMultiplier(1.2), textBounds, "richtext");
             gui.EndClip()
                     .AddVerticalScrollbar(ScrollPage, pageBar, "pagescrollbar")
@@ -362,6 +398,17 @@ namespace Research
             float at = Open == null ? 0 : browseHistory.Peek().PosY;
             gui.GetScrollbar("pagescrollbar").CurrentYPosition = at;
             ScrollPage(gui.GetScrollbar("pagescrollbar").CurrentYPosition);
+        }
+
+        /// <summary>Shows a page's new or removed bookmark, on the page and in the tabs.</summary>
+        void MarkSet(GuiHandbookPage page, bool on)
+        {
+            // Something that was only looked up is listed among the bookmarks, and nowhere else
+            if (page is ThingPage { WasFound: false, CanMake: false } thing) (thing.Unfound, thing.Unlisted) = (on, !on);
+            Marked?.Invoke();
+            if (!IsOpened()) return;
+            Compose();
+            if (!Searching) FilterItems();
         }
 
         void ScrollList(float to)
@@ -468,8 +515,8 @@ namespace Research
             Compose();
         }
 
-        protected virtual string TabOf(GuiHandbookPage page) => page is not ThingPage { IsPart: true } part ? page.CategoryCode :
-            fresh?.Contains(page) == true ? NewCategory + "/" + PartOf(page, NewCategory) : part.Stack.Block != null ? WikiFamilies.AllBlocks : page.CategoryCode;
+        protected virtual string TabOf(GuiHandbookPage page) => page is not ThingPage part || !part.IsPart && !part.Unfound ? page.CategoryCode :
+            part.Unfound ? Bookmarks.Category : fresh?.Contains(page) == true ? NewCategory + "/" + PartOf(page) : part.Stack.Block != null ? WikiFamilies.AllBlocks : page.CategoryCode;
 
         public override bool OpenDetailPageFor(string pageCode)
         {
@@ -511,6 +558,24 @@ namespace Research
             currentCatgoryCode = null;
             Compose();
             overviewGui.GetTextInput("searchField").SetValue(text);
+        }
+    }
+
+    /// <summary>The measures of the journal's window, the same for all its tabs.</summary>
+    public record JournalFrame(double ListWidth, double ListHeight)
+    {
+        public const double PageWidth = 500, TabsWidth = 200, SearchHeight = 30, Gap = 10, Bar = 20, Top = 18;
+        public double PageLeft => ListWidth + Bar + 3 * Gap;
+        public double PageHeight => ListHeight + SearchHeight + Gap;
+        public double Right => PageLeft + PageWidth + 12 + 4 + Bar;
+        /// <summary>Where the buttons are.</summary>
+        public double Under => Top + PageHeight + 6 + Gap;
+
+        /// <summary>As much as the screen has room for.</summary>
+        public static JournalFrame For(ICoreClientAPI capi)
+        {
+            double screenWidth = capi.Render.FrameWidth / RuntimeEnv.GUIScale, screenHeight = capi.Render.FrameHeight / RuntimeEnv.GUIScale;
+            return new(GameMath.Clamp(screenWidth - TabsWidth - PageWidth - 130, 180, 270), GameMath.Clamp(screenHeight - 70 - 170, 460, 640));
         }
     }
 
@@ -771,6 +836,8 @@ namespace Research
         public bool IsWhole { get; private set; }
         /// <summary>Only looked up, not found.</summary>
         public bool Unlisted;
+        /// <summary>Only looked up, and marked with a bookmark, so it is listed there.</summary>
+        public bool Unfound;
         public override bool IsDuplicate => Unlisted || base.IsDuplicate;
 
         /// <summary>Null for the few things, such as a bowl with a meal, that the game can't describe without what is in them.</summary>

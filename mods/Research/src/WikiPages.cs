@@ -106,7 +106,7 @@ namespace Research
         public static bool IsCrafted(string category) => GroupOf(CategoryPrefix + category) is "food" or "gear" or "construction" or "materials";
 
         /// <summary>Whether a page is listed in a category.</summary>
-        public static bool IsIn(GuiHandbookPage page, string category) => category == AllBlocks ? page is GuiHandbookItemStackPage { Stack.Block: not null } : page.CategoryCode == category && page is not ThingPage { IsPart: true };
+        public static bool IsIn(GuiHandbookPage page, string category) => page is not ThingPage { Unfound: true } && (category == AllBlocks ? page is GuiHandbookItemStackPage { Stack.Block: not null } : page.CategoryCode == category && page is not ThingPage { IsPart: true });
 
         /// <summary>The kinds of things.</summary>
         public static readonly string[] Categories = Groups.SelectMany(group => group.Categories).Where(code => code.StartsWith(CategoryPrefix)).Select(code => code.Substring(CategoryPrefix.Length)).ToArray();
@@ -376,18 +376,18 @@ namespace Research
             WikiFamilyPage.SearchWords = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             if (__instance is GuiDialogSurvivalHandbook && WikiFamilyPage.SearchWords.Length == 0) ___currentCatgoryCode ??= HandbookTabsPatch.First;
             __state = ___currentCatgoryCode;
-            if (WikiFamilyPage.SearchWords.Length > 0 || __instance is JournalDialog || __state == WikiFamilies.AllBlocks) ___currentCatgoryCode = null;
+            if (WikiFamilyPage.SearchWords.Length > 0 || __instance is JournalDialog || __state is WikiFamilies.AllBlocks or Bookmarks.Category) ___currentCatgoryCode = null;
         }
 
         /// <summary>Marks the tab whose pages are listed. The game doesn't when the tab was clicked next to an open page, or when a link starts a search.</summary>
-        static void Postfix(GuiDialogHandbook __instance, GuiTab[] ___tabs, GuiComposer ___overviewGui, List<IFlatListItem> ___shownHandbookPages, double ___listHeight, ref string ___currentCatgoryCode, string __state)
+        static void Postfix(GuiDialogHandbook __instance, ICoreClientAPI ___capi, GuiTab[] ___tabs, GuiComposer ___overviewGui, List<IFlatListItem> ___shownHandbookPages, double ___listHeight, ref string ___currentCatgoryCode, string __state)
         {
             ___currentCatgoryCode = __state;
             bool searching = WikiFamilyPage.SearchWords.Length > 0;
             if (!searching) (__instance as JournalDialog)?.Narrow();
-            if (!searching && __instance is GuiDialogSurvivalHandbook && __state == WikiFamilies.AllBlocks)
+            if (!searching && __instance is GuiDialogSurvivalHandbook && __state is WikiFamilies.AllBlocks or Bookmarks.Category)
             {
-                ___shownHandbookPages.RemoveAll(page => !WikiFamilies.IsIn((GuiHandbookPage)page, __state));
+                ___shownHandbookPages.RemoveAll(page => __state == Bookmarks.Category ? ResearchSystem.Of(___capi)?.Client?.Bookmarks.Has((GuiHandbookPage)page) != true : !WikiFamilies.IsIn((GuiHandbookPage)page, __state));
                 if (___overviewGui?.GetFlatList("stacklist") is GuiElementFlatList list)
                 {
                     list.CalcTotalHeight();
@@ -437,10 +437,22 @@ namespace Research
         /// <summary>Stands before the names of what is inside a group.</summary>
         public const string Inside = "•  ";
 
-        static void Postfix(ref GuiTab[] __result, ref int curTab, List<string> ___categoryCodes, string ___currentCatgoryCode)
+        static void Postfix(ICoreClientAPI ___capi, ref GuiTab[] __result, ref int curTab, List<string> ___categoryCodes, string ___currentCatgoryCode)
         {
-            __result = Tabs(___categoryCodes, ___currentCatgoryCode ?? First);
-            curTab = Math.Max(IndexOf(__result, ___currentCatgoryCode), IndexOf(__result, First));
+            bool marked = ResearchSystem.Of(___capi)?.Client?.Bookmarks.Any == true;
+            // The last bookmark may be gone, or the game may remember the tab from another world
+            string open = ___currentCatgoryCode == null || ___currentCatgoryCode == Bookmarks.Category && !marked ? First : ___currentCatgoryCode;
+            __result = Tabs(___categoryCodes, open);
+            if (marked) __result = WithBookmarks(__result);
+            curTab = Math.Max(IndexOf(__result, open), 0);
+        }
+
+        static GuiTab[] WithBookmarks(GuiTab[] tabs)
+        {
+            tabs[0].PaddingTop = 18;
+            tabs = tabs.Prepend(new HandbookTab { CategoryCode = Bookmarks.Category, Name = Lang.Get("research:tab-bookmarks") }).ToArray();
+            for (int i = 0; i < tabs.Length; i++) tabs[i].DataInt = i;
+            return tabs;
         }
 
         /// <summary>The tab that lists this category. Not the heading of a group, which only leads to one.</summary>
@@ -452,7 +464,7 @@ namespace Research
         public static GuiTab[] Tabs(IEnumerable<string> codes, string open, System.Func<string, bool> has = null)
         {
             var others = codes.Where(code => code != "stack" && !WikiFamilies.Groups.Any(group => group.Categories.Contains(code))).ToList();
-            string openGroup = open == null ? null : WikiFamilies.GroupOf(open);
+            string openGroup = open is null or Bookmarks.Category ? null : WikiFamilies.GroupOf(open);
             var tabs = new List<GuiTab>();
             foreach (var (group, all) in WikiFamilies.Groups)
             {

@@ -22,6 +22,7 @@ namespace Research
         [ProtoMember(4)] public double LastLooked;
         [ProtoMember(5)] public Dictionary<string, double> Opened;
         [ProtoMember(6)] public double LastVisit;
+        [ProtoMember(7)] public List<string> Bookmarks;
     }
 
     /// <summary>Client to server: the player takes a close look at something.</summary>
@@ -78,6 +79,7 @@ namespace Research
                 packet.Day = System.Math.Min(packet.Day, book.NewestDay);
                 book.Look(packet);
             });
+            channel.SetMessageHandler<BookmarkPacket>((player, packet) => BookOf(player.PlayerUID).Mark(packet));
             sapi.Event.PlayerJoin += SendAll;
             sapi.Event.PlayerDeath += OnPlayerDeath;
             sapi.Event.GameWorldSave += Save;
@@ -130,7 +132,8 @@ namespace Research
         public void Forget(string uid)
         {
             Observers.ForgetNoticed();
-            books[uid] = new KnowledgeBook { Dirty = true, LastLooked = -1, LastVisit = -1 };
+            // Bookmarks aren't knowledge
+            books[uid] = new KnowledgeBook { Dirty = true, LastLooked = -1, LastVisit = -1, Bookmarks = BookOf(uid).Bookmarks };
             Resend(uid);
         }
 
@@ -169,7 +172,7 @@ namespace Research
         {
             KnowledgeBook book = BookOf(player.PlayerUID);
             outgoing.Remove(player.PlayerUID);
-            channel.SendPacket(new KnowledgePacket { Config = Config, Facts = book.Facts.Values.ToList(), Experiments = book.Experiments, LastLooked = book.LastLooked ?? -1, Opened = book.Opened, LastVisit = book.LastVisit ?? -1 }, player);
+            channel.SendPacket(new KnowledgePacket { Config = Config, Facts = book.Facts.Values.ToList(), Experiments = book.Experiments, LastLooked = book.LastLooked ?? -1, Opened = book.Opened, LastVisit = book.LastVisit ?? -1, Bookmarks = book.Bookmarks }, player);
             channel.SendPacket(nature ??= new CreaturePacket { Creatures = WikiCreature.Collect(sapi), Places = WikiPlace.Collect(sapi) }, player);
         }
 
