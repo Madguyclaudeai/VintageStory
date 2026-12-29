@@ -29,7 +29,8 @@
     "links": { "item-firestarter": "research:link-firestarter", "wiki-firepit": "research:link-firepit", "wiki-table-fuels": "research:link-fuels" },
     "sections": [
       { "when": ["*|observed/burns", "*|observed/drygrass", "*|observed/stick", "*|fuel"], "text": "research:page-fire-1" },
-      { "when": ["*|fuel"], "hint": "research:page-fire-2", "text": "research:page-fire-2" },
+      { "when": ["*|fuel"], "hint": "research:page-fire-2", "text": "research:page-fire-2",
+        "swaps": [{ "block": "foodandcooking:spit", "unlessSetting": "openFireCooking", "text": "research:page-fire-2-spit", "links": { "block-foodandcooking:spit": "research:link-spit" } }] },
       { "when": ["*|heat", "*|becomes/fire"], "hint": "research:page-fire-3", "text": "research:page-fire-3" }
     ]
   },

@@ -34,6 +34,11 @@ namespace Research
         public string[] When = Array.Empty<string>();
         /// <summary>All of these are needed as well.</summary>
         public string[] All = Array.Empty<string>();
+        /// <summary>The first that applies takes the place of the text.</summary>
+        public SectionSwap[] Swaps = Array.Empty<SectionSwap>();
+
+        public SectionSwap SwapIn(IWorldAccessor world) => Swaps.FirstOrDefault(swap => swap.Applies(world));
+        public string TextIn(IWorldAccessor world) => SwapIn(world)?.Text ?? Text;
 
         public bool IsUnlocked(KnowledgeBook book) =>
             (When.Length == 0 || When.Any(book.Matches)) && All.All(book.Matches);

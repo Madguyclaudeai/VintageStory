@@ -63,6 +63,7 @@ namespace Research
             Section("knapping", Knapping);
             Section("player patches", PlayerPatches);
             Section("heat", Heat);
+            Section("spit", Spit);
             Section("alloy", Alloy);
             Section("lab", Lab);
             Section("ideas", Ideas);
@@ -91,14 +92,14 @@ namespace Research
         void Content()
         {
             Check("pages and observations loaded", system.Content.Pages.Count >= 7 && system.Content.Observations.Count >= 10, system.Content.Pages.Count + " pages, " + system.Content.Observations.Count + " observations");
-            var keys = system.Content.Pages.SelectMany(page => page.Sections.SelectMany(section => new[] { section.Text, section.Hint }).Append(page.Title))
+            var keys = system.Content.Pages.SelectMany(page => page.Sections.SelectMany(section => new[] { section.Text, section.Hint }.Concat(section.Swaps.SelectMany(swap => swap.Links.Values.Append(swap.Text)))).Append(page.Title))
                 .Concat(system.Content.Observations.Select(observation => observation.Text))
                 .Concat(new[] { "sealed", "leaking", "done" }.Select(stage => "research:log-charcoalpit-" + stage))
                 .Concat(new[] { "fired", "exposed", "wentout" }.Select(stage => "research:log-pitkiln-" + stage))
                 .Concat(system.Content.Tests.SelectMany(test => new[] { test.PartName, test.RestName }))
                 .Concat(LabTexts)
                 .Concat(system.Content.Pages.SelectMany(page => page.Links.Values))
-                .Concat(new[] { "tab-new", "tab-news", "tab-read", "new-guides", "new-things", "new-make", "group-other", "tab-guides", "tab-bookmarks", "bookmark-add", "bookmark-remove", "craft-help", "tab-inventory", "cmd-journaltab", "tab-character", "charactertab-needs", "tab-map", "tab-lore", "window-out", "window-back", "sidetab-on", "sidetab-off", "sidetab-failed", "journaltab-unknown", "craft-ready", "craft-ready-none", "craft-almost", "craft-almost-none", "craft-bookmarked", "craft-kinds", "craft-count", "craft-litres", "craft-missing", "craft-missing-more", "craft-missing-litres", "craft-at-grid", "craft-at-bench", "craft-at-knapping", "craft-at-clayforming", "craft-at-smithing", "craft-at-barrel", "tab-all", "tab-handbook", "journal-get", "journal-pick", "page-log", "page-logquad", "page-debarkedlog", "page-leaves", "list-placed", "list-growing", "make-grid", "get-cast", "get-heated", "get-melted", "get-alloyed", "get-ground", "get-crushed", "get-aged", "get-blocks", "get-creatures", "get-nowhere", "get-grey", "tools-grey", "journal-kinds", "journal-kinds-all", "part-kinds", "part-rows", "part-more", "part-recipe", "part-drops", "part-sources", "part-uses", "part-burning", "part-block", "part-whole", "part-animal", "part-sorting", "sorting-place", "sorting-tab", "sorting-written", "creature-remains", "part-of", "part-parts", "page-mushroom", "page-flower", "page-fruittree", "page-remains", "part-item", "part-craft", "part-kindsmore", "part-readmore", "group-flora", "group-fauna", "group-geology", "group-food", "group-gear", "group-construction", "group-materials", "group-blocks", "part-burning-how", "part-hunt", "part-creatures", "journal-wiki", "make-knapping", "make-clayforming", "make-smithing", "make-barrel", "make-barrel-sealed", "page-unknown", "list-new", "tab-news", "tab-read", "page-links", "wiki-held", "wiki-unheld", "wiki-unheld-get", "wiki-unheld-break", "wiki-canmake", "wiki-mainuse", "wiki-mainuse-more", "wiki-mainuse-fire", "wiki-now", "wiki-now-1", "fit-hand", "tools-collect", "whole-bush", "get-plain", "get-about", "get-chance", "get-rare", "purpose-crop", "purpose-pick", "purpose-dig", "purpose-mine", "purpose-chop", "purpose-cut", "purpose-take", "crop-ripe", "crop-wait", "crop-break", "crop-gives-ripe", "crop-gives-stage", "crop-gives-early", "crop-gives-nothing", "crop-wild", "crop-grows", "nutrient-n", "nutrient-p", "nutrient-k", "whole-yes", "whole-some", "whole-loose", "whole-repaired", "whole-shatters", "whole-reeds", "whole-no", "whole-nothing", "get-line", "get-more", "get-break", "get-break-with", "get-pickup", "get-harvest", "get-harvest-with", "get-ripe", "get-cutting", "get-root", "fit-right", "fit-right-tier", "fit-works", "fit-loses", "fit-faster", "fit-several", "tool-hand" }.Select(key => "research:" + key))
+                .Concat(new[] { "tab-new", "tab-news", "tab-read", "new-guides", "new-things", "new-make", "group-other", "tab-guides", "tab-bookmarks", "bookmark-add", "bookmark-remove", "craft-help", "tab-inventory", "cmd-journaltab", "tab-character", "charactertab-needs", "tab-map", "tab-lore", "window-out", "window-back", "sidetab-on", "sidetab-off", "sidetab-failed", "journaltab-unknown", "craft-ready", "craft-ready-none", "craft-almost", "craft-almost-none", "craft-bookmarked", "craft-kinds", "craft-count", "craft-litres", "craft-missing", "craft-missing-more", "craft-missing-litres", "craft-at-grid", "craft-at-bench", "craft-at-knapping", "craft-at-clayforming", "craft-at-smithing", "craft-at-barrel", "tab-all", "tab-handbook", "journal-get", "journal-pick", "page-log", "page-logquad", "page-debarkedlog", "page-leaves", "list-placed", "list-growing", "make-grid", "get-cast", "get-heated", "get-spit", "get-melted", "get-alloyed", "get-ground", "get-crushed", "get-aged", "get-blocks", "get-creatures", "get-nowhere", "get-grey", "tools-grey", "journal-kinds", "journal-kinds-all", "part-kinds", "part-rows", "part-more", "part-recipe", "part-drops", "part-sources", "part-uses", "part-burning", "part-block", "part-whole", "part-animal", "part-sorting", "sorting-place", "sorting-tab", "sorting-written", "creature-remains", "part-of", "part-parts", "page-mushroom", "page-flower", "page-fruittree", "page-remains", "part-item", "part-craft", "part-kindsmore", "part-readmore", "group-flora", "group-fauna", "group-geology", "group-food", "group-gear", "group-construction", "group-materials", "group-blocks", "part-burning-how", "part-hunt", "part-creatures", "journal-wiki", "make-knapping", "make-clayforming", "make-smithing", "make-barrel", "make-barrel-sealed", "page-unknown", "list-new", "tab-news", "tab-read", "page-links", "wiki-held", "wiki-unheld", "wiki-unheld-get", "wiki-unheld-break", "wiki-canmake", "wiki-mainuse", "wiki-mainuse-more", "wiki-mainuse-fire", "wiki-now", "wiki-now-1", "fit-hand", "tools-collect", "whole-bush", "get-plain", "get-about", "get-chance", "get-rare", "purpose-crop", "purpose-pick", "purpose-dig", "purpose-mine", "purpose-chop", "purpose-cut", "purpose-take", "crop-ripe", "crop-wait", "crop-break", "crop-gives-ripe", "crop-gives-stage", "crop-gives-early", "crop-gives-nothing", "crop-wild", "crop-grows", "nutrient-n", "nutrient-p", "nutrient-k", "whole-yes", "whole-some", "whole-loose", "whole-repaired", "whole-shatters", "whole-reeds", "whole-no", "whole-nothing", "get-line", "get-more", "get-break", "get-break-with", "get-pickup", "get-harvest", "get-harvest-with", "get-ripe", "get-cutting", "get-root", "fit-right", "fit-right-tier", "fit-works", "fit-loses", "fit-faster", "fit-several", "tool-hand" }.Select(key => "research:" + key))
                 .Concat(system.Content.Categories.Select(category => category.Title)).Concat(system.Content.Questions.Select(question => question.Text))
                 .Concat(new[] { "title", "tab-topics", "no-room", "no-shelves", "packed", "added", "about-title", "about-1", "about-count", "about-authors", "about-author", "questions-title", "questions-1", "questions-none", "things", "layout", "alloys", "bars", "open", "topics", "siblings", "written" }.Select(key => "research:library-" + key))
                 .Concat(Enum.GetNames<EnumTool>().Select(tool => "research:tool-" + tool.ToLowerInvariant()));
@@ -318,6 +319,50 @@ namespace Research
             firepit.InputStackTemp = 600;
             firepit.smeltItems();
             Check("only people nearby learn from a fire", Book.Get("item:game:ingot-tin", "heat").High == 600 && Server.BookOf(FarUid).Facts.Count == 0);
+        }
+
+        /// <summary>Food on the spit of Food and Cooking, if it is there: slot by slot, and as a dish.</summary>
+        void Spit()
+        {
+            JournalSection use = system.Content.Pages.Find(page => page.Code == "fire").Sections[1];
+            if (sapi.World.GetBlock(new AssetLocation("foodandcooking:spit")) is not Block spit)
+            {
+                Check("without a spit, food cooks on the fire", use.TextIn(sapi.World) == use.Text && !SpitCooking.NeededFor(sapi.World, Item("redmeat-raw")));
+                return;
+            }
+            Check("the journal tells about the spit", use.TextIn(sapi.World) == "research:page-fire-2-spit" && SpitCooking.NeededFor(sapi.World, Item("redmeat-raw")) && !SpitCooking.NeededFor(sapi.World, Item("dough-spelt")));
+            bool before = sapi.World.Config.GetAsBool("openFireCooking");
+            sapi.World.Config.SetBool("openFireCooking", true);
+            Check("not when the open fire is allowed", use.TextIn(sapi.World) == use.Text && !SpitCooking.NeededFor(sapi.World, Item("redmeat-raw")));
+            sapi.World.Config.SetBool("openFireCooking", before);
+
+            ItemStack meat = Item("redmeat-raw", 2);
+            float cooksAt = meat.Collectible.CombustibleProps.MeltingPoint;
+            string cooked = Subjects.Of(meat.Collectible.CombustibleProps.SmeltedStack.ResolvedItemstack);
+            BlockEntityFirepit firepit = Firepit(1);
+            firepit.inputSlot.Itemstack = new ItemStack(spit);
+            firepit.otherCookingSlots[0].Itemstack = meat;
+            firepit.otherCookingSlots[1].Itemstack = Item("cattailroot");
+            firepit.InputStackTemp = cooksAt - 10;
+            firepit.heatInput(0.01f);
+            Fact heat = Book.Get("item:game:redmeat-raw", "heat");
+            Check("raw on the spit is a lower bound", heat?.Low < cooksAt && heat.High == null, heat == null ? null : JournalText(heat));
+            firepit.InputStackTemp = cooksAt + 30;
+            firepit.smeltItems();
+            heat = Book.Get("item:game:redmeat-raw", "heat");
+            Check("cooking it closes the range", heat?.High > cooksAt && heat.Low < cooksAt, heat == null ? null : JournalText(heat));
+            Check("what each slot becomes is noted", Book.Get("item:game:redmeat-raw", "becomes/fire")?.Value == cooked && Book.Get("item:game:cattailroot", "becomes/fire") != null, Book.Get("item:game:cattailroot", "becomes/fire")?.Value);
+            Check("the spit itself becomes nothing", !Book.Facts.Values.Any(fact => fact.Subject == Subjects.Of(new ItemStack(spit)) && fact.Property.StartsWith("becomes")));
+
+            firepit = Firepit(3);
+            firepit.inputSlot.Itemstack = new ItemStack(spit);
+            firepit.otherCookingSlots[0].Itemstack = Item("redmeat-raw");
+            firepit.otherCookingSlots[1].Itemstack = Item("vegetable-carrot");
+            firepit.InputStackTemp = 200;
+            firepit.smeltItems();
+            string dish = firepit.outputStack == null ? null : Subjects.Of(firepit.outputStack);
+            Fact made = Book.Facts.Values.FirstOrDefault(fact => fact.Subject == dish && fact.Property.StartsWith("crafted/"));
+            Check("a dish notes what went into it", made?.Value == "item:game:redmeat-raw,item:game:vegetable-carrot", dish + ": " + made?.Value);
         }
 
         static string JournalText(Fact heat) => ThingPage.DescribeHeat(heat);

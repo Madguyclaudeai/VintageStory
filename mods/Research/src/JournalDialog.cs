@@ -632,24 +632,23 @@ namespace Research
     public class GuidePage : TextPage
     {
         /// <param name="links">Whether links to the handbook lead anywhere.</param>
-        public GuidePage(ICoreClientAPI capi, JournalPageDef def, KnowledgeBook book, bool links = false) : base(capi, def.Code, JournalDialog.GuideCategory, Lang.Get(def.Title), ComposeText(def, book, links && ResearchSystem.Of(capi).Config.HandbookInJournal)) { }
+        public GuidePage(ICoreClientAPI capi, JournalPageDef def, KnowledgeBook book, bool links = false) : base(capi, def.Code, JournalDialog.GuideCategory, Lang.Get(def.Title), ComposeText(capi.World, def, book, links && ResearchSystem.Of(capi).Config.HandbookInJournal)) { }
 
-        GuidePage(ICoreClientAPI capi, JournalPageDef def) : base(capi, def.Code, JournalDialog.GuideCategory, Lang.Get(def.Title), string.Join("\n\n", def.Sections.Where(section => section.Text != null).Select(section => Lang.Get(section.Text)))) { }
+        GuidePage(ICoreClientAPI capi, JournalPageDef def) : base(capi, def.Code, JournalDialog.GuideCategory, Lang.Get(def.Title), string.Join("\n\n", def.Sections.Where(section => section.Text != null).Select(section => Lang.Get(section.TextIn(capi.World))))) { }
 
         /// <summary>The same pages with everything on them, for the wiki.</summary>
         public static IEnumerable<GuidePage> Whole(ICoreClientAPI capi) => (ResearchSystem.Of(capi)?.Content.Pages ?? new()).Select(def => new GuidePage(capi, def));
 
-        static string ComposeText(JournalPageDef def, KnowledgeBook book, bool links)
+        static string ComposeText(IWorldAccessor world, JournalPageDef def, KnowledgeBook book, bool links)
         {
             var parts = new List<string>();
             foreach (JournalSection section in def.Sections)
             {
-                if (section.IsUnlocked(book)) parts.Add(Lang.Get(section.Text));
-                else if (section.Hint == section.Text) parts.Add(Lang.Get(section.Text));
+                if (section.IsUnlocked(book) || section.Hint == section.Text) parts.Add(Lang.Get(section.TextIn(world)));
                 else if (section.Hint != null) parts.Add("<font color=\"#99c9f9\">" + Lang.Get(section.Hint) + "</font>");
             }
 
-            if (links && def.Links.Count > 0) parts.Add("<strong>" + Lang.Get("research:page-links") + "</strong>\n" + string.Join("\n", def.Links.Select(link => "• " + WikiTopics.Link(link.Key, Lang.Get(link.Value)))));
+            if (links && def.Links.Count > 0) parts.Add("<strong>" + Lang.Get("research:page-links") + "</strong>\n" + string.Join("\n", def.Links.Concat(def.Sections.SelectMany(section => section.SwapIn(world)?.Links ?? new())).Select(link => "• " + WikiTopics.Link(link.Key, Lang.Get(link.Value)))));
 
             if (def.Process != null)
             {

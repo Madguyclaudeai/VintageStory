@@ -54,7 +54,8 @@ namespace Research
             // Rods and plates melt down again, but are made of the metal in the first place
             var heated = From(stack, thing => thing.CombustibleProps?.SmeltedStack?.ResolvedItemstack).Where(one => stack.Collectible is not ItemIngot || one.Collectible.Variant["metal"] == null || one.Collectible.FirstCodePart() == "metalbit").ToList();
             Add("get-melted", heated.Where(one => one.Collectible.CombustibleProps.RequiresContainer));
-            Add("get-heated", heated.Where(one => !one.Collectible.CombustibleProps.RequiresContainer));
+            Add("get-spit", heated.Where(one => SpitCooking.NeededFor(capi.World, one)));
+            Add("get-heated", heated.Where(one => !one.Collectible.CombustibleProps.RequiresContainer && !SpitCooking.NeededFor(capi.World, one)));
             Add("get-ground", From(stack, thing => thing.GrindingProps?.GroundStack?.ResolvedItemstack));
             Add("get-crushed", From(stack, thing => thing.CrushingProps?.CrushedStack?.ResolvedItemstack));
             Add("get-aged", From(stack, thing => thing.TransitionableProps?.FirstOrDefault(change => change.Type != EnumTransitionType.Perish && change.TransitionedStack?.ResolvedItemstack?.Collectible == stack.Collectible)?.TransitionedStack.ResolvedItemstack));

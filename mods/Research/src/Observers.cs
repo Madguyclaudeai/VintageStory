@@ -329,7 +329,21 @@ namespace Research
             {
                 return crucible.GetIngredients(firepit.Api.World, (InventorySmelting)firepit.Inventory).Where(stack => stack != null);
             }
-            return new[] { firepit.inputStack };
+            return Open(firepit).Where(slot => !slot.Empty).Select(slot => slot.Itemstack).Prepend(firepit.inputStack);
+        }
+
+        /// <summary>The slots of something that food cooks on in the open, such as a spit or a pan. Nobody sees into a pot.</summary>
+        static ItemSlot[] Open(BlockEntityFirepit firepit) => firepit.inputStack?.Collectible is null or BlockSmeltingContainer or BlockCookingContainer ? Array.Empty<ItemSlot>() : ((InventorySmelting)firepit.Inventory).CookingSlots;
+
+        /// <summary>What the fire is about to change.</summary>
+        class Heating
+        {
+            public List<ItemStack> Stacks;
+            public float Temperature;
+            public BlockSmeltingContainer Crucible;
+            /// <summary>What lies on the spit or in the pan, slot by slot, and the finished food beside it.</summary>
+            public ItemStack[] Open;
+            public ItemStack Output;
         }
 
         static float ChangesAt(ItemStack stack) => stack.Collectible.CombustibleProps?.SmeltedStack == null ? 0 : stack.Collectible.CombustibleProps.MeltingPoint;
@@ -344,32 +358,64 @@ namespace Research
         }
 
         [HarmonyPrefix, HarmonyPatch("smeltItems")]
-        static void BeforeSmelting(BlockEntityFirepit __instance, out (List<ItemStack> stacks, float temperature, BlockSmeltingContainer crucible) __state)
+        static void BeforeSmelting(BlockEntityFirepit __instance, out Heating __state)
         {
-            __state = default;
+            __state = null;
             if (Watch.On(__instance) == null || __instance.inputStack == null) return;
-            __state = (Heated(__instance).Select(stack => stack.Clone()).ToList(), __instance.InputStackTemp, __instance.inputStack.Collectible as BlockSmeltingContainer);
+            ItemSlot[] open = Open(__instance);
+            __state = new Heating
+            {
+                Stacks = open.Length > 0 ? new() : Heated(__instance).Select(stack => stack.Clone()).ToList(),
+                Temperature = __instance.InputStackTemp,
+                Crucible = __instance.inputStack.Collectible as BlockSmeltingContainer,
+                Open = open.Select(slot => slot.Itemstack?.Clone()).ToArray(),
+                Output = __instance.outputStack?.Clone()
+            };
         }
 
         [HarmonyPostfix, HarmonyPatch("smeltItems")]
-        static void AfterSmelting(BlockEntityFirepit __instance, (List<ItemStack> stacks, float temperature, BlockSmeltingContainer crucible) __state)
+        static void AfterSmelting(BlockEntityFirepit __instance, Heating __state)
         {
             Observers watch = Watch.On(__instance);
-            if (watch == null || __state.stacks == null || __instance.outputStack == null) return;
+            if (watch == null || __state == null) return;
+            if (__state.Open.Length > 0) AfterCooking(__instance, watch, __state);
+            if (__instance.outputStack == null) return;
 
             var melted = new List<(ItemStack metal, double units)>();
-            foreach (ItemStack stack in __state.stacks)
+            foreach (ItemStack stack in __state.Stacks)
             {
                 CombustibleProperties props = stack.Collectible.CombustibleProps;
                 ItemStack product = props?.SmeltedStack?.ResolvedItemstack;
                 if (product == null) continue;
-                watch.ReadHeat(__instance.Pos, stack, __state.temperature, props.MeltingPoint, true);
-                watch.OnTransformed(__instance.Pos, stack, product, __state.crucible == null ? "fire" : "crucible");
+                watch.ReadHeat(__instance.Pos, stack, __state.Temperature, props.MeltingPoint, true);
+                watch.OnTransformed(__instance.Pos, stack, product, __state.Crucible == null ? "fire" : "crucible");
                 melted.Add((product, (double)stack.StackSize * product.StackSize / Math.Max(1, props.SmeltedRatio)));
             }
 
-            AlloyRecipe alloy = __state.crucible?.GetMatchingAlloy(__instance.Api.World, __state.stacks.ToArray());
+            AlloyRecipe alloy = __state.Crucible?.GetMatchingAlloy(__instance.Api.World, __state.Stacks.ToArray());
             if (alloy != null) watch.OnAlloyed(__instance.Pos, alloy.Output.ResolvedItemstack, melted);
+        }
+
+        /// <summary>On a spit or in a pan, every slot cooks for itself, or all of them together become a dish.</summary>
+        static void AfterCooking(BlockEntityFirepit firepit, Observers watch, Heating before)
+        {
+            ItemSlot[] open = Open(firepit);
+            var used = new List<ItemStack>();
+            for (int i = 0; i < before.Open.Length; i++)
+            {
+                ItemStack raw = before.Open[i], now = i < open.Length ? open[i].Itemstack : null;
+                if (raw == null) continue;
+                CombustibleProperties props = raw.Collectible.CombustibleProps;
+                if (now != null && now.Collectible != raw.Collectible && props?.SmeltedStack?.ResolvedItemstack?.Collectible == now.Collectible)
+                {
+                    watch.ReadHeat(firepit.Pos, raw, before.Temperature, props.MeltingPoint, true);
+                    watch.OnTransformed(firepit.Pos, raw, now, "fire");
+                }
+                else if (now == null || now.Collectible == raw.Collectible && now.StackSize < raw.StackSize) used.Add(raw);
+            }
+            ItemStack dish = firepit.outputStack;
+            if (used.Count == 0 || dish == null || before.Output?.Collectible == dish.Collectible && before.Output.StackSize >= dish.StackSize) return;
+            foreach (string uid in watch.Near(firepit.Pos)) watch.OnCrafted(uid, dish, used);
         }
 
         [HarmonyPostfix, HarmonyPatch("igniteWithFuel")]
