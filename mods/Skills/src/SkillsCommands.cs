@@ -18,7 +18,7 @@ namespace Skills
                     .HandleWith(args =>
                     {
                         SkillBook book = system.Server.BookOf(((IPlayer)args[0]).PlayerUID);
-                        string xp = string.Join(", ", book.Xp.Select(entry => entry.Key + " " + SkillsDialog.Number(entry.Value)).Append("general " + SkillsDialog.Number(book.General)));
+                        string xp = string.Join(", ", book.Xp.Select(entry => entry.Key + " " + SkillsView.Number(entry.Value)).Append("general " + SkillsView.Number(book.General)));
                         return TextCommandResult.Success(xp + "\n" + string.Join(", ", book.Perks.Select(perk => perk.Key + " " + perk.Value.Rank)));
                     })
                 .EndSubCommand()

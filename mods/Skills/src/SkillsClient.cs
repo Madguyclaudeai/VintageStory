@@ -16,6 +16,8 @@ namespace Skills
         readonly SkillsSystem system;
         readonly IClientNetworkChannel channel;
         readonly SkillsClientConfig clientConfig;
+        readonly SkillsView view;
+        readonly JournalTab tab;
         SkillsDialog dialog;
         XpHud hud;
         /// <summary>Skills in which the player could already learn something, so that it is only announced once.</summary>
@@ -36,9 +38,11 @@ namespace Skills
             // Not K: the game's introduction tip takes that key for itself while it is on screen
             capi.Input.RegisterHotKey(HotkeyCode, Lang.Get("skills:hotkey"), GlKeys.L, HotkeyType.GUIOrOtherControls);
             capi.Input.SetHotKeyHandler(HotkeyCode, _ => Toggle());
+            view = new SkillsView(capi, this, Refresh);
+            tab = new JournalTab(capi, this, view, HotkeyCode, () => dialog);
             capi.Event.LevelFinalize += () =>
             {
-                dialog = new SkillsDialog(capi, this);
+                dialog = new SkillsDialog(capi, this, view);
                 hud = new XpHud(capi);
             };
         }
@@ -64,7 +68,14 @@ namespace Skills
 
             if (clientConfig.ShowXpGains && packet.Gained?.Count > 0) hud?.Show(packet.Gained.Select(gain => (CategoryName(gain.Key), gain.Value)));
             AnnounceReady(joining);
+            Refresh();
+        }
+
+        /// <summary>Only the one that is open is laid out anew.</summary>
+        void Refresh()
+        {
             dialog?.Refresh();
+            tab.Refresh();
         }
 
         /// <summary>Tells the player when a skill's own experience becomes enough for a next perk.</summary>
@@ -74,7 +85,7 @@ namespace Skills
                 Book.CanLearn(Content, perk.Code, out _, out double fromGeneral) == LearnResult.Learned && fromGeneral == 0)).ToHashSet();
             var fresh = now.Where(category => !ready.Contains(category)).ToList();
             ready = now;
-            if (quietly || !clientConfig.ShowPerkReady || fresh.Count == 0 || dialog?.IsOpened() == true) return;
+            if (quietly || !clientConfig.ShowPerkReady || fresh.Count == 0 || dialog?.IsOpened() == true || tab.IsOpen) return;
             string key = capi.Input.GetHotKeyByCode(HotkeyCode)?.CurrentMapping?.ToString() ?? "L";
             capi.TriggerIngameDiscovery(this, "skills-ready", Lang.Get("skills:perk-ready", CategoryName(fresh[0]), key));
         }
@@ -118,7 +129,7 @@ namespace Skills
             foreach (var (category, xp) in gains) shown[category] = shown.Get(category) + xp;
             lastGain = capi.ElapsedMilliseconds;
             Compose();
-            GetText().SetNewText(string.Join("   ", shown.Select(gain => Lang.Get("skills:xp-gain", SkillsDialog.Number(gain.Value), gain.Key))));
+            GetText().SetNewText(string.Join("   ", shown.Select(gain => Lang.Get("skills:xp-gain", SkillsView.Number(gain.Value), gain.Key))));
             TryOpen();
         }
 

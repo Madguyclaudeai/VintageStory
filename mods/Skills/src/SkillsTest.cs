@@ -168,7 +168,7 @@ namespace Skills
 
             var missing = Content.Categories.Select(category => category.Name).Concat(Content.Perks.Values.SelectMany(perk => new[] { perk.Name, perk.Text })).Where(key => key == null || !Lang.HasTranslation(key)).ToList();
             Check("every text exists", missing.Count == 0, string.Join(", ", missing));
-            var unfilled = Content.Perks.Values.Where(perk => SkillsDialog.Describe(perk).Contains('{') || !Lang.GetUnformatted(perk.Text).Contains("{0}")).Select(perk => perk.Code);
+            var unfilled = Content.Perks.Values.Where(perk => SkillsView.Describe(perk).Contains('{') || !Lang.GetUnformatted(perk.Text).Contains("{0}")).Select(perk => perk.Code);
             Check("every perk says what it does", !unfilled.Any(), string.Join(", ", unfilled));
 
             // A stat that nothing reads would make a perk that does nothing
