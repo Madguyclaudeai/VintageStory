@@ -2,6 +2,7 @@ using System;
 using System.Text;
 using HarmonyLib;
 using Vintagestory.API.Common;
+using Vintagestory.API.Config;
 using Vintagestory.GameContent;
 
 namespace FoodAndCooking
@@ -38,12 +39,22 @@ namespace FoodAndCooking
             Food.OnEaten((byEntity as EntityPlayer)?.Player, Food.Rater.RateFood(__state));
         }
 
+        /// <summary>Not in CanSmelt of the food itself: clay ovens ask that too.</summary>
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(BlockEntityFirepit), nameof(BlockEntityFirepit.canSmeltInput))]
+        public static void RawFoodNeedsCooker(BlockEntityFirepit __instance, ref bool __result)
+        {
+            if (__result && FireFood.NeedsCooker(__instance.Api.World, __instance.inputStack)) __result = false;
+        }
+
         /// <summary>The firepit's window only asks the game's own pot and crucible what they will make.</summary>
         [HarmonyPostfix]
         [HarmonyPatch(typeof(InventorySmelting), nameof(InventorySmelting.GetOutputText))]
         public static void FirepitText(InventorySmelting __instance, ref string __result)
         {
-            if (__instance[1].Itemstack?.Collectible is BlockFireCooker cooker) __result = cooker.OutputText(__instance, __instance[2].Itemstack);
+            ItemStack input = __instance[1].Itemstack;
+            if (input?.Collectible is BlockFireCooker cooker) __result = cooker.OutputText(__instance, __instance[2].Itemstack);
+            else if (input != null && FireFood.NeedsCooker(__instance.Api.World, input)) __result = Lang.Get("foodandcooking:cook-needscooker");
         }
 
         [HarmonyPostfix]

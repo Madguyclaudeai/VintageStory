@@ -40,6 +40,15 @@ namespace FoodAndCooking
         /// <summary>Null unless the Harsh Seasons mod is there.</summary>
         public HarshSmoke HarshSmoke { get; internal set; }
 
+        private HashSet<int> cookedFoods;
+        /// <summary>True for what raw food becomes on a spit or in a pan.</summary>
+        public bool IsCookedFood(CollectibleObject collectible)
+        {
+            cookedFoods ??= api.World.Collectibles.Where(c => c.Code != null)
+                .Select(c => FireFood.Cooked(api.World, new ItemStack(c))?.Collectible).Where(c => c is Item).Select(c => c.Id).ToHashSet();
+            return collectible is Item && cookedFoods.Contains(collectible.Id);
+        }
+
         public RackFoods Rack => rack ??= new RackFoods(api, Mod.Logger);
 
         public override void Start(ICoreAPI api)
@@ -68,6 +77,10 @@ namespace FoodAndCooking
 
         public override void AssetsFinalize(ICoreAPI api)
         {
+            // Single player shares the texts between both sides, so one of them is enough.
+            bool ownsTexts = api.Side == EnumAppSide.Client || ((ICoreServerAPI)api).Server.IsDedicated;
+            if (ownsTexts && !api.World.Config.GetAsBool(FireFood.DirectCookingSetting)) GuideTexts.Apply();
+
             if (api.Side != EnumAppSide.Server) return;
             AddIntestines();
             // Read now, so mistakes in recipe files show up in the start-up log.

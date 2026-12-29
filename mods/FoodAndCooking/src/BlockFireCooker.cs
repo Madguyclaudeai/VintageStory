@@ -13,7 +13,8 @@ namespace FoodAndCooking
     /// <summary>
     /// The frying pan and the spit. Put in a firepit like a cooking pot, it opens the four cooking slots and
     /// makes the food of config/firecooking/ for its job. The food lands in the firepit's output slot, no bowls
-    /// needed. Attributes: cookJob, maxBatches, firepitModel, firepitShape, firepitShapeFilled, firepitRotateY.
+    /// needed. If no recipe fits, every slot with plain raw food cooks for itself and keeps what it becomes, so
+    /// meat, fish and roots can lie side by side. Attributes: cookJob, maxBatches, firepitModel, firepitShape, firepitShapeFilled, firepitRotateY.
     /// </summary>
     public class BlockFireCooker : Block, IInFirepitMeshSupplier
     {
@@ -33,6 +34,11 @@ namespace FoodAndCooking
             return batches > 0 ? recipe : null;
         }
 
+        /// <summary>The slots that cook for themselves. Only asked when no recipe fits.</summary>
+        private List<ItemSlot> Plain(ISlotProvider cooking) => FireFood.CookableSlots(api.World, cooking.Slots);
+
+        private static float ForAmount(float seconds, int amount) => seconds * (1 + ExtraTimePerBatch * (amount - 1));
+
         /// <summary>The food as it will come off the fire, with what went into it noted on it.</summary>
         private ItemStack Make(PrepRecipe recipe, ItemSlot[] assigned, int batches)
         {
@@ -51,24 +57,30 @@ namespace FoodAndCooking
         public override bool CanSmelt(IWorldAccessor world, ISlotProvider cookingSlotsProvider, ItemStack inputStack, ItemStack outputStack)
         {
             PrepRecipe recipe = Find(cookingSlotsProvider, out ItemSlot[] assigned, out int batches);
-            return recipe != null && HasRoom(Make(recipe, assigned, batches), outputStack);
+            return recipe == null ? Plain(cookingSlotsProvider).Count > 0 : HasRoom(Make(recipe, assigned, batches), outputStack);
         }
 
         public override float GetMeltingDuration(IWorldAccessor world, ISlotProvider cookingSlotsProvider, ItemSlot inputSlot)
         {
             PrepRecipe recipe = Find(cookingSlotsProvider, out _, out int batches);
-            return recipe == null ? 30 : recipe.Seconds * (1 + ExtraTimePerBatch * (batches - 1));
+            if (recipe != null) return ForAmount(recipe.Seconds, batches);
+            return Plain(cookingSlotsProvider).Select(s => ForAmount(FireFood.Seconds(world, s), s.StackSize)).DefaultIfEmpty(30).Max();
         }
 
         public override float GetMeltingPoint(IWorldAccessor world, ISlotProvider cookingSlotsProvider, ItemSlot inputSlot)
         {
-            return Find(cookingSlotsProvider, out _, out _)?.Temperature ?? WarmTemperature;
+            return Find(cookingSlotsProvider, out _, out _)?.Temperature
+                ?? Plain(cookingSlotsProvider).Select(s => FireFood.Temperature(world, s)).DefaultIfEmpty(WarmTemperature).Max();
         }
 
         public override void DoSmelt(IWorldAccessor world, ISlotProvider cookingSlotsProvider, ItemSlot inputSlot, ItemSlot outputSlot)
         {
             PrepRecipe recipe = Find(cookingSlotsProvider, out ItemSlot[] assigned, out int batches);
-            if (recipe == null) return;
+            if (recipe == null)
+            {
+                foreach (ItemSlot slot in Plain(cookingSlotsProvider)) FireFood.CookInPlace(world, cookingSlotsProvider, slot);
+                return;
+            }
             ItemStack made = Make(recipe, assigned, batches);
             if (!HasRoom(made, outputSlot.Itemstack)) return;
 
@@ -84,9 +96,24 @@ namespace FoodAndCooking
         {
             if (cooking.Slots.All(s => s.Empty)) return Lang.Get("foodandcooking:cook-empty-" + Job);
             PrepRecipe recipe = Find(cooking, out ItemSlot[] assigned, out int batches);
-            if (recipe == null) return Lang.Get("foodandcooking:cook-nomatch-" + Job);
+            if (recipe == null) return PlainText(cooking);
             ItemStack made = Make(recipe, assigned, batches);
             return Lang.Get(HasRoom(made, output) ? "foodandcooking:prep-makes" : "foodandcooking:prep-full", made.StackSize, made.GetName());
+        }
+
+        private string PlainText(ISlotProvider cooking)
+        {
+            List<ItemSlot> plain = Plain(cooking);
+            if (plain.Count > 0)
+            {
+                return Lang.Get("foodandcooking:cook-plain", string.Join(", ", plain.Select(s =>
+                {
+                    ItemStack cooked = FireFood.Cooked(api.World, s.Itemstack);
+                    return Lang.Get("foodandcooking:cook-plain-part", s.StackSize * cooked.StackSize, cooked.GetName());
+                })));
+            }
+            bool done = cooking.Slots.All(s => s.Empty || Food.IsCookedFood(s.Itemstack.Collectible));
+            return Lang.Get("foodandcooking:cook-" + (done ? "done" : "nomatch-" + Job));
         }
 
         /// <summary>Shows food in it as soon as something is in the cooking slots.</summary>

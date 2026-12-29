@@ -28,12 +28,12 @@
     <Reference Include="cairo-sharp"><HintPath>$(VSLib)/cairo-sharp.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 
-  <!-- Package bin/FoodAndCooking.zip: modinfo.json + FoodAndCooking.dll + assets/ (drop it into VintagestoryData/Mods) -->
+  <!-- Package bin/FoodAndCooking.zip: modinfo.json + worldconfig.json + FoodAndCooking.dll + assets/ (drop it into VintagestoryData/Mods) -->
   <Target Name="PackageMod" AfterTargets="Build">
     <PropertyGroup><PkgDir>$(MSBuildProjectDirectory)/bin/package</PkgDir></PropertyGroup>
     <RemoveDir Directories="$(PkgDir)" />
     <ItemGroup><ModAssets Include="assets/**/*" /></ItemGroup>
-    <Copy SourceFiles="modinfo.json;$(TargetPath)" DestinationFolder="$(PkgDir)" />
+    <Copy SourceFiles="modinfo.json;worldconfig.json;$(TargetPath)" DestinationFolder="$(PkgDir)" />
     <Copy SourceFiles="@(ModAssets)" DestinationFiles="@(ModAssets->'$(PkgDir)/assets/%(RecursiveDir)%(Filename)%(Extension)')" />
     <ZipDirectory SourceDirectory="$(PkgDir)" DestinationFile="$(MSBuildProjectDirectory)/bin/FoodAndCooking.zip" Overwrite="true" />
   </Target>

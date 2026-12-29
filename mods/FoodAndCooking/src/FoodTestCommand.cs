@@ -54,7 +54,7 @@ namespace FoodAndCooking
         private TextCommandResult Run()
         {
             passed = failed = 0;
-            foreach (Action part in new Action[] { TestSetup, TestPot, TestRating, TestPerks, TestPrepTable, TestFire, TestFirepit, TestRack })
+            foreach (Action part in new Action[] { TestSetup, TestPot, TestRating, TestPerks, TestPrepTable, TestFire, TestPlainFood, TestFirepit, TestRack })
             {
                 try
                 {
@@ -100,10 +100,10 @@ namespace FoodAndCooking
                 food.Rack.Dry(Stack("mushroom-fieldmushroom-normal")) != null && food.Rack.Dry(Stack("mushroom-flyagaric-normal")) == null);
 
             int patched = HarmonyLib.Harmony.GetAllPatchedMethods().Count(m => HarmonyLib.Harmony.GetPatchInfo(m).Owners.Contains("foodandcooking"));
-            Check("eating and tooltips are patched", patched == 5, patched);
+            Check("eating and tooltips are patched", patched == 6, patched);
 
             int crafted = sapi.World.GridRecipes.Count(r => r.Output.ResolvedItemStack?.Collectible.Code.Domain == "foodandcooking");
-            Check("prep table, rack and spit can be crafted", crafted >= 7, crafted);
+            Check("prep table, rack and spit can be crafted", crafted >= 8, crafted);
 
             int animals = sapi.World.EntityTypes.Count(t => t.Server?.BehaviorsAsJsonObj?.Any(b =>
                 b["code"].AsString() == "harvestable" && b["drops"].Token?.ToString().Contains("foodandcooking:intestines") == true) == true);
@@ -385,6 +385,99 @@ namespace FoodAndCooking
             Blocks.SetBlock(0, pan.Pos);
         }
 
+        private static string Text(BlockEntityFirepit fire) => ((InventorySmelting)fire.Inventory).GetOutputText();
+
+        /// <summary>Raw food waits for a spit or pan, and different foods cook side by side on it.</summary>
+        private void TestPlainFood()
+        {
+            BlockEntityFirepit Straight(ItemStack stack)
+            {
+                var pit = Place<BlockEntityFirepit>("firepit-lit", Spot(0));
+                pit.inputStack = stack;
+                return pit;
+            }
+
+            // Whatever this world has it set to
+            bool setting = sapi.World.Config.GetAsBool(FireFood.DirectCookingSetting);
+            sapi.World.Config.SetBool(FireFood.DirectCookingSetting, false);
+            var foods = sapi.World.Collectibles.Where(c => c.Code != null && FireFood.Cooked(sapi.World, new ItemStack(c)) != null).ToList();
+            var wrong = new List<string>();
+            foreach (CollectibleObject raw in foods)
+            {
+                BlockEntityFirepit pit = Straight(new ItemStack(raw));
+                if (pit.canSmeltInput() || Text(pit) != Lang.Get("foodandcooking:cook-needscooker")) wrong.Add(raw.Code + " cooks on the fire");
+                foreach (string cooker in new[] { "spit", "fryingpan-copper" })
+                {
+                    int most = Math.Min(raw.MaxStackSize, Food(cooker).ItemAttributes["maxContainerSlotStackSize"].AsInt());
+                    ItemStack become = FireFood.Cooked(sapi.World, new ItemStack(raw));
+                    pit = PlaceFire(cooker, new ItemStack(raw, most));
+                    bool can = pit.canSmeltInput();
+                    pit.smeltItems();
+                    ItemStack cooked = pit.otherCookingSlots[0].Itemstack;
+                    if (!can || cooked?.Collectible != become.Collectible || cooked.StackSize != most * become.StackSize) wrong.Add(raw.Code + " on " + cooker + ": " + Shown(cooked));
+                }
+            }
+            Check("every raw food needs a spit or pan, and cooks on both", foods.Count > 50 && wrong.Count == 0, foods.Count + " foods" + (wrong.Count > 0 ? ": " : "") + string.Join(", ", wrong));
+            Log("From " + string.Join(", ", foods.GroupBy(f => f.Code.Domain + ":" + f.FirstCodePart()).Select(g => g.Count() + " " + g.Key)));
+
+            foreach (string code in new[] { "game:dough-spelt", "foodandcooking:flatbread-raw", "game:lime", "game:torch-basic-extinct-up" })
+            {
+                BlockEntityFirepit pit = Straight(Stack(code, 2));
+                Check(code + " still goes straight on the fire", pit.canSmeltInput(), Text(pit));
+            }
+
+            sapi.World.Config.SetBool(FireFood.DirectCookingSetting, true);
+            BlockEntityFirepit fire = Straight(Stack("redmeat-raw"));
+            bool allowed = fire.canSmeltInput();
+            string text = Text(fire);
+            fire.smeltItems();
+            Check("the setting brings cooking on the fire back", allowed && fire.outputStack?.Collectible.Code.Path == "redmeat-cooked", text);
+            sapi.World.Config.SetBool(FireFood.DirectCookingSetting, false);
+
+            fire = PlaceFire("spit", Stack("redmeat-raw", 3), Stack("fish-raw", 2), Stack("cattailroot", 5), Food("sausage-raw"));
+            text = Text(fire);
+            float seconds = fire.inputStack.Collectible.GetMeltingDuration(sapi.World, (InventorySmelting)fire.Inventory, fire.inputSlot);
+            Check("four foods cook side by side", fire.canSmeltInput(), text + " in " + seconds + " seconds");
+            fire.smeltItems();
+            string got = string.Join(", ", fire.otherCookingSlots.Select(s => Shown(s.Itemstack)));
+            Check("each becomes its own cooked food, in its own slot", got == "3 redmeat-cooked, 2 fish-cooked, 5 vegetable-cookedcattailroot, 1 sausage-cooked" && fire.outputStack == null, got);
+            Check("and the spit is done then", !fire.canSmeltInput() && Text(fire) == Lang.Get("foodandcooking:cook-done"), Text(fire));
+            fire.otherCookingSlots[1].Itemstack = Stack("poultry-raw", 2);
+            fire.smeltItems();
+            Check("more food can join what is done", fire.otherCookingSlots[1].Itemstack.Collectible.Code.Path == "poultry-cooked" && fire.otherCookingSlots[0].StackSize == 3);
+
+            fire = PlaceFire("spit", Stack("redmeat-raw", 3), Stack("vegetable-carrot"));
+            fire.smeltItems();
+            Check("a recipe comes first", fire.outputStack?.Collectible.Code.Path == "dish-meatskewer" && Shown(fire.otherCookingSlots[0].Itemstack) == "2 redmeat-raw", Shown(fire.outputStack));
+            fire.smeltItems();
+            Check("and what is left over cooks after it", Shown(fire.otherCookingSlots[0].Itemstack) == "2 redmeat-cooked" && fire.outputStack.StackSize == 2);
+
+            fire = PlaceFire("spit", Stack("redmeat-raw"), Stack("fish-raw"), Stack("vegetable-carrot", 2));
+            fire.smeltItems();
+            Check("what can't be cooked is left alone", Shown(fire.otherCookingSlots[2].Itemstack) == "2 vegetable-carrot" && Shown(fire.otherCookingSlots[1].Itemstack) == "1 fish-cooked");
+
+            fire = PlaceFire("spit", Stack("poultry-raw", 4));
+            Freshness(fire.otherCookingSlots[0]);
+            sapi.World.Calendar.Add(24);
+            float old = Freshness(fire.otherCookingSlots[0]);
+            fire.smeltItems();
+            Check("old meat is not fresh again when cooked", old > 0.3f && Freshness(fire.otherCookingSlots[0]) > 0.1f, old + " to " + Freshness(fire.otherCookingSlots[0]));
+            fire.inputStack = null;
+            Blocks.SetBlock(0, fire.Pos);
+
+            bool SpitFrom(string code) => sapi.World.GridRecipes.Any(r => r.Output.ResolvedItemStack?.Collectible is BlockFireCooker
+                && r.ResolvedIngredients.Any(i => i?.SatisfiesAsIngredient(Stack(code, 4)) == true));
+            string[] cords = sapi.World.Items.Where(i => i.Code?.Domain == "stoneage" && i.FirstCodePart() == "cord").Select(i => i.Code.ToString()).ToArray();
+            string[] missing = new[] { "game:drygrass", "game:flaxtwine", "game:cattailtops", "game:papyrustops" }.Concat(cords).Where(c => !SpitFrom(c)).ToArray();
+            Check("the spit can be tied with grass, twine, reeds and any cord", missing.Length == 0, cords.Length + " kinds of cord" + (missing.Length > 0 ? ", not " : "") + string.Join(", ", missing));
+
+            int guides = GuideTexts.Apply();
+            Check("the game's guides send raw food to the spit", guides == GuideTexts.Changes.Length, guides);
+
+            // The rest needs the rule on as well, so the world's own value comes back later.
+            sapi.Event.RegisterCallback(_ => sapi.World.Config.SetBool(FireFood.DirectCookingSetting, setting), 1000);
+        }
+
         /// <summary>Lets the firepit itself do the work, from kindling to finished food.</summary>
         private void TestFirepit()
         {
@@ -400,6 +493,24 @@ namespace FoodAndCooking
             }
             Check("a real fire makes two omelettes", fire.outputStack?.Collectible.Code.Path == "dish-omelette" && fire.outputStack.StackSize == 2, Shown(fire.outputStack) + " after " + (int)seconds + " seconds, up to " + (int)hot + " degrees");
             Check("they come off the fire hot", fire.outputStack?.Collectible.GetTemperature(sapi.World, fire.outputStack) > 100);
+            float Burn(int max, Func<bool> until)
+            {
+                fire.fuelStack = Stack("firewood", 16);
+                fire.igniteFuel();
+                float time = 0;
+                for (; time < max && !until(); time += 0.1f) tick.Invoke(fire, new object[] { 0.1f });
+                return time;
+            }
+
+            fire = Place<BlockEntityFirepit>("firepit-lit", Spot(0));
+            fire.inputStack = Stack("redmeat-raw");
+            Burn(200, () => fire.outputStack != null);
+            Check("raw meat straight in a real fire stays raw", fire.outputStack == null && fire.inputStack.Collectible.Code.Path == "redmeat-raw", Shown(fire.inputStack));
+
+            fire = PlaceFire("spit", Stack("redmeat-raw", 6), Stack("fish-raw", 6), Stack("cattailroot", 6));
+            seconds = Burn(900, () => fire.otherCookingSlots[0].Itemstack.Collectible.Code.Path == "redmeat-cooked");
+            Check("a real fire cooks three foods at once on the spit", fire.otherCookingSlots[1].Itemstack.Collectible.Code.Path == "fish-cooked"
+                && fire.otherCookingSlots[2].Itemstack.Collectible.Code.Path == "vegetable-cookedcattailroot" && fire.outputStack == null, "18 pieces after " + (int)seconds + " seconds");
             fire.inputStack = null;
             Blocks.SetBlock(0, fire.Pos);
         }
