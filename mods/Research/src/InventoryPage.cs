@@ -177,7 +177,7 @@ namespace Research
             ElementBounds listClip = ElementBounds.Fixed(frame.RightX, listTop, JournalFrame.PageWidth, listHeight), listBar = ElementBounds.Fixed(frame.End - Bar, listTop, Bar, listHeight);
             ElementBounds window = beside
                 ? ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.LeftFixed).WithFixedPosition(JournalFrame.TabsWidth + 10, JournalFrame.WindowTop)
-                : ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.CenterFixed).WithFixedPosition(JournalFrame.TabsWidth / 2, JournalFrame.WindowTop);
+                : ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.CenterFixed).WithFixedPosition(frame.ShiftFor(capi), JournalFrame.WindowTop);
 
             var tabs = Tabs?.Invoke() ?? Array.Empty<GuiTab>();
             list = hasList ? new CraftList(capi, ElementBounds.Fixed(0, 0, JournalFrame.PageWidth, listHeight), option => capi.Event.EnqueueMainThreadTask(() => open(option.Output), "opencraftpage")) : null;

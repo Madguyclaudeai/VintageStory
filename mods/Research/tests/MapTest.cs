@@ -255,6 +255,7 @@ namespace ResearchTests
                 hotkey.Handler(null);
                 Check("and the book again after it was put back", back && !modDialog.IsOpened() && !own.IsOpened());
                 capi.Input.HotKeys.Remove("amodkey");
+                TabsOfOurMods(folder, client, modDialog, bags, render, PopOut, PutBack, Button);
                 capi.ObjectCache.Remove(cache);
 
                 // A tab of another mod, which only uses what the game has
@@ -305,5 +306,77 @@ namespace ResearchTests
                 for (int i = 0; i < fields.Count; i++) fields[i].SetValue(maps, before[i]);
             }
         }
+
+        /// <summary>The real tabs of Skills, Tech Web and Food and Cooking, if those mods are there, made the way each of them does it on a client.</summary>
+        void TabsOfOurMods(string folder, ResearchClient client, ModTabDialog book, GuiDialog bags, Action render, Action<string> popOut, Action<string> putBack, System.Func<GuiComposer, (bool Out, Action Click)?> button)
+        {
+            object Mod(string type) => AccessTools.TypeByName(type) is Type kind ? sapi.ModLoader.Systems.FirstOrDefault(kind.IsInstanceOfType) : null;
+            object Make(string type, params object[] given) => Activator.CreateInstance(AccessTools.TypeByName(type), given);
+            var codes = new List<string>();
+            if (Mod("TechWeb.TechWebSystem") is object web)
+            {
+                Make("TechWeb.WebClient", capi, web);
+                codes.Add("techweb");
+            }
+            if (Mod("Skills.SkillsSystem") is object skills)
+            {
+                object mine = Make("Skills.SkillsClient", capi, skills, StandIn.Make(typeof(IClientNetworkChannel), null, new()), Make("Skills.SkillsClientConfig"));
+                AccessTools.Field(mine.GetType(), "dialog").SetValue(mine, Make("Skills.SkillsDialog", capi, mine, AccessTools.Field(mine.GetType(), "view").GetValue(mine)));
+                codes.Add("skills");
+            }
+            if (Mod("FoodAndCooking.FoodSystem") is object food)
+            {
+                var window = (GuiDialog)Make("FoodAndCooking.GuiDialogFood", capi, food);
+                loadedGuis.Add(window);
+                capi.Input.RegisterHotKey("foodandcooking-perks", "Food", GlKeys.P);
+                capi.Input.SetHotKeyHandler("foodandcooking-perks", _ => window.IsOpened() ? window.TryClose() : window.TryOpen());
+                AccessTools.Method(AccessTools.TypeByName("FoodAndCooking.FoodJournalTab"), "Offer").Invoke(Make("FoodAndCooking.FoodJournalTab", capi, food), new object[] { "foodandcooking-perks" });
+                codes.Add("foodandcooking");
+            }
+            sapi.Logger.Notification("[wikitest] tabs of our mods: {0}", string.Join(", ", codes));
+            if (codes.Count == 0) return;
+            AccessTools.Method(typeof(ResearchClient), "ReadModTabs").Invoke(client, null);
+            Check("our mods have their tabs", codes.All(code => client.Sides.Any(side => side.Code == "side-" + code)), string.Join(", ", client.Sides.Select(side => side.Name)));
+            var tabs = (List<ModTab>)AccessTools.Field(typeof(ResearchClient), "modTabs").GetValue(client);
+            foreach (string code in codes)
+            {
+                ModTab tab = tabs.Find(one => one.Code == code);
+                foreach (var (width, height, scale) in new[] { (1920, 1080, 1f), (1280, 720, 1f), (1024, 768, 1f) })
+                {
+                    (screen.Width, screen.Height, RuntimeEnv.GUIScale) = (width, height, scale);
+                    screenBounds = new WindowArea(width, height);
+                    capi.Input.HotKeys[tab.Hotkey].Handler(null);
+                    ElementBounds at = book.SingleComposer.Bounds;
+                    Check("its key opens the tab " + code + " at " + width, book.IsOpened() && book.Tab == tab && at.absX > 0 && at.absX + at.OuterWidth <= width, (int)at.absX + " to " + (int)(at.absX + at.OuterWidth));
+                    screen.Paint(PathOf(folder, "book-tab-" + code + "-" + width + ".png"), render);
+                    capi.Input.HotKeys[tab.Hotkey].Handler(null);
+                    Check("and closes it", !book.IsOpened());
+                }
+                (screen.Width, screen.Height, RuntimeEnv.GUIScale) = (1920, 1080, 1);
+                screenBounds = new WindowArea(1920, 1080);
+            }
+            // All of them out of the book, at once
+            foreach (string code in codes)
+            {
+                client.TurnTo("side-" + code);
+                bool can = button(book.SingleComposer)?.Out == true;
+                popOut("side-" + code);
+                GuiDialog window = tabs.Find(one => one.Code == code).WindowIn(capi);
+                Check("it pops out: " + code, can && !book.IsOpened() && window?.IsOpened() == true && button(window.Composers.Values.First())?.Out == false);
+            }
+            bags.TryOpen();
+            screen.Paint(PathOf(folder, "book-tabs-popped.png"), render);
+            Check("they are open at the same time, next to the book", codes.All(code => tabs.Find(one => one.Code == code).WindowIn(capi).IsOpened()) && bags.IsOpened());
+            foreach (string code in codes)
+            {
+                putBack("side-" + code);
+                Check("and goes back: " + code, book.IsOpened() && book.Tab.Code == code && !tabs.Find(one => one.Code == code).WindowIn(capi).IsOpened());
+            }
+            client.TurnTo("side-lore");
+            Check("from one of them to another", book.IsOpened() && book.Tab.Code == "lore");
+            book.TryClose();
+        }
+
+        static string PathOf(string folder, string file) => System.IO.Path.Combine(folder, file);
     }
 }

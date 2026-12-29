@@ -341,7 +341,7 @@ namespace Research
             ElementBounds closeBounds = ElementBounds.Fixed(frame.End - 110, frame.Under, 70, 21).WithFixedPadding(20, 3);
 
             // The tabs stand out on the left, so the window moves over by half their width
-            ElementBounds window = ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.CenterFixed).WithFixedPosition(TabsWidth / 2, JournalFrame.WindowTop);
+            ElementBounds window = ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.CenterFixed).WithFixedPosition(frame.ShiftFor(capi), JournalFrame.WindowTop);
 
             currentCatgoryCode = Resolve(currentCatgoryCode);
             tabs = genTabs(out int current);

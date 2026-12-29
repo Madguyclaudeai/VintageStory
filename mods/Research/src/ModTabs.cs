@@ -77,7 +77,7 @@ namespace Research
             ModTab tab = Tab;
             JournalFrame frame = JournalFrame.For(capi);
             ElementBounds left = ElementBounds.Fixed(JournalFrame.LeftX, JournalFrame.Top, frame.Left, frame.Height), right = ElementBounds.Fixed(frame.RightX, JournalFrame.Top, frame.End - frame.RightX, frame.Height);
-            ElementBounds window = ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.CenterFixed).WithFixedPosition(JournalFrame.TabsWidth / 2, JournalFrame.WindowTop);
+            ElementBounds window = ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.CenterFixed).WithFixedPosition(frame.ShiftFor(capi), JournalFrame.WindowTop);
             GuiComposer gui = null;
             try
             {

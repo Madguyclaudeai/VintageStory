@@ -37,6 +37,9 @@ namespace Research
         /// <summary>Where the buttons are, on the lower edge of the cover.</summary>
         public double Under => PagesBottom + 9;
 
+        /// <summary>How far the window is moved to the right of the middle, because the tabs stand out on the left. Less on a narrow screen, where the names of the tabs still fit.</summary>
+        public double ShiftFor(ICoreClientAPI capi) => GameMath.Clamp((capi.Render.FrameWidth / RuntimeEnv.GUIScale - Width) / 2 - 4, 0, TabsWidth / 2);
+
         /// <summary>As much as the screen has room for.</summary>
         public static JournalFrame For(ICoreClientAPI capi)
         {
