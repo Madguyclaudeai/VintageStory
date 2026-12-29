@@ -1,0 +1,1154 @@
+{
+	"textureWidth": 16,
+	"textureHeight": 16,
+	"textures": {
+		"pearl": "magic:block/leyground/aqua1",
+		"crystal": "magic:block/leycrystal/bright-light1"
+	},
+	"elements": [
+		{
+			"name": "core",
+			"from": [
+				6,
+				9,
+				6
+			],
+			"to": [
+				10,
+				13,
+				10
+			],
+			"rotationOrigin": [
+				8,
+				11,
+				8
+			],
+			"faces": {
+				"north": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				},
+				"south": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				},
+				"east": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				},
+				"west": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				},
+				"up": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				},
+				"down": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				}
+			},
+			"rotationX": 45,
+			"rotationZ": 35,
+			"children": [
+				{
+					"name": "glow",
+					"from": [
+						1,
+						1,
+						1
+					],
+					"to": [
+						3,
+						3,
+						3
+					],
+					"rotationOrigin": [
+						2.0,
+						2.0,
+						2.0
+					],
+					"faces": {
+						"north": {
+							"texture": "#pearl",
+							"uv": [
+								0,
+								0,
+								2,
+								2
+							]
+						},
+						"south": {
+							"texture": "#pearl",
+							"uv": [
+								0,
+								0,
+								2,
+								2
+							]
+						},
+						"east": {
+							"texture": "#pearl",
+							"uv": [
+								0,
+								0,
+								2,
+								2
+							]
+						},
+						"west": {
+							"texture": "#pearl",
+							"uv": [
+								0,
+								0,
+								2,
+								2
+							]
+						},
+						"up": {
+							"texture": "#pearl",
+							"uv": [
+								0,
+								0,
+								2,
+								2
+							]
+						},
+						"down": {
+							"texture": "#pearl",
+							"uv": [
+								0,
+								0,
+								2,
+								2
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "ring",
+			"from": [
+				7.9,
+				10.9,
+				7.9
+			],
+			"to": [
+				8.1,
+				11.1,
+				8.1
+			],
+			"rotationOrigin": [
+				8,
+				11,
+				8
+			],
+			"faces": {
+				"north": {
+					"texture": "#pearl",
+					"uv": [
+						0,
+						0,
+						1,
+						1
+					]
+				},
+				"south": {
+					"texture": "#pearl",
+					"uv": [
+						0,
+						0,
+						1,
+						1
+					]
+				},
+				"east": {
+					"texture": "#pearl",
+					"uv": [
+						0,
+						0,
+						1,
+						1
+					]
+				},
+				"west": {
+					"texture": "#pearl",
+					"uv": [
+						0,
+						0,
+						1,
+						1
+					]
+				},
+				"up": {
+					"texture": "#pearl",
+					"uv": [
+						0,
+						0,
+						1,
+						1
+					]
+				},
+				"down": {
+					"texture": "#pearl",
+					"uv": [
+						0,
+						0,
+						1,
+						1
+					]
+				}
+			},
+			"children": [
+				{
+					"name": "shard1",
+					"from": [
+						-4.4,
+						-0.8,
+						-0.4
+					],
+					"to": [
+						-3.4,
+						1.6,
+						0.6
+					],
+					"rotationOrigin": [
+						-3.9,
+						0.4,
+						0.1
+					],
+					"faces": {
+						"north": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1,
+								2.4
+							]
+						},
+						"south": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1,
+								2.4
+							]
+						},
+						"east": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1,
+								2.4
+							]
+						},
+						"west": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1,
+								2.4
+							]
+						},
+						"up": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1,
+								1
+							]
+						},
+						"down": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1,
+								1
+							]
+						}
+					},
+					"rotationY": 45,
+					"rotationZ": 12
+				},
+				{
+					"name": "shard2",
+					"from": [
+						1.9,
+						-1.1,
+						3.1
+					],
+					"to": [
+						2.9,
+						1.5,
+						4.1
+					],
+					"rotationOrigin": [
+						2.4,
+						0.2,
+						3.6
+					],
+					"faces": {
+						"north": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1,
+								2.6
+							]
+						},
+						"south": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1,
+								2.6
+							]
+						},
+						"east": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1,
+								2.6
+							]
+						},
+						"west": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1,
+								2.6
+							]
+						},
+						"up": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1,
+								1
+							]
+						},
+						"down": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1,
+								1
+							]
+						}
+					},
+					"rotationX": 12,
+					"rotationY": 45
+				},
+				{
+					"name": "shard3",
+					"from": [
+						1.9,
+						-0.6,
+						-4.1
+					],
+					"to": [
+						2.9,
+						1.4,
+						-3.1
+					],
+					"rotationOrigin": [
+						2.4,
+						0.4,
+						-3.6
+					],
+					"faces": {
+						"north": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1,
+								2
+							]
+						},
+						"south": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1,
+								2
+							]
+						},
+						"east": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1,
+								2
+							]
+						},
+						"west": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1,
+								2
+							]
+						},
+						"up": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1,
+								1
+							]
+						},
+						"down": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1,
+								1
+							]
+						}
+					},
+					"rotationX": -12,
+					"rotationY": 45
+				}
+			]
+		},
+		{
+			"name": "trail",
+			"from": [
+				7.4,
+				4.6,
+				7.4
+			],
+			"to": [
+				8.6,
+				8.2,
+				8.6
+			],
+			"rotationOrigin": [
+				8,
+				8.2,
+				8
+			],
+			"faces": {
+				"north": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						1.2,
+						3.6
+					]
+				},
+				"south": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						1.2,
+						3.6
+					]
+				},
+				"east": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						1.2,
+						3.6
+					]
+				},
+				"west": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						1.2,
+						3.6
+					]
+				},
+				"up": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						1.2,
+						1.2
+					]
+				},
+				"down": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						1.2,
+						1.2
+					]
+				}
+			},
+			"rotationY": 45,
+			"children": [
+				{
+					"name": "trail end",
+					"from": [
+						0.3,
+						-2,
+						0.3
+					],
+					"to": [
+						0.9,
+						0,
+						0.9
+					],
+					"rotationOrigin": [
+						0.6,
+						0,
+						0.6
+					],
+					"faces": {
+						"north": {
+							"texture": "#pearl",
+							"uv": [
+								0,
+								0,
+								1,
+								2
+							]
+						},
+						"south": {
+							"texture": "#pearl",
+							"uv": [
+								0,
+								0,
+								1,
+								2
+							]
+						},
+						"east": {
+							"texture": "#pearl",
+							"uv": [
+								0,
+								0,
+								1,
+								2
+							]
+						},
+						"west": {
+							"texture": "#pearl",
+							"uv": [
+								0,
+								0,
+								1,
+								2
+							]
+						},
+						"up": {
+							"texture": "#pearl",
+							"uv": [
+								0,
+								0,
+								1,
+								1
+							]
+						},
+						"down": {
+							"texture": "#pearl",
+							"uv": [
+								0,
+								0,
+								1,
+								1
+							]
+						}
+					}
+				}
+			]
+		}
+	],
+	"animations": [
+		{
+			"name": "idle",
+			"code": "idle",
+			"quantityframes": 120,
+			"onActivityStopped": "EaseOut",
+			"onAnimationEnd": "Repeat",
+			"keyframes": [
+				{
+					"frame": 0,
+					"elements": {
+						"ring": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"core": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"trail": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						}
+					}
+				},
+				{
+					"frame": 30,
+					"elements": {
+						"ring": {
+							"offsetX": 0,
+							"offsetY": 0.8,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 90,
+							"rotationZ": 0
+						},
+						"core": {
+							"offsetX": 0,
+							"offsetY": 0.6,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 90,
+							"rotationZ": 0
+						},
+						"trail": {
+							"offsetX": 0,
+							"offsetY": 0.6,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 5
+						}
+					}
+				},
+				{
+					"frame": 60,
+					"elements": {
+						"ring": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 180,
+							"rotationZ": 0
+						},
+						"core": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 180,
+							"rotationZ": 0
+						},
+						"trail": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						}
+					}
+				},
+				{
+					"frame": 90,
+					"elements": {
+						"ring": {
+							"offsetX": 0,
+							"offsetY": -0.8,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 270,
+							"rotationZ": 0
+						},
+						"core": {
+							"offsetX": 0,
+							"offsetY": -0.6,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 270,
+							"rotationZ": 0
+						},
+						"trail": {
+							"offsetX": 0,
+							"offsetY": -0.6,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -5
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "walk",
+			"code": "walk",
+			"quantityframes": 80,
+			"onActivityStopped": "EaseOut",
+			"onAnimationEnd": "Repeat",
+			"keyframes": [
+				{
+					"frame": 0,
+					"elements": {
+						"ring": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"core": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"trail": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -22
+						}
+					}
+				},
+				{
+					"frame": 20,
+					"elements": {
+						"ring": {
+							"offsetX": 0,
+							"offsetY": 0.8,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 90,
+							"rotationZ": 0
+						},
+						"core": {
+							"offsetX": 0,
+							"offsetY": 0.6,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 90,
+							"rotationZ": 0
+						},
+						"trail": {
+							"offsetX": 0,
+							"offsetY": 0.6,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -17
+						}
+					}
+				},
+				{
+					"frame": 40,
+					"elements": {
+						"ring": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 180,
+							"rotationZ": 0
+						},
+						"core": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 180,
+							"rotationZ": 0
+						},
+						"trail": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -22
+						}
+					}
+				},
+				{
+					"frame": 60,
+					"elements": {
+						"ring": {
+							"offsetX": 0,
+							"offsetY": -0.8,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 270,
+							"rotationZ": 0
+						},
+						"core": {
+							"offsetX": 0,
+							"offsetY": -0.6,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 270,
+							"rotationZ": 0
+						},
+						"trail": {
+							"offsetX": 0,
+							"offsetY": -0.6,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -27
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "run",
+			"code": "run",
+			"quantityframes": 48,
+			"onActivityStopped": "EaseOut",
+			"onAnimationEnd": "Repeat",
+			"keyframes": [
+				{
+					"frame": 0,
+					"elements": {
+						"ring": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"core": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"trail": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -46
+						}
+					}
+				},
+				{
+					"frame": 12,
+					"elements": {
+						"ring": {
+							"offsetX": 0,
+							"offsetY": 0.8,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 90,
+							"rotationZ": 0
+						},
+						"core": {
+							"offsetX": 0,
+							"offsetY": 0.6,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 90,
+							"rotationZ": 0
+						},
+						"trail": {
+							"offsetX": 0,
+							"offsetY": 0.6,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -41
+						}
+					}
+				},
+				{
+					"frame": 24,
+					"elements": {
+						"ring": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 180,
+							"rotationZ": 0
+						},
+						"core": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 180,
+							"rotationZ": 0
+						},
+						"trail": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -46
+						}
+					}
+				},
+				{
+					"frame": 36,
+					"elements": {
+						"ring": {
+							"offsetX": 0,
+							"offsetY": -0.8,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 270,
+							"rotationZ": 0
+						},
+						"core": {
+							"offsetX": 0,
+							"offsetY": -0.6,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 270,
+							"rotationZ": 0
+						},
+						"trail": {
+							"offsetX": 0,
+							"offsetY": -0.6,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -51
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "attack",
+			"code": "attack",
+			"quantityframes": 24,
+			"onActivityStopped": "PlayTillEnd",
+			"onAnimationEnd": "Stop",
+			"keyframes": [
+				{
+					"frame": 0,
+					"elements": {
+						"core": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"ring": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						}
+					}
+				},
+				{
+					"frame": 10,
+					"elements": {
+						"core": {
+							"offsetX": 1.5,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"ring": {
+							"offsetX": 1,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 70
+						}
+					}
+				},
+				{
+					"frame": 15,
+					"elements": {
+						"core": {
+							"offsetX": -4,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"ring": {
+							"offsetX": -4,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 90
+						}
+					}
+				},
+				{
+					"frame": 23,
+					"elements": {
+						"core": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"ring": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "die",
+			"code": "die",
+			"quantityframes": 30,
+			"onActivityStopped": "PlayTillEnd",
+			"onAnimationEnd": "Hold",
+			"keyframes": [
+				{
+					"frame": 0,
+					"elements": {
+						"core": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"ring": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"trail": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						}
+					}
+				},
+				{
+					"frame": 29,
+					"elements": {
+						"core": {
+							"offsetX": 0,
+							"offsetY": -8.6,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 60
+						},
+						"ring": {
+							"offsetX": 0,
+							"offsetY": -10.2,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 40,
+							"rotationZ": 0
+						},
+						"trail": {
+							"offsetX": 0,
+							"offsetY": -7.6,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 80
+						}
+					}
+				}
+			]
+		}
+	]
+}

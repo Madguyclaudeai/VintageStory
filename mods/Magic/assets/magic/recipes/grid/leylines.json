@@ -1,0 +1,62 @@
+[
+	{
+		"ingredientPattern": "T,S",
+		"width": 1,
+		"height": 2,
+		"ingredients": {
+			"T": {
+				"type": "item",
+				"code": "game:flaxtwine"
+			},
+			"S": {
+				"type": "item",
+				"code": "leyshard-*"
+			}
+		},
+		"output": {
+			"type": "item",
+			"code": "pendulum"
+		}
+	},
+	{
+		"ingredientPattern": "T,S",
+		"width": 1,
+		"height": 2,
+		"ingredients": {
+			"T": {
+				"type": "item",
+				"code": "game:drygrass",
+				"quantity": 4
+			},
+			"S": {
+				"type": "item",
+				"code": "leyshard-*"
+			}
+		},
+		"output": {
+			"type": "item",
+			"code": "pendulum"
+		}
+	},
+	{
+		"ingredientPattern": "S,R",
+		"width": 1,
+		"height": 2,
+		"ingredients": {
+			"S": {
+				"type": "item",
+				"code": "leyshard-*",
+				"name": "aspect",
+				"quantity": 3
+			},
+			"R": {
+				"type": "item",
+				"code": "game:stone-*"
+			}
+		},
+		"output": {
+			"type": "block",
+			"code": "leylamp-{aspect}"
+		}
+	}
+]

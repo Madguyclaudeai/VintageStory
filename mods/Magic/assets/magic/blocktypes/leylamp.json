@@ -1,0 +1,117 @@
+{
+	"code": "leylamp",
+	"class": "MagicGrowth",
+	"variantgroups": [
+		{
+			"code": "aspect",
+			"states": [
+				"fire",
+				"water",
+				"earth",
+				"air",
+				"frost",
+				"life",
+				"light",
+				"shadow"
+			]
+		}
+	],
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"magic": [
+			"*"
+		],
+		"decorative": [
+			"*"
+		]
+	},
+	"shape": {
+		"base": "magic:block/leylamp"
+	},
+	"drawtype": "json",
+	"textures": {
+		"crystal": {
+			"base": "magic:block/leycrystal/bright-{aspect}1"
+		},
+		"stone": {
+			"base": "game:block/stone/rock/basalt1"
+		}
+	},
+	"blockmaterial": "Stone",
+	"vertexFlags": {
+		"glowLevel": 90
+	},
+	"lightHsvByType": {
+		"leylamp-fire": [
+			4,
+			7,
+			16
+		],
+		"leylamp-water": [
+			41,
+			6,
+			16
+		],
+		"leylamp-earth": [
+			6,
+			4,
+			16
+		],
+		"leylamp-air": [
+			36,
+			2,
+			16
+		],
+		"leylamp-frost": [
+			34,
+			5,
+			16
+		],
+		"leylamp-life": [
+			20,
+			6,
+			16
+		],
+		"leylamp-light": [
+			9,
+			4,
+			16
+		],
+		"leylamp-shadow": [
+			49,
+			6,
+			16
+		]
+	},
+	"lightAbsorption": 0,
+	"replaceable": 90,
+	"resistance": 1.5,
+	"sidesolid": {
+		"all": false
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"sideao": {
+		"all": false
+	},
+	"collisionSelectionBox": {
+		"x1": 0.3,
+		"y1": 0,
+		"z1": 0.3,
+		"x2": 0.7,
+		"y2": 0.8,
+		"z2": 0.7
+	},
+	"sounds": {
+		"walk": "game:walk/stone",
+		"byTool": {
+			"Pickaxe": {
+				"hit": "game:block/rock-hit-pickaxe",
+				"break": "game:block/rock-break-pickaxe"
+			}
+		}
+	}
+}

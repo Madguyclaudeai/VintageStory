@@ -1,0 +1,53 @@
+[
+	{
+		"ingredientPattern": "P_P,PSP",
+		"width": 3,
+		"height": 2,
+		"ingredients": {
+			"P": {
+				"type": "item",
+				"code": "game:metalplate-copper"
+			},
+			"S": {
+				"type": "item",
+				"code": "leyshard-*"
+			}
+		},
+		"output": {
+			"type": "block",
+			"code": "cauldron-empty"
+		}
+	},
+	{
+		"ingredientPattern": "G",
+		"width": 1,
+		"height": 1,
+		"ingredients": {
+			"G": {
+				"type": "block",
+				"code": "game:glass-plain"
+			}
+		},
+		"output": {
+			"type": "item",
+			"code": "vial",
+			"quantity": 4
+		}
+	},
+	{
+		"ingredientPattern": "G",
+		"width": 1,
+		"height": 1,
+		"ingredients": {
+			"G": {
+				"type": "block",
+				"code": "stormglass"
+			}
+		},
+		"output": {
+			"type": "item",
+			"code": "vial",
+			"quantity": 4
+		}
+	}
+]

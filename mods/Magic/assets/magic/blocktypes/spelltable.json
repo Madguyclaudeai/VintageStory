@@ -1,0 +1,52 @@
+{
+	"code": "spelltable",
+	"entityClass": "MagicSpellTable",
+	"shape": {
+		"base": "magic:block/spelltable"
+	},
+	"class": "MagicDevice",
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"magic": [
+			"*"
+		]
+	},
+	"drawtype": "json",
+	"lightAbsorption": 0,
+	"sidesolid": {
+		"all": false
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"sideao": {
+		"all": false
+	},
+	"sounds": {
+		"place": "game:block/planks",
+		"break": "game:block/planks",
+		"hit": "game:block/planks",
+		"walk": "game:walk/wood"
+	},
+	"blockmaterial": "Wood",
+	"replaceable": 120,
+	"resistance": 3,
+	"vertexFlags": {
+		"glowLevel": 20
+	},
+	"lightHsv": [
+		9,
+		2,
+		7
+	],
+	"collisionSelectionBox": {
+		"x1": 0.06,
+		"y1": 0,
+		"z1": 0.06,
+		"x2": 0.94,
+		"y2": 0.78,
+		"z2": 0.94
+	}
+}

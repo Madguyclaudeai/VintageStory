@@ -1,0 +1,68 @@
+{
+	"code": "glowpetal",
+	"variantgroups": [
+		{
+			"code": "palette",
+			"states": [
+				"ice",
+				"teal",
+				"violet",
+				"amber",
+				"aqua"
+			]
+		}
+	],
+	"maxstacksize": 64,
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"items": [
+			"*"
+		],
+		"magic": [
+			"*"
+		]
+	},
+	"shape": {
+		"base": "magic:item/glowpetal"
+	},
+	"textures": {
+		"petal": {
+			"base": "magic:block/leyground/{palette}1"
+		}
+	},
+	"vertexFlags": {
+		"glowLevel": 120
+	},
+	"materialDensity": 200,
+	"guiTransform": {
+		"rotation": {
+			"x": -30,
+			"y": -35,
+			"z": 0
+		},
+		"origin": {
+			"x": 0.5,
+			"y": 0.1,
+			"z": 0.5
+		},
+		"scale": 2.4
+	},
+	"groundTransform": {
+		"origin": {
+			"x": 0.5,
+			"y": 0,
+			"z": 0.5
+		},
+		"scale": 2.6
+	},
+	"tpHandTransform": {
+		"translation": {
+			"x": -0.7,
+			"y": -0.1,
+			"z": -0.55
+		},
+		"scale": 0.7
+	}
+}

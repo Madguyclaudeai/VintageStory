@@ -1,0 +1,61 @@
+{
+	"code": "leyshaper",
+	"class": "MagicShaper",
+	"maxstacksize": 1,
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"items": [
+			"*"
+		],
+		"tools": [
+			"*"
+		],
+		"magic": [
+			"*"
+		]
+	},
+	"attributes": {
+		"rackable": true,
+		"displaycaseable": true
+	},
+	"shape": {
+		"base": "magic:item/leyshaper"
+	},
+	"materialDensity": 2600,
+	"guiTransform": {
+		"rotation": {
+			"x": -20,
+			"y": -40,
+			"z": -35
+		},
+		"origin": {
+			"x": 0.5,
+			"y": 0.46,
+			"z": 0.5
+		},
+		"scale": 1.75
+	},
+	"groundTransform": {
+		"rotation": {
+			"x": 0,
+			"y": 0,
+			"z": 90
+		},
+		"origin": {
+			"x": 0.5,
+			"y": 0.1,
+			"z": 0.5
+		},
+		"scale": 2.4
+	},
+	"tpHandTransform": {
+		"translation": {
+			"x": -0.75,
+			"y": -0.3,
+			"z": -0.55
+		},
+		"scale": 0.8
+	}
+}

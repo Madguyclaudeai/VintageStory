@@ -1,0 +1,52 @@
+{
+	"code": "leyward",
+	"entityClass": "MagicWard",
+	"shape": {
+		"base": "magic:block/leyward"
+	},
+	"class": "MagicDevice",
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"magic": [
+			"*"
+		]
+	},
+	"drawtype": "json",
+	"lightAbsorption": 0,
+	"sidesolid": {
+		"all": false
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"sideao": {
+		"all": false
+	},
+	"sounds": {
+		"place": "game:block/plate",
+		"break": "game:block/plate",
+		"hit": "game:block/plate",
+		"walk": "game:walk/stone"
+	},
+	"blockmaterial": "Metal",
+	"replaceable": 120,
+	"resistance": 3,
+	"vertexFlags": {
+		"glowLevel": 60
+	},
+	"lightHsv": [
+		9,
+		2,
+		10
+	],
+	"collisionSelectionBox": {
+		"x1": 0.18,
+		"y1": 0,
+		"z1": 0.18,
+		"x2": 0.82,
+		"y2": 0.94,
+		"z2": 0.82
+	}
+}
