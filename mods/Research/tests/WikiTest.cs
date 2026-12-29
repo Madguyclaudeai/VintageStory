@@ -101,7 +101,8 @@ namespace ResearchTests
             // The names of keys come from the window library, which a server doesn't have
             new HarmonyLib.Harmony("researchtests").Patch(HarmonyLib.AccessTools.Method(typeof(GlKeyNames), "GetKeyName", new[] { typeof(GlKeys) }), new HarmonyLib.HarmonyMethod(typeof(WikiTestSystem), nameof(KeyName)));
             object player = Player();
-            object gui = StandIn.Make(typeof(IGuiAPI), null, new() { ["get_WindowBounds"] = new System.Func<object[], object>(_ => screenBounds), ["get_TextTexture"] = new System.Func<object[], object>(_ => new TextTextureUtil(capi)), ["get_Text"] = new TextDrawUtil(), ["get_Icons"] = new System.Func<object[], object>(_ => new IconUtil(capi)),
+            object gui = StandIn.Make(typeof(IGuiAPI), null, new() { ["get_LoadedGuis"] = loadedGuis, ["get_OpenedGuis"] = openedGuis, ["TriggerDialogOpened"] = new System.Func<object[], object>(args => { Opened((GuiDialog)args[0]); return null; }), ["TriggerDialogClosed"] = new System.Func<object[], object>(args => { openedGuis.Remove((GuiDialog)args[0]); return null; }),
+                ["get_WindowBounds"] = new System.Func<object[], object>(_ => screenBounds), ["get_TextTexture"] = new System.Func<object[], object>(_ => new TextTextureUtil(capi)), ["get_Text"] = new TextDrawUtil(), ["get_Icons"] = new System.Func<object[], object>(_ => new IconUtil(capi)),
                 ["CreateCompo"] = new System.Func<object[], object>(args =>
                 {
                     ((ElementBounds)args[1]).ParentBounds = capi.Gui.WindowBounds;

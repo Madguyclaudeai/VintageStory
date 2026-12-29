@@ -51,7 +51,7 @@ namespace Research
             // The handbook collects its things once the level is there
             capi.Event.BlockTexturesLoaded += () => WikiIncluded.Apply(capi);
             capi.Event.LevelFinalize += TakeOverHandbook;
-            capi.ChatCommands.Create("journaltab").WithDescription(Lang.Get("research:cmd-journaltab")).WithArgs(capi.ChatCommands.Parsers.WordRange("tab", "inventory"), capi.ChatCommands.Parsers.OptionalBool("on")).HandleWith(SetTab);
+            capi.ChatCommands.Create("journaltab").WithDescription(Lang.Get("research:cmd-journaltab")).WithArgs(capi.ChatCommands.Parsers.WordRange("tab", "inventory", "character"), capi.ChatCommands.Parsers.OptionalBool("on")).HandleWith(SetTab);
             capi.ChatCommands.Create("wikisorting").WithDescription(Lang.Get("research:cmd-sorting")).HandleWith(_ => WriteSorting());
         }
 
@@ -150,18 +150,28 @@ namespace Research
 
         // ---- The inventory as a tab ----
 
-        const string InventoryKey = "inventorydialog", InventorySetting = "research-inventorytab", InventoryComposer = "maininventory";
+        internal const string InventoryKey = "inventorydialog";
+        const string CharacterKey = "characterdialog", CharacterSetting = "research-charactertab", InventorySetting = "research-inventorytab", InventoryComposer = "maininventory";
 
         /// <summary>It could not be laid out, so the game's own window is used until the next start.</summary>
         internal bool InventoryFailed;
 
         /// <summary>Whether the inventory is a tab of the journal, rather than the game's own window. Each player sets this for themselves.</summary>
-        public bool InventoryInJournal => !InventoryFailed && JournalActive && (!capi.Settings.Bool.Exists(InventorySetting) || capi.Settings.Bool[InventorySetting]);
+        public bool InventoryInJournal => !InventoryFailed && JournalActive && IsSet(InventorySetting);
+        bool IsSet(string setting) => !capi.Settings.Bool.Exists(setting) || capi.Settings.Bool[setting];
 
         GuiDialog Inventory => capi.Gui.LoadedGuis.Find(dialog => dialog.ToggleKeyCombinationCode == InventoryKey);
 
         TextCommandResult SetTab(TextCommandCallingArgs args)
         {
+            if ((string)args[0] == "character")
+            {
+                bool shown = args.Parsers[1].IsMissing ? !IsSet(CharacterSetting) : (bool)args[1];
+                if (Character?.IsOpened() == true) Character.TryClose();
+                capi.Settings.Bool[CharacterSetting] = shown;
+                journal?.MarkOutdated();
+                return TextCommandResult.Success(Lang.Get(!shown ? "research:charactertab-off" : InventoryInJournal ? "research:charactertab-on" : "research:charactertab-needs"));
+            }
             bool on = args.Parsers[1].IsMissing ? !InventoryInJournal : (bool)args[1];
             if (Inventory?.IsOpened() == true) Inventory.TryClose();
             capi.Settings.Bool[InventorySetting] = on;
@@ -176,15 +186,140 @@ namespace Research
                 Tabs = InventoryTabs,
                 TabClicked = category => capi.Event.EnqueueMainThreadTask(() => LeaveInventory(category), "openjournaltab")
             };
-            inventoryPage.Relayout = () => capi.Event.EnqueueMainThreadTask(() =>
+            inventoryPage.Relayout = () => capi.Event.EnqueueMainThreadTask(LayOutInventory, "layoutinventory");
+            inventoryPage.Facing = facing;
+            inventoryPage.Shown = () => { if (facing) characterPage.Follow(); };
+            inventoryPage.Pressed = args =>
             {
-                if (!dialog.IsOpened()) return;
-                HarmonyLib.AccessTools.Method(dialog.GetType(), "ComposeGui").Invoke(dialog, new object[] { false });
-                UncoverInventory();
-            }, "layoutinventory");
+                if (!facing || capi.Input.GetHotKeyByCode(InventoryKey)?.DidPress(args, capi.World, capi.World.Player, true) != true) return false;
+                capi.Event.EnqueueMainThreadTask(TurnToInventory, "turntoinventory");
+                return true;
+            };
             GuiComposer gui = inventoryPage.Compose(bags, crafting, packet => capi.Network.SendPacketClient(packet), () => dialog.TryClose());
             gui.Enabled = journal?.IsOpened() != true;
             return gui;
+        }
+
+        void LayOutInventory()
+        {
+            if (Inventory is not GuiDialog dialog || !dialog.IsOpened()) return;
+            HarmonyLib.AccessTools.Method(dialog.GetType(), "ComposeGui").Invoke(dialog, new object[] { false });
+            UncoverInventory();
+        }
+
+        // ---- The character as a tab, across from the bags ----
+
+        CharacterPage characterPage;
+        GuiDialog characterSeen, inventorySeen;
+        /// <summary>The character is on the right page. The bags were opened for it. It was there before the journal was opened over it.</summary>
+        bool facing, openedBags, covered;
+
+        /// <summary>It could not be laid out, so the game's own window is used until the next start.</summary>
+        internal bool CharacterFailed;
+
+        /// <summary>For parts of the game that don't know the API.</summary>
+        internal static ResearchClient Current { get; private set; }
+
+        GuiDialogCharacterBase Character => capi.Gui.LoadedGuis.Find(dialog => dialog is GuiDialogCharacterBase) as GuiDialogCharacterBase;
+        public bool CharacterInJournal => !CharacterFailed && InventoryInJournal && IsSet(CharacterSetting) && CharacterPage.Fits(capi) && Inventory != null;
+        internal CharacterPage CharacterInBook => facing ? characterPage : null;
+
+        /// <summary>Called when the game lays out its character window. Returns false to leave that to the game.</summary>
+        internal bool ComposeCharacter(GuiDialogCharacterBase dialog)
+        {
+            if (!CharacterInJournal || dialog != Character)
+            {
+                facing = false;
+                return false;
+            }
+            try
+            {
+                if (characterSeen != dialog)
+                {
+                    characterSeen = dialog;
+                    characterPage = new CharacterPage(capi, dialog, () => inventoryPage.RightPage);
+                    dialog.OnClosed += OnCharacterClosed;
+                }
+                GuiDialog bags = Inventory;
+                if (inventorySeen != bags)
+                {
+                    inventorySeen = bags;
+                    bags.OnClosed += () => { if (facing) characterSeen.TryClose(); };
+                }
+                if (!facing)
+                {
+                    facing = true;
+                    if (journal.IsOpened()) journal.TryClose();
+                    openedBags = !bags.IsOpened();
+                    if (openedBags) bags.TryOpen(); else LayOutInventory();
+                    if (InventoryFailed) throw new InvalidOperationException("there is no inventory page");
+                }
+                characterPage.Compose();
+                OrderCharacter();
+                return true;
+            }
+            catch (Exception e)
+            {
+                capi.Logger.Error("[research] Could not lay out the character page: {0}", e);
+                CharacterFailed = true;
+                facing = false;
+                LayOutInventory();
+                return false;
+            }
+        }
+
+        internal void OrderCharacter()
+        {
+            if (!facing) return;
+            CharacterPage.Order(capi.Gui.OpenedGuis, characterSeen, inventorySeen);
+            CharacterPage.Order(capi.Gui.LoadedGuis, characterSeen, inventorySeen);
+        }
+
+        void OnCharacterClosed()
+        {
+            if (!facing) return;
+            facing = false;
+            if (covered) return;
+            if (openedBags) inventorySeen.TryClose(); else LayOutInventory();
+        }
+
+        /// <summary>From the character to the list of what can be made.</summary>
+        void TurnToInventory()
+        {
+            openedBags = false;
+            if (facing) characterSeen.TryClose();
+        }
+
+        public void OpenCharacter()
+        {
+            covered = false;
+            if (journal.IsOpened()) journal.TryClose();
+            if (Character is GuiDialog dialog && !dialog.IsOpened()) dialog.TryOpen();
+        }
+
+        /// <summary>The game draws the figure of the player on top of everything, so the character makes way for a page that is looked up, and comes back afterwards.</summary>
+        void CoverCharacter()
+        {
+            if (facing)
+            {
+                bool bags = openedBags;
+                covered = true;
+                characterSeen.TryClose();
+                openedBags = bags;
+                LayOutInventory();
+            }
+            UncoverInventory();
+        }
+
+        void UncoverCharacter()
+        {
+            UncoverInventory();
+            if (!covered) return;
+            covered = false;
+            if (Inventory?.IsOpened() != true || !CharacterInJournal) return;
+            bool bags = openedBags;
+            Character.TryOpen();
+            openedBags = bags;
         }
 
         void UncoverInventory()
@@ -195,6 +330,7 @@ namespace Research
         /// <summary>From any other tab of the journal.</summary>
         public void OpenInventory()
         {
+            covered = false;
             if (journal.IsOpened()) journal.TryClose();
             if (Inventory is GuiDialog dialog && !dialog.IsOpened()) dialog.TryOpen();
         }
@@ -202,6 +338,16 @@ namespace Research
         /// <summary>To another tab of the journal.</summary>
         void LeaveInventory(string category)
         {
+            if (category == InventoryPage.Category)
+            {
+                TurnToInventory();
+                return;
+            }
+            if (category == CharacterPage.Category)
+            {
+                OpenCharacter();
+                return;
+            }
             Inventory?.TryClose();
             if (category == JournalDialog.HandbookCategory)
             {
@@ -228,12 +374,15 @@ namespace Research
                 }
             }
             var tabs = new List<GuiTab>();
-            void Add(string category, string name) => tabs.Add(new HandbookTab { CategoryCode = category, Name = Lang.Get("research:" + name), PaddingTop = tabs.Count switch { 0 => 0, 1 => 18, _ => 6 } });
+            void Add(string category, string name) => tabs.Add(new HandbookTab { CategoryCode = category, Name = Lang.Get("research:" + name), PaddingTop = tabs.Count == 0 ? 0 : 6 });
             Add(InventoryPage.Category, "tab-inventory");
+            if (CharacterInJournal) Add(CharacterPage.Category, "tab-character");
+            int own = tabs.Count;
             if (News.Count > 0) Add(JournalDialog.NewCategory, "tab-new");
             if (Bookmarks.Any) Add(Bookmarks.Category, "tab-bookmarks");
             var groups = HandbookTabsPatch.Tabs(tabCategories, null, tabCategories.Contains);
             if (groups.Length > 0) groups[0].PaddingTop = 18;
+            if (tabs.Count > own) tabs[own].PaddingTop = 18;
             tabs.AddRange(groups);
             if (system.Config.HandbookInJournal) tabs.Add(new HandbookTab { Name = Lang.Get("research:tab-handbook"), CategoryCode = JournalDialog.HandbookCategory, PaddingTop = 26 });
             for (int i = 0; i < tabs.Count; i++) tabs[i].DataInt = i;
@@ -255,13 +404,19 @@ namespace Research
 
             journal.Marked = () => inventoryPage?.Outdate();
             // The inventory lies under a page that is looked up from it, and is there again afterwards
-            journal.OnOpened += UncoverInventory;
-            journal.OnClosed += UncoverInventory;
+            journal.OnOpened += CoverCharacter;
+            journal.OnClosed += UncoverCharacter;
+            Current = this;
             if (capi.Input.HotKeys.TryGetValue(InventoryKey, out HotKey inventoryKey))
             {
                 ActionConsumable<KeyCombination> toggle = inventoryKey.Handler;
                 capi.Input.SetHotKeyHandler(InventoryKey, combination =>
                 {
+                    if (facing)
+                    {
+                        TurnToInventory();
+                        return true;
+                    }
                     if (!InventoryInJournal || !journal.IsOpened()) return toggle?.Invoke(combination) == true;
                     OpenInventory();
                     return true;
@@ -410,6 +565,7 @@ namespace Research
 
         public void Dispose()
         {
+            if (Current == this) Current = null;
             BookPainter.Forget();
             journal?.Dispose();
             library?.Dispose();

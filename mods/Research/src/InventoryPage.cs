@@ -46,10 +46,23 @@ namespace Research
         /// <summary>Whether a chest or anything else with slots is open as well.</summary>
         internal System.Func<bool> Next;
 
+        string Active => Facing ? CharacterPage.Category : Category;
+
         /// <summary>The journal's tabs, with this one first.</summary>
         public System.Func<GuiTab[]> Tabs;
         /// <summary>A click on another tab.</summary>
         public Action<string> TabClicked;
+        /// <summary>The character is on the right page, in place of the list.</summary>
+        public bool Facing;
+        /// <summary>In each frame that the page is shown.</summary>
+        public Action Shown;
+        /// <summary>The key that opens the inventory was pressed while the character is there. Returns whether that was all it should do.</summary>
+        public System.Func<KeyEvent, bool> Pressed;
+        double rightX;
+
+        /// <summary>Where the right page begins, without the scale of the interface.</summary>
+        public (double X, double Y) RightPage => (gui.Bounds.absX / RuntimeEnv.GUIScale + rightX, gui.Bounds.absY / RuntimeEnv.GUIScale + JournalFrame.Top);
+
         /// <summary>To be laid out anew, such as when a chest was opened next to it.</summary>
         public Action Relayout;
 
@@ -144,8 +157,9 @@ namespace Research
 
             // Next to a chest it moves over to the left. Where the screen has no room for both, the right page makes way.
             double screen = capi.Render.FrameWidth / RuntimeEnv.GUIScale, taken = JournalFrame.TabsWidth + 10 + Beside;
-            bool hasList = !beside || screen - taken >= frame.Width;
-            if (!hasList) frame = frame with { Left = GameMath.Clamp(screen - taken - (frame.SingleWidth - frame.Left), 6 * slot + Bar + 12, frame.Left) };
+            bool single = !Facing && beside && screen - taken < frame.Width, hasList = !single && !Facing;
+            rightX = frame.RightX;
+            if (single) frame = frame with { Left = GameMath.Clamp(screen - taken - (frame.SingleWidth - frame.Left), 6 * slot + Bar + 12, frame.Left) };
             int columns = GameMath.Clamp((int)((frame.Left - Bar - 10 - pad) / slot), 3, MostColumns);
             double craftTop = top + frame.Height - 3 * slot, bagsRoom = craftTop - 16 - top;
             int rows = (int)Math.Ceiling(bags.Count / (double)columns), shown = Math.Max(1, (int)((bagsRoom - pad) / slot));
@@ -168,12 +182,12 @@ namespace Research
             var tabs = Tabs?.Invoke() ?? Array.Empty<GuiTab>();
             list = hasList ? new CraftList(capi, ElementBounds.Fixed(0, 0, JournalFrame.PageWidth, listHeight), option => capi.Event.EnqueueMainThreadTask(() => open(option.Output), "opencraftpage")) : null;
             gui = capi.Gui.CreateCompo(Name, window)
-                .AddBook(frame, !hasList)
+                .AddBook(frame, single)
                 .AddDialogTitleBar(Lang.Get("research:journal-title"), close)
                 .AddIf(tabs.Length > 0)
-                    .AddVerticalTabs(tabs, ElementBounds.Fixed(-JournalFrame.TabsWidth, JournalFrame.PagesTop, JournalFrame.TabsWidth, frame.Height), (_, tab) => { if (((HandbookTab)tab).CategoryCode != Category) TabClicked?.Invoke(((HandbookTab)tab).CategoryCode); }, "verticalTabs")
+                    .AddVerticalTabs(tabs, ElementBounds.Fixed(-JournalFrame.TabsWidth, JournalFrame.PagesTop, JournalFrame.TabsWidth, frame.Height), (_, tab) => { if (((HandbookTab)tab).CategoryCode != Active) TabClicked?.Invoke(((HandbookTab)tab).CategoryCode); }, "verticalTabs")
                 .EndIf()
-                .BeginChildElements(ElementBounds.Fixed(0, 0, hasList ? frame.Width : frame.SingleWidth, frame.Total))
+                .BeginChildElements(ElementBounds.Fixed(0, 0, single ? frame.SingleWidth : frame.Width, frame.Total))
                     .BeginClip(bagsClip)
                         .AddItemSlotGridExcl(bags, send, columns, new[] { 0, 1, 2, 3 }, bagsGrid, "slotgrid")
                     .EndClip()
@@ -183,7 +197,7 @@ namespace Research
                     .AddItemSlotGrid(crafting, send, 3, Enumerable.Range(0, 9).ToArray(), craftGrid, "craftinggrid")
                     .AddStaticCustomDraw(craftArrow, DrawArrow)
                     .AddItemSlotGrid(crafting, send, 1, new[] { 9 }, craftOutput, "outputslot")
-                    .AddInteractiveElement(new Pulse(capi, Tick), "pulse");
+                    .AddInteractiveElement(new Pulse(capi, Tick, args => Pressed?.Invoke(args) == true), "pulse");
             if (hasList)
             {
                 gui.AddStaticText(Lang.Get("research:craft-help"), CairoFont.WhiteDetailText().WithColor(Ink.Of(new[] { 0.72, 0.72, 0.72, 1 })), ElementBounds.Fixed(frame.RightX, top, JournalFrame.PageWidth, HelpHeight - 4))
@@ -194,7 +208,7 @@ namespace Research
             }
             gui.EndChildElements().Compose();
             gui.GetScrollbar("scrollbar")?.SetHeights((float)bagsHeight, (float)(rows * slot + 2 * pad));
-            if (tabs.Length > 0) gui.GetVerticalTab("verticalTabs").SetValue(0, false);
+            if (tabs.Length > 0) gui.GetVerticalTab("verticalTabs").SetValue(Math.Max(0, Array.FindIndex(tabs, tab => ((HandbookTab)tab).CategoryCode == Active)), false);
             outdated = true;
             if (hasList && scrolled > 0)
             {
@@ -223,6 +237,7 @@ namespace Research
         /// <summary>Four times a second while the window is shown.</summary>
         void Tick(float dt)
         {
+            Shown?.Invoke();
             if ((waited += dt) < Interval && !outdated) return;
             waited = 0;
             if (Next() != beside || bags.Count != bagSlots) Relayout?.Invoke();
@@ -255,7 +270,9 @@ namespace Research
         class Pulse : GuiElement
         {
             readonly Action<float> tick;
-            public Pulse(ICoreClientAPI capi, Action<float> tick) : base(capi, ElementBounds.Fixed(0, 0, 1, 1)) => this.tick = tick;
+            readonly System.Func<KeyEvent, bool> pressed;
+            public Pulse(ICoreClientAPI capi, Action<float> tick, System.Func<KeyEvent, bool> pressed) : base(capi, ElementBounds.Fixed(0, 0, 1, 1)) => (this.tick, this.pressed) = (tick, pressed);
+            public override void OnKeyDown(ICoreClientAPI api, KeyEvent args) => args.Handled |= pressed(args);
             public override void ComposeElements(Context ctxStatic, ImageSurface surface) => Bounds.CalcWorldBounds();
             public override void RenderInteractiveElements(float deltaTime) => tick(deltaTime);
         }

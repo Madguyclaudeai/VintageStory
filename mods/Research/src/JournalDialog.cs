@@ -217,6 +217,7 @@ namespace Research
             if (this is not LibraryDialog && ResearchSystem.Of(capi)?.Client?.InventoryInJournal == true)
             {
                 Add(InventoryPage.Category, Lang.Get("research:tab-inventory"));
+                if (ResearchSystem.Of(capi).Client.CharacterInJournal) Add(CharacterPage.Category, Lang.Get("research:tab-character"));
                 gap = 18;
             }
             if (fresh?.Count > 0)
@@ -245,6 +246,11 @@ namespace Research
             if (category == InventoryPage.Category)
             {
                 capi.Event.EnqueueMainThreadTask(() => ResearchSystem.Of(capi).Client.OpenInventory(), "openinventory");
+                return;
+            }
+            if (category == CharacterPage.Category)
+            {
+                capi.Event.EnqueueMainThreadTask(() => ResearchSystem.Of(capi).Client.OpenCharacter(), "opencharacter");
                 return;
             }
             if (category == HandbookCategory)

@@ -247,6 +247,8 @@ namespace ResearchTests
                 RuntimeEnv.GUIScale = scale;
                 AccessTools.Method(typeof(JournalDialog), "Compose").Invoke(journal, null);
 
+                CharacterWindow(folder, client, journal, bagSlots, gridSlots);
+
                 int count = sent.Count;
                 Set(All().First(page => marks.CodeOf(page) == marks.CodeOf(logs)));
                 Check("a second click takes the bookmark off", !marks.Has(logs) && sent.Count == count + 1 && !sent[^1].On && book.Bookmarks.Count == 3, string.Join(", ", book.Bookmarks));
