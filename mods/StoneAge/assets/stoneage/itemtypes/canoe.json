@@ -1,0 +1,15 @@
+{
+	code: "canoe",
+	class: "ItemBoat",
+	variantgroups: [ { code: "type", states: ["dugout", "birchbark", "hide"] } ],
+	shape: { base: "entity/canoe/{type}" },
+	attributes: { handbook: { groupBy: ["canoe-*"] } },
+	heldTpIdleAnimation: "holdunderarm",
+	maxstacksize: 1,
+	materialDensity: 1,
+	liquidSelectable: 1,
+	creativeinventory: { "general": ["*"], "items": ["*"], "tools": ["*"], "stoneage": ["*"] },
+	guiTransform: { rotation: { x: -32, y: -35, z: -180 }, origin: { x: 0.5, y: 0.2, z: 0.5 }, scale: 0.42 },
+	groundTransform: { origin: { x: 0.5, y: 0, z: 0.5 }, scale: 2 },
+	tpHandTransform: { translation: { x: -0.73, y: 0.54, z: -0.5 }, rotation: { x: -85, y: -34, z: 0 }, origin: { x: 0.5, y: 0, z: 0.5 }, scale: 0.4 }
+}

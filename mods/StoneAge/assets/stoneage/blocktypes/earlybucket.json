@@ -1,0 +1,50 @@
+{
+	// Water carriers for before planks: 6 litres, against 10 in the wooden bucket
+	code: "earlybucket",
+	class: "BlockBucket",
+	behaviors: [ { name: "Lockable" }, { name: "UnstableFalling" }, { name: "RightClickPickup" }, { name: "MilkingContainer" } ],
+	entityClass: "Bucket",
+	variantgroups: [ { code: "material", states: ["birchbark", "rawhide"] } ],
+	attributes: {
+		reinforcable: true,
+		liquidContainerProps: {
+			capacityLitres: 6,
+			transferSizeLitres: 1,
+			emptyShapeLoc: "game:shapes/block/wood/bucket/empty",
+			opaqueContentShapeLoc: "game:shapes/block/wood/bucket/contents",
+			liquidContentShapeLoc: "game:shapes/block/wood/bucket/liquidcontents",
+			liquidMaxYTranslate: 0.4375
+		},
+		handbook: { groupBy: ["earlybucket-*"] }
+	},
+	heldRightReadyAnimation: "helditemreadybucket",
+	creativeinventory: { "general": ["*"], "decorative": ["*"], "stoneage": ["*"] },
+	shape: { base: "game:block/wood/bucket/empty" },
+	texturesByType: {
+		"*-birchbark": {
+			"sides": { base: "game:block/wood/bark/birch" },
+			"blackbronze2": { base: "game:block/cloth/reedrope" },
+			"aged": { base: "game:block/wood/debarked/birch" }
+		},
+		"*-rawhide": {
+			"sides": { base: "game:item/resource/hide/scraped" },
+			"blackbronze2": { base: "game:block/cloth/reedrope" },
+			"aged": { base: "game:block/cloth/rawhide" }
+		}
+	},
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	blockmaterial: "Wood",
+	replaceable: 500,
+	resistance: 1,
+	maxStackSize: 5,
+	liquidSelectable: 1,
+	lightAbsorption: 0,
+	sounds: { place: "game:block/planks", break: "game:block/planks", hit: "game:block/planks", walk: "game:walk/wood" },
+	collisionbox: { x1: 0.21875, y1: 0, z1: 0.21875, x2: 0.78125, y2: 0.75, z2: 0.78125 },
+	selectionbox: { x1: 0.21875, y1: 0, z1: 0.21875, x2: 0.78125, y2: 0.75, z2: 0.78125 },
+	materialDensity: 400,
+	tpHandTransform: { translation: { x: -0.85, y: -1, z: -0.8 }, scale: 0.62 },
+	guiTransform: { origin: { x: 0.5, y: 0.3, z: 0.5 }, scale: 1.75 },
+	groundTransform: { origin: { x: 0.5, y: 0, z: 0.5 }, scale: 2 }
+}

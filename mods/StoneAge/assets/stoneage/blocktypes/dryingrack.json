@@ -1,0 +1,37 @@
+{
+	code: "dryingrack",
+	class: "StoneAge.BlockDryingRack",
+	entityClass: "StoneAge.DryingRack",
+	behaviors: [ { name: "HorizontalOrientable" } ],
+	variantgroups: [ { code: "side", states: ["north", "east", "south", "west"] } ],
+	attributes: { handbook: { groupBy: ["dryingrack-*"] } },
+	shapeByType: {
+		"*-north": { base: "block/dryingrack", rotateY: 0 },
+		"*-west": { base: "block/dryingrack", rotateY: 90 },
+		"*-south": { base: "block/dryingrack", rotateY: 180 },
+		"*-east": { base: "block/dryingrack", rotateY: 270 }
+	},
+	creativeinventory: { "general": ["*-north"], "decorative": ["*-north"], "stoneage": ["*-north"] },
+	blockmaterial: "Wood",
+	replaceable: 500,
+	resistance: 1,
+	lightAbsorption: 0,
+	maxStackSize: 4,
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	combustibleProps: { burnTemperature: 600, burnDuration: 20 },
+	// One box for each hanging place, then the frame
+	selectionBoxes: [
+		{ x1: 0.06, y1: 0.4, z1: 0.2, x2: 0.28, y2: 0.95, z2: 0.8, rotateYByType: { "*-north": 0, "*-west": 90, "*-south": 180, "*-east": 270 } },
+		{ x1: 0.28, y1: 0.4, z1: 0.2, x2: 0.50, y2: 0.95, z2: 0.8, rotateYByType: { "*-north": 0, "*-west": 90, "*-south": 180, "*-east": 270 } },
+		{ x1: 0.50, y1: 0.4, z1: 0.2, x2: 0.72, y2: 0.95, z2: 0.8, rotateYByType: { "*-north": 0, "*-west": 90, "*-south": 180, "*-east": 270 } },
+		{ x1: 0.72, y1: 0.4, z1: 0.2, x2: 0.94, y2: 0.95, z2: 0.8, rotateYByType: { "*-north": 0, "*-west": 90, "*-south": 180, "*-east": 270 } },
+		{ x1: 0, y1: 0, z1: 0.2, x2: 1, y2: 0.4, z2: 0.8, rotateYByType: { "*-north": 0, "*-west": 90, "*-south": 180, "*-east": 270 } }
+	],
+	collisionBox: { x1: 0, y1: 0, z1: 0.35, x2: 1, y2: 0.92, z2: 0.65, rotateYByType: { "*-north": 0, "*-west": 90, "*-south": 180, "*-east": 270 } },
+	sounds: { place: "game:block/planks", break: "game:block/planks", hit: "game:block/planks", walk: "game:walk/wood" },
+	materialDensity: 300,
+	guiTransform: { rotation: { x: -22, y: -45, z: 0 }, origin: { x: 0.5, y: 0.5, z: 0.5 }, scale: 1.4 },
+	groundTransform: { origin: { x: 0.5, y: 0, z: 0.5 }, scale: 2.5 },
+	tpHandTransform: { translation: { x: -1.1, y: -0.6, z: -0.8 }, scale: 0.5 }
+}
