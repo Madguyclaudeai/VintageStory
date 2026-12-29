@@ -1,0 +1,1 @@
+{ "type": "code", "modid": "researchtests", "name": "Research tests", "version": "1.0.0", "dependencies": { "research": "" } }

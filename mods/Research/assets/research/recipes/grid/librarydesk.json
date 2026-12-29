@@ -1,0 +1,10 @@
+{
+  "ingredientPattern": "F_B,PPP,P_P",
+  "ingredients": {
+    "F": { "type": "item", "code": "game:feather" },
+    "B": { "type": "block", "code": "game:bowl-*-fired" },
+    "P": { "type": "item", "code": "game:plank-*" }
+  },
+  "width": 3, "height": 3,
+  "output": { "type": "block", "code": "research:librarydesk-north" }
+}
