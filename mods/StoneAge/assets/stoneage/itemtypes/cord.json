@@ -1,10 +1,10 @@
 {
 	code: "cord",
 	behaviors: [ { name: "GroundStorable", properties: { layout: "Quadrants", collisionBox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.125, z2: 1 } } } ],
-	variantgroups: [ { code: "material", states: ["grass", "bark", "sinew", "rawhide"] } ],
+	variantgroups: [ { code: "material", states: ["grass", "reed", "bark", "sinew", "rawhide"] } ],
 	attributes: {
 		// How good the cord is, for mods that care: 1 (grass) to 4 (rawhide). Flax twine would be 3.
-		cordQualityByType: { "*-grass": 1, "*-bark": 2, "*-sinew": 4, "*-rawhide": 4 },
+		cordQualityByType: { "*-grass": 1, "*-reed": 2, "*-bark": 2, "*-sinew": 4, "*-rawhide": 4 },
 		displaycaseable: true,
 		shelvable: true,
 		handbook: { groupBy: ["cord-*"] }
@@ -12,6 +12,7 @@
 	shape: { base: "game:item/resource/flaxtwine" },
 	texturesByType: {
 		"*-grass": { "linen": { base: "game:block/hay/normal-side" } },
+		"*-reed": { "linen": { base: "game:block/cloth/reedrope" } },
 		"*-bark": { "linen": { base: "game:block/wood/debarked/baldcypress" } },
 		"*-sinew": { "linen": { base: "game:block/creature/bone-yellow" } },
 		"*-rawhide": { "linen": { base: "game:item/resource/hide/scraped" } }

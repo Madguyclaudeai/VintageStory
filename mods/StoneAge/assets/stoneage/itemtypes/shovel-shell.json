@@ -1,0 +1,30 @@
+{
+	// As fast as a flint shovel in sand, where the shells lie; like granite in the rest
+	code: "shovel-shell",
+	tags: ["tool", "tool-shovel"],
+	tool: "shovel",
+	damagedby: ["blockbreaking", "attacking"],
+	behaviors: [
+		{ name: "GroundStorable", properties: { layout: "WallHalves", wallOffY: 2, ctrlKey: true, selectionBox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.1, z2: 1 }, collisionBox: { x1: 0, y1: 0, z1: 0, x2: 0, y2: 0, z2: 0 } } },
+		{ name: "Buffable" }
+	],
+	attributes: {
+		attachableToEntity: { categoryCode: "toolholding" },
+		groundStorageTransform: { translation: { x: 0, y: 0.4, z: -0.155 }, rotation: { x: 13, y: 88, z: -87 }, scale: 0.88 },
+		toolrackTransform: { rotation: { y: 1, z: -1 }, translation: { x: -0.47, y: 0.6 }, scale: 1.25 }
+	},
+	shape: { base: "item/shovel-shell" },
+	heldTpIdleAnimation: "shovelidle",
+	heldRightReadyAnimation: "shovelready",
+	heldTpHitAnimation: "shoveldig",
+	heldTpUseAnimation: "interactStaticLong",
+	miningspeed: { "soil": 2.2, "sand": 2.6, "gravel": 1.8, "snow": 2 },
+	attackpower: 0.75,
+	durability: 60,
+	maxstacksize: 1,
+	creativeinventory: { "general": ["*"], "items": ["*"], "tools": ["*"], "stoneage": ["*"] },
+	materialDensity: 600,
+	guiTransform: { rotation: { x: -115, y: -28, z: 139 }, origin: { x: 0.6, y: 0, z: 0.55 } },
+	groundTransform: { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, origin: { x: 0.5, y: 0, z: 0.5 }, scale: 3.6 },
+	tpHandTransform: { translation: { x: -1.69, y: -0.29, z: -0.6 }, rotation: { x: 0, y: 0, z: -10 }, scale: 0.8 }
+}

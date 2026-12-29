@@ -29,7 +29,36 @@ namespace StoneAge
         public override bool TryPlaceBlock(IWorldAccessor world, IPlayer byPlayer, ItemStack itemstack, BlockSelection blockSel, ref string failureCode)
         {
             BlockFacing look = SuggestedHVOrientation(byPlayer, blockSel)[0];
-            return Pitch(world, byPlayer, itemstack, blockSel.Position, look, ref failureCode);
+            return Pitch(world, byPlayer, itemstack, FrontAgainstSupport(world, blockSel.Position, look), look, ref failureCode);
+        }
+
+        /// <summary>
+        /// A shelter that leans on a tree goes up against it wherever the player points: at the ground before it, or at the trunk.
+        /// </summary>
+        public BlockPos FrontAgainstSupport(IWorldAccessor world, BlockPos aimed, BlockFacing look)
+        {
+            if (Layout.Support == null || world.GetBlock(CodeWithVariant("side", look.Opposite.Code)) is not BlockShelter shelter) return aimed;
+            for (int down = 0; down <= 2; down++)
+            {
+                for (int back = 0; back < BackSteps; back++)
+                {
+                    BlockPos front = aimed.DownCopy(down).AddCopy(look, -back);
+                    if (!world.BlockAccessor.GetBlock(front.DownCopy()).SideSolid[BlockFacing.UP.Index]) continue;
+                    if (shelter.HasSupport(world.BlockAccessor, front)) return front;
+                }
+            }
+            return aimed;
+        }
+
+        const int BackSteps = 2;
+
+        bool HasSupport(IBlockAccessor ba, BlockPos front)
+            => Layout.Support == null || ba.GetBlock(front.AddCopy(Layout.Support)).SideSolid[Side.Index];
+
+        public override void OnNeighbourBlockChange(IWorldAccessor world, BlockPos pos, BlockPos neibpos)
+        {
+            base.OnNeighbourBlockChange(world, pos, neibpos);
+            if (world.Side == EnumAppSide.Server && !HasSupport(world.BlockAccessor, pos.AddCopy(-Layout.Controller.X, -Layout.Controller.Y, -Layout.Controller.Z))) world.BlockAccessor.BreakBlock(pos, null);
         }
 
         /// <summary>Pitches the shelter with the middle of its entrance at <paramref name="front"/>, reaching away in the direction of <paramref name="look"/>.</summary>
@@ -38,6 +67,11 @@ namespace StoneAge
             if (world.GetBlock(CodeWithVariant("side", look.Opposite.Code)) is not BlockShelter shelter) return false;
             ShelterLayout layout = shelter.Layout;
             IBlockAccessor ba = world.BlockAccessor;
+            if (!shelter.HasSupport(ba, front))
+            {
+                failureCode = "stoneage-nosupport";
+                return false;
+            }
 
             var parts = new List<(BlockPos pos, Block block)>();
             var clear = new List<BlockPos>();

@@ -44,6 +44,38 @@
 		output: { type: "block", code: "stoneage:shelter-tipi-north", quantity: 1 }
 	},
 	{
+		// The brush shelter needs no cord: the tree behind it holds it up
+		ingredientPattern: "_S_,SGS,GGG",
+		ingredients: {
+			"S": { type: "item", code: "game:stick", quantity: 3 },
+			"G": { type: "item", code: "game:drygrass", quantity: 2 }
+		},
+		width: 3, height: 3,
+		output: { type: "block", code: "stoneage:shelter-brush-north", quantity: 1 }
+	},
+	{
+		ingredientPattern: "SCS,HAH,HHH",
+		ingredients: {
+			"S": { type: "item", code: "game:stick", quantity: 12 },
+			"A": { type: "item", code: "stoneage:bonetool-awl", isTool: true },
+			"H": { type: "item", code: "stoneage:rawhide-*", allowedVariants: ["dry", "smoked"], quantity: 6 },
+			"C": { type: "item", code: "stoneage:cord-*", quantity: 12 }
+		},
+		width: 3, height: 3,
+		output: { type: "block", code: "stoneage:shelter-yurt-north", quantity: 1 }
+	},
+	{
+		ingredientPattern: "SCS,HAH,HHH",
+		ingredients: {
+			"S": { type: "item", code: "game:stick", quantity: 12 },
+			"A": { type: "item", code: "stoneage:bonetool-awl", isTool: true },
+			"H": { type: "item", code: "game:hide-pelt-*", tags: { anyOf: ["size-medium", "size-large", "size-huge"] }, quantity: 6 },
+			"C": { type: "item", code: "stoneage:cord-*", quantity: 12 }
+		},
+		width: 3, height: 3,
+		output: { type: "block", code: "stoneage:shelter-yurt-north", quantity: 1 }
+	},
+	{
 		ingredientPattern: "GGG,GCG,S_S",
 		ingredients: {
 			"G": { type: "item", code: "game:drygrass", quantity: 4 },

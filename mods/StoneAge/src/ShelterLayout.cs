@@ -16,10 +16,13 @@ namespace StoneAge
         [JsonProperty("controller")] int[] controller = { 0, 0, 0 };
         [JsonProperty("enclosed")] public bool Enclosed;
         [JsonProperty("ventsSmoke")] public bool VentsSmoke;
+        [JsonProperty("support")] int[] support = null;
         [JsonProperty("cells")] ShelterCell[] cells = Array.Empty<ShelterCell>();
 
         /// <summary>From the origin to the main block, turned to the shelter's direction.</summary>
         public Vec3i Controller { get; private set; }
+        /// <summary>From the origin to the block that has to hold the shelter up, or null if it stands by itself.</summary>
+        public Vec3i Support { get; private set; }
         public ShelterCell[] Cells => cells;
 
         readonly Dictionary<Vec3i, ShelterCell> byOffset = new Dictionary<Vec3i, ShelterCell>();
@@ -56,7 +59,8 @@ namespace StoneAge
             var result = new ShelterLayout
             {
                 controller = controller, Enclosed = Enclosed, VentsSmoke = VentsSmoke, cells = turned,
-                Controller = Turn(controller[0], controller[1], controller[2], degrees)
+                Controller = Turn(controller[0], controller[1], controller[2], degrees),
+                Support = support == null ? null : Turn(support[0], support[1], support[2], degrees)
             };
             foreach (ShelterCell cell in turned)
             {

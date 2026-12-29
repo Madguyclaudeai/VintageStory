@@ -3,7 +3,7 @@
 	class: "EntityProjectile",
 	tags: ["inanimate", "projectile"],
 	hitboxSize: { x: 0.125, y: 0.125 },
-	variantgroups: [ { code: "material", states: ["bone"] } ],
+	variantgroups: [ { code: "material", states: ["bone", "antler"] } ],
 	attributes: { isProjectile: true },
 	client: {
 		renderer: "Shape",

@@ -76,8 +76,8 @@ def clip(cell, x1, x2, y1, y2, z1, z2, out):
         out.append([r(v) for v in lo + hi])
 
 
-def layout(name, controller, rows, boxes_for, enclosed, vents):
-    """rows[y][z] is a string across x. # wall, E doorway, . free inside, space unused."""
+def layout(name, controller, rows, boxes_for, enclosed, vents, support=None):
+    """rows[y][z] is a string across x. # wall, E doorway, . free inside, space unused. support: a cell that must be solid."""
     cells = []
     for y, level in enumerate(rows):
         for z, row in enumerate(level):
@@ -87,7 +87,10 @@ def layout(name, controller, rows, boxes_for, enclosed, vents):
                 cell = (i - len(row) // 2, y, z)
                 cells.append({"x": cell[0], "y": y, "z": z, "type": {"#": "wall", "E": "door", ".": "inside"}[c],
                               "boxes": boxes_for(cell) if c == "#" else []})
-    save(f"config/shelters/{name}.json", {"controller": controller, "enclosed": enclosed, "ventsSmoke": vents, "cells": cells})
+    data = {"controller": controller, "enclosed": enclosed, "ventsSmoke": vents, "cells": cells}
+    if support:
+        data["support"] = support
+    save(f"config/shelters/{name}.json", data)
 
 
 def hidetent():
@@ -215,6 +218,119 @@ def leanto():
         {"brush": "game:block/hay/normal-side", "brush2": "game:block/hay/aged-side", "pole": "game:block/wood/debarked/oak"}, el))
 
 
+def brush():
+    """Brush laid on a ridge pole that rests on a tree or rock behind it. Open at the front."""
+    H, W, L = 3.0, 1.5, 2
+    half = lambda y: W * (1 - y / H)
+
+    def boxes(cell):
+        out = []
+        for y1, y2 in quarters(cell[1]):
+            h = half((y1 + y2) / 2)
+            for x1, x2 in ((h - .25, h), (-h, .25 - h)):
+                clip(cell, x1, x2, y1, y2, -.5, L - .5, out)
+        return out
+
+    layout("brush", [0, 2, 1], [["#.#"] * L, ["#.#"] * L, [" # "] * L], boxes, False, True, [0, 2, L])
+
+    cx, by, fz = 8, -32, -16
+    slope, angle = math.hypot(24, 48), math.degrees(math.atan2(24, 48))
+    el = []
+    for s, sign in (("r", 1), ("l", -1)):
+        kids = []
+        for i, (y0, y1) in enumerate(split(-1, slope, 7)):
+            for j, (z0, z1) in enumerate(split(0, 32, 8)):
+                bump = (i * 5 + j * 3) % 4 * .5
+                a, b = sorted((sign * -1, sign * (1 + bump)))
+                kids.append(box(f"{s}{i}{j}", (a, y0, z0), (b, y1 + 1.2, z1), "brush" if (i + 2 * j) % 3 else "brush2"))
+        for j, z in enumerate((2, 12, 21, 30)):  # branches under the brush, sticking out at the top
+            a, b = sorted((sign * -2.4, sign * -1))
+            kids += [box(f"rib{s}{j}{i}", (a, y0, z - .7), (b, y1, z + .7), "pole") for i, (y0, y1) in enumerate(split(0, slope + 3 + j % 2 * 2))]
+        for j, (y, z, tilt) in enumerate(((10, 6, 24), (26, 19, -18), (40, 10, 30))):  # twigs holding it down
+            a = sign * 3
+            kids.append(box(f"twig{s}{j}", (a - .4, y - 6, z - .4), (a + .4, y + 6, z + .4), "pole", (a, y, z), (tilt, 0, 0)))
+        el.append(group("side" + s, (cx + sign * 24, by, fz), (0, 0, sign * angle), kids))
+    el.append(group("ridge", (cx, by + 46.5, fz - 4), (90, 0, 0),
+                    [box(f"ridge{i}", (-1, a, -1), (1, b, 1), "pole") for i, (a, b) in enumerate(split(0, 36))]))
+    save("shapes/block/shelter/brush.json", shape(BRUSH_TEX, el))
+
+
+def yurt():
+    """Eight straight walls two blocks high and a low cone on top. Inner width 5, the crown stays open for smoke."""
+    A, WALL_H, T = 3.5, 2.0, .3
+    radius = lambda y: A - max(0, y - WALL_H) * 1.5
+
+    def ring(cell, y1, y2, reach, thick, out):
+        for q in range(4):  # quarter-block strips across z, following the eight sides
+            z1 = cell[2] - 3 - .5 + q / 4
+            far = max(abs(z1), abs(z1 + .25))
+            if far > reach + .01:
+                continue
+            w = min(reach, reach * math.sqrt(2) - far + .25)
+            z = cell[2] - .5 + q / 4
+            if far > reach - thick + .01:
+                clip(cell, -w, w, y1, y2, z, z + .25, out)
+            else:
+                clip(cell, w - thick, w, y1, y2, z, z + .25, out)
+                clip(cell, -w, thick - w, y1, y2, z, z + .25, out)
+
+    def boxes(cell):
+        out = []
+        if cell[1] < 2:
+            ring(cell, cell[1], cell[1] + 1, A, T, out)
+        elif cell[1] == 4:
+            clip(cell, -.5, .5, 4, 4.25, 2.5, 3.5, out)
+        else:
+            for y1, y2 in quarters(cell[1]):
+                ring(cell, y1, y2, radius(y1), 1 if y2 == 3 else .5, out)
+        return out
+
+    wall = [" ##E## "] + ["#.....#"] * 5 + [" ##### "]
+    eave = [" ##### ", "#######", "##...##", "##...##", "##...##", "#######", " ##### "]
+    top = ["       "] * 2 + ["  ###  ", "  #.#  ", "  ###  "]
+    layout("yurt", [0, 4, 3], [wall, wall, eave, top, ["       "] * 3 + ["   #   "]], boxes, True, True)
+
+    cx, by, cz = 8, -64, 8
+    tan = math.tan(math.radians(22.5))
+    el = []
+    for s in range(8):
+        w, kids = 56 * tan, []
+        spans = [(-w, -8), (8, w)] if s == 0 else [(-w, w)]
+        for i, (y0, y1) in enumerate(split(0, 32)):
+            for k, (x0, x1) in enumerate(spans):
+                for j, (a, b) in enumerate(split(x0, x1)):
+                    kids.append(box(f"w{s}{i}{k}{j}", (a, y0, -56), (b, y1, -55), "hide" if (s + i + j) % 3 else "hide2"))
+        for i, y in enumerate((9, 22)):  # ropes round the outside
+            for k, (x0, x1) in enumerate(spans):
+                for j, (a, b) in enumerate(split(x0, x1)):
+                    kids.append(box(f"band{s}{i}{k}{j}", (a, y, -56.5), (b, y + 1, -56), "rope"))
+        if s == 0:
+            for k, x in enumerate((-9, 7.4)):
+                kids += [box(f"jamb{k}{i}", (x, a, -56.8), (x + 1.6, b, -54.6), "pole") for i, (a, b) in enumerate(split(0, 32))]
+            kids += [box(f"lintel{j}", (a, 31.2, -56.8), (b, 32.8, -54.6), "pole") for j, (a, b) in enumerate(split(-10, 10))]
+            kids.append(group("flap", (-8, 0, -56.6), (0, 0, 0), [box(f"flap{i}{j}", (a, y0, -.8), (b, y1, 0), "hide2")
+                              for i, (y0, y1) in enumerate(split(1, 31)) for j, (a, b) in enumerate(split(-13, 0))]))
+        el.append(group(f"wall{s}", (cx, by, cz), (0, 45 * s, 0), kids))
+
+        lean, slope = math.degrees(math.atan2(48, 32)), math.hypot(48, 32)
+        strips, n = [], 15
+        for i in range(n):  # starts below the edge so that rain runs clear of the wall
+            y0, y1 = -3 + (slope + 3) * i / n, -3 + (slope + 3) * (i + 1) / n
+            h = (56 - y0 * 48 / slope) * tan
+            strips += [box(f"r{s}{i}{j}", (a, y0, -.2 + i % 2 * .1), (b, y1 + .3, .8 + i % 2 * .1), "hide" if (s * 2 + i // 3 + j) % 4 else "hide2")
+                       for j, (a, b) in enumerate(split(-h, h))]
+        el.append(group(f"roof{s}", (cx, by, cz), (0, 45 * s, 0), [group(f"pitch{s}", (0, 32, -56), (lean, 0, 0), strips)]))
+
+        corner, reach = 55 / math.cos(math.radians(22.5)), 48 / math.cos(math.radians(22.5))
+        el.append(group(f"post{s}", (cx, by, cz), (0, 45 * s + 22.5, 0), [
+            beam(f"upright{s}", 32, 1.6, "pole", (0, 0, -corner + 1), (0, 0, 0)),
+            beam(f"rafter{s}", math.hypot(reach, 32) + 2, 1.4, "pole", (0, 31, -corner + 1), (math.degrees(math.atan2(reach, 32)), 0, 0))]))
+        el.append(group(f"crown{s}", (cx, by, cz), (0, 45 * s, 0), [box(f"crownpole{s}", (-3.9, 63, -9), (3.9, 65, -7.4), "pole")]))
+    el += [box("crossx", (0, 0, 7.4), (16, 1, 8.6), "pole"), box("crossz", (7.4, 0, 0), (8.6, 1, 16), "pole")]
+    save("shapes/block/shelter/yurt.json", shape(TENT_TEX, el))
+
+
+BRUSH_TEX = {"brush": "game:block/hay/normal-side", "brush2": "game:block/hay/aged-side", "pole": "game:block/wood/debarked/oak", "rope": "game:block/cloth/reedrope"}
 TENT_TEX = {"hide": "game:item/resource/hide/scraped", "hide2": "game:block/cloth/rawhide", "pole": "game:block/wood/debarked/oak", "rope": "game:block/cloth/reedrope"}
 
 
@@ -230,6 +346,11 @@ def bundles():
     save("shapes/block/shelter/tipi-bundle.json", shape(TENT_TEX, bundle("hide2", True) + [box("p3", (0, 7.6, 7.6), (16, 9, 9), "pole")]))
     save("shapes/block/shelter/leanto-bundle.json", shape(
         {"brush": "game:block/hay/normal-side", "pole": "game:block/wood/debarked/oak", "rope": "game:block/cloth/reedrope"}, bundle("brush", True)))
+    save("shapes/block/shelter/yurt-bundle.json", shape(TENT_TEX, bundle("hide", True) + [
+        box("second", (2, 0, 10.5), (14, 5.5, 16), "hide2"), box("p3", (0, 7.6, 7.6), (16, 9, 9), "pole"), box("tie3", (4, -.3, 10.2), (5, 5.9, 16.3), "rope"), box("tie4", (11, -.3, 10.2), (12, 5.9, 16.3), "rope")]))
+    save("shapes/block/shelter/brush-bundle.json", shape(BRUSH_TEX, [
+        box("a", (1, 0, 5), (15, 1.4, 6.4), "pole"), box("b", (0, 0, 7.4), (16, 1.6, 9), "pole"), box("c", (2, 0, 10), (14, 1.4, 11.4), "pole"),
+        box("d", (3, 1.4, 4.5), (13, 3.6, 12), "brush", (8, 2, 8), (0, 12, 0)), box("e", (4, 3.4, 5.5), (12, 5, 11), "brush2", (8, 4, 8), (0, -16, 0))]))
     save("shapes/block/bedroll/inventory.json", shape(BED_TEX, bundle("fur", False)))
 
 
@@ -319,6 +440,32 @@ def items():
         box("lash1", (18, .3, 7), (18.6, 2.2, 8.9), "string"), box("lash2", (19.2, .3, 7), (19.8, 2.2, 8.9), "string"),
         box("head", (20, .8, 7.5), (28, 1.7, 8.4), "bone"), box("tip", (28, 1, 7.7), (30, 1.5, 8.2), "bone"),
         box("barb1", (24, 1, 6.6), (25.8, 1.5, 7.5), "bone"), box("barb2", (26.4, 1, 6.8), (27.8, 1.5, 7.5), "bone")]))
+    shell = {"shell": "game:block/creature/aquatic/seashell/plain", "string": "game:item/resource/string", "handle": "game:item/tool/handle"}
+    antler = {"bone": "game:block/creature/bone-yellow", "string": "game:item/resource/string", "handle": "game:item/tool/handle"}
+    lash = lambda name, x, z=7.2, y=0: box(name, (x, y - .2, z - .4), (x + .6, y + 1.7, z + 1.9), "string")
+    # These lie like the vanilla stone knife, stone shovel and pickaxe, so that their transforms and animations fit.
+    save("shapes/item/knife-shell.json", shape(shell, [
+        box("handle", (3, 0, 7.5), (10, 1.5, 9), "handle"), lash("lash1", 7, 7.5), lash("lash2", 8.6, 7.5), box("hinge", (9.4, -.2, 8), (11, 1.7, 8.5), "shell"),
+        *[box(f"rib{k}", (10, .2, 8 + k % 2 * .05), (14 - abs(k - 2) * .35, 1.4, 8.5 - k % 2 * .05), "shell", (10, .8, 8.2), (0, 0, (k - 2) * 17)) for k in range(5)]]))
+    save("shapes/item/shovel-shell.json", shape(shell, [
+        box("handle1", (-7, .5, 7.5), (8, 2, 9), "handle"), box("handle2", (8, .5, 7.5), (23, 2, 9), "handle"),
+        lash("lash1", 20, 7.5, .5), lash("lash2", 21.6, 7.5, .5), box("hinge", (22.4, .7, 7), (24.6, 1.5, 9.5), "shell"),
+        *[box(f"rib{k}", (23.5, .8 + k % 2 * .1, 7.5), (30 - abs(k - 2) * .6, 1.4 + k % 2 * .1, 9), "shell", (23.5, 1, 8.25), (0, (k - 2) * 15, 0)) for k in range(5)]]))
+    save("shapes/item/pick-antler.json", shape(antler, [
+        box("handle1", (-1, 0, 7.2), (8, 1.5, 8.7), "handle"), box("handle2", (8, 0, 7.2), (17, 1.5, 8.7), "handle"), lash("lash1", 13.6), lash("lash2", 16.2),
+        box("beam", (14.4, -.1, 4), (16.2, 1.6, 12), "bone"),
+        group("front", (15.3, .75, 4), (0, 14, 0), [box("front1", (-.75, -.7, -4), (.75, .7, .3), "bone"),
+            group("front2", (0, 0, -4), (0, 20, 0), [box("fronttip", (-.5, -.5, -3), (.5, .5, .2), "bone"), box("frontpoint", (-.25, -.25, -4.4), (.25, .25, -3), "bone")])]),
+        group("back", (15.3, .75, 12), (0, -16, 0), [box("back1", (-.7, -.6, -.3), (.7, .6, 3.2), "bone")]),
+        group("tine", (16, .75, 10), (0, 58, 0), [box("tine1", (-.5, -.5, -3.2), (.5, .5, 0), "bone"), box("tine2", (-.25, -.25, -4.4), (.25, .25, -3.2), "bone")])]))
+    hook = lambda x0, tex: [
+        box("shank", (x0, 0, 5), (x0 + .5, .5, 10), tex), box("eye", (x0 - .2, 0, 4.4), (x0 + .7, .5, 5), tex),
+        box("bend1", (x0, 0, 10), (x0 + 1.9, .5, 10.6), tex), box("bend2", (x0 + 1.5, 0, 8.2), (x0 + 1.9, .5, 10), tex), box("barb", (x0 + 1.1, .1, 8), (x0 + 1.5, .4, 8.7), tex)]
+    save("shapes/item/fishhook-bone.json", shape({"hook": "game:block/creature/bone-yellow", "string": "game:item/resource/string"}, hook(7, "hook") + [
+        box("knot", (6.7, -.1, 5.2), (7.8, .6, 5.8), "string"), box("line", (7.1, .1, 1.5), (7.4, .4, 5.4), "string")]))
+    save("shapes/item/fishhook-shell.json", shape({"hook": "game:block/creature/bone-yellow", "shell": "game:block/creature/aquatic/seashell/plain", "string": "game:item/resource/string"}, hook(7, "hook") + [
+        box("spoon", (6.1, .5, 5.4), (8.4, .8, 8.8), "shell"), box("spoon2", (6.6, .5, 8.8), (7.9, .8, 9.6), "shell"), box("spoon3", (6.7, .5, 4.8), (7.8, .8, 5.4), "shell"),
+        box("line", (7.1, .1, 1.5), (7.4, .4, 5), "string")]))
     bark = {"bark": "game:block/wood/bark/birch", "in": "game:block/wood/debarked/birch"}
     for name, tex in (("birchbark", bark), ("innerbark", {"bark": "game:block/wood/debarked/baldcypress", "in": "game:block/wood/debarked/redwood"})):
         save(f"shapes/item/{name}.json", shape(tex, [
@@ -329,4 +476,4 @@ def items():
 
 
 if __name__ == "__main__":
-    hidetent(); tipi(); leanto(); bundles(); bedroll(); dryingrack(); canoes(); items()
+    hidetent(); tipi(); leanto(); brush(); yurt(); bundles(); bedroll(); dryingrack(); canoes(); items()

@@ -1,0 +1,47 @@
+[
+	{
+		// Any clam or scallop from the beach
+		ingredientPattern: "H,S",
+		ingredients: {
+			"H": { type: "block", code: "game:seashell-{shell}-*" },
+			"S": { type: "item", code: "game:stick" }
+		},
+		allowedVariants: { shell: ["clam", "scallop"] },
+		width: 1, height: 2,
+		output: { type: "item", code: "stoneage:knife-shell", quantity: 1 }
+	},
+	{
+		ingredientPattern: "H,C,S",
+		ingredients: {
+			"H": { type: "block", code: "game:seashell-{shell}-*" },
+			"C": { type: "item", code: "stoneage:cord-*" },
+			"S": { type: "item", code: "game:stick" }
+		},
+		allowedVariants: { shell: ["clam", "scallop"] },
+		width: 1, height: 3,
+		output: { type: "item", code: "stoneage:shovel-shell", quantity: 1 }
+	},
+	{
+		// Antlers that deer shed, any size. Goat and sheep horns are too thick and hollow for this.
+		ingredientPattern: "CA,_S",
+		ingredients: {
+			"A": { type: "item", code: "game:antler-{deer}-*" },
+			"C": { type: "item", code: "stoneage:cord-*" },
+			"S": { type: "item", code: "game:stick" }
+		},
+		allowedVariants: { deer: ["whitetail", "redbrocket", "marsh", "water", "caribou", "pudu", "elk", "taruca", "guemal", "chital", "pampas", "fallow", "moose"] },
+		width: 2, height: 2,
+		output: { type: "item", code: "stoneage:pick-antler", quantity: 1 }
+	},
+	{
+		ingredientPattern: "A,C,S",
+		ingredients: {
+			"A": { type: "item", code: "game:antler-{deer}-*" },
+			"C": { type: "item", code: "stoneage:cord-*" },
+			"S": { type: "item", code: "game:stick" }
+		},
+		allowedVariants: { deer: ["whitetail", "redbrocket", "marsh", "water", "caribou", "pudu", "elk", "taruca", "guemal", "chital", "pampas", "fallow", "moose"] },
+		width: 1, height: 3,
+		output: { type: "item", code: "stoneage:harpoon-antler", quantity: 1 }
+	}
+]

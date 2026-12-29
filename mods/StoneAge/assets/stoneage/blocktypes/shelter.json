@@ -2,14 +2,14 @@
 	code: "shelter",
 	class: "StoneAge.BlockShelter",
 	variantgroups: [
-		{ code: "type", states: ["leanto", "hidetent", "tipi"] },
+		{ code: "type", states: ["brush", "leanto", "hidetent", "tipi", "yurt"] },
 		{ code: "side", states: ["north", "east", "south", "west"] }
 	],
 	attributes: {
 		// config/shelters/<layout>.json holds the cells and collision boxes, written by tools/gen_shapes.py
 		layout: "{type}",
 		// Sneak + right-click with an empty hand packs it up
-		canPackUpByType: { "shelter-leanto-*": false, "*": true },
+		canPackUpByType: { "shelter-brush-*": false, "shelter-leanto-*": false, "*": true },
 		handbook: { groupBy: ["shelter-{type}-*"] }
 	},
 	shapeInventory: { base: "block/shelter/{type}-bundle" },
@@ -30,6 +30,10 @@
 	sideopaque: { all: false },
 	sideao: { all: false },
 	dropsByType: {
+		"shelter-brush-*": [
+			{ type: "item", code: "game:stick", quantity: { avg: 5 } },
+			{ type: "item", code: "game:drygrass", quantity: { avg: 3 } }
+		],
 		"shelter-leanto-*": [
 			{ type: "item", code: "game:stick", quantity: { avg: 4 } },
 			{ type: "item", code: "game:drygrass", quantity: { avg: 10 } }

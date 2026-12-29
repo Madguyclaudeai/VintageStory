@@ -9,7 +9,7 @@
 		{ name: "Buffable" },
 		{ name: "AnimationAuthoritative" }
 	],
-	variantgroups: [ { code: "material", states: ["bone"] } ],
+	variantgroups: [ { code: "material", states: ["bone", "antler"] } ],
 	shape: { base: "item/harpoon" },
 	heldTpIdleAnimation: "spearidle",
 	heldRightReadyAnimation: "spearidle",
@@ -17,11 +17,11 @@
 	// A flint spear has 4 thrown and 2 stabbing damage, a copper one 5 and 2.75
 	attackRange: 3.5,
 	attackpower: 2.25,
-	durability: 60,
+	durabilityByType: { "*-bone": 60, "*-antler": 90 },
 	maxstacksize: 1,
 	attributes: {
 		heldItemPitchFollow: 1,
-		damage: 4.6,
+		damageByType: { "*-bone": 4.6, "*-antler": 4.9 },
 		damageTier: 0,
 		spearEntityCode: "stoneage:harpoon-{material}",
 		groundStorageTransform: { translation: { x: 0, y: 0.26, z: 0.596 }, rotation: { x: 16, y: 90, z: 90 }, scale: 0.85 }

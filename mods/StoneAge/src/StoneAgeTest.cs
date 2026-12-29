@@ -18,7 +18,7 @@ namespace StoneAge
     /// </summary>
     static class StoneAgeTest
     {
-        const int SizeX = 60, SizeZ = 60;
+        const int SizeX = 60, SizeZ = 96;
         static ICoreServerAPI sapi;
         static IBlockAccessor ba;
         static BlockPos o;
@@ -80,7 +80,10 @@ namespace StoneAge
             string[] problems = sapi.World.GridRecipes.Where(r => r.Name?.Domain == "stoneage" && r.RecipeOutput.ResolvedItemStack == null).Select(r => r.Name.ToString()).ToArray();
             Check("every recipe has a real output", problems.Length == 0, string.Join(", ", problems));
             Recipes();
-            Hafting();
+            Hafting("axe-flint");
+            foreach (string tool in new[] { "knife-shell", "shovel-shell", "pick-antler" }) Hafting(tool);
+            ShellAndAntler();
+            Hooks();
 
             RackRecipes rack = sapi.ModLoader.GetModSystem<StoneAgeMod>().RackRecipes;
             Check("rack recipes loaded", rack.Count(RackMode.Dry) >= 4 && rack.Count(RackMode.Smoke) >= 10, rack.Count(RackMode.Dry) + " dry, " + rack.Count(RackMode.Smoke) + " smoke");
@@ -178,7 +181,9 @@ namespace StoneAge
                 "stoneage:bonetool-awl", "stoneage:bonetool-needle", "stoneage:harpoon-bone", "game:sewingkit", "game:bow-simple", "game:fishingpole-simple-wood",
                 "game:axe-flint", "game:axe-bone-flint", "game:knife-generic-flint", "game:knife-generic-boneflint", "game:shovel-flint", "game:hoe-flint", "game:spear-generic-flint",
                 "stoneage:shelter-hidetent-north", "stoneage:shelter-tipi-north", "stoneage:shelter-leanto-north", "stoneage:bedroll-fur-head-north", "stoneage:dryingrack-north",
-                "stoneage:earlybucket-birchbark", "stoneage:earlybucket-rawhide", "stoneage:barkbasket", "stoneage:canoe-dugout", "stoneage:canoe-birchbark", "stoneage:canoe-hide"
+                "stoneage:earlybucket-birchbark", "stoneage:earlybucket-rawhide", "stoneage:barkbasket", "stoneage:canoe-dugout", "stoneage:canoe-birchbark", "stoneage:canoe-hide",
+                "stoneage:cord-reed", "stoneage:shelter-brush-north", "stoneage:shelter-yurt-north", "stoneage:knife-shell", "stoneage:shovel-shell", "stoneage:pick-antler",
+                "stoneage:harpoon-antler", "stoneage:fishhook-bone", "stoneage:fishhook-shell"
             };
             string[] missing = wanted.Except(outputs).ToArray();
             Check("everything can be crafted", missing.Length == 0, missing.Length == 0 ? mine.Length + " recipes" : "missing " + string.Join(", ", missing));
@@ -205,24 +210,65 @@ namespace StoneAge
             Check("peeling gives the log back", peeled.Length == 12 && peeled.All(c => c?.StartsWith("debarkedlog-") == true), string.Join(", ", peeled.Select(c => c ?? "nothing")));
         }
 
-        static void Hafting()
+        static void Hafting(string tool)
         {
-            GridRecipe recipe = sapi.World.GridRecipes.First(r => r.Name?.Domain == "stoneage" && r.RecipeOutput.ResolvedItemStack?.Collectible.Code.Path == "axe-flint");
+            GridRecipe recipe = sapi.World.GridRecipes.First(r => r.Name?.Domain == "stoneage" && r.RecipeOutput.ResolvedItemStack?.Collectible.Code.Path == tool && Example(r.ResolvedIngredients[0])?.Collectible.Code.Path == tool);
             ItemSlot[] grid = Grid(recipe);
-            ItemSlot axe = grid.First(s => s.Itemstack?.Collectible.Code.Path == "axe-flint");
+            ItemSlot axe = grid.First(s => s.Itemstack?.Collectible.Code.Path == tool);
             int plain = axe.Itemstack.Collectible.GetMaxDurability(axe.Itemstack);
             axe.Itemstack.Collectible.SetDurability(axe.Itemstack, plain - 10);
 
             var output = new DummySlot();
             recipe.GenerateOutputStack(grid, output);
             int max = output.Itemstack.Collectible.GetMaxDurability(output.Itemstack), left = output.Itemstack.Collectible.GetRemainingDurability(output.Itemstack);
-            Check("binding a worn axe", max == (int)(plain * 1.5f) && Math.Abs(left - (plain - 10 + plain / 2)) <= 1, plain - 10 + "/" + plain + " to " + left + "/" + max);
+            Check("binding a worn " + tool, max == (int)(plain * 1.5f) && Math.Abs(left - (plain - 10 + plain / 2)) <= 1, plain - 10 + "/" + plain + " to " + left + "/" + max);
 
             axe.Itemstack = output.Itemstack.Clone();
             axe.Itemstack.Collectible.SetDurability(axe.Itemstack, 5);
             recipe.GenerateOutputStack(grid, output);
             left = output.Itemstack.Collectible.GetRemainingDurability(output.Itemstack);
-            Check("binding it again repairs it", Math.Abs(left - (5 + plain / 2)) <= 1 && output.Itemstack.Collectible.GetMaxDurability(output.Itemstack) == max, "5 to " + left + "/" + max);
+            Check("binding a " + tool + " again repairs it", Math.Abs(left - (5 + plain / 2)) <= 1 && output.Itemstack.Collectible.GetMaxDurability(output.Itemstack) == max, "5 to " + left + "/" + max);
+        }
+
+        static void ShellAndAntler()
+        {
+            Item knife = I("stoneage:knife-shell"), pick = I("stoneage:pick-antler");
+            Check("shell knife butchers and cuts", knife is ItemKnife k && k.GetKnifeHarvestingSpeed(new DummySlot(new ItemStack(knife))) is > 0.5f and < 1.5f && knife.GetTool(new DummySlot(new ItemStack(knife))) == EnumTool.Knife);
+            Block flint = sapi.World.Blocks.First(b => b.Code?.Path.StartsWith("ore-flint-") == true);
+            Block copper = sapi.World.Blocks.First(b => b.Code?.Path.StartsWith("ore-") == true && b.Code.Path.Contains("nativecopper"));
+            Check("antler pick digs flint but no rock or ore", pick.ToolTier >= flint.RequiredMiningTier && pick.ToolTier < B("game:rock-chalk").RequiredMiningTier && pick.ToolTier < copper.RequiredMiningTier,
+                "tier " + pick.ToolTier + ", " + flint.Code.Path + " " + flint.RequiredMiningTier + ", rock " + B("game:rock-chalk").RequiredMiningTier + ", copper " + copper.RequiredMiningTier);
+
+            string[] shapeless = sapi.World.Collectibles.Where(c => c.Code?.Domain == "stoneage" && c.Id != 0)
+                .Select(c => c is Block b ? b.Shape : ((Item)c).Shape).Where(s => s?.Base != null)
+                .Select(s => s.Base.Clone().WithPathPrefixOnce("shapes/").WithPathAppendixOnce(".json")).Distinct()
+                .Where(path => sapi.Assets.TryGet(path) == null).Select(path => path.ToString()).ToArray();
+            Check("every model is there", shapeless.Length == 0, string.Join(", ", shapeless));
+            Check("antler harpoon has a flying form", sapi.World.GetEntityType(new AssetLocation(I("stoneage:harpoon-antler").Attributes["spearEntityCode"].AsString())) != null);
+        }
+
+        static void Hooks()
+        {
+            EntityProperties[] fish = sapi.World.EntityTypes.Where(t => t.Attributes?["baitTags"].Exists == true).ToArray();
+            foreach (string type in new[] { "bone", "shell" })
+            {
+                Item hook = I("stoneage:fishhook-" + type);
+                string tag = hook.Attributes["baitTag"].AsString();
+                string[] biting = fish.Where(t => t.Attributes["baitTags"].AsArray<string>().Contains(tag)).Select(t => t.Code.Path).ToArray();
+                Check(type + " hook has fish that take it", hook.Attributes.IsTrue("isFishBait") && biting.Length > 0 && biting.Length < fish.Length,
+                    biting.Length + " of " + fish.Length + " kinds, e.g. " + string.Join(", ", biting.Take(3)));
+
+                GridRecipe recipe = sapi.World.GridRecipes.First(r => r.Name?.Domain == "stoneage" && r.RecipeOutput.ResolvedItemStack?.Collectible.Code.Path == "fishingpole-simple-wood"
+                    && r.ResolvedIngredients.Any(i => i?.Code?.Path == "fishhook-" + type));
+                var output = new DummySlot();
+                recipe.GenerateOutputStack(Grid(recipe), output);
+                Check(type + " hook goes on the pole in the grid", output.Itemstack?.Attributes.GetItemstack("fishingBait")?.Collectible == hook);
+
+                var pole = new DummySlot(new ItemStack(I("game:fishingpole-simple-wood")));
+                var hooks = new DummySlot(new ItemStack(hook, 4));
+                pole.Itemstack.Collectible.TryMergeStacks(new ItemStackMergeOperation(sapi.World, EnumMouseButton.Left, 0, EnumMergePriority.DirectMerge, 1) { SinkSlot = pole, SourceSlot = hooks });
+                Check(type + " hook goes on the pole by hand", pole.Itemstack.Attributes.GetItemstack("fishingBait")?.Collectible == hook && hooks.StackSize == 3, hooks.StackSize + " left");
+            }
         }
 
         // The site ----------------------------------------------------------------------------------------------------------
@@ -257,7 +303,7 @@ namespace StoneAge
         static int PartsIn(BlockPos middle)
         {
             int count = 0;
-            ba.WalkBlocks(middle.AddCopy(-5, 0, -5), middle.AddCopy(5, 6, 5), (block, _, _, _) => { if (block is BlockShelterPart || block is BlockShelter) count++; });
+            ba.WalkBlocks(middle.AddCopy(-7, 0, -7), middle.AddCopy(7, 6, 7), (block, _, _, _) => { if (block is BlockShelterPart || block is BlockShelter) count++; });
             return count;
         }
 
@@ -265,14 +311,23 @@ namespace StoneAge
         {
             RoomRegistry rooms = sapi.ModLoader.GetModSystem<RoomRegistry>();
             int row = 0;
-            foreach (string type in new[] { "hidetent", "tipi", "leanto" })
+            int[] rows = { 8, 22, 36, 66, 82 };
+            foreach (string type in new[] { "hidetent", "tipi", "leanto", "brush", "yurt" })
             {
                 int column = 0;
                 foreach (BlockFacing look in BlockFacing.HORIZONTALS)
                 {
-                    BlockPos front = P(8 + 14 * column++, 8 + 14 * row);
+                    BlockPos front = P(8 + 14 * column++, rows[row]);
                     string label = type + " looking " + look.Code;
                     ba.SetBlock(B("game:tallgrass-tall-free").Id, front.AddCopy(look));
+                    if (type == "brush")
+                    {
+                        Check(label + " needs a tree", !Pitch(type, front, look, out string alone) && alone == "stoneage-nosupport" && PartsIn(front) == 0, alone);
+                        for (int y = 0; y < 5; y++) ba.SetBlock(B("game:log-grown-oak-ud").Id, front.AddCopy(look, 2).Up(y));
+                        var brush = (BlockShelter)B("stoneage:shelter-brush-north");
+                        BlockPos trunk = front.AddCopy(look, 1);
+                        Check(label + " finds its place from the ground or the trunk", new[] { front, trunk, trunk.UpCopy(), trunk.UpCopy(2) }.All(at => brush.FrontAgainstSupport(sapi.World, at, look).Equals(front)));
+                    }
                     bool ok = Pitch(type, front, look, out string failure);
                     ShelterLayout layout = ((BlockShelter)B("stoneage:shelter-" + type + "-" + look.Opposite.Code)).Layout;
                     int expected = layout.Cells.Count(c => !c.IsInside);
@@ -291,6 +346,12 @@ namespace StoneAge
                 }
                 row++;
             }
+
+            int free = ((BlockShelter)B("stoneage:shelter-yurt-north")).Layout.Cells.Count(c => c.IsInside && c.Y == 0);
+            Check("a yurt has 5 x 5 blocks of floor", free == 25, free);
+
+            leaning = P(8, rows[3]);
+            ba.BreakBlock(leaning.AddCopy(BlockFacing.NORTH, 2).Up(2), null);
 
             // Taking down from any cell
             BlockPos tentFront = P(8, 8);
@@ -320,8 +381,12 @@ namespace StoneAge
         static BlockEntityDryingRack sheltered, exposed, smoking;
         static BlockEntityFirepit fire;
 
+        static BlockPos leaning;
+
         static void Racks()
         {
+            // The server tells neighbours a moment after a block breaks
+            Check("felling the tree drops the brush shelter", PartsIn(leaning) == 0, PartsIn(leaning) + " left");
             sheltered = Rack(P(4, 52));
             ba.SetBlock(B("game:rock-granite").Id, P(4, 52, 3));
             exposed = Rack(P(12, 52));
@@ -342,18 +407,21 @@ namespace StoneAge
             AdvanceDay(25);
             Check("a hide dries under a roof", In(sheltered, 0) == "rawhide-dry", In(sheltered, 0));
             Check("a hide in the rain waits", In(exposed, 0) == "rawhide-wet", In(exposed, 0));
-            for (int i = 0; i < 5; i++) AdvanceDay(2.5f, true);
+            for (int i = 0; i < 10; i++) AdvanceDay(2.5f, true);
             Check("a fire smokes the hide", In(smoking, 0) == "rawhide-smoked", In(smoking, 0));
-            Check("a fire smokes the meat", In(smoking, 1) == "driedfood-redmeat-smoked", In(smoking, 1));
+            Check("a fire smokes the meat", In(smoking, 1) == Expected(RackMode.Smoke), In(smoking, 1));
 
             Weather.OverridePrecipitation = 0f;
             AdvanceDay(25);
             Check("the wet hide dries once the rain stops", In(exposed, 0) == "rawhide-dry", In(exposed, 0));
-            Check("meat dries under a roof", In(sheltered, 1) == "driedfood-redmeat-dried", In(sheltered, 1));
+            Check("meat dries under a roof", In(sheltered, 1) == Expected(RackMode.Dry), In(sheltered, 1));
             Weather.OverridePrecipitation = null;
 
             Water();
         }
+
+        // Food and Cooking has its own dried and smoked meat, which goes first when it is installed
+        static string Expected(RackMode mode) => sapi.ModLoader.GetModSystem<StoneAgeMod>().RackRecipes.Find(mode, I("game:redmeat-raw")).Output.Code.Path;
 
         static string In(BlockEntityDryingRack rack, int slot) => rack.Inventory[slot].Itemstack?.Collectible.Code.Path ?? "empty";
 

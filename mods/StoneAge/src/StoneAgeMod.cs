@@ -15,6 +15,8 @@ namespace StoneAge
         static readonly string[] Stones = { "chert", "granite", "andesite", "basalt", "obsidian", "peridotite", "flint" };
         static readonly string[] ToolPrefixes = { "axe-", "axe-bone-", "knife-generic-", "knife-generic-bone", "shovel-", "hoe-", "spear-generic-" };
 
+        static readonly string[] OwnTools = { "knife-shell", "shovel-shell", "pick-antler" };
+
         public RackRecipes RackRecipes { get; private set; }
 
         public override void Start(ICoreAPI api)
@@ -42,19 +44,18 @@ namespace StoneAge
         static void AddHafting(ICoreAPI api)
         {
             int count = 0;
-            foreach (string prefix in ToolPrefixes)
+            var tools = ToolPrefixes.SelectMany(prefix => Stones, (prefix, stone) => new AssetLocation("game", prefix + stone))
+                .Concat(OwnTools.Select(code => new AssetLocation("stoneage", code)));
+            foreach (AssetLocation code in tools)
             {
-                foreach (string stone in Stones)
-                {
-                    Item item = api.World.GetItem(new AssetLocation("game", prefix + stone));
-                    if (item == null || item.HasBehavior<BehaviorHafted>()) continue;
-                    var behavior = new BehaviorHafted(item);
-                    behavior.Initialize(new JsonObject(new JObject()));
-                    item.CollectibleBehaviors = item.CollectibleBehaviors.Append(behavior);
-                    count++;
-                }
+                Item item = api.World.GetItem(code);
+                if (item == null || item.HasBehavior<BehaviorHafted>()) continue;
+                var behavior = new BehaviorHafted(item);
+                behavior.Initialize(new JsonObject(new JObject()));
+                item.CollectibleBehaviors = item.CollectibleBehaviors.Append(behavior);
+                count++;
             }
-            api.Logger.VerboseDebug("[stoneage] {0} stone tools can be bound with cord and tar", count);
+            api.Logger.VerboseDebug("[stoneage] {0} stone, shell and antler tools can be bound with cord and tar", count);
         }
 
         /// <summary>Every animal that gives a hide also gives sinew, other mods' animals included.</summary>

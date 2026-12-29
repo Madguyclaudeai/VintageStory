@@ -53,7 +53,7 @@
 		ingredientPattern: "SSS,RRR",
 		ingredients: {
 			"S": { type: "item", code: "game:stick" },
-			"R": { type: "item", code: "stoneage:cord-*", allowedVariants: ["bark", "sinew"] }
+			"R": { type: "item", code: "stoneage:cord-*", allowedVariants: ["reed", "bark", "sinew"] }
 		},
 		width: 3, height: 2,
 		output: { type: "item", code: "game:fishingpole-simple-wood", quantity: 1 }

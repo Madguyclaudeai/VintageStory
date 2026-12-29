@@ -3,12 +3,18 @@
 	"game:placefailure-stoneage-noroom": "Not enough free space to pitch this here",
 	"game:placefailure-stoneage-uneven": "The ground inside must be level and solid",
 
+	"game:placefailure-stoneage-nosupport": "Needs a tree or wall 3 blocks high behind it",
+
+	"block-shelter-brush-*": "Brush shelter",
 	"block-shelter-leanto-*": "Grass lean-to",
 	"block-shelter-hidetent-*": "Hide tent",
 	"block-shelter-tipi-*": "Tipi",
+	"block-shelter-yurt-*": "Hide yurt",
+	"blockdesc-shelter-brush-*": "The quickest roof there is, with room for a bedroll. Put it up against a tree or a wall at least 3 blocks high. Too flimsy to move, and it falls when the tree does.",
 	"blockdesc-shelter-leanto-*": "Keeps the rain off. Open at the front and too flimsy to move: it falls back into sticks and grass.",
 	"blockdesc-shelter-hidetent-*": "Room for a bedroll. Counts as a closed room. Needs 3 blocks across, 4 deep and 3 high. Sneak and right-click with an empty hand to pack it up.",
 	"blockdesc-shelter-tipi-*": "Room for a bedroll, a firepit and a drying rack. Counts as a closed room. Needs 5 blocks each way and 4 high. Sneak and right-click with an empty hand to pack it up.",
+	"blockdesc-shelter-yurt-*": "A house that comes along: 5 blocks across inside, with a smoke hole. Counts as a closed room. Needs 7 blocks each way and 5 high. Sneak and right-click with an empty hand to pack it up.",
 	"block-shelterpart-*": "Shelter",
 	"block-bedroll-fur-*": "Fur bedroll",
 	"blockdesc-bedroll-fur-*": "Better than straw, not as good as a wooden bed.",
@@ -18,6 +24,7 @@
 	"block-earlybucket-rawhide": "Rawhide bucket",
 
 	"item-cord-grass": "Grass cord",
+	"item-cord-reed": "Reed cord",
 	"item-cord-bark": "Bark cord",
 	"item-cord-sinew": "Sinew cord",
 	"item-cord-rawhide": "Rawhide cord",
@@ -35,6 +42,16 @@
 	"item-bonetool-awl": "Bone awl",
 	"item-bonetool-needle": "Bone needle",
 	"item-harpoon-bone": "Bone harpoon",
+	"item-harpoon-antler": "Antler harpoon",
+	"item-creature-harpoon-antler": "Antler harpoon",
+	"item-knife-shell": "Shell knife",
+	"item-shovel-shell": "Shell shovel",
+	"item-pick-antler": "Antler pick",
+	"itemdesc-pick-antler": "Digs flint out of rock, and gravel, ice and hard clay. Too soft for the rock itself.",
+	"item-fishhook-bone": "Bone fish hook",
+	"item-fishhook-shell": "Shell lure",
+	"itemdesc-fishhook-bone": "Put it on a fishing pole like bait. Doesn't rot, and catches everything that takes a worm. Lost with each catch.",
+	"itemdesc-fishhook-shell": "Put it on a fishing pole like bait. Doesn't rot. Its glint draws big hunters such as pike and sturgeon and leaves small fish cold. Lost with each catch.",
 	"item-driedfood-redmeat-dried": "Dried redmeat",
 	"item-driedfood-bushmeat-dried": "Dried bushmeat",
 	"item-driedfood-poultry-dried": "Dried poultry",
@@ -61,5 +78,5 @@
 	"hafted": "Bound with cord and tar: lasts half as long again. Bind it again to repair it.",
 
 	"handbook-title": "Stone age camp",
-	"handbook-text": "<strong>Cord</strong>\nTwist dry grass (a column of 3), or cut inner bark or rawhide. Animals with a hide also give sinew when butchered. Three cords make rope. Sinew strings a bow and, with a bone needle (knife, bone and flint), makes a sewing kit.\n\n<strong>Bark</strong>\nPut a knife to the left of a log in the crafting grid. Birch gives birch bark, other trees give inner bark, and you keep the peeled log. Heating birch bark gives birch tar.\n\n<strong>Rawhide</strong>\nPlace a raw hide on the ground and scrape it with a knife. No lime or tannin needed. It dries by itself, faster on a drying rack.\n\n<strong>Shelters</strong>\nStand at the entrance and look the way the shelter should reach. A hide tent has room for a bedroll, a tipi also for a fire. Both keep out weather and count as closed rooms. Sneak and right-click with an empty hand to pack one up and take it along. Sewing a tent takes a bone awl: knife, bone and stick in a column.\n\n<strong>Drying rack</strong>\nHang meat and hides to dry. Rain stops the drying but ruins nothing. A firepit beside or below the rack smokes them instead.\n\n<strong>Stone tools</strong>\nCraft any stone tool together with cord (not grass) and birch tar or resin. It lasts half as long again, and doing it again later repairs it.\n\n<strong>Canoes</strong>\nA dugout needs 9 logs, an axe and a firestarter. Birch bark and hide canoes are lighter and faster. All of them need an oar, seat two, and can be picked up again."
+	"handbook-text": "<strong>Cord</strong>\nTwist dry grass or reeds (a column of 3), or cut inner bark or rawhide. Animals with a hide also give sinew when butchered. Three cords make rope. Sinew strings a bow and, with a bone needle (knife, bone and flint), makes a sewing kit.\n\n<strong>Bark</strong>\nPut a knife to the left of a log in the crafting grid. Birch gives birch bark, other trees give inner bark, and you keep the peeled log. Heating birch bark gives birch tar.\n\n<strong>Rawhide</strong>\nPlace a raw hide on the ground and scrape it with a knife. No lime or tannin needed. It dries by itself, faster on a drying rack.\n\n<strong>Shelters</strong>\nStand at the entrance and look the way the shelter should reach. A hide tent has room for a bedroll, a tipi also for a fire. Both keep out weather and count as closed rooms. Sneak and right-click with an empty hand to pack one up and take it along. A hide yurt is a whole house: 5 blocks across inside. For the first night, a brush shelter takes only sticks and dry grass, but needs a tree or wall 3 blocks high to lean on. Sewing a tent takes a bone awl: knife, bone and stick in a column.\n\n<strong>Drying rack</strong>\nHang meat and hides to dry. Rain stops the drying but ruins nothing. A firepit beside or below the rack smokes them instead.\n\n<strong>Stone tools</strong>\nCraft any stone, shell or antler tool together with cord (not grass) and birch tar or resin. It lasts half as long again, and doing it again later repairs it.\n\n<strong>Shell and antler</strong>\nA clam or scallop on a stick is a knife, with cord between them a shovel. The antlers deer shed make a pick (cord and antler above a stick) that digs flint from rock, or a harpoon.\n\n<strong>Fish hooks</strong>\nKnife, bone or antler, and cord in a row make fish hooks; with a seashell instead, lures. Craft one together with a fishing pole, like bait. They never rot. Bone hooks catch what takes a worm, lures only the big hunters.\n\n<strong>Canoes</strong>\nA dugout needs 9 logs, an axe and a firestarter. Birch bark and hide canoes are lighter and faster. All of them need an oar, seat two, and can be picked up again."
 }

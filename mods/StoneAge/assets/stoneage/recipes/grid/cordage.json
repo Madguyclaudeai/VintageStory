@@ -6,6 +6,14 @@
 		output: { type: "item", code: "stoneage:cord-grass", quantity: 2 }
 	},
 	{
+		// Cattail or papyrus. Three in a row of 2 each are rope in the base game, so cord is a column like grass.
+		ingredientPattern: "R,R,R",
+		ingredients: { "R": { type: "item", code: "game:{reed}" } },
+		allowedVariants: { reed: ["cattailtops", "papyrustops"] },
+		width: 1, height: 3,
+		output: { type: "item", code: "stoneage:cord-reed", quantity: 2 }
+	},
+	{
 		ingredientPattern: "B,B",
 		ingredients: { "B": { type: "item", code: "stoneage:bark-inner" } },
 		width: 1, height: 2,
@@ -31,7 +39,7 @@
 	{
 		ingredientPattern: "CCC",
 		ingredients: { "C": { type: "item", code: "stoneage:cord-{material}" } },
-		allowedVariants: { material: ["bark", "sinew", "rawhide"] },
+		allowedVariants: { material: ["reed", "bark", "sinew", "rawhide"] },
 		width: 3, height: 1,
 		output: { type: "item", code: "game:rope", quantity: 1 }
 	}
