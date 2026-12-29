@@ -57,7 +57,7 @@ namespace Research
 
         public static void DrawSlot(Context ctx, double x, double y, double size, int count, string letter)
         {
-            ctx.SetSourceRGBA(1, 1, 1, 0.2);
+            if (Ink.On) ctx.SetSourceRGBA(0.35, 0.22, 0.1, 0.22); else ctx.SetSourceRGBA(1, 1, 1, 0.2);
             ctx.Rectangle(x, y, size, size);
             ctx.Fill();
 

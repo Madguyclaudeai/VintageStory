@@ -25,7 +25,9 @@ namespace Research
         /// <summary>The slot that shows what the crafting grid gives. Its class is in a part of the game that mods don't build on.</summary>
         const string CraftedSlot = "ItemSlotCraftingOutput";
         const double Bar = 20;
-        const int Columns = 6;
+        const int MostColumns = 9;
+        /// <summary>What a chest or a Crafting Bench takes at the right side of the screen.</summary>
+        const double Beside = 530;
         const float Interval = 0.25f;
         static readonly HashSet<string> Own = new() { GlobalConstants.hotBarInvClassName, GlobalConstants.backpackInvClassName, GlobalConstants.craftingInvClassName, GlobalConstants.creativeInvClassName, GlobalConstants.mousecursorInvClassName, GlobalConstants.characterInvClassName, GlobalConstants.groundInvClassName };
 
@@ -39,6 +41,10 @@ namespace Research
         float waited;
         long seen;
         bool outdated = true, beside;
+        IInventory bags;
+        int bagSlots;
+        /// <summary>Whether a chest or anything else with slots is open as well.</summary>
+        internal System.Func<bool> Next;
 
         /// <summary>The journal's tabs, with this one first.</summary>
         public System.Func<GuiTab[]> Tabs;
@@ -56,6 +62,7 @@ namespace Research
             this.craft = craft;
             this.bookmarks = bookmarks;
             this.open = open;
+            Next = () => IsBeside;
         }
 
         /// <summary>To be read again, such as after the player discovered something or set a bookmark.</summary>
@@ -131,64 +138,62 @@ namespace Research
         public GuiComposer Compose(IInventory bags, IInventory crafting, Action<object> send, Action close)
         {
             float scrolled = gui?.GetScrollbar(CraftBarKey)?.CurrentYPosition ?? 0;
-            beside = IsBeside;
+            (beside, this.bags, bagSlots) = (Next(), bags, bags.Count);
             JournalFrame frame = JournalFrame.For(capi);
             double pad = GuiElementItemSlotGridBase.unscaledSlotPadding, slot = GuiElementPassiveItemSlot.unscaledSlotSize + pad, top = JournalFrame.Top;
-            int rows = (int)Math.Ceiling(bags.Count / (double)Columns), shown = (int)((frame.PageHeight - pad) / slot);
-            double bagsWidth = Columns * slot + pad, bagsHeight = shown * slot + pad;
 
-            ElementBounds bagsInset = ElementBounds.Fixed(0, top, bagsWidth + 6, frame.PageHeight + 6), bagsClip = ElementBounds.Fixed(3, top + 3, bagsWidth, bagsHeight);
-            ElementBounds bagsGrid = ElementStdBounds.SlotGrid(EnumDialogArea.None, pad, pad, Columns, rows), bagsBar = ElementBounds.Fixed(bagsWidth + 10, top, Bar, frame.PageHeight + 6);
-            double left = bagsWidth + 10 + Bar + 16, arrow = left + 3 * slot + 8, output = arrow + 34;
-            ElementBounds craftGrid = ElementStdBounds.SlotGrid(EnumDialogArea.None, left, top, 3, 3), craftArrow = ElementBounds.Fixed(arrow, top + 1.5 * slot - 11, 20, 20), craftOutput = ElementStdBounds.SlotGrid(EnumDialogArea.None, output, top + slot, 1, 1);
+            // Next to a chest it moves over to the left. Where the screen has no room for both, the right page makes way.
+            double screen = capi.Render.FrameWidth / RuntimeEnv.GUIScale, taken = JournalFrame.TabsWidth + 10 + Beside;
+            bool hasList = !beside || screen - taken >= frame.Width;
+            if (!hasList) frame = frame with { Left = GameMath.Clamp(screen - taken - (frame.SingleWidth - frame.Left), 6 * slot + Bar + 12, frame.Left) };
+            int columns = GameMath.Clamp((int)((frame.Left - Bar - 10 - pad) / slot), 3, MostColumns);
+            double craftTop = top + frame.Height - 3 * slot, bagsRoom = craftTop - 16 - top;
+            int rows = (int)Math.Ceiling(bags.Count / (double)columns), shown = Math.Max(1, (int)((bagsRoom - pad) / slot));
+            double bagsWidth = columns * slot + pad, bagsHeight = shown * slot + pad;
+            // In the middle of the page
+            double left = JournalFrame.LeftX + Math.Max(0, (int)((frame.Left - bagsWidth - (rows > shown ? 6 + Bar : 0)) / 2)), craftLeft = left + Math.Max(0, (int)((bagsWidth - 3 * slot - 34 - slot) / 2));
 
-            // Next to a chest it moves over to the left. Where the screen has no room for both, the list makes way.
-            double needed = JournalFrame.TabsWidth + frame.Right + 60, room = capi.Render.FrameWidth / RuntimeEnv.GUIScale;
-            bool hasList = !beside || room - needed >= (Columns + 4) * slot;
-            double right = hasList ? frame.Right : output + slot;
-            double listTop = top + 3 * slot + 14;
-            listHeight = top + frame.PageHeight - listTop;
-            double listWidth = right - left - Bar - 10;
+            ElementBounds bagsClip = ElementBounds.Fixed(left, top, bagsWidth, bagsHeight), bagsGrid = ElementStdBounds.SlotGrid(EnumDialogArea.None, pad, pad, columns, rows), bagsBar = ElementBounds.Fixed(left + bagsWidth + 6, top, Bar, bagsHeight);
+            double arrow = craftLeft + 3 * slot + 8;
+            ElementBounds craftGrid = ElementStdBounds.SlotGrid(EnumDialogArea.None, craftLeft, craftTop, 3, 3), craftArrow = ElementBounds.Fixed(arrow, craftTop + 1.5 * slot - 11, 20, 20), craftOutput = ElementStdBounds.SlotGrid(EnumDialogArea.None, arrow + 34, craftTop + slot, 1, 1);
 
-            ElementBounds inside = ElementBounds.Fill.WithFixedPadding(GuiStyle.ElementToDialogPadding);
-            inside.BothSizing = ElementSizing.FitToChildren;
-            // As large as the journal, down to where its buttons are
-            ElementBounds end = ElementBounds.Fixed(right - 1, frame.Under + 28, 1, 1);
-            ElementBounds listInset = ElementBounds.Fixed(left, listTop, listWidth + 6, listHeight + 6), listClip = ElementBounds.Fixed(left + 3, listTop + 3, listWidth, listHeight), listBar = ElementBounds.Fixed(right - Bar, listTop, Bar, listHeight + 6);
-            inside.WithChildren(bagsInset, bagsBar, craftGrid, craftOutput, end);
+            const double HelpHeight = 40;
+            double listTop = top + HelpHeight;
+            listHeight = frame.Height - HelpHeight;
+            ElementBounds listClip = ElementBounds.Fixed(frame.RightX, listTop, JournalFrame.PageWidth, listHeight), listBar = ElementBounds.Fixed(frame.End - Bar, listTop, Bar, listHeight);
             ElementBounds window = beside
-                ? ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.LeftFixed).WithFixedPosition(JournalFrame.TabsWidth + 10, 50)
-                : ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.CenterFixed).WithFixedPosition(JournalFrame.TabsWidth / 2, 50);
+                ? ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.LeftFixed).WithFixedPosition(JournalFrame.TabsWidth + 10, JournalFrame.WindowTop)
+                : ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.CenterFixed).WithFixedPosition(JournalFrame.TabsWidth / 2, JournalFrame.WindowTop);
 
             var tabs = Tabs?.Invoke() ?? Array.Empty<GuiTab>();
-            list = hasList ? new CraftList(capi, ElementBounds.Fixed(0, 0, listWidth, listHeight), option => capi.Event.EnqueueMainThreadTask(() => open(option.Output), "opencraftpage")) : null;
+            list = hasList ? new CraftList(capi, ElementBounds.Fixed(0, 0, JournalFrame.PageWidth, listHeight), option => capi.Event.EnqueueMainThreadTask(() => open(option.Output), "opencraftpage")) : null;
             gui = capi.Gui.CreateCompo(Name, window)
-                .AddShadedDialogBG(inside, true)
+                .AddBook(frame, !hasList)
                 .AddDialogTitleBar(Lang.Get("research:journal-title"), close)
                 .AddIf(tabs.Length > 0)
-                    .AddVerticalTabs(tabs, ElementBounds.Fixed(-JournalFrame.TabsWidth, 35, JournalFrame.TabsWidth, frame.ListHeight), (_, tab) => { if (((HandbookTab)tab).CategoryCode != Category) TabClicked?.Invoke(((HandbookTab)tab).CategoryCode); }, "verticalTabs")
+                    .AddVerticalTabs(tabs, ElementBounds.Fixed(-JournalFrame.TabsWidth, JournalFrame.PagesTop, JournalFrame.TabsWidth, frame.Height), (_, tab) => { if (((HandbookTab)tab).CategoryCode != Category) TabClicked?.Invoke(((HandbookTab)tab).CategoryCode); }, "verticalTabs")
                 .EndIf()
-                .BeginChildElements(inside)
-                    .AddInset(bagsInset, 3)
+                .BeginChildElements(ElementBounds.Fixed(0, 0, hasList ? frame.Width : frame.SingleWidth, frame.Total))
                     .BeginClip(bagsClip)
-                        .AddItemSlotGridExcl(bags, send, Columns, new[] { 0, 1, 2, 3 }, bagsGrid, "slotgrid")
+                        .AddItemSlotGridExcl(bags, send, columns, new[] { 0, 1, 2, 3 }, bagsGrid, "slotgrid")
                     .EndClip()
-                    .AddVerticalScrollbar(to => ScrollBags(to), bagsBar, "scrollbar")
+                    .AddIf(rows > shown)
+                        .AddVerticalScrollbar(to => ScrollBags(to), bagsBar, "scrollbar")
+                    .EndIf()
                     .AddItemSlotGrid(crafting, send, 3, Enumerable.Range(0, 9).ToArray(), craftGrid, "craftinggrid")
                     .AddStaticCustomDraw(craftArrow, DrawArrow)
                     .AddItemSlotGrid(crafting, send, 1, new[] { 9 }, craftOutput, "outputslot")
                     .AddInteractiveElement(new Pulse(capi, Tick), "pulse");
             if (hasList)
             {
-                gui.AddStaticText(Lang.Get("research:craft-help"), CairoFont.WhiteDetailText().WithColor(new[] { 0.72, 0.72, 0.72, 1 }), ElementBounds.Fixed(output + slot + 16, top + 6, right - output - slot - 16, 3 * slot - 6))
-                    .AddInset(listInset, 3)
+                gui.AddStaticText(Lang.Get("research:craft-help"), CairoFont.WhiteDetailText().WithColor(Ink.Of(new[] { 0.72, 0.72, 0.72, 1 })), ElementBounds.Fixed(frame.RightX, top, JournalFrame.PageWidth, HelpHeight - 4))
                     .BeginClip(listClip)
                         .AddInteractiveElement(list, ListKey)
                     .EndClip()
                     .AddVerticalScrollbar(ScrollList, listBar, CraftBarKey);
             }
             gui.EndChildElements().Compose();
-            gui.GetScrollbar("scrollbar").SetHeights((float)bagsHeight, (float)(rows * slot + 2 * pad));
+            gui.GetScrollbar("scrollbar")?.SetHeights((float)bagsHeight, (float)(rows * slot + 2 * pad));
             if (tabs.Length > 0) gui.GetVerticalTab("verticalTabs").SetValue(0, false);
             outdated = true;
             if (hasList && scrolled > 0)
@@ -203,7 +208,7 @@ namespace Research
         static void DrawArrow(Context ctx, ImageSurface surface, ElementBounds bounds)
         {
             double x = bounds.drawX, y = bounds.drawY, size = bounds.InnerWidth;
-            ctx.SetSourceRGBA(1, 1, 1, 0.45);
+            ctx.SetSourceRGBA(0.35, 0.22, 0.1, 0.75);
             ctx.MoveTo(x, y + size * 0.35);
             ctx.LineTo(x + size * 0.5, y + size * 0.35);
             ctx.LineTo(x + size * 0.5, y + size * 0.1);
@@ -220,7 +225,7 @@ namespace Research
         {
             if ((waited += dt) < Interval && !outdated) return;
             waited = 0;
-            if (IsBeside != beside) Relayout?.Invoke();
+            if (Next() != beside || bags.Count != bagSlots) Relayout?.Invoke();
             else Refresh(CarriedBy(capi.World.Player));
         }
 

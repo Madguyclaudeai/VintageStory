@@ -774,7 +774,7 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
             {
                 journal.ShowTab(null);
                 string Tabs() => string.Join(" / ", ((GuiTab[])Get("tabs")).Select(tab => (tab.Active ? "*" : "") + tab.Name.TrimStart('•', '|', ' ')));
-                Check("the journal opens on what is new, split up by kind", Tabs().StartsWith("What's new (") && Tabs().Contains("*Things /") && ((GuiTab[])Get("tabs")).Length <= 13, Tabs());
+                Check("the journal opens on what is new, split up by kind", Tabs().StartsWith("Inventory / What's new (") && Tabs().Contains("*Things /") && ((GuiTab[])Get("tabs")).Length <= 14, Tabs());
                 HarmonyLib.AccessTools.Method(typeof(JournalDialog), "Compose").Invoke(journal, null);
                 var list = List();
                 string names = string.Join(", ", list.Select(page => page is ThingPage one ? one.Title : page.PageCode));

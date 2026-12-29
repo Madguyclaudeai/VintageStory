@@ -145,7 +145,7 @@ namespace Research
                 bool about = shown.Any(cell => cell.Y >= S(y) - 1 && cell.Y < S(y + height));
                 if (columns.Count > 0)
                 {
-                    ctx.SetSourceRGBA(1, 1, 1, about ? 0.16 : 0.05);
+                    if (Ink.On) ctx.SetSourceRGBA(0.35, 0.22, 0.1, about ? 0.24 : 0.08); else ctx.SetSourceRGBA(1, 1, 1, about ? 0.16 : 0.05);
                     ctx.Rectangle(left, top + S(y - 1), S(Width), S(height));
                     ctx.Fill();
                 }
@@ -157,7 +157,7 @@ namespace Research
                 }
                 for (int i = 0; i < columns.Count; i++) Write(ctx, Font.WithOrientation(EnumTextOrientation.Right), row.Values[i], left, middle, i);
             }
-            ctx.SetSourceRGBA(0.93, 0.74, 0.4, 1);
+            Ink.Set(ctx, 0.93, 0.74, 0.4, 1);
             ctx.LineWidth = S(2);
             foreach (WikiCell cell in shown)
             {

@@ -410,6 +410,7 @@ namespace Research
 
         public void Dispose()
         {
+            BookPainter.Forget();
             journal?.Dispose();
             library?.Dispose();
             symbol?.Dispose();

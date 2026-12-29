@@ -353,10 +353,10 @@ namespace Research
         {
             LineRectangled line = BoundsPerLine[0];
             double left = line.X - GuiElement.scaled(PaddingLeft);
-            ctx.SetSourceRGBA(0.95, 0.76, 0.31, 0.13);
+            Ink.Set(ctx, 0.95, 0.76, 0.31, Ink.On ? 0.17 : 0.13);
             ctx.Rectangle(left, line.Y, GuiElement.scaled(Width), line.Height);
             ctx.Fill();
-            ctx.SetSourceRGBA(0.95, 0.76, 0.31, 0.8);
+            Ink.Set(ctx, 0.95, 0.76, 0.31, 0.8);
             ctx.Rectangle(left, line.Y, GuiElement.scaled(3), line.Height);
             ctx.Fill();
             base.ComposeElements(ctx, surface);

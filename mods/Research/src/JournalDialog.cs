@@ -324,45 +324,37 @@ namespace Research
             float scrolled = overviewGui?.GetScrollbar("scrollbar")?.CurrentYPosition ?? 0;
 
             JournalFrame frame = JournalFrame.For(capi);
-            double width = frame.ListWidth;
-            listHeight = frame.ListHeight;
-            double listTop = Top + SearchHeight + Gap, pageLeft = frame.PageLeft, pageHeight = frame.PageHeight;
+            double width = frame.Left - Bar - Gap, left = JournalFrame.LeftX, right = frame.RightX, listTop = Top + SearchHeight + Gap, pageHeight = frame.Height;
+            listHeight = frame.Height - SearchHeight - Gap;
 
-            ElementBounds searchBounds = ElementBounds.Fixed(0, Top, width + Bar + Gap, SearchHeight);
-            ElementBounds listBounds = ElementBounds.Fixed(3, listTop + 3, width, listHeight);
-            ElementBounds listClip = listBounds.ForkBoundingParent(), listInset = ElementBounds.Fixed(0, listTop, width + 6, listHeight + 6);
-            ElementBounds listBar = ElementBounds.Fixed(width + Gap, listTop, Bar, listHeight + 6);
-            ElementBounds pageInset = ElementBounds.Fixed(pageLeft, Top, PageWidth + 12, pageHeight + 6);
-            ElementBounds textBounds = ElementBounds.Fixed(pageLeft + 8, Top + 3, PageWidth, pageHeight);
-            ElementBounds pageClip = textBounds.ForkBoundingParent();
-            ElementBounds pageBar = ElementBounds.Fixed(pageLeft + PageWidth + 12 + 4, Top, Bar, pageHeight + 6);
-            double right = frame.Right, under = frame.Under;
-            ElementBounds backBounds = ElementBounds.Fixed((int)pageLeft, (int)under).WithFixedPadding(20, 4);
-            ElementBounds closeBounds = ElementBounds.Fixed(right - 110, under, 70, 21).WithFixedPadding(20, 4);
+            ElementBounds book = ElementBounds.Fixed(0, 0, frame.Width, frame.Total);
+            ElementBounds searchBounds = ElementBounds.Fixed(left, Top, frame.Left, SearchHeight);
+            ElementBounds listBounds = ElementBounds.Fixed(left, listTop, width, listHeight), listClip = listBounds.ForkBoundingParent();
+            ElementBounds listBar = ElementBounds.Fixed(left + width + Gap, listTop, Bar, listHeight);
+            ElementBounds textBounds = ElementBounds.Fixed(right, Top, PageWidth, pageHeight), pageClip = textBounds.ForkBoundingParent();
+            ElementBounds pageBar = ElementBounds.Fixed(right + PageWidth + Gap, Top, Bar, pageHeight);
+            ElementBounds readBounds = ElementBounds.Fixed((int)left, (int)frame.Under).WithFixedPadding(12, 4);
+            ElementBounds backBounds = ElementBounds.Fixed((int)right, (int)frame.Under).WithFixedPadding(20, 3);
+            ElementBounds closeBounds = ElementBounds.Fixed(frame.End - 110, frame.Under, 70, 21).WithFixedPadding(20, 3);
 
-            ElementBounds inside = ElementBounds.Fill.WithFixedPadding(GuiStyle.ElementToDialogPadding);
-            inside.BothSizing = ElementSizing.FitToChildren;
-            ElementBounds readBounds = ElementBounds.Fixed(0, (int)under).WithFixedPadding(12, 4);
-            inside.WithChildren(searchBounds, listInset, listBar, pageInset, pageBar, readBounds, backBounds, closeBounds);
             // The tabs stand out on the left, so the window moves over by half their width
-            ElementBounds window = ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.CenterFixed).WithFixedPosition(TabsWidth / 2, 50);
+            ElementBounds window = ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.CenterFixed).WithFixedPosition(TabsWidth / 2, JournalFrame.WindowTop);
 
             currentCatgoryCode = Resolve(currentCatgoryCode);
             tabs = genTabs(out int current);
             foreach (GuiHandbookPage page in AllPages(this)) if (page is INewPage entry) entry.IsOpen = page == Open;
 
             GuiComposer gui = capi.Gui.CreateCompo("research-" + GetType().Name.ToLowerInvariant(), window)
-                .AddShadedDialogBG(inside, true)
+                .AddBook(frame)
                 .AddDialogTitleBar(DialogTitle, OnTitleBarClose)
-                .AddVerticalTabs(tabs, ElementBounds.Fixed(-TabsWidth, 35, TabsWidth, listHeight), OnTabClicked, "verticalTabs")
-                .BeginChildElements(inside)
+                .AddVerticalTabs(tabs, ElementBounds.Fixed(-TabsWidth, JournalFrame.PagesTop, TabsWidth, listHeight), OnTabClicked, "verticalTabs")
+                .BeginChildElements(book)
+                    .AddPlate(searchBounds.FlatCopy())
                     .AddTextInput(searchBounds, FilterItemsBySearchText, CairoFont.WhiteSmallishText(), "searchField")
-                    .AddInset(listInset, 3)
                     .BeginClip(listClip)
                         .AddFlatList(listBounds, Pick, shownHandbookPages, "stacklist")
                     .EndClip()
                     .AddVerticalScrollbar(OnNewScrollbarvalueOverviewPage, listBar, "scrollbar")
-                    .AddInset(pageInset, 3)
                     .BeginClip(pageClip);
             if (Open is GuiHandbookPage shown)
             {
@@ -370,10 +362,11 @@ namespace Research
                 if (Marks != null) BookmarkMark.AddTo(gui.GetRichtext("richtext"), capi, shown, on => MarkSet(shown, on));
             }
             else gui.AddRichtext(Lang.Get("research:journal-pick"), CairoFont.WhiteSmallText().WithLineHeightMultiplier(1.2), textBounds, "richtext");
+            Ink.Write(gui.GetRichtext("richtext"));
             gui.EndClip()
                     .AddVerticalScrollbar(ScrollPage, pageBar, "pagescrollbar")
                     .AddIf(capi.IsSinglePlayer && !capi.OpenedToLan)
-                        .AddToggleButton(Lang.Get("Pause game"), CairoFont.WhiteDetailText(), onTogglePause, ElementBounds.Fixed(right - 170, -15, 100, 22), "pausegame")
+                        .AddToggleButton(Lang.Get("Pause game"), CairoFont.WhiteDetailText(), onTogglePause, ElementBounds.Fixed(frame.Width - 180, 4, 100, 22), "pausegame")
                     .EndIf()
                     .AddIf(AllPages(this).Any(page => page is INewPage { IsNew: true }))
                         .AddSmallButton(Lang.Get("research:tab-read"), () => { capi.Event.EnqueueMainThreadTask(ReadAll, "readjournal"); return true; }, readBounds, EnumButtonStyle.Small, "readButton")
@@ -421,7 +414,7 @@ namespace Research
         void ScrollPage(float to)
         {
             GuiElementRichtext text = overviewGui.GetRichtext("richtext");
-            text.Bounds.fixedY = 3 - to;
+            text.Bounds.fixedY = -to;
             text.Bounds.CalcWorldBounds();
             if (browseHistory.Count > 0) browseHistory.Peek().PosY = to;
         }
@@ -558,24 +551,6 @@ namespace Research
             currentCatgoryCode = null;
             Compose();
             overviewGui.GetTextInput("searchField").SetValue(text);
-        }
-    }
-
-    /// <summary>The measures of the journal's window, the same for all its tabs.</summary>
-    public record JournalFrame(double ListWidth, double ListHeight)
-    {
-        public const double PageWidth = 500, TabsWidth = 200, SearchHeight = 30, Gap = 10, Bar = 20, Top = 18;
-        public double PageLeft => ListWidth + Bar + 3 * Gap;
-        public double PageHeight => ListHeight + SearchHeight + Gap;
-        public double Right => PageLeft + PageWidth + 12 + 4 + Bar;
-        /// <summary>Where the buttons are.</summary>
-        public double Under => Top + PageHeight + 6 + Gap;
-
-        /// <summary>As much as the screen has room for.</summary>
-        public static JournalFrame For(ICoreClientAPI capi)
-        {
-            double screenWidth = capi.Render.FrameWidth / RuntimeEnv.GUIScale, screenHeight = capi.Render.FrameHeight / RuntimeEnv.GUIScale;
-            return new(GameMath.Clamp(screenWidth - TabsWidth - PageWidth - 130, 180, 270), GameMath.Clamp(screenHeight - 70 - 170, 460, 640));
         }
     }
 
@@ -734,7 +709,15 @@ namespace Research
         public override void RenderListEntryTo(ICoreClientAPI capi, float dt, double x, double y, double cellWidth, double cellHeight)
         {
             // A tutorial is started from the list
-            if (page is GuiHandbookTutorialPage) page.RenderListEntryTo(capi, dt, x, y, cellWidth, cellHeight);
+            if (page is GuiHandbookTutorialPage tutorial)
+            {
+                // The full wiki shows the same page on a dark ground, so its title there is another one
+                if (texture == null) using (Ink.Use()) texture = new TextTextureUtil(capi).GenTextTexture(title, CairoFont.WhiteSmallText());
+                LoadedTexture other = tutorial.Texture;
+                tutorial.Texture = texture;
+                page.RenderListEntryTo(capi, dt, x, y, cellWidth, cellHeight);
+                tutorial.Texture = other;
+            }
             else ListEntry.Draw(capi, this, ref texture, title, 10, x, y, cellWidth, cellHeight);
         }
 
@@ -754,7 +737,7 @@ namespace Research
     static class ListEntry
     {
         static readonly double[] Gold = { 0.98, 0.78, 0.3, 1 };
-        static readonly int Yellow = ColorUtil.ToRgba(255, 255, 215, 40);
+        static readonly int Yellow = ColorUtil.ToRgba(255, 226, 160, 20);
 
         /// <summary>The name, in gold if it is new, on two lines if it is long. What is open has a yellow frame.</summary>
         /// <param name="left">How far in the name starts.</param>
@@ -762,6 +745,7 @@ namespace Research
         {
             if (texture == null)
             {
+                using var ink = Ink.Use();
                 CairoFont font = CairoFont.WhiteSmallText().WithFontSize(15);
                 if (page.IsNew) font = font.WithWeight(Cairo.FontWeight.Bold).WithColor(Gold);
                 string words = page.IsNew ? Lang.Get("research:list-new", title) : title;

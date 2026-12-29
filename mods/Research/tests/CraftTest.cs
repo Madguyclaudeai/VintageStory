@@ -202,7 +202,7 @@ namespace ResearchTests
 
                 windowGui.GetVerticalTab("verticalTabs").SetValue(2, true);
                 Check("the other tabs lead back to the journal", left == Bookmarks.Category, left);
-                Check("the page has the game's slots under the game's names", windowGui.GetSlotGridExcl("slotgrid") != null && windowGui.GetSlotGrid("craftinggrid") != null && windowGui.GetSlotGrid("outputslot") != null && windowGui.GetScrollbar("scrollbar") != null);
+                Check("the page has the game's slots under the game's names", windowGui.GetSlotGridExcl("slotgrid") != null && windowGui.GetSlotGrid("craftinggrid") != null && windowGui.GetSlotGrid("outputslot") != null);
                 bool same = Math.Abs(windowGui.Bounds.OuterWidth - Gui().Bounds.OuterWidth) < 8 && Math.Abs(windowGui.Bounds.OuterHeight - Gui().Bounds.OuterHeight) < 12 && Math.Abs(windowGui.Bounds.absX - Gui().Bounds.absX) < 6 && Math.Abs(windowGui.Bounds.absY - Gui().Bounds.absY) < 2;
                 Check("it is as large as the journal and in the same place", same, (int)windowGui.Bounds.OuterWidth + "x" + (int)windowGui.Bounds.OuterHeight + " at " + (int)windowGui.Bounds.absX + ", " + (int)windowGui.Bounds.absY + "; journal " + (int)Gui().Bounds.OuterWidth + "x" + (int)Gui().Bounds.OuterHeight + " at " + (int)Gui().Bounds.absX + ", " + (int)Gui().Bounds.absY);
                 var layout = AccessTools.Method(AccessTools.TypeByName("Vintagestory.Client.NoObf.GuiDialogInventory"), "ComposeSurvivalInvDialog");
@@ -223,6 +223,29 @@ namespace ResearchTests
                 AccessTools.Method(typeof(InventoryPage), "Fit").Invoke(fullCraft, null);
                 screen.Paint(System.IO.Path.Combine(folder, "craft-full-end.png"), () => fullGui.Render(0.1f));
                 sapi.Logger.Notification("[wikitest] laying out the inventory took {2} ms, filling the list with {0} rows {1} ms, after one change {3} ms", fullCraft.List.Rows.Count, took, laid, again2);
+
+                (int, int) size = (screen.Width, screen.Height);
+                float scale = RuntimeEnv.GUIScale;
+                foreach (var (name, width, height, at2, chest) in new[] { ("chest", 1920, 1080, 1f, true), ("chest-1366", 1366, 768, 1f, true), ("1280", 1280, 720, 1f, false), ("1366", 1366, 768, 1f, false), ("large", 1920, 1080, 1.5f, false), ("large-chest", 1920, 1080, 1.5f, true) })
+                {
+                    (screen.Width, screen.Height, RuntimeEnv.GUIScale) = (width, height, at2);
+                    screenBounds = new WindowArea(width, height);
+                    var resized = Page(everything, _ => { });
+                    AccessTools.Field(typeof(InventoryPage), "Next").SetValue(resized, (System.Func<bool>)(() => chest));
+                    GuiComposer gui = resized.Compose(bagSlots, gridSlots, _ => { }, () => { });
+                    resized.Refresh(bags);
+                    screen.Paint(System.IO.Path.Combine(folder, "book-" + name + ".png"), () => gui.Render(0.1f));
+                    double end = gui.Bounds.absX + gui.Bounds.OuterWidth, low = gui.Bounds.absY + gui.Bounds.OuterHeight, start = gui.Bounds.absX - 200 * at2;
+                    Check("the inventory fits the screen: " + name, start >= 0 && low <= height && end <= width - (chest ? 500 * at2 : 0) && gui.GetSlotGridExcl("slotgrid") != null, (int)start + " to " + (int)end + ", down to " + (int)low);
+                    if (chest) continue;
+                    AccessTools.Method(typeof(JournalDialog), "Compose").Invoke(journal, null);
+                    screen.Paint(System.IO.Path.Combine(folder, "book-read-" + name + ".png"), () => Gui().Render(0.1f));
+                    Check("and so does the journal: " + name, Gui().Bounds.absX - 200 * at2 >= 0 && Gui().Bounds.absY + Gui().Bounds.OuterHeight <= height && Gui().Bounds.absX + Gui().Bounds.OuterWidth <= width);
+                }
+                (screen.Width, screen.Height) = size;
+                screenBounds = new WindowArea(screen.Width, screen.Height);
+                RuntimeEnv.GUIScale = scale;
+                AccessTools.Method(typeof(JournalDialog), "Compose").Invoke(journal, null);
 
                 int count = sent.Count;
                 Set(All().First(page => marks.CodeOf(page) == marks.CodeOf(logs)));

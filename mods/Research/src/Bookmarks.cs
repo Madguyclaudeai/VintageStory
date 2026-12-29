@@ -116,9 +116,9 @@ namespace Research
             ctx.LineTo(width / 2, height - 1 - width * 0.4);
             ctx.LineTo(1, height - 1);
             ctx.ClosePath();
-            if (on) ctx.SetSourceRGBA(0.8, 0.2, 0.16, 1); else ctx.SetSourceRGBA(1, 1, 1, 0.07);
+            if (on) ctx.SetSourceRGBA(0.8, 0.2, 0.16, 1); else Ink.Set(ctx, 1, 1, 1, 0.07);
             ctx.FillPreserve();
-            if (on) ctx.SetSourceRGBA(1, 0.62, 0.5, 1); else ctx.SetSourceRGBA(1, 1, 1, 0.55);
+            if (on) ctx.SetSourceRGBA(1, 0.62, 0.5, 1); else Ink.Set(ctx, 1, 1, 1, 0.55);
             ctx.LineWidth = 1.5;
             ctx.Stroke();
         }

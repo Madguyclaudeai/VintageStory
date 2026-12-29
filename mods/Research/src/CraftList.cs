@@ -25,7 +25,7 @@ namespace Research
     {
         const double Icon = 34, Pad = 4;
         static readonly double[] Gold = { 0.95, 0.76, 0.31, 1 }, Grey = { 0.72, 0.72, 0.72, 1 }, Amber = { 0.98, 0.7, 0.4, 1 }, Green = { 0.62, 0.86, 0.56, 1 };
-        static readonly int Frame = ColorUtil.ToRgba(200, 255, 215, 40);
+        static readonly int Frame = ColorUtil.ToRgba(220, 190, 120, 20);
 
         readonly Action<CraftOption> onClick;
         readonly Dictionary<string, LoadedTexture> words = new();
@@ -96,6 +96,7 @@ namespace Research
         LoadedTexture WordsOf(CraftRow row)
         {
             if (words.TryGetValue(row.Key, out LoadedTexture texture)) return texture;
+            using var ink = Ink.Use();
             texture = new LoadedTexture(api);
             using var surface = new ImageSurface(Format.Argb32, Math.Max(1, (int)Bounds.InnerWidth), Math.Max(1, (int)row.Height));
             using var ctx = new Context(surface);
@@ -104,7 +105,7 @@ namespace Research
                 double left = scaled(2 * Pad), top = scaled(row.Main ? 5 : row.Small ? 5 : 2);
                 if (row.Main)
                 {
-                    ctx.SetSourceRGBA(Gold[0], Gold[1], Gold[2], 0.13);
+                    Ink.Set(ctx, Gold[0], Gold[1], Gold[2], 0.17);
                     ctx.Rectangle(0, scaled(2), Bounds.InnerWidth, row.Height - scaled(4));
                     ctx.Fill();
                 }
