@@ -24,7 +24,7 @@
 			"code": "deepbreath",
 			"effect": "breath",
 			"perLevel": 0.15,
-			"contains": ["game:fish-*", "foodandcooking:preparedmeat-*-fish-*"]
+			"contains": ["game:fish-*", "foodandcooking:preparedmeat-*-fish-*", "foodandcooking:dish-friedfish", "foodandcooking:dish-fishskewer"]
 		},
 		{
 			"code": "spiced",
@@ -37,31 +37,33 @@
 				"foodandcooking:sausage-*",
 				"foodandcooking:preparedmeat-*",
 				"foodandcooking:smokedmeat-*",
-				"foodandcooking:dumpling-meat-*"
+				"foodandcooking:dumpling-meat-*",
+				"foodandcooking:dish-hash", "foodandcooking:dish-patty", "foodandcooking:dish-meatskewer",
+				"foodandcooking:dish-roast*"
 			],
 			"seasoned": true
 		},
-		{"code": "warming", "effect": "warmth", "perLevel": 1, "recipes": ["soup", "dumplings"]},
-		{"code": "comfort", "effect": "maxhealthExtraPoints", "perLevel": 0.75, "recipes": ["pie", "roastroots"]},
-		{"code": "hearty", "effect": "hungerrate", "perLevel": -0.06, "recipes": ["meatystew", "vegetablestew", "pemmican"]},
+		{"code": "warming", "effect": "warmth", "perLevel": 1, "recipes": ["soup", "dumplings", "dish-omelette", "dish-meatskewer"]},
+		{"code": "comfort", "effect": "maxhealthExtraPoints", "perLevel": 0.75, "recipes": ["pie", "roastroots", "dish-hash", "dish-berrypancakes"]},
+		{"code": "hearty", "effect": "hungerrate", "perLevel": -0.06, "recipes": ["meatystew", "vegetablestew", "pemmican", "dish-roastredmeat", "dish-roastbushmeat", "dish-roastpoultry"]},
 		{
 			"code": "forager",
 			"effect": "forageDropRate",
 			"perLevel": 0.08,
-			"contains": ["game:mushroom-*", "foodandcooking:driedmushroom"]
+			"contains": ["game:mushroom-*", "foodandcooking:driedmushroom", "foodandcooking:dish-friedmushrooms", "foodandcooking:dish-mushroomskewer"]
 		},
-		{"code": "strong", "effect": "meleeWeaponsDamage", "perLevel": 0.04, "contains": ["game:egg-*", "game:cheese-*"]},
+		{"code": "strong", "effect": "meleeWeaponsDamage", "perLevel": 0.04, "contains": ["game:egg-*", "game:cheese-*", "foodandcooking:dish-friedegg", "foodandcooking:dish-omelette", "foodandcooking:dish-patty"]},
 		{
 			"code": "quick",
 			"effect": "walkspeed",
 			"perLevel": 0.02,
-			"contains": ["game:fruit-*", "foodandcooking:driedfruit", "foodandcooking:pemmican"]
+			"contains": ["game:fruit-*", "foodandcooking:driedfruit", "foodandcooking:pemmican", "foodandcooking:dish-fruitskewer", "foodandcooking:dish-berrypancakes"]
 		},
 		{
 			"code": "steady",
 			"effect": "healingeffectivness",
 			"perLevel": 0.05,
-			"contains": ["game:grain-*", "game:dough-*", "foodandcooking:flatbread-*"]
+			"contains": ["game:grain-*", "game:dough-*", "foodandcooking:flatbread-*", "foodandcooking:dish-pancakes"]
 		}
 	],
 	"milestones": [

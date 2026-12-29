@@ -26,6 +26,7 @@ namespace FoodAndCooking
         private ICoreAPI api;
         private Harmony harmony;
         private PrepRecipes prep;
+        private PrepRecipes fireCooking;
         private RackFoods rack;
         private readonly Dictionary<string, Applied> appliedByPlayer = new Dictionary<string, Applied>();
         private double lastTickHours;
@@ -34,7 +35,11 @@ namespace FoodAndCooking
         public MealRater Rater { get; private set; }
 
         // Read on first use: a client only knows its blocks and items once the server has sent them.
-        public PrepRecipes Prep => prep ??= new PrepRecipes(api, Mod.Logger);
+        public PrepRecipes Prep => prep ??= new PrepRecipes(api, Mod.Logger, "config/prep/", PrepRecipes.Jobs);
+        public PrepRecipes FireCooking => fireCooking ??= new PrepRecipes(api, Mod.Logger, "config/firecooking/", PrepRecipes.FireJobs);
+        /// <summary>Null unless the Harsh Seasons mod is there.</summary>
+        public HarshSmoke HarshSmoke { get; internal set; }
+
         public RackFoods Rack => rack ??= new RackFoods(api, Mod.Logger);
 
         public override void Start(ICoreAPI api)
@@ -42,6 +47,7 @@ namespace FoodAndCooking
             this.api = api;
             api.RegisterBlockClass("FoodAndCooking.BlockPrepTable", typeof(BlockPrepTable));
             api.RegisterBlockEntityClass("FoodAndCooking.PrepTable", typeof(BlockEntityPrepTable));
+            api.RegisterBlockClass("FoodAndCooking.BlockFireCooker", typeof(BlockFireCooker));
             api.RegisterBlockClass("FoodAndCooking.BlockHangingRack", typeof(BlockHangingRack));
             api.RegisterBlockEntityClass("FoodAndCooking.HangingRack", typeof(BlockEntityHangingRack));
 
@@ -66,6 +72,7 @@ namespace FoodAndCooking
             AddIntestines();
             // Read now, so mistakes in recipe files show up in the start-up log.
             _ = Prep;
+            _ = FireCooking;
             _ = Rack;
         }
 
@@ -92,6 +99,7 @@ namespace FoodAndCooking
 
         public override void StartServerSide(ICoreServerAPI sapi)
         {
+            HarshSmoke = HarshSmoke.Find(sapi, Mod.Logger);
             sapi.Event.RegisterGameTickListener(ServerTick, TickMs);
             sapi.Event.PlayerDisconnect += player => appliedByPlayer.Remove(player.PlayerUID);
 

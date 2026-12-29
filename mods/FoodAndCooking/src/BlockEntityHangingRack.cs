@@ -41,7 +41,8 @@ namespace FoodAndCooking
         public override InventoryBase Inventory => inventory;
         public override string InventoryClassName => "hangingrack";
 
-        private RackFoods Foods => Api.ModLoader.GetModSystem<FoodSystem>().Rack;
+        private FoodSystem Food => Api.ModLoader.GetModSystem<FoodSystem>();
+        private RackFoods Foods => Food.Rack;
 
         public BlockEntityHangingRack()
         {
@@ -84,7 +85,7 @@ namespace FoodAndCooking
             Room room = Api.ModLoader.GetModSystem<RoomRegistry>().GetRoomForPosition(Pos);
             bool indoors = room.ExitCount == 0;
             if (!indoors) smokeUntil = 0;
-            else if (HasUnventedFire(room)) smokeUntil = now + SmokeLastsHours;
+            else if (Food.HarshSmoke?.IsSmoky(Pos) == true || HasUnventedFire(room)) smokeUntil = now + SmokeLastsHours;
 
             double smokeHours = GameMath.Clamp(smokeUntil - from, 0, hours);
             State = smokeUntil > now ? RackState.Smoking : indoors ? RackState.DryingIndoors : RainsOnIt() ? RackState.Raining : RackState.Drying;
@@ -162,6 +163,7 @@ namespace FoodAndCooking
         /// <summary>Same reach as the smoke a vanilla chimney shows: 8 blocks up, past anything without a solid top.</summary>
         private bool HasChimney(BlockPos fire)
         {
+            if (Food.HarshSmoke?.IsVented(fire) == true) return true;
             BlockPos pos = fire.Copy();
             for (int i = 0; i < 8; i++)
             {

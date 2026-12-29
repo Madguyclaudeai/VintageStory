@@ -81,27 +81,10 @@ namespace FoodAndCooking
             ItemStack made = recipe.ResolvedOutput.Clone();
             made.StackSize = recipe.Quantity * batches;
 
-            // Old ingredients make old food: preparing something never makes it fresh again.
-            TransitionableProperties perish = made.Collectible.GetTransitionableProperties(Api.World, made, null)?.FirstOrDefault(p => p.Type == EnumTransitionType.Perish);
-            if (perish != null) CollectibleObject.CarryOverFreshness(Api, Perishable(assigned), new[] { made }, perish);
+            FoodMaking.CarryOverFreshness(Api, assigned, made);
+            FoodMaking.Consume(recipe, assigned, batches);
 
-            for (int i = 0; i < assigned.Length; i++) recipe.Ingredients[i].Take(assigned[i], batches);
-
-            // Set directly: output slots refuse everything that is put in the normal way.
-            if (OutputSlot.Empty) OutputSlot.Itemstack = made;
-            else
-            {
-                // Merged outside the slot for the same reason; this averages the freshness of both stacks.
-                var sink = new DummySlot(OutputSlot.Itemstack);
-                var op = new ItemStackMergeOperation(Api.World, EnumMouseButton.Left, 0, EnumMergePriority.DirectMerge, made.StackSize)
-                {
-                    SourceSlot = new DummySlot(made),
-                    SinkSlot = sink
-                };
-                sink.Itemstack.Collectible.TryMergeStacks(op);
-                OutputSlot.Itemstack = sink.Itemstack;
-            }
-            OutputSlot.MarkDirty();
+            FoodMaking.PutInOutput(Api.World, OutputSlot, made);
 
             if (recipe.NeedsKnife)
             {
@@ -110,12 +93,6 @@ namespace FoodAndCooking
             }
             MarkDirty();
             return batches;
-        }
-
-        /// <summary>Salt and oil never spoil, so they must not make old meat count as half fresh.</summary>
-        private ItemSlot[] Perishable(ItemSlot[] slots)
-        {
-            return slots.Where(s => s.Itemstack.Collectible.UpdateAndGetTransitionState(Api.World, s, EnumTransitionType.Perish) != null).ToArray();
         }
 
         public void SetJob(string job)

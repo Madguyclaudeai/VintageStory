@@ -3,7 +3,8 @@
 	"textureHeight": 16,
 	"textures": {
 		"food": "foodandcooking:item/choppedveg",
-		"food2": "foodandcooking:item/choppedveg"
+		"food2": "foodandcooking:item/choppedveg",
+		"stick": "foodandcooking:item/board"
 	},
 	"elements": [
 		{

@@ -62,6 +62,8 @@ namespace FoodAndCooking
 
     public class MealRater
     {
+        private const string VarietyKey = "foodVariety";
+        private const string SeasonedKey = "foodSeasoned";
         private static readonly string[] States = { "-raw", "-cooked", "-cured", "-smoked" };
         private readonly FoodPerkConfig config;
 
@@ -93,6 +95,15 @@ namespace FoodAndCooking
             return MatchesAny(config.SingleDishes, food) ? new MealRating { Dish = PlainName(food), Variety = 1, Level = 1 } : null;
         }
 
+        /// <summary>Notes on a dish what went into it: more ingredients and seasoning make its perks stronger.</summary>
+        public void MarkDish(ItemStack dish, IEnumerable<ItemStack> ingredients)
+        {
+            MealRating rating = Rate("", ingredients.ToArray(), null);
+            if (rating == null) return;
+            dish.Attributes.SetInt(VarietyKey, rating.Variety);
+            if (rating.Seasoned) dish.Attributes.SetBool(SeasonedKey, true);
+        }
+
         private MealRating Rate(string recipe, ItemStack[] contents, System.Func<ItemStack, bool> notMain)
         {
             var rating = new MealRating { Level = 1 };
@@ -104,11 +115,11 @@ namespace FoodAndCooking
             {
                 var props = stack.Collectible.Attributes?["foodPerk"];
                 bool seasoning = MatchesAny(config.Seasonings, stack);
-                if (seasoning || props?["seasoned"].AsBool() == true) rating.Seasoned = true;
+                if (seasoning || props?["seasoned"].AsBool() == true || stack.Attributes.GetBool(SeasonedKey)) rating.Seasoned = true;
                 if (seasoning) continue;
 
                 string name = PlainName(stack);
-                if (seen.Add(name)) rating.Variety += props?["variety"].AsInt(1) ?? 1;
+                if (seen.Add(name)) rating.Variety += stack.Attributes.GetInt(VarietyKey, props?["variety"].AsInt(1) ?? 1);
                 if (notMain?.Invoke(stack) != true) counts[name] = counts.GetValueOrDefault(name) + 1;
             }
             if (rating.Variety == 0) return null;

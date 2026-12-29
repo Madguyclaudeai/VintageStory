@@ -15,6 +15,8 @@ namespace FoodAndCooking
         public int Quantity = 1;
         /// <summary>If set, Match names a liquid and this much is taken from a bucket, jug or bowl in the slot.</summary>
         public float Litres;
+        /// <summary>The recipe also works without it.</summary>
+        public bool Optional;
 
         private AssetLocation[] codes;
 
@@ -27,15 +29,24 @@ namespace FoodAndCooking
         {
             if (Litres <= 0) return Accepts(slot.Itemstack.Collectible) ? slot.StackSize / Math.Max(1, Quantity) : 0;
 
+            // In a firepit's cooking slots the liquid lies loose, without its container.
+            if (Accepts(slot.Itemstack.Collectible)) return slot.StackSize / LooseSize(slot.Itemstack);
+
             if (slot.StackSize != 1 || slot.Itemstack.Collectible is not BlockLiquidContainerBase container) return 0;
             ItemStack content = container.GetContent(slot.Itemstack);
             if (content == null || !Accepts(content.Collectible)) return 0;
             return (int)(container.GetCurrentLitres(slot.Itemstack) / Litres + 0.001f);
         }
 
+        private int LooseSize(ItemStack liquid)
+        {
+            return Math.Max(1, (int)Math.Round(Litres * (BlockLiquidContainerBase.GetContainableProps(liquid)?.ItemsPerLitre ?? 1)));
+        }
+
         public void Take(ItemSlot slot, int batches)
         {
-            if (Litres > 0)
+            if (Litres > 0 && Accepts(slot.Itemstack.Collectible)) slot.TakeOut(LooseSize(slot.Itemstack) * batches);
+            else if (Litres > 0)
             {
                 var container = (BlockLiquidContainerBase)slot.Itemstack.Collectible;
                 float perLitre = BlockLiquidContainerBase.GetContainableProps(container.GetContent(slot.Itemstack)).ItemsPerLitre;
@@ -46,41 +57,45 @@ namespace FoodAndCooking
         }
     }
 
-    /// <summary>One entry of a config/prep/*.json file.</summary>
+    /// <summary>One entry of a config/prep/*.json or config/firecooking/*.json file.</summary>
     public class PrepRecipe
     {
         public bool Enabled = true;
         public string Code;
-        /// <summary>chop, mix, season, fill or marinate.</summary>
+        /// <summary>chop, mix, season, fill or marinate at the prep table; fry or roast over a fire.</summary>
         public string Job;
         public PrepIngredient[] Ingredients = Array.Empty<PrepIngredient>();
         /// <summary>All ingredients must be different items.</summary>
         public bool Distinct;
         public string Output;
         public int Quantity = 1;
+        /// <summary>Over a fire: how long one batch takes, and how hot it has to be.</summary>
+        public float Seconds = 30;
+        public float Temperature = 150;
 
         public ItemStack ResolvedOutput;
         public bool NeedsKnife => Job == "chop";
 
         /// <summary>
         /// Finds which slot supplies which ingredient. Every filled slot has to be used, in any order.
-        /// Returns null if they do not fit; otherwise one slot per ingredient, and the batches they allow.
+        /// Returns null if they do not fit; otherwise one slot per ingredient, null for optional ones that are
+        /// missing, and the batches they allow.
         /// </summary>
         public ItemSlot[] Assign(IList<ItemSlot> filled, out int batches)
         {
             batches = 0;
-            if (filled.Count != Ingredients.Length) return null;
+            if (filled.Count == 0 || filled.Count > Ingredients.Length || filled.Count < Ingredients.Count(i => !i.Optional)) return null;
             if (Distinct && filled.Select(s => s.Itemstack.Collectible.Code).Distinct().Count() < filled.Count) return null;
 
             var assigned = new ItemSlot[Ingredients.Length];
             if (!AssignFrom(0, filled, assigned)) return null;
-            batches = Ingredients.Select((ingredient, i) => ingredient.Batches(assigned[i])).Min();
+            batches = Ingredients.Select((ingredient, i) => assigned[i] == null ? int.MaxValue : ingredient.Batches(assigned[i])).Min();
             return assigned;
         }
 
         private bool AssignFrom(int index, IList<ItemSlot> filled, ItemSlot[] assigned)
         {
-            if (index == Ingredients.Length) return true;
+            if (index == Ingredients.Length) return assigned.Count(s => s != null) == filled.Count;
             foreach (ItemSlot slot in filled)
             {
                 if (assigned.Contains(slot) || Ingredients[index].Batches(slot) < 1) continue;
@@ -88,31 +103,35 @@ namespace FoodAndCooking
                 if (AssignFrom(index + 1, filled, assigned)) return true;
                 assigned[index] = null;
             }
-            return false;
+            return Ingredients[index].Optional && AssignFrom(index + 1, filled, assigned);
         }
     }
 
     /// <summary>
-    /// What the prep table can make, read from config/prep/ in every mod's domain, so other mods can add
-    /// recipes. An entry with "forEach": { "meat": ["redmeat", "fish"] } is read once per value, with
+    /// What the prep table, or the pan and the spit, can make. Read from a config folder in every mod's
+    /// domain, so other mods can add recipes. An entry with "forEach": { "meat": ["redmeat", "fish"] } is read once per value, with
     /// {meat} replaced everywhere in it.
     /// </summary>
     public class PrepRecipes
     {
         public static readonly string[] Jobs = { "chop", "mix", "season", "fill", "marinate" };
+        public static readonly string[] FireJobs = { "fry", "roast" };
+
+        private readonly string[] jobs;
 
         public List<PrepRecipe> All { get; } = new List<PrepRecipe>();
 
-        public PrepRecipes(ICoreAPI api, ILogger logger)
+        public PrepRecipes(ICoreAPI api, ILogger logger, string folder, string[] jobs)
         {
-            foreach (var file in api.Assets.GetMany<JToken>(logger, "config/prep/").OrderBy(f => f.Key.ToString()))
+            this.jobs = jobs;
+            foreach (var file in api.Assets.GetMany<JToken>(logger, folder).OrderBy(f => f.Key.ToString()))
             {
                 foreach (JToken entry in file.Value as JArray ?? new JArray(file.Value))
                 {
                     foreach (JToken expanded in Expand((JObject)entry)) Add(api.World, logger, file.Key, expanded.ToObject<PrepRecipe>());
                 }
             }
-            logger.Notification("{0} prep table recipes loaded", All.Count);
+            logger.Notification("{0} recipes loaded from {1}", All.Count, folder);
         }
 
         private static IEnumerable<JToken> Expand(JObject entry)
@@ -131,7 +150,7 @@ namespace FoodAndCooking
         private void Add(IWorldAccessor world, ILogger logger, AssetLocation file, PrepRecipe recipe)
         {
             if (!recipe.Enabled) return;
-            if (!Jobs.Contains(recipe.Job))
+            if (!jobs.Contains(recipe.Job))
             {
                 logger.Warning("{0}: {1} has an unknown job {2}", file, recipe.Code, recipe.Job);
                 return;

@@ -38,6 +38,14 @@ namespace FoodAndCooking
             Food.OnEaten((byEntity as EntityPlayer)?.Player, Food.Rater.RateFood(__state));
         }
 
+        /// <summary>The firepit's window only asks the game's own pot and crucible what they will make.</summary>
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(InventorySmelting), nameof(InventorySmelting.GetOutputText))]
+        public static void FirepitText(InventorySmelting __instance, ref string __result)
+        {
+            if (__instance[1].Itemstack?.Collectible is BlockFireCooker cooker) __result = cooker.OutputText(__instance, __instance[2].Itemstack);
+        }
+
         [HarmonyPostfix]
         [HarmonyPatch(typeof(BlockMeal), nameof(BlockMeal.GetHeldItemInfo))]
         public static void MealInfo(BlockMeal __instance, ItemSlot inSlot, StringBuilder dsc, IWorldAccessor world)

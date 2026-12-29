@@ -98,7 +98,35 @@ def chunks():
     return parts
 
 
-ITEMS = {"pile": pile, "sausage": sausage, "dumplings": dumplings, "flatbread": flatbread, "strips": strips,
+def fried_egg():
+    return [cube("White", 8, 0, 8, 4.6, 0.35, 3.6), cube("White2", 8.2, 0.01, 8.1, 3.4, 0.35, 4.6),
+            cube("Yolk", 7.8, 0.35, 8, 1.6, 0.6, 1.6, "food2")]
+
+
+def pancakes():
+    parts = [cube(f"Cake{i}", 8 + (i % 2) * 0.3, i * 0.5, 8 - (i % 2) * 0.2, 4.4, 0.45, 4.4, rotate=(0, 25 * i, 0)) for i in range(4)]
+    return parts + [cube(f"Topping{i}", x, 2, z, 0.8, 0.5, 0.8, "food2") for i, (x, z) in enumerate(((7.2, 7.6), (8.6, 7.4), (8.1, 8.9)))]
+
+
+def patty():
+    return [cube("Middle", 8, 0, 8, 4.2, 1.1, 3), cube("Cross", 8, 0.01, 8, 3, 1.1, 4.2),
+            cube("Char1", 7.4, 1.1, 8, 0.4, 0.1, 2.6, "food2"), cube("Char2", 8.6, 1.1, 8, 0.4, 0.1, 2.6, "food2")]
+
+
+def skewer():
+    """Pieces on a stick along Z."""
+    parts = [cube("Stick", 8, 0.7, 8, 0.35, 0.35, 8, "stick")]
+    for i in range(5):
+        parts.append(cube(f"Piece{i}", 8, 0, 5.6 + i * 1.2, 1.7 if i % 2 else 1.5, 1.6, 1, "food2" if i % 2 else "food", rotate=(0, 0, 12 * (i % 3))))
+    return parts
+
+
+def joint():
+    return [cube("Meat", 8, 0, 8, 3, 2.4, 4), cube("Bulge", 8, 0.4, 7.9, 3.6, 1.6, 3), cube("Crust", 8, 2.4, 8, 2, 0.3, 3, "food2"),
+            cube("Bone", 8, 0.9, 10.8, 0.7, 0.7, 2, "stick")]
+
+
+ITEMS = {"friedegg": fried_egg, "pancakes": pancakes, "patty": patty, "skewer": skewer, "joint": joint, "pile": pile, "sausage": sausage, "dumplings": dumplings, "flatbread": flatbread, "strips": strips,
          "coil": coil, "slab": slab, "chunks": chunks}
 
 
@@ -126,6 +154,40 @@ def hanging_rack():
         parts.append(box("Lash" + tag, (x - 0.2, 13.6, 7), (x + 1.45, 15.8, 9), "rope"))
     for i in range(4):
         parts.append(box(f"Hook{i}", (3.05 + i * 3.2, 12.5, 7.85), (3.35 + i * 3.2, 14, 8.15), "rope"))
+    return parts
+
+
+def frying_pan(y=0.0, z=5.5, food=False):
+    """An eight sided pan with its middle at (8, y, z) and the handle to the south."""
+    # The bottom is cut in strips that follow the slanted corners.
+    parts = [box("Base", (3, y, z - 2.5), (13, y + 0.5, z + 2.5), "metal")]
+    for i in range(4):
+        near, far = 2.5 + i * 0.6, 3.1 + i * 0.6
+        half = 7.5 - far
+        parts += [box(f"BaseN{i}", (8 - half, y, z - far), (8 + half, y + 0.5, z - near), "metal"),
+                  box(f"BaseS{i}", (8 - half, y, z + near), (8 + half, y + 0.5, z + far), "metal")]
+    parts += [
+             box("RimW", (2.6, y + 0.4, z - 2.5), (3.1, y + 2, z + 2.5), "metal"), box("RimE", (12.9, y + 0.4, z - 2.5), (13.4, y + 2, z + 2.5), "metal"),
+             box("RimN", (5.5, y + 0.4, z - 5.4), (10.5, y + 2, z - 4.9), "metal"), box("RimS", (5.5, y + 0.4, z + 4.9), (10.5, y + 2, z + 5.4), "metal")]
+    for tag, sx, sz, turn in (("NW", -1, -1, 45), ("NE", 1, -1, -45), ("SW", -1, 1, -45), ("SE", 1, 1, 45)):
+        x, zz = 8 + sx * 3.9, z + sz * 3.85
+        parts.append(box("Rim" + tag, (x - 2, y + 0.4, zz - 0.25), (x + 2, y + 2, zz + 0.25), "metal", rotate=(0, turn, 0)))
+    parts.append(box("Handle", (7.4, y + 1.2, z + 5.2), (8.6, y + 1.8, z + 10.4), "metal"))
+    if food:
+        for i, (dx, dz, w, d) in enumerate(((-1.9, -1.6, 3.6, 3.2), (2, -1.2, 3, 3.6), (-0.4, 2.2, 4.4, 2.6))):
+            parts.append(cube(f"Food{i}", 8 + dx, y + 0.5, z + dz, w, 0.5 + i * 0.1, d, "food" if i != 1 else "food2", rotate=(0, 15 * i, 0)))
+    return parts
+
+
+def spit(y=0.0, bar=True, food=False):
+    """A pole along X with a crank and prongs. On a fire the firepit's own pole is used, so only the rest is drawn."""
+    parts = [box("Pole", (0.5, y, 7.5), (14.5, y + 1, 8.5), "wood")] if bar else []
+    parts += [box("Crank", (14.5, y + 0.1, 7.6), (15.3, y + 0.9, 10.4), "wood"), box("Grip", (15.3, y + 0.1, 9.6), (17, y + 0.9, 10.4), "wood")]
+    for tag, x in (("L", 3.6), ("R", 11.6)):
+        parts += [box("Lash" + tag, (x - 0.3, y - 0.01 if y else 0, 7.3), (x + 1.1, y + 1.2, 8.7), "rope"), box("Prong" + tag, (x + 0.2, y + 0.3, 6), (x + 0.6, y + 0.7, 10), "wood")]
+    if food:
+        for i in range(4):
+            parts.append(box(f"Food{i}", (4.8 + i * 1.7, y - 1.1, 6.4), (6.3 + i * 1.7, y + 2.1, 9.6), "food2" if i % 2 else "food", rotate=(25 * i, 0, 0)))
     return parts
 
 
@@ -163,6 +225,36 @@ COLOURS = {
     "driedfruit": ((112, 46, 48), 14, [((168, 98, 42), 0.25)]),
     "driedmushroom": ((158, 128, 92), 12, [((112, 86, 58), 0.25)]),
     "pemmican": ((108, 60, 42), 10, [((196, 172, 138), 0.16), ((136, 38, 46), 0.12)]),
+    "dish-friedegg": ((240, 236, 222), 5, [((214, 170, 110), 0.08)]),
+    "dish-friedegg2": ((236, 168, 44), 8, []),
+    "dish-omelette": ((230, 190, 92), 9, [((190, 128, 56), 0.14), ((104, 138, 60), 0.08)]),
+    "dish-omelette2": ((230, 190, 92), 9, [((190, 128, 56), 0.14)]),
+    "dish-pancakes": ((214, 164, 96), 8, [((166, 108, 54), 0.2)]),
+    "dish-pancakes2": ((242, 224, 160), 6, []),
+    "dish-berrypancakes": ((206, 154, 96), 8, [((166, 108, 54), 0.18)]),
+    "dish-berrypancakes2": ((112, 36, 84), 12, [((70, 44, 120), 0.3)]),
+    "dish-hash": ((138, 84, 48), 14, [((206, 120, 48), 0.2), ((104, 138, 60), 0.12)]),
+    "dish-hash2": ((138, 84, 48), 14, [((206, 120, 48), 0.2)]),
+    "dish-patty": ((122, 70, 42), 10, [((88, 48, 30), 0.2)]),
+    "dish-patty2": ((58, 34, 24), 6, []),
+    "dish-friedmushrooms": ((178, 134, 82), 12, [((120, 82, 48), 0.25)]),
+    "dish-friedmushrooms2": ((206, 172, 122), 10, [((140, 98, 58), 0.2)]),
+    "dish-friedfish": ((214, 158, 84), 10, [((164, 104, 48), 0.22)]),
+    "dish-friedfish2": ((214, 158, 84), 10, [((164, 104, 48), 0.22)]),
+    "dish-meatskewer": ((124, 68, 42), 10, [((80, 42, 28), 0.2)]),
+    "dish-meatskewer2": ((206, 128, 54), 12, [((112, 140, 62), 0.3)]),
+    "dish-fishskewer": ((218, 188, 144), 9, [((166, 116, 70), 0.18)]),
+    "dish-fishskewer2": ((206, 128, 54), 12, [((112, 140, 62), 0.3)]),
+    "dish-mushroomskewer": ((176, 140, 98), 11, [((112, 80, 50), 0.22)]),
+    "dish-mushroomskewer2": ((206, 128, 54), 12, [((112, 140, 62), 0.3)]),
+    "dish-fruitskewer": ((186, 66, 52), 12, [((228, 168, 60), 0.2)]),
+    "dish-fruitskewer2": ((226, 170, 68), 12, [((186, 110, 40), 0.2)]),
+    "dish-roastredmeat": ((116, 62, 38), 10, [((74, 38, 26), 0.22)]),
+    "dish-roastredmeat2": ((84, 46, 28), 8, [((168, 104, 58), 0.12)]),
+    "dish-roastbushmeat": ((104, 58, 42), 10, [((70, 38, 28), 0.22)]),
+    "dish-roastbushmeat2": ((78, 44, 30), 8, [((150, 94, 56), 0.12)]),
+    "dish-roastpoultry": ((198, 134, 68), 10, [((148, 88, 40), 0.22)]),
+    "dish-roastpoultry2": ((150, 88, 40), 8, [((214, 160, 90), 0.15)]),
     "board": ((196, 158, 108), 5, [((176, 136, 88), 0.25)]),
     "clay": ((168, 104, 74), 6, [((150, 90, 62), 0.15)]),
     "rope": ((178, 154, 108), 8, [((140, 116, 76), 0.3)]),
@@ -197,8 +289,16 @@ def write_shape(path, elements, textures):
 
 if __name__ == "__main__":
     for item, build in ITEMS.items():
-        write_shape("item/" + item, build(), {"food": "foodandcooking:item/choppedveg", "food2": "foodandcooking:item/choppedveg"})
+        write_shape("item/" + item, build(), {"food": "foodandcooking:item/choppedveg", "food2": "foodandcooking:item/choppedveg", "stick": "foodandcooking:item/board"})
     write_shape("block/preptable", prep_table(), BLOCK_TEXTURES)
     write_shape("block/hangingrack", hanging_rack(), BLOCK_TEXTURES)
+    pan_textures = {"metal": "game:block/metal/ingot/copper", "food": "foodandcooking:item/dish-omelette", "food2": "foodandcooking:item/dish-hash"}
+    write_shape("block/fryingpan", frying_pan(), pan_textures)
+    write_shape("block/fryingpan-fire", frying_pan(5, 8), pan_textures)
+    write_shape("block/fryingpan-filled", frying_pan(5, 8, True), pan_textures)
+    spit_textures = {"wood": "foodandcooking:item/board", "rope": "foodandcooking:item/rope", "food": "foodandcooking:item/dish-roastredmeat", "food2": "foodandcooking:item/dish-roastredmeat2"}
+    write_shape("block/spit", spit(), spit_textures)
+    write_shape("block/spit-fire", spit(14.9, False), spit_textures)
+    write_shape("block/spit-filled", spit(14.9, False, True), spit_textures)
     for colour_name, (base_colour, colour_spread, colour_flecks) in COLOURS.items():
         texture(colour_name, base_colour, colour_spread, colour_flecks)
