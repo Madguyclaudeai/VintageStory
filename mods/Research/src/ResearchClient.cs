@@ -51,7 +51,7 @@ namespace Research
             // The handbook collects its things once the level is there
             capi.Event.BlockTexturesLoaded += () => WikiIncluded.Apply(capi);
             capi.Event.LevelFinalize += TakeOverHandbook;
-            capi.ChatCommands.Create("journaltab").WithDescription(Lang.Get("research:cmd-journaltab")).WithArgs(capi.ChatCommands.Parsers.WordRange("tab", "inventory", "character"), capi.ChatCommands.Parsers.OptionalBool("on")).HandleWith(SetTab);
+            capi.ChatCommands.Create("journaltab").WithDescription(Lang.Get("research:cmd-journaltab")).WithArgs(capi.ChatCommands.Parsers.Word("tab", new[] { "inventory", "character", "map" }), capi.ChatCommands.Parsers.OptionalBool("on")).HandleWith(SetTab);
             capi.ChatCommands.Create("wikisorting").WithDescription(Lang.Get("research:cmd-sorting")).HandleWith(_ => WriteSorting());
         }
 
@@ -164,13 +164,25 @@ namespace Research
 
         TextCommandResult SetTab(TextCommandCallingArgs args)
         {
-            if ((string)args[0] == "character")
+            string code = ((string)args[0]).ToLowerInvariant();
+            if (code == "character")
             {
                 bool shown = args.Parsers[1].IsMissing ? !IsSet(CharacterSetting) : (bool)args[1];
                 if (Character?.IsOpened() == true) Character.TryClose();
                 capi.Settings.Bool[CharacterSetting] = shown;
                 journal?.MarkOutdated();
                 return TextCommandResult.Success(Lang.Get(!shown ? "research:charactertab-off" : InventoryInJournal ? "research:charactertab-on" : "research:charactertab-needs"));
+            }
+            if (code != "inventory")
+            {
+                ModTab tab = modTabs.Find(one => one.Code.ToLowerInvariant() == code);
+                if (tab == null && code != "map") return TextCommandResult.Error(Lang.Get("research:journaltab-unknown", string.Join(", ", new[] { "inventory", "character", "map" }.Concat(modTabs.Select(one => one.Code)))));
+                string setting = tab == null ? MapSetting : SettingOf(tab), name = tab == null ? Lang.Get("research:tab-map") : tab.Name;
+                bool shown = args.Parsers[1].IsMissing ? !IsSet(setting) : (bool)args[1];
+                CloseOthers(journal);
+                capi.Settings.Bool[setting] = shown;
+                journal?.MarkOutdated();
+                return TextCommandResult.Success(Lang.Get(shown ? "research:sidetab-on" : "research:sidetab-off", name));
             }
             bool on = args.Parsers[1].IsMissing ? !InventoryInJournal : (bool)args[1];
             if (Inventory?.IsOpened() == true) Inventory.TryClose();
@@ -184,7 +196,7 @@ namespace Research
             inventoryPage ??= new InventoryPage(capi, new CraftNow(capi, Recipes, Families, IsAllowed), Bookmarks, Open)
             {
                 Tabs = InventoryTabs,
-                TabClicked = category => capi.Event.EnqueueMainThreadTask(() => LeaveInventory(category), "openjournaltab")
+                TabClicked = TurnLater
             };
             inventoryPage.Relayout = () => capi.Event.EnqueueMainThreadTask(LayOutInventory, "layoutinventory");
             inventoryPage.Facing = facing;
@@ -196,7 +208,7 @@ namespace Research
                 return true;
             };
             GuiComposer gui = inventoryPage.Compose(bags, crafting, packet => capi.Network.SendPacketClient(packet), () => dialog.TryClose());
-            gui.Enabled = journal?.IsOpened() != true;
+            gui.Enabled = !IsCovered;
             return gui;
         }
 
@@ -249,7 +261,8 @@ namespace Research
                 if (!facing)
                 {
                     facing = true;
-                    if (journal.IsOpened()) journal.TryClose();
+                    covered = false;
+                    CloseOthers();
                     openedBags = !bags.IsOpened();
                     if (openedBags) bags.TryOpen(); else LayOutInventory();
                     if (InventoryFailed) throw new InvalidOperationException("there is no inventory page");
@@ -293,7 +306,7 @@ namespace Research
         public void OpenCharacter()
         {
             covered = false;
-            if (journal.IsOpened()) journal.TryClose();
+            CloseOthers();
             if (Character is GuiDialog dialog && !dialog.IsOpened()) dialog.TryOpen();
         }
 
@@ -314,7 +327,7 @@ namespace Research
         void UncoverCharacter()
         {
             UncoverInventory();
-            if (!covered) return;
+            if (!covered || IsCovered) return;
             covered = false;
             if (Inventory?.IsOpened() != true || !CharacterInJournal) return;
             bool bags = openedBags;
@@ -324,23 +337,135 @@ namespace Research
 
         void UncoverInventory()
         {
-            if (Inventory is GuiDialog dialog && dialog.Composers.ContainsKey(InventoryComposer) && dialog.Composers[InventoryComposer] is GuiComposer { DialogName: InventoryPage.Name } gui) gui.Enabled = !journal.IsOpened();
+            if (Inventory is GuiDialog dialog && dialog.Composers.ContainsKey(InventoryComposer) && dialog.Composers[InventoryComposer] is GuiComposer { DialogName: InventoryPage.Name } gui) gui.Enabled = !IsCovered;
         }
 
         /// <summary>From any other tab of the journal.</summary>
         public void OpenInventory()
         {
             covered = false;
-            if (journal.IsOpened()) journal.TryClose();
+            CloseOthers();
             if (Inventory is GuiDialog dialog && !dialog.IsOpened()) dialog.TryOpen();
         }
 
-        /// <summary>To another tab of the journal.</summary>
-        void LeaveInventory(string category)
+        // ---- The map and the tabs of other mods ----
+
+        const string MapSetting = "research-maptab";
+        MapPage mapPage;
+        ModTabDialog modDialog;
+        List<ModTab> modTabs = new();
+        /// <summary>The map is in the book right now.</summary>
+        bool mapShown;
+
+        /// <summary>It could not be laid out, so the game's own window is used until the next start.</summary>
+        internal bool MapFailed;
+
+        WorldMapManager Maps => capi.ModLoader.GetModSystem<WorldMapManager>();
+        /// <summary>Some worlds have no map.</summary>
+        public bool MapInJournal => !MapFailed && JournalActive && IsSet(MapSetting) && Maps?.mapAllowedClient() == true;
+        internal MapPage MapInBook => mapPage;
+
+        static string SettingOf(ModTab tab) => "research-tab-" + tab.Code;
+        bool IsInJournal(ModTab tab) => JournalActive && IsSet(SettingOf(tab)) && tab.IsVisible;
+
+        /// <summary>Something else is open in the book, over the bags.</summary>
+        bool IsCovered => journal?.IsOpened() == true || mapShown || modDialog?.IsOpened() == true;
+
+        /// <summary>The tabs for whole windows, above those of the journal's own pages.</summary>
+        public List<(string Code, string Name)> Sides
+        {
+            get
+            {
+                var sides = new List<(string, string)>();
+                if (InventoryInJournal) sides.Add((InventoryPage.Category, Lang.Get("research:tab-inventory")));
+                if (CharacterInJournal) sides.Add((CharacterPage.Category, Lang.Get("research:tab-character")));
+                if (MapInJournal) sides.Add((MapPage.Category, Lang.Get("research:tab-map")));
+                sides.AddRange(modTabs.Where(IsInJournal).Select(tab => (tab.Category, tab.Name)));
+                return sides;
+            }
+        }
+        public bool IsSide(string category) => category is InventoryPage.Category or CharacterPage.Category or MapPage.Category || category.StartsWith(ModTab.Prefix);
+
+        /// <summary>Called when the game lays out its large map. Returns null to leave that to the game.</summary>
+        internal GuiComposer ComposeMap(GuiDialogWorldMap dialog)
+        {
+            if (!MapInJournal || dialog != Maps.worldMapDlg) return null;
+            try
+            {
+                if (mapPage?.IsFor(dialog) != true) mapPage = new MapPage(capi, dialog) { Tabs = InventoryTabs, TabClicked = TurnLater, Close = () => dialog.TryClose() };
+                return mapPage.Compose();
+            }
+            catch (Exception e)
+            {
+                capi.Logger.Error("[research] Could not lay out the map page: {0}", e);
+                MapFailed = true;
+                return null;
+            }
+        }
+
+        /// <summary>The game's map was opened or closed, or went between the corner and the book.</summary>
+        internal void MapTurned(GuiDialogWorldMap dialog, bool opened)
+        {
+            bool now = opened && mapPage?.IsFor(dialog) == true && mapPage.IsShown;
+            if (now == mapShown) return;
+            mapShown = now;
+            if (now)
+            {
+                mapPage.Order();
+                CloseOthers(dialog);
+                CoverCharacter();
+            }
+            else UncoverCharacter();
+        }
+
+        /// <summary>Closes what lies over the bags in the book, except for one window.</summary>
+        void CloseOthers(GuiDialog except = null)
+        {
+            if (journal != except && journal?.IsOpened() == true) journal.TryClose();
+            if (modDialog != except && modDialog?.IsOpened() == true) modDialog.TryClose();
+            // With the small map switched on, this puts it back in its corner
+            if (mapShown && Maps.worldMapDlg != except) Maps.worldMapDlg.TryClose();
+        }
+
+        /// <summary>The key was pressed, or the tab was clicked.</summary>
+        internal void ShowModTab(ModTab tab)
+        {
+            CloseOthers();
+            if (!modDialog.Show(tab)) capi.TriggerIngameError(this, "research-tab", Lang.Get("research:sidetab-failed", tab.Name));
+        }
+
+        /// <summary>Other mods may add their tabs until the world is there.</summary>
+        internal void ReadModTabs()
+        {
+            modTabs = ModTab.Read(capi, modTabs);
+            foreach (ModTab tab in modTabs)
+            {
+                void Close() { if (modDialog.IsOpened() && modDialog.Tab == tab) modDialog.TryClose(); }
+                tab.Offer(() => { if (modDialog.IsOpened() && modDialog.Tab == tab) modDialog.Compose(); }, () => { if (IsInJournal(tab)) ShowModTab(tab); }, Close);
+                if (tab.Hotkey == null || !capi.Input.HotKeys.TryGetValue(tab.Hotkey, out HotKey key)) continue;
+                ActionConsumable<KeyCombination> own = key.Handler;
+                capi.Input.SetHotKeyHandler(tab.Hotkey, combination =>
+                {
+                    if (!IsInJournal(tab)) return own?.Invoke(combination) == true;
+                    if (modDialog.IsOpened() && modDialog.Tab == tab) modDialog.TryClose();
+                    else ShowModTab(tab);
+                    return true;
+                });
+            }
+            Outdate();
+        }
+
+        // ---- From tab to tab ----
+
+        /// <summary>Not from within the click, which a window is still working through.</summary>
+        void TurnLater(string category) => capi.Event.EnqueueMainThreadTask(() => TurnTo(category), "openjournaltab");
+
+        /// <summary>Opens the book at another tab.</summary>
+        public void TurnTo(string category)
         {
             if (category == InventoryPage.Category)
             {
-                TurnToInventory();
+                if (facing) TurnToInventory(); else OpenInventory();
                 return;
             }
             if (category == CharacterPage.Category)
@@ -348,7 +473,20 @@ namespace Research
                 OpenCharacter();
                 return;
             }
+            // The page was turned, so the bags are not to come back when the book is closed
+            covered = false;
             Inventory?.TryClose();
+            if (category == MapPage.Category)
+            {
+                if (!mapShown) Maps.ToggleMap(EnumDialogType.Dialog);
+                return;
+            }
+            if (category.StartsWith(ModTab.Prefix))
+            {
+                if (modTabs.Find(tab => tab.Category == category) is ModTab tab) ShowModTab(tab);
+                return;
+            }
+            CloseOthers(journal);
             if (category == JournalDialog.HandbookCategory)
             {
                 OpenHandbook(null);
@@ -374,12 +512,11 @@ namespace Research
                 }
             }
             var tabs = new List<GuiTab>();
-            void Add(string category, string name) => tabs.Add(new HandbookTab { CategoryCode = category, Name = Lang.Get("research:" + name), PaddingTop = tabs.Count == 0 ? 0 : 6 });
-            Add(InventoryPage.Category, "tab-inventory");
-            if (CharacterInJournal) Add(CharacterPage.Category, "tab-character");
+            void Add(string category, string name) => tabs.Add(new HandbookTab { CategoryCode = category, Name = name, PaddingTop = tabs.Count == 0 ? 0 : 6 });
+            foreach (var (side, name) in Sides) Add(side, name);
             int own = tabs.Count;
-            if (News.Count > 0) Add(JournalDialog.NewCategory, "tab-new");
-            if (Bookmarks.Any) Add(Bookmarks.Category, "tab-bookmarks");
+            if (News.Count > 0) Add(JournalDialog.NewCategory, Lang.Get("research:tab-new"));
+            if (Bookmarks.Any) Add(Bookmarks.Category, Lang.Get("research:tab-bookmarks"));
             var groups = HandbookTabsPatch.Tabs(tabCategories, null, tabCategories.Contains);
             if (groups.Length > 0) groups[0].PaddingTop = 18;
             if (tabs.Count > own) tabs[own].PaddingTop = 18;
@@ -395,7 +532,10 @@ namespace Research
         {
             journal = new JournalDialog(capi, system.Content, () => Book);
             library = new LibraryDialog(capi, system.Content, channel.SendPacket);
-            capi.Gui.RegisterDialog(journal, library);
+            modDialog = new ModTabDialog(capi) { Tabs = InventoryTabs, TabClicked = TurnLater };
+            modDialog.OnOpened += CoverCharacter;
+            modDialog.OnClosed += UncoverCharacter;
+            capi.Gui.RegisterDialog(journal, library, modDialog);
             journal.OpenHandbook = () => OpenHandbook(null);
             journal.Looked = (page, all) => Look(page, all);
             symbol = new JournalSymbol(capi, () => JournalActive, () => HasNews, () => JournalKey, () => system.Config.JournalSymbol, () => { if (!journal.TryClose()) journal.TryOpen(); });
@@ -404,9 +544,14 @@ namespace Research
 
             journal.Marked = () => inventoryPage?.Outdate();
             // The inventory lies under a page that is looked up from it, and is there again afterwards
-            journal.OnOpened += CoverCharacter;
+            journal.OnOpened += () =>
+            {
+                CloseOthers(journal);
+                CoverCharacter();
+            };
             journal.OnClosed += UncoverCharacter;
             Current = this;
+            capi.Event.EnqueueMainThreadTask(ReadModTabs, "journaltabs");
             if (capi.Input.HotKeys.TryGetValue(InventoryKey, out HotKey inventoryKey))
             {
                 ActionConsumable<KeyCombination> toggle = inventoryKey.Handler;
@@ -417,7 +562,7 @@ namespace Research
                         TurnToInventory();
                         return true;
                     }
-                    if (!InventoryInJournal || !journal.IsOpened()) return toggle?.Invoke(combination) == true;
+                    if (!InventoryInJournal || !IsCovered) return toggle?.Invoke(combination) == true;
                     OpenInventory();
                     return true;
                 });
@@ -569,6 +714,7 @@ namespace Research
             BookPainter.Forget();
             journal?.Dispose();
             library?.Dispose();
+            modDialog?.Dispose();
             symbol?.Dispose();
         }
     }

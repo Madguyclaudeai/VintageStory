@@ -214,12 +214,11 @@ namespace Research
                     tabs.Add(new HandbookTab { Name = HandbookTabsPatch.Inside + Lang.Get("research:" + key), CategoryCode = main + "/" + part });
                 }
             }
-            if (this is not LibraryDialog && ResearchSystem.Of(capi)?.Client?.InventoryInJournal == true)
+            foreach (var (side, name) in this is LibraryDialog ? new() : ResearchSystem.Of(capi)?.Client?.Sides ?? new())
             {
-                Add(InventoryPage.Category, Lang.Get("research:tab-inventory"));
-                if (ResearchSystem.Of(capi).Client.CharacterInJournal) Add(CharacterPage.Category, Lang.Get("research:tab-character"));
-                gap = 18;
+                Add(side, name);
             }
+            if (tabs.Count > 0) gap = 18;
             if (fresh?.Count > 0)
             {
                 // Only here is it told how many are left to read
@@ -243,14 +242,9 @@ namespace Research
         {
             // The vanilla version remembers the tab for the vanilla handbook, which has other ones
             string category = ((HandbookTab)tab).CategoryCode;
-            if (category == InventoryPage.Category)
+            if (ResearchSystem.Of(capi)?.Client is ResearchClient client && client.IsSide(category))
             {
-                capi.Event.EnqueueMainThreadTask(() => ResearchSystem.Of(capi).Client.OpenInventory(), "openinventory");
-                return;
-            }
-            if (category == CharacterPage.Category)
-            {
-                capi.Event.EnqueueMainThreadTask(() => ResearchSystem.Of(capi).Client.OpenCharacter(), "opencharacter");
+                capi.Event.EnqueueMainThreadTask(() => client.TurnTo(category), "openside");
                 return;
             }
             if (category == HandbookCategory)

@@ -78,7 +78,7 @@ namespace ResearchTests
                 loadedGuis.Clear();
                 openedGuis.Clear();
                 loadedGuis.AddRange(new GuiDialog[] { window, character, journal });
-                journal.OnOpened += () => AccessTools.Method(typeof(ResearchClient), "CoverCharacter").Invoke(client, null);
+                journal.OnOpened += () => { AccessTools.Method(typeof(ResearchClient), "CloseOthers").Invoke(client, new object[] { journal }); AccessTools.Method(typeof(ResearchClient), "CoverCharacter").Invoke(client, null); };
                 journal.OnClosed += () => AccessTools.Method(typeof(ResearchClient), "UncoverCharacter").Invoke(client, null);
 
                 var extra = new CharacterExtraDialogs();
@@ -121,9 +121,11 @@ namespace ResearchTests
                 window.TryClose();
                 Check("closing the bags closes both", !window.IsOpened() && !character.IsOpened(), State());
                 character.TryOpen();
-                AccessTools.Method(typeof(ResearchClient), "LeaveInventory").Invoke(client, new object[] { InventoryPage.Category });
+                AccessTools.Method(typeof(ResearchClient), "TurnTo").Invoke(client, new object[] { InventoryPage.Category });
                 Check("the tab for the inventory turns the page", window.IsOpened() && !character.IsOpened() && window.Composers["maininventory"].GetElement(InventoryPage.ListKey) != null, State());
                 window.TryClose();
+
+                MapWindow(folder, client, journal, window, character, Render);
 
                 foreach (var (name, width, height, scale, fits) in new[] { ("1280", 1280, 720, 1f, true), ("large", 1920, 1080, 1.5f, true), ("huge", 1920, 1080, 2f, false) })
                 {

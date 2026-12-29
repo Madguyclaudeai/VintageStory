@@ -15,9 +15,10 @@ namespace Research
     /// The measures of the open book that the journal is drawn as, the same for all its tabs. A narrow screen gets a narrower left page.
     /// Everything counts from the upper left corner of the cover, and the game's title bar is the upper edge of it.
     /// </summary>
-    /// <param name="Left">How wide what stands on the left page is. The right page always has the same width, that of the game's handbook.</param>
+    /// <param name="Left">How wide what stands on the left page is. The right page is as wide as the game's handbook, except for the map.</param>
     /// <param name="Height">How tall what stands on a page is.</param>
-    public record JournalFrame(double Left, double Height)
+    /// <param name="Right">How wide what stands on the right page is, without the scrollbar.</param>
+    public record JournalFrame(double Left, double Height, double Right = JournalFrame.PageWidth)
     {
         public const double PageWidth = 500, TabsWidth = 200, SearchHeight = 30, Gap = 8, Bar = 20;
         /// <summary>The cover around the pages, the edge of a page, and what is left free on both sides of the spine.</summary>
@@ -27,7 +28,7 @@ namespace Research
         public const double Top = TitleBar + 12 + 14, PagesTop = TitleBar + 12, LeftX = Cover + Margin;
         public double RightX => LeftX + Left + Spine;
         /// <summary>The right end of what stands on the right page.</summary>
-        public double End => RightX + PageWidth + Gap + Bar;
+        public double End => RightX + Right + Gap + Bar;
         public double Width => End + Margin + Cover;
         /// <summary>Where the left page ends when it is shown alone.</summary>
         public double SingleWidth => LeftX + Left + Margin + Cover;
@@ -141,7 +142,7 @@ namespace Research
     /// <summary>Draws the open book. Only uses Cairo.</summary>
     public static class BookPainter
     {
-        static readonly Dictionary<(int, int, int, float), ImageSurface> drawn = new();
+        static readonly Dictionary<(int, int, int, int, float), ImageSurface> drawn = new();
 
         /// <summary>The background of a window of the journal.</summary>
         /// <param name="single">Only the left page.</param>
@@ -167,7 +168,7 @@ namespace Research
         static ImageSurface Get(JournalFrame frame, bool single)
         {
             float scale = RuntimeEnv.GUIScale;
-            var key = ((int)frame.Left, (int)frame.Height, single ? 1 : 0, scale);
+            var key = ((int)frame.Left, (int)frame.Right, (int)frame.Height, single ? 1 : 0, scale);
             if (drawn.TryGetValue(key, out ImageSurface book)) return book;
             // Only a few sizes are in use at a time
             if (drawn.Count >= 4)

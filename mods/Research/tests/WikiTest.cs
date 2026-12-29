@@ -112,7 +112,9 @@ namespace ResearchTests
                 ["LoadOrUpdateCairoTexture"] = new System.Func<object[], object>(args => { if (picture != null && ((ImageSurface)args[0]).Height > 100) ((ImageSurface)args[0]).WriteToPng(picture); if (screen.On) { var into = (LoadedTexture)args[2] ?? new LoadedTexture(capi); into.TextureId = screen.Keep((ImageSurface)args[0]); into.Width = ((ImageSurface)args[0]).Width; into.Height = ((ImageSurface)args[0]).Height; args[2] = into; } return null; }),
                 ["LoadCairoTexture"] = new System.Func<object[], object>(args => screen.Keep((ImageSurface)args[0])) });
             var keys = new Vintagestory.API.Datastructures.OrderedDictionary<string, HotKey> { ["jump"] = new HotKey { Code = "jump", Name = "Jump", KeyCombinationType = HotkeyType.MovementControls, CurrentMapping = new KeyCombination { KeyCode = (int)GlKeys.Space } }, ["map"] = new HotKey { Code = "map", Name = "Map", KeyCombinationType = HotkeyType.HelpAndOverlays, CurrentMapping = new KeyCombination { KeyCode = (int)GlKeys.M, Ctrl = true } } };
-            capi = (ICoreClientAPI)StandIn.Make(typeof(ICoreClientAPI), sapi, new() { ["get_Logger"] = sapi.Logger, ["get_Input"] = StandIn.Make(typeof(IInputAPI), null, new() { ["get_HotKeys"] = keys }), ["get_World"] = StandIn.Make(typeof(IClientWorldAccessor), sapi.World, new() { ["get_Player"] = player, ["get_Calendar"] = StandIn.Make(typeof(IClientGameCalendar), sapi.World.Calendar) }), ["get_Render"] = render, ["get_Gui"] = gui });
+            capi = (ICoreClientAPI)StandIn.Make(typeof(ICoreClientAPI), sapi, new() { ["get_Logger"] = sapi.Logger, ["get_Input"] = StandIn.Make(typeof(IInputAPI), null, new() { ["get_HotKeys"] = keys }), ["get_World"] = StandIn.Make(typeof(IClientWorldAccessor), sapi.World, new() { ["get_Player"] = player, ["get_Calendar"] = StandIn.Make(typeof(IClientGameCalendar), sapi.World.Calendar) }), ["get_Settings"] = StandIn.Make(typeof(ISettings), null, new() { ["get_Bool"] = switches }), ["get_Render"] = render, ["get_Gui"] = gui });
+
+            HarmonyLib.AccessTools.Field(typeof(WorldMapManager), "capi").SetValue(sapi.ModLoader.GetModSystem<WorldMapManager>(), capi);
 
             // A server doesn't have the pictures behind the window
             var harmony = new HarmonyLib.Harmony("researchtests");
@@ -495,6 +497,7 @@ namespace ResearchTests
             book.Learn(new Fact("item:game:stick", "observed/stick", "research:obs-stick") { Day = 2 });
             Give("Families", families); Give("Topics", topics); Give("Recipes", recipes); Give("Book", book); Give("WikiPages", wikiPages);
             HarmonyLib.AccessTools.Field(typeof(ResearchClient), "capi").SetValue(client, capi);
+            HarmonyLib.AccessTools.Field(typeof(ResearchClient), "modTabs").SetValue(client, new List<ModTab>());
             ResearchSystem system = ResearchSystem.Of(sapi);
             HarmonyLib.AccessTools.Field(typeof(ResearchSystem), "<Client>k__BackingField").SetValue(system, client);
             HarmonyLib.AccessTools.Field(typeof(ResearchClient), "system").SetValue(client, system);
@@ -775,7 +778,7 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
             {
                 journal.ShowTab(null);
                 string Tabs() => string.Join(" / ", ((GuiTab[])Get("tabs")).Select(tab => (tab.Active ? "*" : "") + tab.Name.TrimStart('•', '|', ' ')));
-                Check("the journal opens on what is new, split up by kind", Tabs().StartsWith("Inventory / What's new (") && Tabs().Contains("*Things /") && ((GuiTab[])Get("tabs")).Length <= 14, Tabs());
+                Check("the journal opens on what is new, split up by kind", Tabs().StartsWith("Inventory / Map / What's new (") && Tabs().Contains("*Things /") && ((GuiTab[])Get("tabs")).Length <= 14, Tabs());
                 HarmonyLib.AccessTools.Method(typeof(JournalDialog), "Compose").Invoke(journal, null);
                 var list = List();
                 string names = string.Join(", ", list.Select(page => page is ThingPage one ? one.Title : page.PageCode));

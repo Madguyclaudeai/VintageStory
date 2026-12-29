@@ -14,6 +14,8 @@ Vintage Story 1.22.7, needed on both server and client. Players learn how the wo
 - **Tools**: a block's page shows every kind of tool that breaks it, as pictures on a coloured ground: green for the right tool, yellow for one that works but is slower or loses the drops. The hand is shown as a fist. A tool the player has never held is grey; clicking a tool opens its page, which says how to get one. Below that, apart from it, stands what you can collect, and with which tool: whether you get the block itself, and what else it gives. A berry bush breaks easily by hand, but only gives plant debris; its berries and cuttings are taken with a right-click. It is worked out from the loaded game data.
 - **Inventory (E)**: the inventory is a tab of the journal, with bags, crafting grid and, beside them, what you can make from your hotbar, bags and crafting grid, and from the storage of a Crafting Bench while you are at one. It follows every change. "Ready to make" says how many; "Almost there" lists what is one ingredient or tool short, says which, and only has things you have discovered: you have held everything they take at some time. Each line says where it is made. Covers the crafting grid, knapping, clay forming, smithing and barrels, not meals or smelting in a fire. The rule for what counts as discovered is `KnownRecipes.IsDiscovered`. It is still the game's own inventory window with its own slots, only laid out differently (`src/InventoryPage.cs`), so dragging, splitting, shift-clicking and other mods work as before. Next to an open chest it moves to the left, and on small screens it leaves out the list. `.journaltab inventory off` gives the inventory back its own window.
 - **Character (C)**: the character window is a tab too. The bags stay on the left page; what is worn, nutrition, stats and surroundings are on the right, together with the tabs that other mods add to that window. C again closes it, E turns to the inventory. It is the game's own window with another layout. `.journaltab character off` gives it back its own window. On very small screens the game's own window is used by itself.
+- **Map (M)**: the world map is a tab across both pages, as large as it is set in the game (`.map worldmapsize`) or as the screen has room for. It is the game's own map (`src/MapPage.cs`), so moving, zooming, waypoints and the layers of other mods work as before. The switches for the layers are on the lower edge of the cover. M again closes it. The small map in the corner is not touched. `.journaltab map off` gives the map back its own window.
+- **From tab to tab**: a click on a tab turns the page. A key pressed while the bags are open puts its page over them, and they are there again when it is closed.
 - **Bookmarks**: the ribbon in the upper right corner of every page of the journal and the full wiki marks it. Marked pages are listed under Bookmarks, and marked things come first in the list beside the bags. Saved per player and world.
 - **New** entries stand at the top of the journal's lists and are marked. A mark goes away when you open that entry, and the others stay. The button "Mark all as read" clears them all at once. The number behind What's new says how many are left.
 - **The journal is the wiki, as far as you have uncovered it.** There is one set of pages (`Wiki.Improve`); `src/Uncovered.cs` holds the rules on what uncovers what, and `src/JournalPage.cs` takes the rest off a page.
@@ -71,6 +73,22 @@ No dependency is needed. Without this mod the files and the event below do nothi
 
 A **fact** is a subject (`item:game:flint`, `block:game:...`, `process:charcoalpit`), a property and a value or a low and high bound.
 
+- **A tab in the journal for a window of your mod**, without needing this mod, not even to build yours. Put it in the game's cache in `StartClientSide`:
+
+  ```csharp
+  var tabs = ObjectCacheUtil.GetOrCreate(capi, "journaltabs", () => new Dictionary<string, Dictionary<string, object>>());
+  tabs["mymod"] = new()
+  {
+      ["name"] = Lang.Get("mymod:window-title"),   // or a Func<string>
+      ["hotkey"] = "mymodwindow",                  // optional: this key then opens the tab, and closes it again
+      ["compose"] = (Action<GuiComposer, ElementBounds, ElementBounds>)((gui, left, right) => { /* add elements; left and right are the two pages */ }),
+      ["composed"] = (Action<GuiComposer>)(gui => { /* optional: set values, scrollbars and so on */ }),
+      ["closed"] = (Action)(() => { }),            // optional
+      ["visible"] = (Func<bool>)(() => true)       // optional
+  };
+  ```
+
+  Once the world is there, `redraw`, `open` and `close` are in the same dictionary, each an `Action`; without this mod they are not. Light text is written in dark ink by itself. Keep your own window: it opens with your key when this mod isn't there, in creative mode, when the player gave it back its window with `.journaltab mymod off`, and when `compose` throws something. Code: `src/ModTabs.cs`.
 - **Pages** go in `assets/<modid>/config/research/pages/*.json`. A section unlocks when any `when` pattern (`subject|property`, `*` allowed) and every `all` pattern matches a known fact. Its `hint` shows in blue until then. With the same key for both, as on our own pages, the text shows from the moment the page opens, so it tells every step. `text`, `hint` and `title` are lang keys. `links` ties the page to handbook pages: page code to the lang key of its title.
 - **Observations** (what Shift+H notices) go in `assets/<modid>/config/research/observations/*.json`.
 - **Tests for the bench** go in `assets/<modid>/config/research/tests/*.json`. A `mix` entry adds another two-metal alloy: `alloy`, `part` (the metal whose share is chosen), `partName`, `restName`, `cost`, `maxShare`, and `strike` and `bend`, the points where one clue gives way to the next (0 is the lowest right share, 1 the highest). The right shares come from the game's alloy recipe. The `heat` entry holds the fire speeds, burn time and how exact a perfect call is.

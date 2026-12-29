@@ -76,15 +76,21 @@ namespace Research
 
             (AccessTools.Field(dialog.GetType(), "ComposeExtraGuis").GetValue(dialog) as Action)?.Invoke();
             // Windows that other mods put beside it would now be beyond the edge of the screen
-            foreach (var (key, other) in dialog.Composers) if (key is not (Main or Environment or Stats)) Keep(other);
+            foreach (var (key, other) in dialog.Composers) if (key is not (Main or Environment or Stats)) Keep(capi, other);
         }
 
-        void Keep(GuiComposer other)
+        /// <summary>Moves a window back onto the screen.</summary>
+        public static void Keep(ICoreClientAPI capi, GuiComposer other)
         {
             ElementBounds bounds = other.Bounds;
             double x = Math.Clamp(bounds.absX, 0, Math.Max(0, capi.Render.FrameWidth - bounds.OuterWidth)), y = Math.Clamp(bounds.absY, 0, Math.Max(0, capi.Render.FrameHeight - bounds.OuterHeight));
             if (Math.Abs(x - bounds.absX) < 1 && Math.Abs(y - bounds.absY) < 1) return;
-            Put(bounds, x / RuntimeEnv.GUIScale, y / RuntimeEnv.GUIScale);
+            Move(bounds, x / RuntimeEnv.GUIScale, y / RuntimeEnv.GUIScale);
+        }
+
+        public static void Move(ElementBounds bounds, double x, double y)
+        {
+            Put(bounds, x, y);
             Recalculate(bounds);
         }
 
@@ -116,7 +122,7 @@ namespace Research
         }
 
         /// <summary>Plain text and numbers get dark letters. What has a dark ground of its own stays as it is.</summary>
-        static void WriteInInk(GuiComposer gui)
+        public static void WriteInInk(GuiComposer gui)
         {
             foreach (GuiElement element in Statics(gui).Values)
             {
