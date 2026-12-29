@@ -39,6 +39,7 @@ namespace MagicTest
                 .BeginSubCommand("potions").HandleWith(_ => { Potions(); return TextCommandResult.Success("brewing"); }).EndSubCommand()
                 .BeginSubCommand("shaping").HandleWith(_ => { Shaping(); return TextCommandResult.Success("shaping"); }).EndSubCommand()
                 .BeginSubCommand("repair").HandleWith(_ => { Repair(); return TextCommandResult.Success("repairing"); }).EndSubCommand()
+                .BeginSubCommand("handbook").HandleWith(_ => { Handbook(); return TextCommandResult.Success("reading"); }).EndSubCommand()
                 .BeginSubCommand("dump").WithArgs(parsers.Word("theme")).HandleWith(a => { Dump((string)a[0]); return TextCommandResult.Success("dumping"); }).EndSubCommand();
         }
 

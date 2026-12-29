@@ -2,7 +2,7 @@
 
 Leylines of glowing crystal run through the world. Each carries one kind of energy: fire, water, earth, air, frost, life, light or shadow. Where lines of different energies cross, a **nexus** grows its own landmark and landscape. Works on its own; needs only the base game.
 
-## What's in it (0.6.0)
+## What's in it (0.6.1)
 - **Leylines:** crystal veins thousands of blocks long, mostly underground, about a fifth of their length at the surface. No tool breaks them. Glowing plants grow above them.
 - **Nexuses:** 28 landscapes, one for each pair of energies, plus the rare **overloaded nexus** where all eight meet. Minor (2 lines), major (3) and great (4) ones differ in size and power. Colours follow the climate.
 - **Ley pendulum:** a shard on a string (flax twine, or 4 dry grass). Hold right click: it leans toward the nearest line within 400 blocks, and on a line it shows the way to a nexus.
@@ -66,4 +66,4 @@ New land only: existing chunks don't change.
 `/ley here`, `/ley near [tier, aspect or landscape]`, `/ley map [radius]`, `/ley tour [count] [what]`, `/ley stats`, `/ley guardian`
 
 ## Building and testing
-Set `VINTAGE_STORY` to the game folder and run `dotnet build -c Release`; the mod is `bin/Magic.zip`. `tools/make_art.py` draws the textures, `tools/make_creatures.py [preview.png]` writes the creatures. `tests/` is a separate server mod: `/magictest run` checks the plan and items, `/magictest energy` the taps and devices, `/magictest spells` the spells, `/magictest guardians` the guardians, `/magictest potions` the cauldron and potions, `/magictest shaping` bent lines and new nexuses, `/magictest repair` an overloaded nexus, and `/magictest dump <landscape>` with `tools/render_nexus.py` draws a nexus without the game.
+Set `VINTAGE_STORY` to the game folder and run `dotnet build -c Release`; the mod is `bin/Magic.zip`. `tools/make_art.py` draws the textures, `tools/make_creatures.py [preview.png]` writes the creatures. `tests/` is a separate server mod: `/magictest run` checks the plan and items, `/magictest energy` the taps and devices, `/magictest spells` the spells, `/magictest guardians` the guardians, `/magictest potions` the cauldron and potions, `/magictest shaping` bent lines and new nexuses, `/magictest repair` an overloaded nexus, `/magictest handbook` builds the handbook page of everything in the mod, and `/magictest dump <landscape>` with `tools/render_nexus.py` draws a nexus without the game.

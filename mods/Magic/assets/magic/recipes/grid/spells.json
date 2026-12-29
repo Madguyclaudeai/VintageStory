@@ -75,7 +75,8 @@
 			},
 			"F": {
 				"type": "item",
-				"code": "focus-steel-*"
+				"code": "focus-steel-*",
+				"name": "from"
 			}
 		},
 		"copyAttributesFrom": "F",
