@@ -1,6 +1,8 @@
 {
 	"title": "The web of knowledge",
 	"hotkey": "Open the tech web",
+	"tab": "Tech web",
+	"hint-short": "Drag to move, scroll to zoom, click a node to read about it.",
 	"hint": "Drag to move, scroll to zoom, click a node to read about it. Nodes open by themselves once you have what they need.",
 	"choose": "Choose a node.",
 	"opened": "New understanding: {0}",

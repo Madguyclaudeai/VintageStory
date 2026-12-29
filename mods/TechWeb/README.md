@@ -8,6 +8,8 @@ Nothing is ever locked. Anyone with the materials can make every device, with an
 
 **U** opens the web. Drag to move, scroll to zoom, click a node to see what it takes and gives and to light up the lines it hangs on.
 
+With Research and Discovery 0.10.0 or later the web is a tab of its journal, across both pages with the node's text on the right one, and **U** opens and closes the book there. `.journaltab techweb off` gives the key back its own window. Without that mod, and in creative mode, the web opens in its own window.
+
 | Branch | Between | Its devices |
 |---|---|---|
 | Clockwork | mundane + temporal | **Chronometer** (stability, nearest rift, next storm), **winding key** (gives a worn tool half its durability back, four uses per temporal gear), **stability engine** (axle-driven, steadies time for 24 blocks) |
@@ -72,4 +74,4 @@ To give a bonus for a node, read the player entity's watched attributes on eithe
 
 Set `VINTAGE_STORY` to the game folder, then `dotnet build -c Release` writes `bin/TechWeb.zip`. `tools/gen_shapes.py` writes the models.
 
-`/techweb test` runs the self test from the server console, no player needed. Use a throwaway world: it places blocks. `/techweb test <dx> <dz>` sets up the devices that far from spawn, for example inside a temporal scar. Results are the `[techwebtest]` lines in `server-main.log`. `tests/magicfixture` is a stand-in for Magic that brings the magic hybrids to life; zip its contents into the test server's `Mods` folder. The window, held items and key presses need a look in the client.
+`/techweb test` runs the self test from the server console, no player needed. Use a throwaway world: it places blocks. `/techweb test <dx> <dz>` sets up the devices that far from spawn, for example inside a temporal scar. Results are the `[techwebtest]` lines in `server-main.log`. `tests/magicfixture` is a stand-in for Magic that brings the magic hybrids to life; zip its contents into the test server's `Mods` folder. `tests/tab` is a separate mod (`dotnet build tests/tab` after building this one) with `/webtabtest [folder]`: it lays out the window, and with Research beside it the journal tab at several screen sizes, against a stand-in client and draws them to PNG. How it looks in the game, held items and key presses need a look in the client.

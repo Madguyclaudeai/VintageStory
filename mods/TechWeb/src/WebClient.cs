@@ -1,8 +1,11 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Config;
+using Vintagestory.API.Util;
 
 namespace TechWeb
 {
@@ -13,7 +16,11 @@ namespace TechWeb
 
         readonly ICoreClientAPI capi;
         readonly TechWebSystem system;
+        WebPage page;
         WebDialog dialog;
+
+        WebPage Page => page ??= new WebPage(capi, system.Web, () => Progress);
+        WebDialog Window => dialog ??= new WebDialog(capi, Page);
 
         public Progress Progress { get; private set; } = new();
 
@@ -24,6 +31,26 @@ namespace TechWeb
             capi.Input.RegisterHotKey(HotKey, Lang.Get("techweb:hotkey"), GlKeys.U, HotkeyType.CharacterControls);
             capi.Input.SetHotKeyHandler(HotKey, _ => Toggle());
             capi.Event.PlayerEntitySpawn += OnSpawn;
+            OfferTab();
+        }
+
+        /// <summary>A tab in the journal of the Research mod, which looks for it in the game's cache. Without that mod nobody does, and the key opens the window.</summary>
+        void OfferTab()
+        {
+            var tabs = ObjectCacheUtil.GetOrCreate(capi, "journaltabs", () => new Dictionary<string, Dictionary<string, object>>());
+            tabs["techweb"] = new()
+            {
+                ["name"] = Lang.Get("techweb:tab"),
+                ["hotkey"] = HotKey,
+                ["compose"] = (Action<GuiComposer, ElementBounds, ElementBounds>)((gui, left, right) =>
+                {
+                    Page.Closed(true);
+                    Page.AddToBook(gui, left, right);
+                }),
+                ["composed"] = (Action<GuiComposer>)(gui => Page.Composed(gui)),
+                ["closed"] = (Action)(() => Page.Closed(true)),
+                ["window"] = (System.Func<GuiDialog>)(() => Window)
+            };
         }
 
         void OnSpawn(IClientPlayer player)
@@ -38,7 +65,7 @@ namespace TechWeb
         {
             Progress before = Progress;
             Progress = Progress.ReadFrom(entity);
-            dialog?.Refresh();
+            page?.Refresh();
 
             var opened = Progress.Open.Except(before.Open).Where(system.Web.Nodes.ContainsKey).Select(code => Lang.Get(system.Web.Nodes[code].Title)).ToList();
             if (opened.Count == 0) return;
@@ -48,9 +75,8 @@ namespace TechWeb
 
         bool Toggle()
         {
-            dialog ??= new WebDialog(capi, system.Web, () => Progress);
-            if (dialog.IsOpened()) dialog.TryClose();
-            else dialog.TryOpen();
+            if (Window.IsOpened()) Window.TryClose();
+            else Window.TryOpen();
             return true;
         }
 

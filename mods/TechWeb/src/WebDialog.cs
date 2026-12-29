@@ -10,33 +10,139 @@ using Vintagestory.API.MathTools;
 
 namespace TechWeb
 {
-    /// <summary>The web on the left, what is known about the chosen node on the right.</summary>
-    public class WebDialog : GuiDialog
+    /// <summary>The web and the text beside it, for the mod's own window and for its tab in the journal of the Research mod. Both show the same place and node.</summary>
+    public class WebPage
     {
-        const double WebWidth = 760, WebHeight = 560, TextWidth = 320, Pad = 20;
+        /// <summary>Colors that read well on the pages of the book.</summary>
+        static readonly double[] Ink = { 0.2, 0.125, 0.07, 1 }, FadedInk = { 0.43, 0.34, 0.25, 1 };
+        const double BarWidth = 16;
 
+        readonly ICoreClientAPI capi;
         readonly WebContent web;
         readonly WebLayout layout;
         readonly Func<Progress> progress;
         readonly WebView view = new() { Zoom = 0.75 };
-        string selected;
+        /// <summary>Where it is laid out now, and whether that is on paper.</summary>
+        readonly Dictionary<GuiComposer, bool> shown = new();
 
-        public override string ToggleKeyCombinationCode => null;
-        public override bool PrefersUngrabbedMouse => true;
+        public string Selected { get; private set; }
 
-        public WebDialog(ICoreClientAPI capi, WebContent web, Func<Progress> progress) : base(capi)
+        public WebPage(ICoreClientAPI capi, WebContent web, Func<Progress> progress)
         {
+            this.capi = capi;
             this.web = web;
             this.progress = progress;
             layout = new WebLayout(web);
         }
 
+        /// <summary>Starts where the player is: at the next thing within reach.</summary>
+        void Start()
+        {
+            if (Selected != null) return;
+            Selected = (web.Nodes.Values.FirstOrDefault(node => !progress().Open.Contains(node.Code) && web.IsReachable(node, progress().Open)) ?? web.Nodes.Values.FirstOrDefault())?.Code;
+            if (Selected != null) (view.X, view.Y) = layout.Positions[Selected];
+        }
+
+        /// <summary>Across both pages, except for a column on the right one for the text.</summary>
+        public void AddToBook(GuiComposer gui, ElementBounds left, ElementBounds right)
+        {
+            const double Gap = 14, HintHeight = 40;
+            double textWidth = GameMath.Clamp(right.fixedWidth * 0.62, 190, 310), end = right.fixedX + right.fixedWidth, top = left.fixedY, height = left.fixedHeight;
+            ElementBounds webBounds = ElementBounds.Fixed(left.fixedX, top, end - textWidth - Gap - left.fixedX, height);
+            gui.AddStaticCustomDraw(webBounds.FlatCopy(), (ctx, _, at) =>
+            {
+                ctx.Rectangle(at.drawX - 1, at.drawY - 1, at.OuterWidth + 2, at.OuterHeight + 2);
+                ctx.SetSourceRGBA(Ink[0], Ink[1], Ink[2], 0.75);
+                ctx.LineWidth = 2;
+                ctx.Stroke();
+            });
+            Add(gui, webBounds, ElementBounds.Fixed(end - textWidth, top, textWidth, height - HintHeight - 8), true);
+            gui.AddStaticText(Lang.Get("techweb:hint-short"), CairoFont.WhiteDetailText().WithColor(FadedInk), ElementBounds.Fixed(end - textWidth, top + height - HintHeight, textWidth, HintHeight));
+        }
+
+        /// <summary>Call Composed when all is laid out, and Closed at the end.</summary>
+        public void Add(GuiComposer gui, ElementBounds webBounds, ElementBounds textBounds, bool paper)
+        {
+            Start();
+            ElementBounds clip = textBounds.FlatCopy().WithFixedWidth(textBounds.fixedWidth - BarWidth - 6);
+            ElementBounds text = ElementBounds.Fixed(0, 0, clip.fixedWidth, clip.fixedHeight);
+            gui.AddInteractiveElement(new GuiElementWeb(capi, webBounds, web, layout, progress, view, () => Selected, Select), "web")
+                .BeginClip(clip)
+                .AddRichtext(Describe(paper), Font(paper), text, "text")
+                .EndClip()
+                .AddInteractiveElement(new QuietScrollbar(capi, value =>
+                {
+                    text.fixedY = -value;
+                    text.CalcWorldBounds();
+                }, ElementBounds.Fixed(textBounds.fixedX + textBounds.fixedWidth - BarWidth, textBounds.fixedY, BarWidth, textBounds.fixedHeight)), "scrollbar");
+            shown[gui] = paper;
+        }
+
+        public void Composed(GuiComposer gui) => gui.GetScrollbar("scrollbar").SetHeights((float)gui.GetRichtext("text").Bounds.ParentBounds.fixedHeight, (float)gui.GetRichtext("text").Bounds.fixedHeight);
+
+        public void Closed(bool paper)
+        {
+            foreach (GuiComposer gui in shown.Where(entry => entry.Value == paper).Select(entry => entry.Key).ToList()) shown.Remove(gui);
+        }
+
+        public void Select(string node)
+        {
+            Selected = node;
+            Refresh();
+            foreach (GuiComposer gui in shown.Keys) gui.GetScrollbar("scrollbar").SetScrollbarPosition(0);
+        }
+
+        public void Refresh()
+        {
+            foreach (var (gui, paper) in shown)
+            {
+                ((GuiElementWeb)gui.GetElement("web")).Redraw();
+                gui.GetRichtext("text").SetNewText(Describe(paper), Font(paper));
+                Composed(gui);
+            }
+        }
+
+        static CairoFont Font(bool paper)
+        {
+            CairoFont font = CairoFont.WhiteSmallText().WithLineHeightMultiplier(1.15);
+            return paper ? font.WithColor(Ink) : font;
+        }
+
+        string Describe(bool paper) => Selected != null && web.Nodes.TryGetValue(Selected, out NodeDef node)
+            ? NodeText.Of(web, node, progress(), TechWebSystem.Of(capi).GivesStats, code => (capi.World.GetItem(code) ?? (CollectibleObject)capi.World.GetBlock(code)) is CollectibleObject thing ? new ItemStack(thing).GetName() : null, paper)
+            : Lang.Get("techweb:choose");
+    }
+
+    /// <summary>Only there when there is something to scroll.</summary>
+    public class QuietScrollbar : GuiElementScrollbar
+    {
+        public QuietScrollbar(ICoreClientAPI capi, Action<float> changed, ElementBounds bounds) : base(capi, changed, bounds) { }
+
+        public bool IsNeeded => currentHandleHeight < Bounds.InnerHeight - 1;
+
+        public override void ComposeElements(Context ctxStatic, ImageSurface surface) => RecomposeHandle();
+
+        public override void RenderInteractiveElements(float deltaTime)
+        {
+            if (IsNeeded) base.RenderInteractiveElements(deltaTime);
+        }
+    }
+
+    /// <summary>The mod's own window. The web is on the left, what is known about the chosen node on the right.</summary>
+    public class WebDialog : GuiDialog
+    {
+        const double WebWidth = 760, WebHeight = 560, TextWidth = 340, Pad = 20;
+
+        readonly WebPage page;
+
+        public override string ToggleKeyCombinationCode => null;
+        public override bool PrefersUngrabbedMouse => true;
+
+        public WebDialog(ICoreClientAPI capi, WebPage page) : base(capi) => this.page = page;
+
         public override void OnGuiOpened()
         {
             base.OnGuiOpened();
-            // Start where the player is: at the next thing within reach
-            selected ??= (web.Nodes.Values.FirstOrDefault(node => !progress().Open.Contains(node.Code) && web.IsReachable(node, progress().Open)) ?? web.Nodes.Values.FirstOrDefault())?.Code;
-            if (selected != null) (view.X, view.Y) = layout.Positions[selected];
             Compose();
         }
 
@@ -50,37 +156,29 @@ namespace TechWeb
             background.WithChildren(webBounds, textBounds, hintBounds);
             ElementBounds dialogBounds = ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.CenterMiddle);
 
+            page.Closed(false);
             ClearComposers();
             GuiComposer composer = capi.Gui.CreateCompo("techweb", dialogBounds)
                 .AddShadedDialogBG(background)
                 .AddDialogTitleBar(Lang.Get("techweb:title"), () => TryClose())
-                .BeginChildElements(background)
-                .AddInteractiveElement(new GuiElementWeb(capi, webBounds, web, layout, progress, view, () => selected, Select), "web")
-                .AddRichtext(Describe(), CairoFont.WhiteSmallText().WithLineHeightMultiplier(1.15), textBounds, "text")
+                .BeginChildElements(background);
+            page.Add(composer, webBounds, textBounds, false);
+            SingleComposer = composer
                 .AddStaticText(Lang.Get("techweb:hint"), CairoFont.WhiteDetailText(), hintBounds)
-                .EndChildElements();
-            SingleComposer = composer.Compose();
+                .EndChildElements()
+                .Compose();
+            page.Composed(SingleComposer);
         }
 
-        void Select(string node)
+        public override void OnGuiClosed()
         {
-            selected = node;
-            Refresh();
+            base.OnGuiClosed();
+            page.Closed(false);
         }
-
-        public void Refresh()
-        {
-            if (!IsOpened() || SingleComposer == null) return;
-            ((GuiElementWeb)SingleComposer.GetElement("web")).Redraw();
-            SingleComposer.GetRichtext("text").SetNewText(Describe(), CairoFont.WhiteSmallText().WithLineHeightMultiplier(1.15));
-        }
-
-        string Describe() => selected != null && web.Nodes.TryGetValue(selected, out NodeDef node)
-            ? NodeText.Of(web, node, progress(), TechWebSystem.Of(capi).GivesStats, code => (capi.World.GetItem(code) ?? (CollectibleObject)capi.World.GetBlock(code)) is CollectibleObject thing ? new ItemStack(thing).GetName() : null)
-            : Lang.Get("techweb:choose");
 
         public override void Dispose()
         {
+            page.Closed(false);
             ClearComposers();
             base.Dispose();
         }
@@ -89,7 +187,7 @@ namespace TechWeb
     /// <summary>The text beside the web.</summary>
     public static class NodeText
     {
-        public static string Of(WebContent web, NodeDef node, Progress progress, bool showStats, System.Func<AssetLocation, string> nameOf)
+        public static string Of(WebContent web, NodeDef node, Progress progress, bool showStats, System.Func<AssetLocation, string> nameOf, bool paper = false)
         {
             bool open = progress.Open.Contains(node.Code);
             var parts = new List<string>
@@ -102,13 +200,13 @@ namespace TechWeb
             if (!open)
             {
                 var needs = new List<string>();
-                needs.AddRange(node.Parents.Select(parent => Mark(progress.Open.Contains(parent), Lang.Get("techweb:need-parent", Lang.Get(web.Nodes[parent].Title)))));
+                needs.AddRange(node.Parents.Select(parent => Mark(paper, progress.Open.Contains(parent), Lang.Get("techweb:need-parent", Lang.Get(web.Nodes[parent].Title)))));
                 needs.AddRange(node.Needs.Select(need =>
                 {
                     int have = web.Understanding(progress.Open, need.Key);
-                    return Mark(have >= need.Value, Lang.Get("techweb:need-understanding", Lang.Get("techweb:branch-" + need.Key), Math.Min(have, need.Value), need.Value));
+                    return Mark(paper, have >= need.Value, Lang.Get("techweb:need-understanding", Lang.Get("techweb:branch-" + need.Key), Math.Min(have, need.Value), need.Value));
                 }));
-                needs.AddRange(node.Steps.Select((step, i) => Mark(progress.IsDone(node, i), Lang.Get(step.Text))));
+                needs.AddRange(node.Steps.Select((step, i) => Mark(paper, progress.IsDone(node, i), Lang.Get(step.Text))));
                 if (needs.Count > 0) parts.Add("<strong>" + Lang.Get("techweb:needs") + "</strong>\n" + string.Join("\n", needs));
             }
 
@@ -120,7 +218,7 @@ namespace TechWeb
             return string.Join("\n\n", parts);
         }
 
-        static string Mark(bool done, string text) => done ? "<font color=\"#8fd694\">✓ " + text + "</font>" : "<font color=\"#c9b89a\">○ " + text + "</font>";
+        static string Mark(bool paper, bool done, string text) => "<font color=\"" + (done ? paper ? "#2c6b32" : "#8fd694" : paper ? "#6e5740" : "#c9b89a") + "\">" + (done ? "✓ " : "○ ") + text + "</font>";
     }
 
     public class GuiElementWeb : GuiElement
