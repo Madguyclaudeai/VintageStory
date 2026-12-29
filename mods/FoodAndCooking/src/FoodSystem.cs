@@ -160,6 +160,7 @@ namespace FoodAndCooking
                 dialog ??= new GuiDialogFood(capi, this);
                 return dialog.IsOpened() ? dialog.TryClose() : dialog.TryOpen();
             });
+            new FoodJournalTab(capi, this).Offer("foodandcooking-perks");
         }
 
         public override void Dispose()

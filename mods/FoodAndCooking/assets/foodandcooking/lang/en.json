@@ -116,6 +116,7 @@
 
 	"meal-perks": "Perks: {0}",
 	"summary-perks": "Meal perks ({0} of {1})",
+	"summary-noperks": "None right now. A soup, stew, pie or prepared dish gives some, and more different ingredients and seasoning make them stronger.",
 	"summary-perk": "{0} {1}: {2}, {3} hours left",
 	"summary-dishes": "Different dishes eaten: {0}",
 	"summary-reached": "{0} dishes: {1}",
