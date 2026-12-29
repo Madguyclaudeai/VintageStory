@@ -54,7 +54,7 @@ namespace FoodAndCooking
         private TextCommandResult Run()
         {
             passed = failed = 0;
-            foreach (Action part in new Action[] { TestSetup, TestPot, TestRating, TestPerks, TestPrepTable, TestFire, TestPlainFood, TestFirepit, TestRack })
+            foreach (Action part in new Action[] { TestSetup, TestPot, TestRating, TestPerks, TestPrepTable, TestFire, TestPlainFood, TestRoastingStick, TestFirepit, TestRack })
             {
                 try
                 {
@@ -103,7 +103,7 @@ namespace FoodAndCooking
             Check("eating and tooltips are patched", patched == 6, patched);
 
             int crafted = sapi.World.GridRecipes.Count(r => r.Output.ResolvedItemStack?.Collectible.Code.Domain == "foodandcooking");
-            Check("prep table, rack and spit can be crafted", crafted >= 8, crafted);
+            Check("prep table, rack and spit can be crafted", crafted >= 9, crafted);
 
             int animals = sapi.World.EntityTypes.Count(t => t.Server?.BehaviorsAsJsonObj?.Any(b =>
                 b["code"].AsString() == "harvestable" && b["drops"].Token?.ToString().Contains("foodandcooking:intestines") == true) == true);
@@ -476,6 +476,105 @@ namespace FoodAndCooking
 
             // The rest needs the rule on as well, so the world's own value comes back later.
             sapi.Event.RegisterCallback(_ => sapi.World.Config.SetBool(FireFood.DirectCookingSetting, setting), 1000);
+        }
+
+        /// <summary>With the Skills mod: roasting by hand gives Cooking experience.</summary>
+        private void TestSkills(ItemRoastingStick item, List<ItemStack> done)
+        {
+            int heard = 0;
+            sapi.Event.RegisterEventBusListener((string name, ref EnumHandling handling, Vintagestory.API.Datastructures.IAttribute data) => heard++, 0.1, ItemRoastingStick.RoastedEvent);
+
+            double Experience()
+            {
+                object system = sapi.ModLoader.Systems.FirstOrDefault(s => s.GetType().Name == "SkillsSystem");
+                object server = system?.GetType().GetProperty("Server")?.GetValue(system);
+                object book = server?.GetType().GetMethod("BookOf")?.Invoke(server, new object[] { "foodtest" });
+                if (book == null) return -1;
+                string text = Newtonsoft.Json.JsonConvert.SerializeObject(book);
+                return text.Length;
+            }
+            double before = Experience();
+            item.Announce("foodtest", done);
+            Check("other mods hear what was roasted", heard == done.Count, heard);
+            if (before >= 0) Check("the Skills mod counts it", Experience() > before);
+        }
+
+        private void TestRoastingStick()
+        {
+            var item = (ItemRoastingStick)Food("roastingstick").Item;
+            ItemSlot Loaded(params ItemStack[] food)
+            {
+                var slot = new DummySlot(Food("roastingstick"));
+                foreach (ItemStack stack in food)
+                {
+                    // The way a click in the inventory does it
+                    var hand = new DummySlot(stack);
+                    int wanted = stack.StackSize;
+                    for (int i = 0; i < wanted && item.Load(slot.Itemstack).Sum(s => s.StackSize) < ItemRoastingStick.MaxPieces; i++)
+                    {
+                        var op = new ItemStackMoveOperation(sapi.World, EnumMouseButton.Left, 0, EnumMergePriority.DirectMerge, hand.StackSize);
+                        slot.ActivateSlot(hand, ref op);
+                    }
+                }
+                return slot;
+            }
+            string Left(ItemSlot stick) => string.Join(", ", item.Load(stick.Itemstack).Select(s => Shown(s.Itemstack)));
+            string Names(IEnumerable<ItemStack> stacks) => string.Join(", ", stacks.Select(Shown));
+
+            ItemStack six = Stack("redmeat-raw", 6);
+            ItemSlot stick = Loaded(six);
+            Check("four pieces fit on the stick, the rest stays in the hand", Left(stick) == "4 redmeat-raw" && six.StackSize == 2 && stick.StackSize == 1, Left(stick) + ", " + six.StackSize + " left");
+            Check("clicking a stone swaps it, as always", item.GetMergableQuantity(Food("roastingstick"), Stack("stone-granite"), EnumMergePriority.DirectMerge) == 0);
+            Check("food does not jump on it by itself", item.GetMergableQuantity(Food("roastingstick"), Stack("redmeat-raw"), EnumMergePriority.AutoMerge) == 0);
+
+            stick = Loaded(Stack("redmeat-raw"), Stack("fish-raw"), Stack("cattailroot"));
+            float seconds = item.Seconds(item.Load(stick.Itemstack));
+            Check("the stick tells what it makes", item.Describe(stick.Itemstack).Contains("Cooked redmeat") && Left(stick).Split(',').Length == 3, item.Describe(stick.Itemstack).Replace("\n", " | "));
+            Check("it is faster than the spit", seconds > 5 && seconds < 20, seconds);
+            Check("letting go early keeps it raw", item.Held(stick, seconds / 2).Count == 0 && Left(stick).Contains("redmeat-raw") && item.Describe(stick.Itemstack).Contains("50%"));
+            var done = item.Held(stick, seconds / 2);
+            Check("the rest of the time finishes it", Names(done) == "1 redmeat-cooked, 1 fish-cooked, 1 vegetable-cookedcattailroot" && Left(stick) == "" && stick.StackSize == 1, Names(done));
+            Check("it comes off warm", done[0].Collectible.GetTemperature(sapi.World, done[0]) > 100);
+            TestSkills(item, done);
+            Check("an empty stick cooks nothing", item.Held(stick, 60).Count == 0);
+
+            stick = Loaded(Stack("redmeat-raw"), Stack("vegetable-carrot"), Stack("salt"));
+            done = item.Held(stick, 60);
+            MealRating rating = food.Rater.RateFood(done[0]);
+            Check("meat, carrot and salt make a seasoned skewer", Names(done) == "2 dish-meatskewer" && rating.Seasoned, Names(done) + " level " + rating.Level);
+            stick = Loaded(Stack("redmeat-raw", 3), Stack("fat"));
+            done = item.Held(stick, 60);
+            Check("basted meat fits on it", Names(done) == "3 dish-roastredmeat", Names(done));
+            stick = Loaded(Stack("redmeat-raw", 3), Stack("vegetable-carrot"));
+            done = item.Held(stick, 60);
+            Check("what the skewer does not need stays on", Names(done) == "2 dish-meatskewer" && Left(stick) == "2 redmeat-raw", Left(stick));
+            stick = Loaded(Stack("vegetable-carrot"));
+            Check("a carrot alone does not roast", item.Held(stick, 60).Count == 0 && Left(stick) == "1 vegetable-carrot", item.Describe(stick.Itemstack).Replace("\n", " | "));
+
+            stick = Loaded(Stack("redmeat-raw"));
+            sapi.World.Calendar.Add(24);
+            done = item.Held(stick, 60);
+            Check("meat ages on the stick", Freshness(new DummySlot(done[0])) > 0.05f, Freshness(new DummySlot(done[0])));
+
+            // Saved and loaded again, as in a player's bag
+            stick = Loaded(Stack("poultry-raw", 2));
+            var copy = new ItemStack(stick.Itemstack.ToBytes());
+            copy.ResolveBlockOrItem(sapi.World);
+            Check("the food survives saving", item.Load(copy).Single().StackSize == 2 && item.Load(copy)[0].Itemstack.Collectible.Code.Path == "poultry-raw");
+
+            // Servers don't keep textures, so from the file
+            var known = sapi.Assets.Get("foodandcooking:itemtypes/roastingstick.json").ToObject<Newtonsoft.Json.Linq.JObject>()["textures"].Select(x => ((Newtonsoft.Json.Linq.JProperty)x).Name).ToList();
+            string[] textures = sapi.World.Collectibles.Where(c => c.Code != null && item.Accepts(new ItemStack(c)))
+                .SelectMany(c => item.Pieces(Loaded(new ItemStack(c)).Itemstack)).Distinct().ToArray();
+            Check("every food has a look on the stick", textures.Length > 0 && textures.All(known.Contains), string.Join(", ", textures));
+
+            BlockPos pos = Spot(0);
+            Place<BlockEntityFirepit>("firepit-extinct", pos);
+            bool cold = ItemRoastingStick.IsFire(sapi.World, pos);
+            var fire = Place<BlockEntityFirepit>("firepit-lit", pos);
+            fire.fuelBurnTime = fire.maxFuelBurnTime = 100;
+            Check("only a burning fire counts", !cold && ItemRoastingStick.IsFire(sapi.World, pos) && !ItemRoastingStick.IsFire(sapi.World, pos.UpCopy()));
+            Blocks.SetBlock(0, pos);
         }
 
         /// <summary>Lets the firepit itself do the work, from kindling to finished food.</summary>

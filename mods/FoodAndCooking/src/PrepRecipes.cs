@@ -168,6 +168,9 @@ namespace FoodAndCooking
             All.Add(recipe);
         }
 
+        /// <summary>True if some recipe of this job takes it, liquids aside.</summary>
+        public bool Uses(string job, CollectibleObject collectible) => All.Any(r => r.Job == job && r.Ingredients.Any(i => i.Litres <= 0 && i.Accepts(collectible)));
+
         public PrepRecipe Find(string job, IList<ItemSlot> filled, out ItemSlot[] assigned, out int batches)
         {
             foreach (PrepRecipe recipe in All)

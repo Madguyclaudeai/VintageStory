@@ -7,6 +7,20 @@ namespace FoodAndCooking
     /// <summary>What the prep table, the pan and the spit have in common when ingredients become food.</summary>
     public static class FoodMaking
     {
+        private const float ExtraTimePerBatch = 0.25f;
+
+        /// <summary>Cooking more at once takes longer, but far less than one after the other.</summary>
+        public static float ForAmount(float seconds, int amount) => seconds * (1 + ExtraTimePerBatch * (amount - 1));
+
+        /// <summary>The food as it will come off the fire, with what went into it noted on it.</summary>
+        public static ItemStack Make(MealRater rater, PrepRecipe recipe, ItemSlot[] assigned, int batches)
+        {
+            ItemStack made = recipe.ResolvedOutput.Clone();
+            made.StackSize = recipe.Quantity * batches;
+            rater.MarkDish(made, assigned.Where(s => s != null).Select(s => s.Itemstack));
+            return made;
+        }
+
         /// <summary>Old ingredients make old food: preparing something never makes it fresh again.</summary>
         public static void CarryOverFreshness(ICoreAPI api, IEnumerable<ItemSlot> ingredients, ItemStack made)
         {

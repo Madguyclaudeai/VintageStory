@@ -57,6 +57,7 @@ namespace FoodAndCooking
             api.RegisterBlockClass("FoodAndCooking.BlockPrepTable", typeof(BlockPrepTable));
             api.RegisterBlockEntityClass("FoodAndCooking.PrepTable", typeof(BlockEntityPrepTable));
             api.RegisterBlockClass("FoodAndCooking.BlockFireCooker", typeof(BlockFireCooker));
+            api.RegisterItemClass("FoodAndCooking.ItemRoastingStick", typeof(ItemRoastingStick));
             api.RegisterBlockClass("FoodAndCooking.BlockHangingRack", typeof(BlockHangingRack));
             api.RegisterBlockEntityClass("FoodAndCooking.HangingRack", typeof(BlockEntityHangingRack));
 

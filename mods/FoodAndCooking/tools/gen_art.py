@@ -121,6 +121,18 @@ def skewer():
     return parts
 
 
+def roasting_stick(pieces):
+    """Lies like the game's stick, from hand to tip, so it can use the same transforms. Food sits at the tip."""
+    parts = [box("Stick", (0, 0.4, 7.6), (16, 1.2, 8.4), "stick")]
+    for i in range(pieces):
+        size = 2.6 if i % 2 else 2.9
+        parts.append(box(f"Piece{i}", (13.4 - i * 1.7, 0.8 - size / 2, 8 - size / 2), (14.9 - i * 1.7, 0.8 + size / 2, 8 + size / 2), f"piece{i}"))
+    for part in parts:
+        part["rotationOrigin"] = [8, 0, 8]
+        part["rotationY"] = -45
+    return parts
+
+
 def joint():
     return [cube("Meat", 8, 0, 8, 3, 2.4, 4), cube("Bulge", 8, 0.4, 7.9, 3.6, 1.6, 3), cube("Crust", 8, 2.4, 8, 2, 0.3, 3, "food2"),
             cube("Bone", 8, 0.9, 10.8, 0.7, 0.7, 2, "stick")]
@@ -215,6 +227,9 @@ COLOURS = {
     "roastroots-raw2": ((226, 214, 178), 8, [((98, 122, 58), 0.08)]),
     "roastroots-cooked": ((174, 88, 32), 10, [((92, 52, 26), 0.2)]),
     "roastroots-cooked2": ((196, 158, 96), 10, [((118, 74, 34), 0.2)]),
+    "stick-fish": ((222, 170, 150), 8, [((240, 206, 190), 0.2)]),
+    "stick-mushroom": ((206, 180, 144), 10, [((168, 132, 94), 0.2)]),
+    "stick-fat": ((236, 222, 190), 6, [((214, 192, 150), 0.15)]),
     "seasoned-raw": ((168, 70, 60), 10, [((92, 110, 54), 0.14), ((216, 170, 156), 0.1)]),
     "seasoned-cooked": ((120, 74, 44), 10, [((64, 74, 36), 0.14), ((82, 48, 30), 0.14)]),
     "marinated-raw": ((132, 44, 44), 9, [((94, 28, 34), 0.2), ((92, 110, 54), 0.08)]),
@@ -292,6 +307,9 @@ if __name__ == "__main__":
         write_shape("item/" + item, build(), {"food": "foodandcooking:item/choppedveg", "food2": "foodandcooking:item/choppedveg", "stick": "foodandcooking:item/board"})
     write_shape("block/preptable", prep_table(), BLOCK_TEXTURES)
     write_shape("block/hangingrack", hanging_rack(), BLOCK_TEXTURES)
+    for pieces in range(5):
+        write_shape(f"item/roastingstick-{pieces}", roasting_stick(pieces),
+                    {"stick": "foodandcooking:item/board", **{f"piece{i}": "foodandcooking:item/mincedmeat" for i in range(4)}})
     pan_textures = {"metal": "game:block/metal/ingot/copper", "food": "foodandcooking:item/dish-omelette", "food2": "foodandcooking:item/dish-hash"}
     write_shape("block/fryingpan", frying_pan(), pan_textures)
     write_shape("block/fryingpan-fire", frying_pan(5, 8), pan_textures)

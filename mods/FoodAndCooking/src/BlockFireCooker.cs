@@ -18,7 +18,6 @@ namespace FoodAndCooking
     /// </summary>
     public class BlockFireCooker : Block, IInFirepitMeshSupplier
     {
-        private const float ExtraTimePerBatch = 0.25f;
         private const float WarmTemperature = 100;
 
         private string Job => Attributes["cookJob"].AsString();
@@ -37,16 +36,7 @@ namespace FoodAndCooking
         /// <summary>The slots that cook for themselves. Only asked when no recipe fits.</summary>
         private List<ItemSlot> Plain(ISlotProvider cooking) => FireFood.CookableSlots(api.World, cooking.Slots);
 
-        private static float ForAmount(float seconds, int amount) => seconds * (1 + ExtraTimePerBatch * (amount - 1));
-
-        /// <summary>The food as it will come off the fire, with what went into it noted on it.</summary>
-        private ItemStack Make(PrepRecipe recipe, ItemSlot[] assigned, int batches)
-        {
-            ItemStack made = recipe.ResolvedOutput.Clone();
-            made.StackSize = recipe.Quantity * batches;
-            Food.Rater.MarkDish(made, assigned.Where(s => s != null).Select(s => s.Itemstack));
-            return made;
-        }
+        private ItemStack Make(PrepRecipe recipe, ItemSlot[] assigned, int batches) => FoodMaking.Make(Food.Rater, recipe, assigned, batches);
 
         private bool HasRoom(ItemStack made, ItemStack output)
         {
@@ -63,8 +53,8 @@ namespace FoodAndCooking
         public override float GetMeltingDuration(IWorldAccessor world, ISlotProvider cookingSlotsProvider, ItemSlot inputSlot)
         {
             PrepRecipe recipe = Find(cookingSlotsProvider, out _, out int batches);
-            if (recipe != null) return ForAmount(recipe.Seconds, batches);
-            return Plain(cookingSlotsProvider).Select(s => ForAmount(FireFood.Seconds(world, s), s.StackSize)).DefaultIfEmpty(30).Max();
+            if (recipe != null) return FoodMaking.ForAmount(recipe.Seconds, batches);
+            return Plain(cookingSlotsProvider).Select(s => FoodMaking.ForAmount(FireFood.Seconds(world, s), s.StackSize)).DefaultIfEmpty(30).Max();
         }
 
         public override float GetMeltingPoint(IWorldAccessor world, ISlotProvider cookingSlotsProvider, ItemSlot inputSlot)
