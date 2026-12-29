@@ -181,6 +181,82 @@ namespace ResearchTests
                 (screen.Width, screen.Height, RuntimeEnv.GUIScale) = (1920, 1080, 1);
                 screenBounds = new WindowArea(1920, 1080);
 
+                // The game's journal of tales
+                var tales = capi.Assets.GetMany<JournalAsset>(sapi.Logger, "config/lore/").Values.Where(tale => tale.Title != null && tale.Pieces != null).Take(25).Select((tale, i) => new JournalEntry { EntryId = i, LoreCode = tale.Code, Title = tale.Title, Chapters = tale.Pieces.Select(piece => new JournalChapter { Text = piece }).ToList() }).ToList();
+                AccessTools.Field(typeof(ModJournal), "ownJournal").SetValue(capi.ModLoader.GetModSystem<ModJournal>(), new Journal());
+                var lore = new LoreTab(capi);
+                AccessTools.Method(typeof(ResearchClient), "ReadModTabs").Invoke(client, null);
+                client.TurnTo("side-lore");
+                Check("without tales the lore says so", modDialog.IsOpened() && modDialog.SingleComposer.GetRichtext("lorenone") != null);
+                AccessTools.Field(typeof(ModJournal), "ownJournal").SetValue(capi.ModLoader.GetModSystem<ModJournal>(), new Journal { Entries = tales });
+                lore.Pick(tales[2]);
+                ((Action)((Dictionary<string, Dictionary<string, object>>)capi.ObjectCache[cache])["lore"]["redraw"])();
+                screen.Paint(System.IO.Path.Combine(folder, "book-lore.png"), render);
+                Check("the lore has its tales and the one that was picked", modDialog.SingleComposer.GetContainer("lorelist").Elements.Count == tales.Count && modDialog.SingleComposer.GetRichtext("loretext").Bounds.fixedHeight > 100, tales.Count);
+                modDialog.TryClose();
+
+                // Out of the book and back
+                void PopOut(string category) => AccessTools.Method(typeof(ResearchClient), "PopOut").Invoke(client, new object[] { category });
+                void PutBack(string category) => AccessTools.Method(typeof(ResearchClient), "PutBack").Invoke(client, new object[] { category });
+                (bool Out, Action Click)? Button(GuiComposer gui) => ((bool, Action)?)AccessTools.Method(typeof(ResearchClient), "WindowAction").Invoke(client, new object[] { gui });
+                string sides = string.Join(",", client.Sides.Select(side => side.Code));
+                bags.TryOpen();
+                Check("a page in the book can be taken out", Button(bags.Composers["maininventory"])?.Out == true);
+                PopOut(InventoryPage.Category);
+                Check("the inventory pops out", bags.IsOpened() && bags.Composers["maininventory"].DialogName == "inventory-backpack" && Button(bags.Composers["maininventory"])?.Out == false && !client.InventoryInJournal);
+                maps.ToggleMap(EnumDialogType.Dialog);
+                Check("the map in the book leaves it alone", bags.IsOpened() && map.SingleComposer.DialogName == "research-mappage" && bags.Composers["maininventory"].Enabled);
+                PopOut(MapPage.Category);
+                Check("the map pops out next to it", bags.IsOpened() && map.IsOpened() && map.DialogType == EnumDialogType.Dialog && map.SingleComposer.DialogName == "worldmapDialog" && map.DrawOrder == 0.2 && Button(map.SingleComposer)?.Out == false, map.SingleComposer.DialogName);
+                character.TryOpen();
+                journal.TryOpen();
+                openedGuis.Remove(journal);
+                openedGuis.Add(journal);
+                screen.Paint(System.IO.Path.Combine(folder, "book-popped.png"), render);
+                Check("several windows are open at once, with the book", bags.IsOpened() && map.DialogType == EnumDialogType.Dialog && character.IsOpened() && journal.IsOpened() && Button(character.Composers["playercharacter"])?.Out == false);
+                Check("what was taken out keeps its tab", string.Join(",", client.Sides.Select(side => side.Code)) == sides, string.Join(",", client.Sides.Select(side => side.Code)));
+                map.TryClose();
+                client.TurnTo(MapPage.Category);
+                Check("the tab opens its own window, and the book stays as it is", map.IsOpened() && map.SingleComposer.DialogName == "worldmapDialog" && journal.IsOpened());
+                map.TryClose();
+                maps.ToggleMap(EnumDialogType.Dialog);
+                Check("the key remembers it", map.SingleComposer.DialogName == "worldmapDialog");
+                PutBack(MapPage.Category);
+                Check("the map goes back into the book", map.IsOpened() && map.SingleComposer.DialogName == "research-mappage" && client.MapInJournal && !journal.IsOpened() && bags.IsOpened());
+                PutBack(CharacterPage.Category);
+                Check("the character goes back, and the bags with it", client.InventoryInJournal && client.CharacterInJournal && character.IsOpened() && client.CharacterInBook != null && bags.Composers["maininventory"].DialogName == InventoryPage.Name && !map.IsOpened());
+                PopOut(CharacterPage.Category);
+                Check("the character alone pops out, and the bags stay in the book", character.IsOpened() && client.CharacterInBook == null && bags.IsOpened() && bags.Composers["maininventory"].GetElement(InventoryPage.ListKey) != null);
+                screen.Paint(System.IO.Path.Combine(folder, "book-popped-character.png"), render);
+                PutBack(CharacterPage.Category);
+                character.TryClose();
+                bags.TryClose();
+                client.TurnTo("side-lore");
+                Check("a tab without another window can't pop out", Button(modDialog.SingleComposer) == null);
+                modDialog.TryClose();
+
+                // A mod's window with a key: the key goes to the book, to the window once that was popped out, and back again
+                var own = new Bags(capi, OwnBags, "amodkey");
+                loadedGuis.Add(own);
+                var hotkey = new HotKey { Code = "amodkey", Name = "A mod", CurrentMapping = new KeyCombination { KeyCode = (int)GlKeys.L }, Handler = _ => own.IsOpened() ? own.TryClose() : own.TryOpen() };
+                capi.Input.HotKeys["amodkey"] = hotkey;
+                ((Dictionary<string, Dictionary<string, object>>)capi.ObjectCache[cache])["keyed"] = new() { ["name"] = "Keyed", ["hotkey"] = "amodkey", ["compose"] = (Action<GuiComposer, ElementBounds, ElementBounds>)((gui, left, _) => gui.AddStaticText("Words", CairoFont.WhiteSmallText(), left)) };
+                AccessTools.Method(typeof(ResearchClient), "ReadModTabs").Invoke(client, null);
+                AccessTools.Method(typeof(ResearchClient), "ReadModTabs").Invoke(client, null);
+                hotkey.Handler(null);
+                bool first = modDialog.IsOpened() && modDialog.Tab.Code == "keyed" && !own.IsOpened() && Button(modDialog.SingleComposer)?.Out == true;
+                PopOut("side-keyed");
+                bool second = !modDialog.IsOpened() && own.IsOpened() && Button(own.Composers["maininventory"])?.Out == false;
+                hotkey.Handler(null);
+                hotkey.Handler(null);
+                Check("a mod's key opens the book, then its own window", first && second && own.IsOpened() && !modDialog.IsOpened(), first + ", " + second);
+                PutBack("side-keyed");
+                bool back = modDialog.IsOpened() && !own.IsOpened();
+                hotkey.Handler(null);
+                Check("and the book again after it was put back", back && !modDialog.IsOpened() && !own.IsOpened());
+                capi.Input.HotKeys.Remove("amodkey");
+                capi.ObjectCache.Remove(cache);
+
                 // A tab of another mod, which only uses what the game has
                 int composed = 0, closed = 0;
                 bool visible = true;

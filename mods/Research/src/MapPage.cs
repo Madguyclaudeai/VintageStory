@@ -18,7 +18,7 @@ namespace Research
     /// </summary>
     public class MapPage
     {
-        public const string Category = "research-map", LayerKey = "maplayer-";
+        public const string Category = "research-map", Name = "research-mappage", LayerKey = "maplayer-";
         const string Extra = "worldmap-layer-";
         /// <summary>What layers put to the right of the map, such as the list of ores to show.</summary>
         const double Beside = 215;
@@ -79,7 +79,7 @@ namespace Research
             Set("tabs", switches);
 
             var tabs = Tabs?.Invoke() ?? Array.Empty<GuiTab>();
-            GuiComposer now = capi.Gui.CreateCompo("research-mappage", window)
+            GuiComposer now = capi.Gui.CreateCompo(Name, window)
                 .AddBook(frame)
                 .AddDialogTitleBar(Lang.Get("research:journal-title"), () => Close?.Invoke())
                 .AddIf(tabs.Length > 0)
@@ -201,6 +201,16 @@ namespace Research
         {
             static IEnumerable<MethodBase> TargetMethods() => new[] { nameof(GuiDialogWorldMap.OnGuiOpened), nameof(GuiDialogWorldMap.OnGuiClosed) }.Select(name => (MethodBase)AccessTools.Method(typeof(GuiDialogWorldMap), name));
             static void Postfix(GuiDialogWorldMap __instance, MethodBase __originalMethod) => ResearchClient.Current?.MapTurned(__instance, __originalMethod.Name == nameof(GuiDialogWorldMap.OnGuiOpened));
+        }
+
+        /// <summary>The game keeps the map behind all other windows. As a window beside the book it comes to the front when it is clicked, like the others.</summary>
+        [HarmonyPatch(typeof(GuiDialogWorldMap), nameof(GuiDialogWorldMap.DrawOrder), MethodType.Getter)]
+        static class OrderPatch
+        {
+            static void Postfix(GuiDialogWorldMap __instance, ref double __result)
+            {
+                if (__instance.DialogType == EnumDialogType.Dialog && ResearchClient.Current?.IsPopped(Category) == true) __result = 0.2;
+            }
         }
 
         /// <summary>The game takes the map to begin right below the title.</summary>

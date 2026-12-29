@@ -28,6 +28,15 @@ namespace Research
         T Get<T>(string key) where T : class => given.TryGetValue(key, out object value) ? value as T : null;
         public string Name => Get<string>("name") ?? Get<System.Func<string>>("name")?.Invoke() ?? Code;
         public string Hotkey => Get<string>("hotkey");
+        /// <summary>The other mod's own window, by what it says or by its key.</summary>
+        public GuiDialog WindowIn(ICoreClientAPI capi)
+        {
+            try { if (Get<System.Func<GuiDialog>>("window")?.Invoke() is GuiDialog told) return told; }
+            catch (Exception e) { capi.Logger.Warning("[research] The mod with the journal tab '{0}' could not say which window is its own: {1}", Code, e.Message); }
+            return Hotkey == null ? null : capi.Gui.LoadedGuis.Find(dialog => dialog.ToggleKeyCombinationCode == Hotkey);
+        }
+        /// <summary>What the key does without this mod.</summary>
+        public ActionConsumable<KeyCombination> OwnKey;
         public bool IsVisible => !Failed && Compose != null && Get<System.Func<bool>>("visible")?.Invoke() != false;
         public Action<GuiComposer, ElementBounds, ElementBounds> Compose => Get<Action<GuiComposer, ElementBounds, ElementBounds>>("compose");
         public Action<GuiComposer> Composed => Get<Action<GuiComposer>>("composed");
@@ -46,6 +55,7 @@ namespace Research
     /// <summary>The book with the tab of another mod on its two pages.</summary>
     public class ModTabDialog : GuiDialog
     {
+        public const string Name = "research-modtab";
         public ModTab Tab { get; private set; }
         public System.Func<GuiTab[]> Tabs;
         public Action<string> TabClicked;
@@ -72,7 +82,7 @@ namespace Research
             try
             {
                 var tabs = Tabs?.Invoke() ?? Array.Empty<GuiTab>();
-                gui = capi.Gui.CreateCompo("research-modtab", window)
+                gui = capi.Gui.CreateCompo(Name, window)
                     .AddBook(frame)
                     .AddDialogTitleBar(tab.Name, () => TryClose())
                     .AddIf(tabs.Length > 0)

@@ -316,6 +316,9 @@ namespace Research
 
         GuiHandbookPage Open => browseHistory.Count == 0 ? null : browseHistory.Peek().Page;
 
+        /// <summary>Marks the tab that is open.</summary>
+        internal void Retab() => Compose();
+
         /// <summary>Tabs, search and list on the left, and the page that was picked on the right.</summary>
         void Compose()
         {

@@ -20,12 +20,17 @@ namespace ResearchTests
         class Bags : GuiDialog
         {
             readonly System.Func<GuiDialog, GuiComposer> compose;
-            public Bags(ICoreClientAPI capi, System.Func<GuiDialog, GuiComposer> compose) : base(capi) => this.compose = compose;
-            public override string ToggleKeyCombinationCode => "inventorydialog";
+            public Bags(ICoreClientAPI capi, System.Func<GuiDialog, GuiComposer> compose, string key = "inventorydialog") : base(capi) => (this.compose, this.key) = (compose, key);
+            readonly string key;
+            public override string ToggleKeyCombinationCode => key;
             public override double DrawOrder => 0.2;
             public void ComposeGui(bool first) => Composers["maininventory"] = compose(this);
             public override void OnGuiOpened() => ComposeGui(false);
         }
+
+        /// <summary>As large as the game's own one, with its title.</summary>
+        GuiComposer OwnBags(GuiDialog dialog) => capi.Gui.CreateCompo("inventory-backpack", ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.RightBottom).WithFixedAlignmentOffset(-10, -10))
+            .AddShadedDialogBG(ElementBounds.Fixed(0, 0, 340, 420)).AddDialogTitleBar("Inventory and Crafting", () => dialog.TryClose()).Compose();
 
         readonly List<GuiDialog> loadedGuis = new(), openedGuis = new();
 
@@ -74,7 +79,7 @@ namespace ResearchTests
             try
             {
                 var character = (GuiDialogCharacterBase)Activator.CreateInstance(Kind("GuiDialogCharacter"), capi);
-                var window = new Bags(capi, dialog => (GuiComposer)AccessTools.Method(typeof(ResearchClient), "ComposeInventory").Invoke(client, new object[] { dialog, bags, crafting }));
+                var window = new Bags(capi, dialog => !client.InventoryInJournal ? OwnBags(dialog) : (GuiComposer)AccessTools.Method(typeof(ResearchClient), "ComposeInventory").Invoke(client, new object[] { dialog, bags, crafting }));
                 loadedGuis.Clear();
                 openedGuis.Clear();
                 loadedGuis.AddRange(new GuiDialog[] { window, character, journal });
