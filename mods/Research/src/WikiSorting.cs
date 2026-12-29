@@ -33,10 +33,12 @@ namespace Research
             ("construction", "building"), ("terrain", "ground"), ("aquatic", "ground"), ("decorative", "furniture")
         };
 
-        /// <summary>The tags that name a tab, and what to list a thing under when nothing says more.</summary>
-        public static readonly Dictionary<string, string> TabTags = new()
+        /// <summary>The tags that name a tab, and what to list a thing under when nothing says more. The last two are the tabs of 0.9.5 to 0.9.7, which were split up.</summary>
+        public static readonly Dictionary<string, (string Default, string[] Groups)> TabTags = new()
         {
-            ["flora"] = "plants", ["fauna"] = "animals", ["engineering"] = "building", ["geology"] = "ground", ["processing"] = "materials"
+            ["flora"] = ("plants", new[] { "flora" }), ["fauna"] = ("animals", new[] { "fauna" }), ["geology"] = ("ground", new[] { "geology" }), ["food"] = ("ingredients", new[] { "food" }),
+            ["gear"] = ("tools", new[] { "gear" }), ["construction"] = ("building", new[] { "construction" }), ["materials"] = ("materials", new[] { "materials" }),
+            ["engineering"] = ("building", new[] { "gear", "construction" }), ["processing"] = ("materials", new[] { "materials", "construction" })
         };
 
         public ItemStack Stack { get; private set; }
@@ -83,9 +85,9 @@ namespace Research
             var decided = its != null ? (SortBy.List, its) : guess;
 
             var own = result.Tags.Where(one => one.StartsWith(WikiFamilies.CategoryPrefix)).Select(one => one.Substring(WikiFamilies.CategoryPrefix.Length)).ToList();
-            string exact = own.Find(WikiFamilies.Categories.Contains), group = own.Find(TabTags.ContainsKey);
+            string exact = own.Find(one => WikiFamilies.Categories.Contains(one) && !TabTags.ContainsKey(one)), group = own.Find(TabTags.ContainsKey);
             // A tag can also name just the tab, and leave it to the rest to say where in there
-            if (exact == null && group != null) exact = WikiFamilies.GroupOf(WikiFamilies.CategoryPrefix + decided.Item2) == group ? decided.Item2 : TabTags[group];
+            if (exact == null && group != null) exact = TabTags[group].Groups.Contains(WikiFamilies.GroupOf(WikiFamilies.CategoryPrefix + decided.Item2)) ? decided.Item2 : TabTags[group].Default;
 
             Add(SortBy.Tag, string.Join(", ", own.Select(one => WikiFamilies.CategoryPrefix + one)), exact);
             Add(SortBy.List, listed?.ToString(), its);
@@ -105,8 +107,14 @@ namespace Research
             string name = thing.GetType().Name;
             if (ByClass(thing) is string kind) return (name, kind);
             bool liquid = thing.Attributes?["waterTightContainerProps"].Exists == true;
-            if (thing.NutritionProps is FoodNutritionProperties food) return ("food: " + food.FoodCategory, !liquid && food.FoodCategory is EnumFoodCategory.Fruit or EnumFoodCategory.Vegetable ? "farming" : "food");
-            if (liquid && stack.Class == EnumItemClass.Item) return ("liquid", "liquids");
+            if (liquid && stack.Class == EnumItemClass.Item)
+                return thing.Attributes["waterTightContainerProps"]["nutritionPropsPerLitre"].Exists ? ("drink", "drink") : ("liquid", "liquids");
+            var food = thing.NutritionProps;
+            if (food?.FoodCategory is EnumFoodCategory.Fruit or EnumFoodCategory.Vegetable) return ("food: " + food.FoodCategory, stack.Class == EnumItemClass.Block ? "farming" : "ingredients");
+            // What still has to be cooked, or is only eaten as part of a meal
+            bool cooks = thing.CombustibleProps is { SmeltedStack: not null, SmeltingType: EnumSmeltType.Cook or EnumSmeltType.Bake } && (food != null || thing.CombustibleProps.SmeltedStack.ResolvedItemstack?.Collectible.NutritionProps != null);
+            if (cooks || food == null && thing.Attributes?["nutritionPropsWhenInMeal"].Exists == true) return ("food to cook", "ingredients");
+            if (food != null) return ("food: " + food.FoodCategory, "meals");
             if (thing.Attributes?["protectionModifiers"].Exists == true) return ("armor", "combat");
             if (thing.Attributes?["backpack"].Exists == true) return ("bag", "clothing");
             return (name, null);

@@ -85,7 +85,7 @@ namespace Research
             bool Leaves(WikiCreature creature, WikiFamily part) => seen.HasHunted(creature.Code) && creature.DropsOf(capi).Any(stack => families.Of(stack) == part);
             bool IsThere(WikiWhole whole, WikiFamily part) => whole.Family != null ? things.Any(page => page.Family == whole.Family && page.WasFound) :
                 whole.Page == WikiWholes.AnyCreature ? client.Topics?.Creatures.Any(creature => Leaves(creature, part)) == true : open.Contains(whole.Page);
-            if (families?.Wholes is WikiWholes wholes) foreach (ThingPage page in things.Where(page => page.Family != null)) page.IsPart = wholes.WholesOf(page.Family).Any(whole => IsThere(whole, page.Family));
+            if (families?.Wholes is WikiWholes wholes) foreach (ThingPage page in things.Where(page => page.Family != null)) page.IsPart = WikiWholes.IsTucked(page.Family) && wholes.WholesOf(page.Family).Any(whole => IsThere(whole, page.Family));
             pages.AddRange(things.OrderBy(page => page.TextCacheTitle, StringComparer.CurrentCulture));
 
             var news = JournalNews.Of(capi.World, book, content, recipes);

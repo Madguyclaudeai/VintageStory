@@ -25,9 +25,11 @@ namespace Research
         {
             "crops" or "plants" or "trees" => "wikitopic-flora",
             "creatures" or "fish" => "wikitopic-fauna",
-            "light" or "tools" or "weapons" => "wikitopic-engineering",
+            "tools" or "weapons" => "wikitopic-gear",
+            "light" => "wikitopic-construction",
             "ores" => "wikitopic-geology",
-            "alloys" or "barrel" or "food" or "fuels" or "metals" => "wikitopic-processing",
+            "alloys" or "barrel" or "fuels" or "metals" => "wikitopic-materials",
+            "food" => "wikitopic-food",
             _ => "wikitopic"
         };
 

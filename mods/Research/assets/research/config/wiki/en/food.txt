@@ -1,5 +1,5 @@
 == spoilage | Keeping food fresh
-tab: wikitopic-processing
+tab: wikitopic-food
 things: game:storagevessel-*, game:crock-*, game:shelf-*, game:rot
 Food first stays fresh for a while, then turns to rot bit by bit. Half rotten food fills you less. How fast it goes depends on where you keep it.
 
@@ -97,7 +97,7 @@ Below 5 °C they work slower, at 0 °C they stop, and hard frost sets them back.
 Squeeze honeycombs over a container for honey and beeswax. See their pages for all uses.
 
 == fruitpress | Juice and cider
-tab: wikitopic-processing
+tab: wikitopic-food
 things: game:fruitpress-*, game:juiceportion-*, game:ciderportion-*, game:pressedmash-*
 - Put fruit in the press, 32 pieces for about 10 litres. That is as much as it takes.
 - Put a bucket or other container under the spout.
@@ -107,7 +107,7 @@ things: game:fruitpress-*, game:juiceportion-*, game:ciderportion-*, game:presse
 Juice keeps about a week. Seal it in a [barrel](barrel) for another week and it becomes cider, which keeps for 140 days. The game's guide goes on to [distilling](craftinginfo-alcohol).
 
 == baking | Bread and pies
-tab: wikitopic-processing
+tab: wikitopic-food
 things: game:bread-*, game:dough-*, game:clayoven-*, game:flour-*
 # Dough
 Grind grain to flour in a [quern](quern), then mix it with a litre of water in the crafting grid.

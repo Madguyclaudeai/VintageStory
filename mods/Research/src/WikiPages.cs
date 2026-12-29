@@ -93,15 +93,17 @@ namespace Research
             ("guides", new[] { "guide", "wikitopic", "tutorial" }),
             ("flora", new[] { "wikitopic-flora", "wiki-plants", "wiki-farming" }),
             ("fauna", new[] { "wikitopic-fauna", "wikicreature", "wiki-animals" }),
-            ("engineering", new[] { "wikitopic-engineering", "wiki-tools", "wiki-combat", "wiki-clothing", "wiki-mechanics", "wiki-building", "wiki-furniture" }),
             ("geology", new[] { "wikitopic-geology", "wiki-ground", "wiki-ores" }),
-            ("processing", new[] { "wikitopic-processing", "wiki-machines", "wiki-materials", "wiki-metal", "wiki-food", "wiki-liquids" }),
+            ("food", new[] { "wikitopic-food", "wiki-ingredients", "wiki-meals", "wiki-drink" }),
+            ("gear", new[] { "wikitopic-gear", "wiki-tools", "wiki-combat", "wiki-clothing" }),
+            ("construction", new[] { "wikitopic-construction", "wiki-machines", "wiki-mechanics", "wiki-building", "wiki-furniture" }),
+            ("materials", new[] { "wikitopic-materials", "wiki-metal", "wiki-liquids", "wiki-materials" }),
             ("ruins", new[] { "wiki-ruins", "wikistory" }),
             ("blocks", new[] { AllBlocks })
         };
 
         /// <summary>Whether a category is one of things that players make, rather than find.</summary>
-        public static bool IsCrafted(string category) => GroupOf(CategoryPrefix + category) is "engineering" or "processing";
+        public static bool IsCrafted(string category) => GroupOf(CategoryPrefix + category) is "food" or "gear" or "construction" or "materials";
 
         /// <summary>Whether a page is listed in a category.</summary>
         public static bool IsIn(GuiHandbookPage page, string category) => category == AllBlocks ? page is GuiHandbookItemStackPage { Stack.Block: not null } : page.CategoryCode == category && page is not ThingPage { IsPart: true };
@@ -344,7 +346,7 @@ namespace Research
                 Unlisted(thing) = true;
             }
             families.Sort(things.Values.Select(page => page.Stack));
-            var merged = families.All.Select(family => (GuiHandbookPage)new WikiFamilyPage(capi, family, things, families.Wholes.IsPart(family))).ToList();
+            var merged = families.All.Select(family => (GuiHandbookPage)new WikiFamilyPage(capi, family, things, families.Wholes.IsPart(family) && WikiWholes.IsTucked(family))).ToList();
             return merged.Concat(pages).ToList();
         }
     }
@@ -424,7 +426,7 @@ namespace Research
     [HarmonyPatch(typeof(GuiHandbookMealRecipePage), nameof(GuiHandbookMealRecipePage.CategoryCode), MethodType.Getter)]
     static class HandbookMealPatch
     {
-        static void Postfix(ref string __result) => __result = WikiFamilies.CategoryPrefix + "food";
+        static void Postfix(ref string __result) => __result = WikiFamilies.CategoryPrefix + "meals";
     }
 
     [HarmonyPatch(typeof(GuiDialogSurvivalHandbook), "genTabs")]

@@ -14,13 +14,18 @@
 		"wiki-machines",
 		"wiki-materials",
 		"wiki-metal",
-		"wiki-food",
+		"wiki-ingredients",
+		"wiki-meals",
+		"wiki-drink",
 		"wiki-liquids",
 		"wiki-ruins",
 		"wiki-flora",
 		"wiki-fauna",
 		"wiki-engineering",
 		"wiki-geology",
-		"wiki-processing"
+		"wiki-processing",
+		"wiki-food",
+		"wiki-gear",
+		"wiki-construction"
 	]
 }

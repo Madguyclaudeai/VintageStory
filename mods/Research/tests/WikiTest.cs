@@ -204,9 +204,9 @@ namespace ResearchTests
             var tagged = new ItemStack(sapi.World.GetBlock(new AssetLocation("rock-granite")));
             var before = tagged.Collectible.Tags;
             string With(string tag) { tagged.Collectible.Tags = sapi.CollectibleTagRegistry.CreateTagSet(tag); return families.CategoryOf(tagged); }
-            string[] sorts = { families.CategoryOf(tagged), With("wiki-food"), With("wiki-flora"), With("wiki-geology"), With("weapon") };
+            string[] sorts = { families.CategoryOf(tagged), With("wiki-food"), With("wiki-drink"), With("wiki-flora"), With("wiki-geology"), With("weapon"), With("wiki-gear"), With("wiki-construction"), With("wiki-materials"), With("wiki-engineering"), With("wiki-processing") };
             tagged.Collectible.Tags = before;
-            Check("a tag says where a thing belongs, before anything else", string.Join(" ", sorts) == "ground food plants ground ground", string.Join(" ", sorts));
+            Check("a tag says where a thing belongs, before anything else", string.Join(" ", sorts) == "ground ingredients drink plants ground ground tools building materials building materials", string.Join(" ", sorts));
 
             // What shows how that went. Only for testing, so the rest of these tests see it as testers do
             var config = ResearchSystem.Of(capi).Config;
@@ -221,6 +221,13 @@ namespace ResearchTests
             int rows = WikiSorting.Write(table, families);
             Check("the table of how all was sorted has every page", rows == families.All.Count && File.ReadAllLines(table).Length == rows + 1 && families.All.All(family => families.SortingOf(family).Category == family.Category), rows);
 
+            // Food has what goes into a meal, what is ready to eat, and drinks
+            string Where(string path) => families.Of(sapi.World.GetItem(new AssetLocation(path)))?.Category ?? "nowhere";
+            string[] foods = { "flour-spelt", "redmeat-raw", "salt", "honeyportion", "bread-spelt-perfect", "juiceportion-apple", "milkportion", "waterportion", "dye-blue", "vegetable-carrot", "grain-spelt", "fruit-cherry", "seeds-carrot", "flaxfibers", "vegetable-cookedcattailroot" };
+            string larder = string.Join(" ", foods.Select(Where));
+            var pot = new GuiHandbookMealRecipePage(capi, sapi.GetCookingRecipes().First(recipe => recipe.CooksInto == null));
+            Check("food is in its own category, by ingredients, meals and drink", larder == "ingredients ingredients ingredients ingredients meals drink drink liquids liquids ingredients ingredients ingredients farming farming meals" && pot.CategoryCode == "wiki-meals", larder + " " + pot.CategoryCode);
+
             // What the world has is kept apart from what players make
             var known = new KnownRecipes(capi, families);
             var apart = families.All.ToLookup(family => WikiFamilies.IsCrafted(family.Category));
@@ -233,7 +240,7 @@ namespace ResearchTests
             Check("every version still has its page for links", lost.Count == 0 && usual.All(page => families.Of(page.PageCode) != null || topics.HasCreature(((GuiHandbookItemStackPage)page).Stack)), lost.Count);
             Check("every category has pages", WikiFamilies.Categories.All(category => families.All.Any(family => family.Category == category)));
             var allTabs = WikiFamilies.Groups.SelectMany(group => HandbookTabsPatch.Tabs(new[] { "stack", "guide" }, group.Categories[0])).ToList();
-            Check("every tab has a name, and only the open group shows what is inside", allTabs.All(tab => ((HandbookTab)tab).CategoryCode == "elsewhere" || !tab.Name.Contains("category-") && !tab.Name.Contains("group-")) && WikiFamilies.Groups.All(group => HandbookTabsPatch.Tabs(new[] { "stack" }, group.Categories[^1]).Length is >= 8 and <= 15) && allTabs.Count > 0 && HandbookTabWidthPatch.WidthFor(allTabs.ToArray()) <= 210 && allTabs.All(tab => tab.Name == tab.Name.Trim()), HandbookTabWidthPatch.WidthFor(allTabs.ToArray()) + " wide: " + string.Join("; ", allTabs.Select(tab => tab.Name.Trim()).Distinct()));
+            Check("every tab has a name, and only the open group shows what is inside", allTabs.All(tab => ((HandbookTab)tab).CategoryCode == "elsewhere" || !tab.Name.Contains("category-") && !tab.Name.Contains("group-")) && WikiFamilies.Groups.All(group => HandbookTabsPatch.Tabs(new[] { "stack" }, group.Categories[^1]).Length is >= 10 and <= 15) && allTabs.Count > 0 && HandbookTabWidthPatch.WidthFor(allTabs.ToArray()) <= 210 && allTabs.All(tab => tab.Name == tab.Name.Trim()), HandbookTabWidthPatch.WidthFor(allTabs.ToArray()) + " wide: " + string.Join("; ", allTabs.Select(tab => tab.Name.Trim()).Distinct()));
 
             // What the game's handbook leaves out, though players meet it
             WikiFamily Page(string code) => families.Of(sapi.World.GetBlock(new AssetLocation(code)));
@@ -244,6 +251,7 @@ namespace ResearchTests
             // What is a part of something is told there
             string Listed(string category) => string.Join(", ", listed.Where(page => page.CategoryCode == "wiki-" + category).Cast<WikiFamilyPage>().Select(page => page.Family.Title));
             sapi.Logger.Notification("[wikitest] listed plants: {0}; crops: {1}; animals: {2}", Listed("plants"), Listed("farming"), Listed("animals"));
+            Check("the plant is listed under Flora, and what it gives to eat under Food", new[] { "Carrot,", "Cherry", "Spelt grain", "Blueberry,", "Olives", "Cattail root" }.All((Listed("ingredients") + ",").Contains) && Listed("farming").Contains("Bell pepper seeds") && !Listed("farming").Contains("Spelt grain") && families.Wholes.PartsOf(families.All.Find(family => family.Title == "Carrots (crop)")).Any(part => part.Title == "Carrot"), Listed("ingredients"));
             Check("parts of trees, crops and animals aren't listed by themselves", new[] { "Leaves", "Logs", "Stick", "Carrot,", "Carrot seeds", "Bones", "Raw hide", "Feather" }.All(part => !(Listed("plants") + "," + Listed("farming") + "," + Listed("animals") + ",").Contains(part)) && Listed("farming").Contains("Carrots (crop)") && families.Wholes.PartsOf("wiki-trees").Count >= 8 && families.Wholes.PartsOf(families.All.Find(family => family.Title == "Flax (crop)")).Count == 3, string.Join(", ", families.Wholes.PartsOf("wiki-trees").Select(part => part.Title)));
 
             // As the search box does it
@@ -354,14 +362,14 @@ namespace ResearchTests
             dialog.selectTab("guide");
             dialog.selectTab("wiki-tools");
             string first = State();
-            dialog.selectTab("wiki-food");
+            dialog.selectTab("wiki-metal");
             Click("wiki-liquids");
             string inside = State();
             Call("onLeftClickListElement", 0);
             // The heading of another group opens it at the first thing inside
             ((GuiComposer)Get("detailViewGui")).GetVerticalTab("verticalTabs").SetValue(Array.FindIndex(Tabs(), tab => tab.Name == Lang.Get("research:group-flora")));
             string opened = string.Join("/", Tabs().Select(tab => tab.Name.Trim()));
-            Check("the broad categories are there, and a click on one opens it and closes the other", opened.Contains("Flora/") && opened.Contains("Fauna/Engineering/Geology/Processing/") && opened.EndsWith("All blocks") && opened.Contains("Trees and plants") && !opened.Contains("Metals"), opened);
+            Check("the broad categories are there, and a click on one opens it and closes the other", opened.Contains("Flora/") && opened.Contains("Fauna/Geology/Food/Gear/Building and machines/Materials/") && opened.EndsWith("All blocks") && opened.Contains("Trees and plants") && !opened.Contains("Metals"), opened);
             dialog.selectTab(WikiFamilies.AllBlocks);
             var blocks = ((IEnumerable<IFlatListItem>)Get("shownHandbookPages")).Cast<WikiFamilyPage>().ToList();
             Check("all blocks are in one list, and nothing else is", Marked() == WikiFamilies.AllBlocks && blocks.Count == families.All.Count(family => family.Versions[0].Block != null) && blocks.All(page => page.Stack.Block != null) && blocks.Any(page => page.Family.Title == "Logs") && blocks.Any(page => page.Family.Title == "Quern"), blocks.Count + " blocks, marked " + Marked());
@@ -827,7 +835,7 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
                 journal.Refresh();
                 journal.ShowTab(JournalDialog.GuideCategory);
                 foreach (GuiHandbookPage page in List()) { journal.OpenDetailPageFor(page.PageCode); Paint("guide-" + page.PageCode); }
-                foreach (string code in new[] { "wiki-plants", "wiki-farming", "wikicreature", "wiki-tools", "wikitopic-processing", WikiFamilies.AllBlocks }) { journal.ShowTab(code); Click(0); Paint("window-" + code); }
+                foreach (string code in new[] { "wiki-plants", "wiki-farming", "wikicreature", "wiki-tools", "wikitopic-materials", "wiki-ingredients", "wiki-machines", WikiFamilies.AllBlocks }) { journal.ShowTab(code); Click(0); Paint("window-" + code); }
 
                 var library = new LibraryDialog(capi, system.Content, _ => { });
                 HarmonyLib.AccessTools.Method(typeof(JournalDialog), "Compose").Invoke(library, null);

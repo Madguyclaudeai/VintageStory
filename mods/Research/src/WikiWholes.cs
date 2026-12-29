@@ -51,6 +51,8 @@ namespace Research
         }
 
         public bool IsPart(WikiFamily family) => byPart.Contains(family);
+        /// <summary>Whether its place in the list is on the page of the whole. What a plant gives to eat is listed under Food too.</summary>
+        public static bool IsTucked(WikiFamily part) => WikiFamilies.GroupOf(WikiFamilies.CategoryPrefix + part.Category) != "food";
         public IEnumerable<WikiWhole> WholesOf(WikiFamily part) => byPart[part];
         public List<WikiFamily> PartsOf(WikiFamily whole) => all.Where(one => one.Family != null && one.Family == whole).SelectMany(one => one.Parts).Distinct().ToList();
         public List<WikiFamily> PartsOf(string page) => all.Where(one => one.Page == page).SelectMany(one => one.Parts).Distinct().ToList();
