@@ -461,6 +461,32 @@ namespace Skills
             firepit.inputSlot.Itemstack = Item("redmeat-raw");
             double roasted = Earned("cooking", firepit.smeltItems);
             Check("roasting gives Cooking experience", roasted > 0, firepit.outputStack?.Collectible.Code + " " + roasted);
+
+            if (!sapi.ModLoader.IsModEnabled("foodandcooking")) return;
+            BlockEntityFirepit WithTool(string tool)
+            {
+                Server.Reset(Uid);
+                BlockEntityFirepit fire = FirepitUsed(2);
+                fire.outputSlot.Itemstack = null;
+                fire.inputSlot.Itemstack = new ItemStack(BlockLike(tool));
+                foreach (ItemSlot slot in fire.otherCookingSlots) slot.Itemstack = null;
+                return fire;
+            }
+            foreach (string tool in new[] { "foodandcooking:spit", "foodandcooking:fryingpan-*" })
+            {
+                firepit = WithTool(tool);
+                firepit.otherCookingSlots[0].Itemstack = Item("redmeat-raw", 2);
+                firepit.otherCookingSlots[1].Itemstack = Item("fish-raw");
+                double plain = Earned("cooking", firepit.smeltItems);
+                string cooked = string.Join(", ", firepit.otherCookingSlots.Where(slot => !slot.Empty).Select(slot => slot.Itemstack.StackSize + " " + slot.Itemstack.Collectible.Code));
+                Check("plain food on " + tool + " gives Cooking experience", plain > 0, cooked + ": " + plain);
+                Check("nothing left to cook gives none", Earned("cooking", firepit.smeltItems) == 0);
+            }
+            firepit = WithTool("foodandcooking:spit");
+            firepit.otherCookingSlots[0].Itemstack = Item("redmeat-raw", 2);
+            firepit.otherCookingSlots[1].Itemstack = Item("vegetable-carrot", 2);
+            double dish = Earned("cooking", firepit.smeltItems);
+            Check("a dish on the spit gives Cooking experience", dish > 0 && firepit.outputStack != null, firepit.outputStack?.StackSize + " " + firepit.outputStack?.Collectible.Code + ": " + dish);
         }
 
         void Oven()

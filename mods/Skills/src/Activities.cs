@@ -210,17 +210,18 @@ namespace Skills
         static void AfterUse(BlockEntityFirepit __instance, IPlayer byPlayer) => Activities.On(__instance.Api)?.Used(__instance, byPlayer);
 
         [HarmonyPrefix, HarmonyPatch(nameof(BlockEntityFirepit.smeltItems))]
-        static void BeforeSmelting(BlockEntityFirepit __instance, out ItemStack __state) => __state = __instance.inputStack?.Clone();
+        static void BeforeSmelting(BlockEntityFirepit __instance, out ItemStack[] __state) =>
+            __state = __instance.otherCookingSlots.Select(slot => slot.Itemstack).Prepend(__instance.outputStack).Prepend(__instance.inputStack).Select(stack => stack?.Clone()).ToArray();
 
         [HarmonyPostfix, HarmonyPatch(nameof(BlockEntityFirepit.smeltItems))]
-        static void AfterSmelting(BlockEntityFirepit __instance, ItemStack __state)
+        static void AfterSmelting(BlockEntityFirepit __instance, ItemStack[] __state)
         {
             Activities activities = Activities.On(__instance.Api);
             string uid = activities?.UserOf(__instance);
-            if (uid == null || __state == null) return;
+            ItemStack input = __state?[0], output = __instance.outputStack;
+            if (uid == null || input == null) return;
 
-            ItemStack output = __instance.outputStack;
-            if (__state.Collectible is BlockCookingContainer)
+            if (input.Collectible is BlockCookingContainer)
             {
                 if (output?.Collectible is BlockCookedContainerBase)
                 {
@@ -235,7 +236,7 @@ namespace Skills
                     activities.Did(uid, "cook", product?.Collectible);
                 }
             }
-            else if (__state.Collectible is BlockSmeltingContainer)
+            else if (input.Collectible is BlockSmeltingContainer)
             {
                 ItemStack metal = output?.Attributes.GetItemstack("output");
                 metal?.ResolveBlockOrItem(__instance.Api.World);
@@ -243,8 +244,30 @@ namespace Skills
             }
             else
             {
-                ItemStack product = __state.Collectible.CombustibleProps?.SmeltedStack?.ResolvedItemstack;
-                if (product != null) activities.Did(uid, product.Collectible.NutritionProps != null ? "cook" : "smelt", product.Collectible, product.StackSize);
+                ItemStack product = input.Collectible.CombustibleProps?.SmeltedStack?.ResolvedItemstack;
+                if (product != null) Made(activities, uid, product.Collectible, product.StackSize);
+                else WithTool(activities, uid, __instance, __state);
+            }
+        }
+
+        static void Made(Activities activities, string uid, CollectibleObject what, double quantity) =>
+            activities.Did(uid, what.NutritionProps != null ? "cook" : "smelt", what, quantity);
+
+        /// <summary>
+        /// Something of another mod that stays on the fire and cooks what is in the cooking slots, such as the spit and the pan of Food and Cooking.
+        /// What it made is either in the output slot or lies where the raw food was.
+        /// </summary>
+        static void WithTool(Activities activities, string uid, BlockEntityFirepit firepit, ItemStack[] before)
+        {
+            ItemStack output = firepit.outputStack, outputBefore = before[1];
+            int added = (output?.StackSize ?? 0) - (output?.Collectible == outputBefore?.Collectible ? outputBefore?.StackSize ?? 0 : 0);
+            if (added > 0) Made(activities, uid, output.Collectible, added);
+
+            ItemSlot[] slots = firepit.otherCookingSlots;
+            for (int i = 0; i < slots.Length && i + 2 < before.Length; i++)
+            {
+                ItemStack now = slots[i].Itemstack, raw = before[i + 2];
+                if (now != null && raw != null && now.Collectible != raw.Collectible) Made(activities, uid, now.Collectible, now.StackSize);
             }
         }
     }
