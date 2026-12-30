@@ -1,0 +1,13 @@
+{
+	// Limestone towers above jungle or forest, and sinkholes with water at the bottom.
+	code: "karst", group: "Earthly", weight: 1.3,
+	where: { minTemp: 10, minRain: 0.5, minHeight: 2, maxHeight: 60, maxRelief: 24, maxSea: 0.3 },
+	maps: { rain: 0.75, forest: 0.5, shrubs: 0.5 },
+	shape: { type: "towers", keep: 0.25, amplitude: 4, scale: 80, above: 3, spacing: 62, chance: 0.62, radius: [9, 20], height: [22, 58] },
+	rock: { bands: ["game:rock-limestone*14", "game:rock-chalk*2"], depth: 80, bend: 3 },
+	bareCliffs: true,
+	features: [
+		{ type: "boulder", perChunk: 0.3, radius: [1, 2.5], maxSlope: 8, blocks: ["game:rock-limestone"] }
+	],
+	atmosphere: { fog: 0.006, fogColor: [0.80, 0.86, 0.86], fogColorWeight: 0.3, dawnOnly: true }
+}

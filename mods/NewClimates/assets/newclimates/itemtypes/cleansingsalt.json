@@ -1,0 +1,15 @@
+{
+	code: "cleansingsalt",
+	class: "NewClimatesPurifier",
+	maxstacksize: 32,
+	attributes: {
+		// Blight within this many blocks turns back into plain land.
+		radius: 5
+	},
+	creativeinventory: { "general": ["*"], "items": ["*"], "newclimates": ["*"] },
+	shape: { base: "game:item/resource/crushed/normal" },
+	texture: { base: "item/cleansingsalt" },
+	guiTransform: { rotation: { x: -25, y: 30, z: 0 }, origin: { x: 0.5, y: 0.1, z: 0.5 }, scale: 2.2 },
+	groundTransform: { origin: { x: 0.5, y: 0, z: 0.5 }, scale: 2.2 },
+	tpHandTransform: { translation: { x: -0.7, y: -0.2, z: -0.6 }, scale: 0.6 }
+}

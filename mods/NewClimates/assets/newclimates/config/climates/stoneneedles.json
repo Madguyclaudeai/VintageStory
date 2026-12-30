@@ -1,0 +1,13 @@
+{
+	// Caverns whose roofs fell in: huge pits full of stalagmites and pillars.
+	code: "stoneneedles", group: "Strange",
+	weight: 3,
+	where: { minTemp: -5, minRain: 0.25, minHeight: 14, maxHeight: 85, maxRelief: 26, maxSea: 0.05 },
+	maps: { rain: 0.62, forest: 0.12 },
+	shape: { type: "pits", keep: 0.35, amplitude: 4, scale: 70, above: 16, spacing: 118, chance: 0.75, radius: [26, 50], height: [30, 48] },
+	rock: { bands: ["game:rock-limestone*11", "game:rock-travertine*3"], depth: 80, bend: 4 },
+	bareCliffs: true,
+	features: [
+		{ type: "pillar", perChunk: 2.2, count: [3, 8], spread: 9, radius: [1, 2.4], height: [5, 22], maxSlope: 6, blocks: ["game:rock-travertine", "game:rock-limestone"], noiseMin: 0.35 }
+	]
+}

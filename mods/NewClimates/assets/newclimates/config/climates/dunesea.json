@@ -1,0 +1,12 @@
+{
+	// Towering sand dunes as far as you can see.
+	code: "dunesea", group: "Earthly", weight: 1.3,
+	where: { minTemp: 14, maxRain: 0.34, minHeight: 0, maxHeight: 65, maxRelief: 24, maxSea: 0.12 },
+	maps: { rain: 0.04, forest: 0, shrubs: 0 },
+	shape: { type: "dunes", keep: 0.12, amplitude: 26, scale: 105, above: 3 },
+	ground: [
+		{ layers: ["game:sandwavy-sandstone*1", "game:sand-sandstone*5"], maxSlope: 1 },
+		{ layers: ["game:sand-sandstone*6"] }
+	],
+	atmosphere: { fog: 0.0015, fogColor: [0.90, 0.80, 0.62], fogColorWeight: 0.35 }
+}

@@ -1,0 +1,15 @@
+{
+	code: "volcanicash",
+	creativeinventory: { "general": ["*"], "terrain": ["*"], "newclimates": ["*"] },
+	shape: { base: "game:block/basic/cube" },
+	drawtype: "cube",
+	blockmaterial: "Soil",
+	attributes: { mapColorCode: "land", preventsDecay: true, surveyColor: "444246" },
+	textures: { all: { base: "block/ground/volcanicash*" } },
+	replaceable: 400,
+	fertility: 40,
+	resistance: 2,
+	sounds: { place: "game:block/dirt", break: "game:block/dirt", hit: "game:block/dirt", walk: "game:walk/sand*" },
+	heldTpIdleAnimation: "holdbothhandslarge", heldRightReadyAnimation: "heldblockready", heldTpUseAnimation: "twohandplaceblock",
+	tpHandTransform: { translation: { x: -1.23, y: -0.91, z: -0.8 }, rotation: { x: -2, y: 25, z: -78 }, scale: 0.4 }
+}

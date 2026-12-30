@@ -1,0 +1,11 @@
+{
+	// High, dripping jungle that is always in the mist.
+	code: "cloudforest", group: "Earthly", weight: 3,
+	where: { minTemp: 14, minRain: 0.55, minHeight: 16, maxHeight: 130, maxSea: 0.05 },
+	maps: { rain: 1, forest: 0.85, shrubs: 0.7 },
+	features: [
+		{ type: "trees", perChunk: 5, radius: [0.7, 1.1], chance: 1, maxSlope: 6, trees: ["game:ferntree-normal-trunk", "game:vineykapok"] },
+		{ type: "plants", perChunk: 12, count: [8, 20], spread: 8, maxSlope: 6, blocks: ["game:tallfern", "game:fern-hartstongue", "game:fern-cinnamonfern"] }
+	],
+	atmosphere: { fog: 0.022, fogColor: [0.80, 0.86, 0.86], fogColorWeight: 0.6 }
+}

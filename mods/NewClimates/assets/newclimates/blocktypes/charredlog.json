@@ -1,0 +1,22 @@
+{
+	code: "charredlog",
+	variantgroups: [ { code: "axis", states: ["ud", "ns", "we"] } ],
+	behaviors: [ { name: "Pillar" } ],
+	creativeinventory: { "general": ["*-ud"], "terrain": ["*-ud"], "newclimates": ["*-ud"] },
+	shape: { base: "game:block/basic/cube" },
+	drawtype: "cube",
+	blockmaterial: "Wood",
+	attributes: { surveyColor: "282424" },
+	texturesByType: {
+		"*-ud": { "all": { base: "block/log/charred" }, "up": { base: "block/log/charred-end" }, "down": { base: "block/log/charred-end" } },
+		"*-ns": { "all": { base: "block/log/charred-h" }, "up": { base: "block/log/charred" }, "down": { base: "block/log/charred" }, "north": { base: "block/log/charred-end" }, "south": { base: "block/log/charred-end" } },
+		"*-we": { "all": { base: "block/log/charred-h" }, "west": { base: "block/log/charred-end" }, "east": { base: "block/log/charred-end" } }
+	},
+	replaceable: 400,
+	resistance: 2.5,
+	drops: [ { type: "item", code: "game:charcoal", quantity: { avg: 0.6, var: 0.2 } } ],
+	combustibleProps: { burnTemperature: 1000, burnDuration: 40 },
+	sounds: { place: "game:block/planks", walk: "game:walk/wood", hit: "game:block/planks", break: "game:block/planks", byTool: { "Axe": { hit: "game:block/chop", break: "game:block/planks" } } },
+	heldTpIdleAnimation: "holdbothhandslarge", heldRightReadyAnimation: "heldblockready", heldTpUseAnimation: "twohandplaceblock",
+	tpHandTransform: { translation: { x: -1.23, y: -0.91, z: -0.8 }, rotation: { x: -2, y: 25, z: -78 }, scale: 0.4 }
+}

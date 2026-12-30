@@ -1,0 +1,17 @@
+{
+	// A dead level pan of salt with brine pools.
+	code: "saltflats", group: "Earthly",
+	where: { minTemp: 8, maxRain: 0.33, minHeight: 0, maxHeight: 60, maxRelief: 20, maxSea: 0.12 },
+	maps: { rain: 0.06, forest: 0, shrubs: 0 },
+	shape: { type: "plain", keep: 0.02, amplitude: 0.8, scale: 90, above: 3 },
+	ground: [
+		{ layers: ["newclimates:saltcrust*2", "game:rock-halite*3", "game:rock-claystone*4"], noiseMin: 0.28, scale: 90 },
+		{ layers: ["newclimates:saltcrust*1", "game:rawclay-red-none*2"], scale: 90 }
+	],
+	features: [
+		{ type: "pool", perChunk: 0.15, radius: [3, 9], blocks: ["newclimates:saltcrust"], liquid: "game:saltwater-still-7" },
+		{ type: "patch", perChunk: 0.06, radius: [2, 4], blocks: ["game:rock-halite"] },
+		{ type: "deadtree", perChunk: 0.01, radius: [0.5, 0.5], height: [4, 6], blocks: ["newclimates:deadlog-ud", "newclimates:deadlog-ns", "newclimates:deadlog-we"] }
+	],
+	atmosphere: { fog: 0.001, fogColor: [0.95, 0.93, 0.88], fogColorWeight: 0.3 }
+}

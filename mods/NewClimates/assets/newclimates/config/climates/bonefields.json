@@ -1,0 +1,14 @@
+{
+	// A plain of giant skeletons and trees made of bone.
+	code: "bonefields", group: "Evil",
+	where: { minTemp: -10, maxRain: 0.75, minHeight: 1, maxHeight: 65, maxRelief: 24, maxSea: 0.12 },
+	maps: { forest: 0, shrubs: 0.02 },
+	shape: { type: "plain", keep: 0.3, amplitude: 4, scale: 60, above: 2 },
+	ground: [ { layers: ["game:bonysoil*2"], noiseMin: 0.52 }, { layers: ["game:soil-verylow-none*1"] } ],
+	features: [
+		{ type: "ribcage", perChunk: 0.1, radius: [3.5, 7], count: [6, 9], blocks: ["newclimates:giantbone-ud", "newclimates:giantbone-ns", "newclimates:giantbone-we"] },
+		{ type: "bonetree", perChunk: 0.5, radius: [0.5, 1], height: [5, 12], maxSlope: 4, blocks: ["newclimates:giantbone-ud", "newclimates:giantbone-ns", "newclimates:giantbone-we"] },
+		{ type: "spire", perChunk: 0.2, count: [2, 5], spread: 4, radius: [0.7, 1.1], height: [3, 9], blocks: ["newclimates:giantbone-ud"] }
+	],
+	atmosphere: { fog: 0.004, fogColor: [0.74, 0.70, 0.60], fogColorWeight: 0.45 }
+}

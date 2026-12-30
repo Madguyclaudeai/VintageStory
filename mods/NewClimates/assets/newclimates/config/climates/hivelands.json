@@ -1,0 +1,13 @@
+{
+	// Nests like small hills, with walls that look alive and membranes that glow.
+	code: "hivelands", group: "Evil",
+	where: { minTemp: 6, minHeight: 1, maxHeight: 60, maxRelief: 24, maxSea: 0.12 },
+	maps: { forest: 0, shrubs: 0.03 },
+	shape: { type: "mounds", keep: 0.35, amplitude: 4, scale: 55, above: 2, spacing: 38, chance: 0.4, radius: [6, 12], height: [3, 8] },
+	ground: [ { layers: ["newclimates:hivesoil*3"], noiseMin: 0.4 }, { layers: ["game:soil-low-sparse*1"], clear: false } ],
+	features: [
+		{ type: "nest", perChunk: 0.22, radius: [6, 11], maxSlope: 4, blocks: ["newclimates:hive-wall"], extra: ["newclimates:hive-membrane"], leaves: ["newclimates:hivesoil"] },
+		{ type: "spire", perChunk: 0.5, count: [1, 4], spread: 4, radius: [1, 2], height: [4, 11], blocks: ["newclimates:hive-wall"] }
+	],
+	atmosphere: { fog: 0.006, fogColor: [0.62, 0.42, 0.24], fogColorWeight: 0.5, brightness: 0.92 }
+}

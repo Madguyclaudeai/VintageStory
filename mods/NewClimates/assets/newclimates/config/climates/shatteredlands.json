@@ -1,0 +1,12 @@
+{
+	// Broken ground, with pieces of it hanging in the air.
+	code: "shatteredlands", group: "Strange",
+	where: { minTemp: -5, minHeight: 2, maxHeight: 45, maxRelief: 22, maxSea: 0.12 },
+	maps: { forest: 0.25 },
+	shape: { type: "mesa", keep: 0.4, amplitude: 26, scale: 60, above: 3 },
+	bareCliffs: true,
+	features: [
+		{ type: "island", perChunk: 0.2, radius: [6, 15], height: [26, 62], maxSlope: 40, chance: 0.7, blocks: ["game:rock-granite", "game:rock-andesite"], extra: ["game:soil-medium-normal", "game:soil-low-none"], trees: ["game:englishoak", "game:scotspine", "game:silverbirch"] },
+		{ type: "island", perChunk: 0.35, radius: [2, 5], height: [16, 55], maxSlope: 40, chance: 0, blocks: ["game:rock-granite", "game:rock-andesite"] }
+	]
+}

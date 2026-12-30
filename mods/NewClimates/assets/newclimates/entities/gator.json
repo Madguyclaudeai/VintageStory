@@ -1,0 +1,125 @@
+{
+	code: "gator",
+	class: "NewClimatesGator",
+	tags: ["animal", "huntable", "adult", "predator", "habitat-land"],
+	habitat: "Sea",
+	weight: 200,
+	hitboxSize: { x: 1.3, y: 0.55 },
+	deadHitboxSize: { x: 1.3, y: 0.5 },
+	eyeHeight: 0.4,
+	drops: [],
+	attributes: {
+		// The climates it lives in; it never appears by itself anywhere else.
+		climates: ["swamp", "mangroves", "marsh"],
+		newWorldSpawnDelayHours: 24,
+		creatureDiet: { weightedFoodTags: [ { weight: 1, code: "meat" } ] },
+		killedByInfoText: "game:deadcreature-eaten-large"
+	},
+	client: {
+		renderer: "Shape",
+		shape: { base: "entity/gator" },
+		textures: {
+			back: { base: "entity/gator/back" },
+			belly: { base: "entity/gator/belly" },
+			mouth: { base: "entity/gator/mouth" },
+			tooth: { base: "entity/gator/tooth" },
+			eye: { base: "entity/gator/eye" }
+		},
+		size: 1.05,
+		behaviors: [
+			{ code: "repulseagents" },
+			{ code: "controlledphysics", stepHeight: 1.1251 },
+			{ code: "floatupwhenstuck", onlyWhenDead: true },
+			{ code: "interpolateposition" },
+			{ code: "harvestable" },
+			{ code: "despawn", minPlayerDistance: 16, belowLightLevel: 0, minSeconds: 300, afterDays: 14 }
+		],
+		animations: [
+			{ code: "hurt", animation: "hurt", animationSpeed: 1.6, weight: 10, blendMode: "AddAverage" },
+			{ code: "die", animation: "die", animationSpeed: 1.25, weight: 10, blendMode: "Average", triggeredBy: { onControls: ["dead"] } },
+			{ code: "idle", animation: "idle", blendMode: "AddAverage", easeOutSpeed: 4, triggeredBy: { defaultAnim: true } },
+			{ code: "lie", animation: "lie", easeInSpeed: 3, easeOutSpeed: 8, weight: 10, blendMode: "Average", supressDefaultAnimation: true },
+			{ code: "threat", animation: "threat", weight: 10, blendMode: "Average" },
+			{ code: "attack", animation: "attack", weight: 100, blendMode: "Average" }
+		]
+	},
+	server: {
+		behaviors: [
+			{ code: "repulseagents" },
+			{ code: "controlledphysics", stepHeight: 1.1251 },
+			{ code: "despawn", minPlayerDistance: 16, belowLightLevel: 0, minSeconds: 300, afterDays: 14 },
+			{ code: "health", currenthealth: 26, maxhealth: 26 },
+			{ code: "deaddecay", hoursToDecay: 96, decayedBlock: "game:carcass-medium" },
+			{ code: "floatupwhenstuck", onlyWhenDead: true },
+			{ code: "harvestable", drops: [
+				{ type: "item", code: "game:bushmeat-raw", quantity: { avg: 7, var: 1 } },
+				{ type: "item", code: "game:hide-raw-medium", quantity: { avg: 2, var: 0 } },
+				{ type: "item", code: "game:fat", quantity: { avg: 2, var: 0.5 } }
+			] },
+			{ code: "emotionstates", states: [
+				{ code: "fleeondamage", duration: 40, chance: 0.6, slot: 2, priority: 5, accumType: "max", whenHealthRelBelow: 0.3 },
+				{ code: "saturated", duration: 1200, chance: 1, slot: 0, priority: 1, accumType: "sum" },
+				{ code: "aggressiveondamage", duration: 20, chance: 1, slot: 2, priority: 2, accumType: "noaccum" }
+			] },
+			{ code: "taskai", aiCreatureType: "SeaCreature", aitasks: [
+				{
+					code: "meleeattack", entityCodes: ["game:player", "game:deer-*", "game:goat-*", "game:sheep-*", "game:pig-*", "game:hare-*", "game:raccoon-*", "game:chicken-*"],
+					priority: 2, damage: 7, damageTier: 2, damageType: "PiercingAttack", slot: 1, minDist: 1.9, minVerDist: 1.2,
+					mincooldown: 1800, maxcooldown: 2600, attackDurationMs: 800, damagePlayerAtMs: 430,
+					animation: "attack", animationSpeed: 1, sound: "game:creature/bear/attack"
+				},
+				{
+					code: "fleeentity", entityCodes: ["game:player"], priority: 1.8, movespeed: 0.03, seekingRange: 20,
+					animation: "swim", animationSpeed: 2, whenInEmotionState: "fleeondamage"
+				},
+				// Short reach: seeing it in time and keeping five blocks away is always enough.
+				{
+					code: "seekentity", entityCodes: ["game:player"], priority: 1.6, movespeed: 0.034, seekingRange: 5, maxFollowTime: 7,
+					mincooldown: 6000, maxcooldown: 12000, animation: "run", animationSpeed: 1.6, leapAtTarget: false,
+					sound: "game:creature/bear/growl1", whenNotInEmotionState: "saturated"
+				},
+				{
+					code: "seekentity", entityCodes: ["game:player"], priority: 1.58, movespeed: 0.034, seekingRange: 9, maxFollowTime: 10,
+					animation: "run", animationSpeed: 1.6, leapAtTarget: false, sound: "game:creature/bear/growl1", whenInEmotionState: "aggressiveondamage"
+				},
+				{
+					code: "seekentity", entityCodes: ["game:deer-*", "game:goat-*", "game:sheep-*", "game:pig-*", "game:hare-*", "game:raccoon-*", "game:chicken-*"],
+					priority: 1.5, movespeed: 0.034, seekingRange: 6, maxFollowTime: 7, mincooldown: 20000, maxcooldown: 60000,
+					animation: "run", animationSpeed: 1.6, leapAtTarget: false, whenNotInEmotionState: "saturated"
+				},
+				{
+					code: "newclimates-lieinwait", priority: 1.35, priorityForCancel: 1.45, minduration: 60000, maxduration: 240000,
+					mincooldown: 4000, maxcooldown: 15000, animation: "lie", animationSpeed: 1
+				},
+				{ code: "wander", priority: 1.0, priorityForCancel: 1.3, movespeed: 0.01, animation: "swim", animationSpeed: 1, wanderChance: 0.03, maxDistanceToSpawn: 24 },
+				{ code: "lookaround", priority: 0.4 }
+			] },
+			{ code: "entitystatetags" }
+		],
+		spawnconditions: {
+			worldgen: {
+				TriesPerChunk: { avg: 0.07, var: 0 },
+				tryOnlySurface: true,
+				minLightLevel: 3,
+				groupSize: { dist: "verynarrowgaussian", avg: 1, var: 1 },
+				insideBlockCodes: ["game:air", "game:water-still-7", "game:saltwater-still-7", "game:tallgrass-*", "game:tallplant-*", "game:fern-*"]
+			},
+			runtime: {
+				group: "neutral",
+				chance: 0.0004,
+				maxQuantity: 3,
+				MinDistanceToPlayer: 28,
+				tryOnlySurface: true,
+				minLightLevel: 3,
+				groupSize: { dist: "verynarrowgaussian", avg: 1, var: 0 },
+				insideBlockCodes: ["game:air", "game:water-still-7", "game:saltwater-still-7", "game:tallgrass-*", "game:tallplant-*", "game:fern-*"]
+			},
+			climate: { minTemp: 9, maxTemp: 45 }
+		}
+	},
+	sounds: {
+		hurt: "game:creature/bear/growl1",
+		death: "game:creature/hyena/death"
+	},
+	idleSoundChance: 0
+}
