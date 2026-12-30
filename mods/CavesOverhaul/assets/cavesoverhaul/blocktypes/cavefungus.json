@@ -1,0 +1,44 @@
+{
+	// Grows on bare cave floors: pale caps (edible) and rust caps in the middle depths, glowing caps deep down.
+	code: "cavefungus",
+	variantgroups: [ { code: "type", states: ["palecap", "rustcap", "glowcap"] } ],
+	behaviors: [ { name: "Unstable", properties: { attachedToFaces: ["down"] } } ],
+	creativeinventory: { "general": ["*"], "flora": ["*"] },
+	shape: { base: "block/cavefungus/{type}*" },
+	shapeInventory: { base: "block/cavefungus/{type}1" },
+	drawtype: "json",
+	textures: {
+		cap: { base: "block/cavefungus/{type}-cap" },
+		stem: { base: "block/cavefungus/{type}-stem" }
+	},
+	randomizeRotations: true,
+	doNotRenderAtLod2: true,
+	blockmaterial: "Plant",
+	replaceable: 3000,
+	resistance: 0.4,
+	lightAbsorption: 0,
+	sideopaque: { all: false },
+	sidesolid: { all: false },
+	sideao: { all: false },
+	lightHsvByType: { "*-glowcap": [30, 6, 7] },
+	vertexFlagsByType: { "*-glowcap": { glowLevel: 96 } },
+	nutritionPropsByType: { "*-palecap": { satiety: 80, foodcategory: "Vegetable" } },
+	attributesByType: {
+		"*-palecap": { nutritionPropsWhenInMeal: { satiety: 120, foodcategory: "Vegetable" } }
+	},
+	transitionablePropsByType: {
+		"*-palecap": [{
+			type: "Perish",
+			freshHours: { avg: 192 },
+			transitionHours: { avg: 24 },
+			transitionedStack: { type: "item", code: "game:rot" },
+			transitionRatio: 0.25
+		}]
+	},
+	collisionbox: null,
+	selectionbox: { x1: 0.15, y1: 0, z1: 0.15, x2: 0.85, y2: 0.4, z2: 0.85 },
+	guiTransform: { rotation: { x: -22, y: 30, z: 0 }, origin: { x: 0.5, y: 0.2, z: 0.5 }, scale: 2 },
+	groundTransform: { origin: { x: 0.5, y: 0, z: 0.5 }, scale: 3.5 },
+	tpHandTransform: { translation: { x: -0.7, y: -0.1, z: -0.6 }, rotation: { x: 0, y: 0, z: -80 }, origin: { x: 0.5, y: 0.1, z: 0.5 }, scale: 0.6 },
+	sounds: { place: "game:block/plant", break: "game:block/plant", hit: "game:block/plant" }
+}
