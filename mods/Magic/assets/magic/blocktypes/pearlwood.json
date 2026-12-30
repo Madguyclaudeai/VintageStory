@@ -1,0 +1,60 @@
+{
+	"code": "pearlwood",
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"magic": [
+			"*"
+		]
+	},
+	"shape": {
+		"base": "game:block/basic/cube"
+	},
+	"drawtype": "cube",
+	"blockmaterial": "Wood",
+	"textures": {
+		"sides": {
+			"base": "magic:block/pearlwood/side"
+		},
+		"up": {
+			"base": "magic:block/pearlwood/top"
+		},
+		"down": {
+			"base": "magic:block/pearlwood/top"
+		}
+	},
+	"vertexFlags": {
+		"glowLevel": 16
+	},
+	"replaceable": 200,
+	"resistance": 4,
+	"materialDensity": 600,
+	"combustibleProps": {
+		"burnTemperature": 700,
+		"burnDuration": 40
+	},
+	"sounds": {
+		"place": "game:block/planks",
+		"walk": "game:walk/wood",
+		"byTool": {
+			"Axe": {
+				"hit": "game:block/chop",
+				"break": "game:block/chop"
+			}
+		}
+	},
+	"tpHandTransform": {
+		"translation": {
+			"x": -1.23,
+			"y": -0.91,
+			"z": -0.8
+		},
+		"rotation": {
+			"x": -2,
+			"y": 25,
+			"z": -78
+		},
+		"scale": 0.4
+	}
+}

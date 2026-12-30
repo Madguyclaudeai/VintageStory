@@ -1,0 +1,123 @@
+{
+	"code": "leycrystal",
+	"variantgroups": [
+		{
+			"code": "glow",
+			"states": [
+				"dim",
+				"bright"
+			]
+		},
+		{
+			"code": "aspect",
+			"states": [
+				"fire",
+				"water",
+				"earth",
+				"air",
+				"frost",
+				"life",
+				"light",
+				"shadow"
+			]
+		}
+	],
+	"attributes": {
+		"mapColorCode": "land"
+	},
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"magic": [
+			"*"
+		]
+	},
+	"shape": {
+		"base": "game:block/basic/cube"
+	},
+	"drawtype": "cube",
+	"blockmaterial": "Stone",
+	"textures": {
+		"all": {
+			"base": "magic:block/leycrystal/{glow}-{aspect}*"
+		}
+	},
+	"lightHsvByType": {
+		"leycrystal-bright-fire": [
+			4,
+			7,
+			12
+		],
+		"leycrystal-bright-water": [
+			41,
+			6,
+			12
+		],
+		"leycrystal-bright-earth": [
+			6,
+			4,
+			12
+		],
+		"leycrystal-bright-air": [
+			36,
+			2,
+			12
+		],
+		"leycrystal-bright-frost": [
+			34,
+			5,
+			12
+		],
+		"leycrystal-bright-life": [
+			20,
+			6,
+			12
+		],
+		"leycrystal-bright-light": [
+			9,
+			4,
+			12
+		],
+		"leycrystal-bright-shadow": [
+			49,
+			6,
+			12
+		]
+	},
+	"vertexFlagsByType": {
+		"*-bright-*": {
+			"glowLevel": 190
+		},
+		"*": {
+			"glowLevel": 60
+		}
+	},
+	"replaceable": 50,
+	"resistance": 120,
+	"requiredMiningTier": 10,
+	"blastResistance": 10000,
+	"drops": [],
+	"sounds": {
+		"walk": "game:walk/stone",
+		"byTool": {
+			"Pickaxe": {
+				"hit": "game:block/rock-hit-pickaxe",
+				"break": "game:block/rock-break-pickaxe"
+			}
+		}
+	},
+	"tpHandTransform": {
+		"translation": {
+			"x": -1.23,
+			"y": -0.91,
+			"z": -0.8
+		},
+		"rotation": {
+			"x": -2,
+			"y": 25,
+			"z": -78
+		},
+		"scale": 0.4
+	}
+}

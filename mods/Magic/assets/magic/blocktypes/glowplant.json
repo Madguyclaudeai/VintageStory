@@ -1,0 +1,141 @@
+{
+	"code": "glowplant",
+	"class": "MagicGrowth",
+	"variantgroups": [
+		{
+			"code": "type",
+			"states": [
+				"frond",
+				"cap",
+				"bell"
+			]
+		},
+		{
+			"code": "palette",
+			"states": [
+				"ice",
+				"teal",
+				"violet",
+				"amber",
+				"aqua"
+			]
+		}
+	],
+	"attributes": {
+		"handbook": {
+			"groupBy": [
+				"glowplant-*-{palette}"
+			]
+		}
+	},
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"flora": [
+			"*"
+		],
+		"magic": [
+			"*"
+		]
+	},
+	"shape": {
+		"base": "game:block/basic/cross"
+	},
+	"drawtype": "cross",
+	"renderpass": "OpaqueNoCull",
+	"randomDrawOffset": true,
+	"textures": {
+		"north": {
+			"base": "magic:block/glowplant/{type}-{palette}"
+		},
+		"south": {
+			"base": "magic:block/glowplant/{type}-{palette}"
+		}
+	},
+	"blockmaterial": "Plant",
+	"vertexFlags": {
+		"glowLevel": 130
+	},
+	"lightHsvByType": {
+		"glowplant-cap-ice": [
+			35,
+			4,
+			6
+		],
+		"glowplant-cap-teal": [
+			27,
+			5,
+			6
+		],
+		"glowplant-cap-violet": [
+			52,
+			5,
+			6
+		],
+		"glowplant-cap-amber": [
+			7,
+			5,
+			6
+		],
+		"glowplant-cap-aqua": [
+			31,
+			5,
+			6
+		]
+	},
+	"lightAbsorption": 0,
+	"replaceable": 2500,
+	"resistance": 0.3,
+	"sidesolid": {
+		"all": false
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"collisionbox": null,
+	"selectionbox": {
+		"x1": 0.15,
+		"y1": 0,
+		"z1": 0.15,
+		"x2": 0.85,
+		"y2": 0.75,
+		"z2": 0.85
+	},
+	"drops": [
+		{
+			"type": "block",
+			"code": "glowplant-{type}-{palette}",
+			"tool": "knife",
+			"quantity": {
+				"avg": 1
+			}
+		},
+		{
+			"type": "item",
+			"code": "glowpetal-{palette}",
+			"quantity": {
+				"avg": 1
+			}
+		}
+	],
+	"sounds": {
+		"place": "game:block/plant",
+		"break": "game:block/plant",
+		"hit": "game:block/plant"
+	},
+	"materialDensity": 200,
+	"guiTransform": {
+		"rotation": {
+			"x": 0,
+			"y": 45,
+			"z": 0
+		},
+		"origin": {
+			"x": 0.5,
+			"y": 0.5,
+			"z": 0.5
+		},
+		"scale": 1.3
+	}
+}

@@ -1,0 +1,33 @@
+// What grows where two energies collide. Another mod can add or replace themes with a file of the same name in its own domain.
+// terrain: flat, cone, mound, basin or crater. landmark: spikes, shards, spire, stones, tree, ring, monolith, floating or geode.
+// stone is what the landmark is built from: a block or @crystal (both aspects). ground is mixed evenly; @ground is the glowing soil.
+[
+	{ code: "volcano", aspects: ["fire", "earth"], terrain: "cone", height: 18, fluid: "game:lava-still-7", landmark: "spikes", stone: "game:rock-obsidian", ground: ["game:rock-basalt", "game:rock-obsidian", "game:rock-basalt", "@ground"] },
+	{ code: "geysers", aspects: ["fire", "water"], terrain: "basin", height: 3, fluid: "game:boilingwater-still-7", landmark: "stones", stone: "game:rock-basalt", ground: ["game:sludgygravel", "game:rock-basalt", "@ground"] },
+	{ code: "stormglass", aspects: ["fire", "air"], terrain: "flat", height: 0, landmark: "shards", stone: "magic:stormglass", ground: ["@ground", "@ground", "magic:stormglass"] },
+	{ code: "cinderfrost", aspects: ["fire", "frost"], terrain: "mound", height: 6, landmark: "spire", stone: "game:rock-obsidian", ground: ["game:rock-obsidian", "game:packedglacierice", "@ground"] },
+	{ code: "embergrove", aspects: ["fire", "life"], terrain: "mound", height: 4, landmark: "tree", stone: "game:rock-basalt", ground: ["@ground", "@ground", "game:rock-basalt"] },
+	{ code: "sunpyre", aspects: ["fire", "light"], terrain: "mound", height: 7, landmark: "monolith", stone: "game:rock-basalt", ground: ["@ground", "game:rock-basalt"] },
+	{ code: "ashhollow", aspects: ["fire", "shadow"], terrain: "crater", height: 6, landmark: "shards", stone: "game:rock-obsidian", ground: ["game:rock-basalt", "game:rock-obsidian", "@ground"] },
+	{ code: "mire", aspects: ["water", "earth"], terrain: "basin", height: 2, fluid: "game:water-still-7", landmark: "stones", stone: "game:rock-shale", ground: ["game:peat-none", "game:muddygravel", "@ground"] },
+	{ code: "stormeye", aspects: ["water", "air"], terrain: "basin", height: 4, fluid: "game:water-still-7", landmark: "ring", stone: "game:rock-basalt", ground: ["@ground", "@ground", "game:muddygravel"] },
+	{ code: "glacierspire", aspects: ["water", "frost"], terrain: "mound", height: 8, landmark: "spire", stone: "game:packedglacierice", ground: ["game:packedglacierice", "@ground"] },
+	{ code: "grovepool", aspects: ["water", "life"], terrain: "basin", height: 3, fluid: "game:water-still-7", landmark: "tree", stone: "game:rock-limestone", ground: ["@ground"] },
+	{ code: "mirrorpool", aspects: ["water", "light"], terrain: "basin", height: 3, fluid: "game:water-still-7", landmark: "monolith", stone: "game:rock-whitemarble", ground: ["@ground"] },
+	{ code: "blackpool", aspects: ["water", "shadow"], terrain: "basin", height: 5, fluid: "game:water-still-7", landmark: "shards", stone: "game:rock-obsidian", ground: ["@ground", "game:muddygravel"] },
+	{ code: "floatingrocks", aspects: ["earth", "air"], terrain: "crater", height: 5, landmark: "floating", stone: "game:rock-granite", ground: ["@ground", "game:rock-granite"] },
+	{ code: "frozenstones", aspects: ["earth", "frost"], terrain: "flat", height: 0, landmark: "stones", stone: "game:packedglacierice", ground: ["@ground", "game:packedglacierice"] },
+	{ code: "rootcrown", aspects: ["earth", "life"], terrain: "mound", height: 8, landmark: "tree", stone: "game:rock-granite", ground: ["@ground"] },
+	{ code: "geode", aspects: ["earth", "light"], terrain: "flat", height: 0, landmark: "geode", stone: "game:rock-granite", ground: ["@ground", "game:rock-granite"] },
+	{ code: "sunkenspire", aspects: ["earth", "shadow"], terrain: "crater", height: 8, landmark: "spire", stone: "@crystal", ground: ["game:rock-basalt", "@ground"] },
+	{ code: "hailarch", aspects: ["air", "frost"], terrain: "flat", height: 0, landmark: "ring", stone: "game:packedglacierice", ground: ["@ground", "game:packedglacierice"] },
+	{ code: "driftinggarden", aspects: ["air", "life"], terrain: "crater", height: 3, landmark: "floating", stone: "magic:leyground-{palette}", ground: ["@ground"] },
+	{ code: "prism", aspects: ["air", "light"], terrain: "flat", height: 0, landmark: "monolith", stone: "game:rock-whitemarble", ground: ["@ground"] },
+	{ code: "whisperingstones", aspects: ["air", "shadow"], terrain: "flat", height: 0, landmark: "stones", stone: "game:rock-slate", ground: ["@ground", "game:rock-slate"] },
+	{ code: "winterbloom", aspects: ["frost", "life"], terrain: "flat", height: 0, landmark: "tree", stone: "game:packedglacierice", ground: ["@ground", "game:packedglacierice"] },
+	{ code: "auroraspire", aspects: ["frost", "light"], terrain: "mound", height: 5, landmark: "spire", stone: "@crystal", ground: ["@ground", "game:packedglacierice"] },
+	{ code: "blackice", aspects: ["frost", "shadow"], terrain: "flat", height: 0, landmark: "shards", stone: "game:packedglacierice", ground: ["game:packedglacierice", "game:rock-slate", "@ground"] },
+	{ code: "sunlitcrown", aspects: ["life", "light"], terrain: "mound", height: 5, landmark: "tree", stone: "game:rock-whitemarble", ground: ["@ground"] },
+	{ code: "nightshade", aspects: ["life", "shadow"], terrain: "crater", height: 5, landmark: "tree", stone: "game:rock-slate", ground: ["@ground"] },
+	{ code: "eclipse", aspects: ["light", "shadow"], terrain: "flat", height: 0, landmark: "ring", stone: "@crystal", ground: ["@ground", "game:rock-slate"] }
+]
