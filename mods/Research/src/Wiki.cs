@@ -130,7 +130,21 @@ namespace Research
         static List<WikiRecipe> Together(ICoreClientAPI capi, GridRecipe[] all)
         {
             // The game's own component finds out what a slot with a wildcard takes
-            var resolver = new SlideshowGridRecipeTextComponent(capi, all, 40, EnumFloat.None, null, ObjectCacheUtil.TryGet<ItemStack[]>(capi, "handbookallstacks"));
+            SlideshowGridRecipeTextComponent Resolve(params GridRecipe[] recipes) => new(capi, recipes, 40, EnumFloat.None, null, ObjectCacheUtil.TryGet<ItemStack[]>(capi, "handbookallstacks"));
+            bool CanBeMade(GridRecipe recipe)
+            {
+                try { Resolve(recipe).Dispose(); return true; }
+                catch (ArgumentException) { return false; }
+            }
+            SlideshowGridRecipeTextComponent resolver;
+            try { resolver = Resolve(all); }
+            catch (ArgumentException)
+            {
+                // The game has recipes that nothing fits, such as a hat from a small gray pelt
+                all = all.Where(CanBeMade).ToArray();
+                if (all.Length == 0) return null;
+                resolver = Resolve(all);
+            }
             var together = WikiRecipe.Combine(resolver.GridRecipesAndUnnamedIngredients, capi.World.GridRecipes);
             resolver.Dispose();
             return together.Count > MaxTogether || together.Any(recipe => recipe.NotEveryMix) ? null : together;

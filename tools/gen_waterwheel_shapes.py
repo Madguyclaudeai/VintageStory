@@ -10,6 +10,8 @@ Outputs (into the mod's shapes/block folder):
   waterwheel5m.json         Placeholder 5m wheel: everything under MainOrigin is
                             scaled by 5/3 in the wheel plane (Y and Z); X (the
                             axle) is unchanged so the wheel stays one block wide.
+  waterwheel5m-collision.json  The game's 3m collision shape (1.23 and later),
+                            scaled the same way.
 
 Element names, and so the construction-stage groups
 (MainOrigin/ORIGIN1WoodShaft ... ORIGIN7Paddles), are kept as they are.
@@ -42,7 +44,7 @@ def write(shape, path):
 
 
 def main(src, outdir):
-    with open(src, encoding="utf-8") as f:
+    with open(src, encoding="utf-8-sig") as f:
         shape = json.load(f)
     shape.pop("editor", None)
     # Texture paths without a domain would resolve to this mod's domain once the
@@ -55,12 +57,18 @@ def main(src, outdir):
         raise SystemExit("unexpected root elements: %s" % roots)
 
     bronze = copy.deepcopy(shape)
-    bronze["textures"]["metal"] = BRONZE_METAL
+    for key in ("metal", "hub"):
+        bronze["textures"][key] = BRONZE_METAL
     write(bronze, os.path.join(outdir, "waterwheel3m-bronze.json"))
 
     big = copy.deepcopy(shape)
     scale_tree(big["elements"][0].get("children", []), SCALE_5M)
     write(big, os.path.join(outdir, "waterwheel5m.json"))
+
+    with open(src.replace(".json", "-collision.json"), encoding="utf-8-sig") as f:
+        collision = json.load(f)
+    scale_tree(collision["elements"][0].get("children", []), SCALE_5M)
+    write(collision, os.path.join(outdir, "waterwheel5m-collision.json"))
 
 
 if __name__ == "__main__":

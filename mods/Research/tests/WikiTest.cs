@@ -122,7 +122,12 @@ namespace ResearchTests
             WikiIncluded.Apply(sapi);
             allStacks = sapi.World.Collectibles.SelectMany(thing => thing.GetHandBookStacks(capi) ?? new()).ToArray();
             // The handbook fills these when it loads
+            RuntimeEnv.DPIHScale = 1; // set from the screen, which a server has none of
             sapi.ObjectCache["handbookallstacks"] = allStacks;
+            sapi.ObjectCache["handbookallcookingcontainers"] = allStacks.Where(stack => stack.ItemAttributes?.KeyExists("cookingContainerSlots") == true).ToArray();
+            sapi.ObjectCache["handbookallfuels"] = allStacks.Where(stack => stack.Collectible.GetCombustibleProperties(sapi.World, stack, null) is { } props && (props.BurnDuration > 0 || props.BurnTemperature > 0)).ToArray();
+            sapi.ObjectCache["handbookallmolds"] = allStacks.Where(stack => stack.Collectible is BlockToolMold or BlockIngotMold).ToArray();
+            sapi.ObjectCache["handbookallanvils"] = allStacks.Where(stack => stack.Collectible is BlockAnvil).ToArray();
             sapi.ObjectCache["handbookpierecipes"] = Array.Empty<CookingRecipe>();
             sapi.ObjectCache["handbookmealrecipes"] = sapi.GetCookingRecipes().ToArray();
             sapi.Logger.Notification("[wikitest] {0} things have a page", allStacks.Length);
@@ -165,7 +170,7 @@ namespace ResearchTests
             Check("nothing flips through pictures any more", slides == 0, slides + " left, " + recipes + " recipes, " + clock.ElapsedMilliseconds + " ms");
             sapi.Logger.Notification("[wikitest] pages with many recipes: {0}", string.Join(", ", tooLong));
 
-            foreach (string code in new[] { "axe-felling-copper", "axe-flint", "chest-east", "torch-basic-lit-up", "plank-oak", "bucket", "bed-wood-head-north", "ladder-wood-north", "ingot-tinbronze" })
+            foreach (string code in new[] { "axe-felling-copper", "axe-flint", "chest-east", "torch-basic-lit-up", "plank-oak", "woodbucket", "bed-wood-head-north", "ladder-wood-north", "ingot-tinbronze" })
             {
                 ItemStack stack = allStacks.FirstOrDefault(one => one.Collectible.Code.Path == code) ?? allStacks.FirstOrDefault(one => one.Collectible.Code.Path.StartsWith(code.Split('-')[0] + "-"));
                 if (stack == null) { sapi.Logger.Notification("[wikitest] no {0}", code); continue; }
@@ -183,7 +188,7 @@ namespace ResearchTests
         void Families(string folder)
         {
             var topics = new WikiTopics(capi);
-            topics.AddPages(new List<GuiHandbookPage>());
+            topics.AddPages(new List<IFlatListItem>());
             families = new WikiFamilies(capi);
             topics.Families = families;
             var pages = allStacks.Select(stack => (GuiHandbookPage)new GuiHandbookItemStackPage(capi, stack)).ToList();
@@ -236,6 +241,7 @@ namespace ResearchTests
             var apart = families.All.ToLookup(family => WikiFamilies.IsCrafted(family.Category));
             string Half(string title) => families.All.Find(family => family.Title == title) is not WikiFamily one ? "no page" : WikiFamilies.IsCrafted(one.Category) ? "made" : "found";
             string mixed = string.Join(", ", new[] { "Logs", "Leaves", "Stick", "Rock", "Flint", "Raw hide", "Eggs", "Resin" }.Where(title => Half(title) != "found").Concat(new[] { "Hammer", "Firestarter", "Trough", "Leather", "Firewood", "Chest", "Quern", "Thatch", "Skep" }.Where(title => Half(title) != "made")));
+            sapi.Logger.Notification("[wikitest] hides: {0}", string.Join("; ", families.All.Where(family => family.Title.Contains("hide", StringComparison.OrdinalIgnoreCase)).Select(family => family.Title + " " + family.Category + " " + family.Versions.Count)));
             Check("blocks are listed apart from what is crafted", mixed.Length == 0 && apart[false].Count() > 100 && apart[true].Count() > 100, "wrong: " + mixed + "; " + apart[false].Count() + " found, " + apart[true].Count() + " made");
             sapi.Logger.Notification("[wikitest] found, though there is a recipe: {0}", string.Join(", ", apart[false].Where(family => family.Versions.Any(stack => known.AllWaysTo(stack).Any())).Select(family => family.Title)));
             var codes = merged.GroupBy(page => page.PageCode).ToDictionary(page => page.Key, page => page.Count());
@@ -247,7 +253,7 @@ namespace ResearchTests
 
             // What the game's handbook leaves out, though players meet it
             WikiFamily Page(string code) => families.Of(sapi.World.GetBlock(new AssetLocation(code)));
-            string[] met = { "forestfloor-3", "sandwavy-granite", "loosegears-2", "attachingplant-moss", "mosslayertinted-patchy", "crystallayer-amethyst-normal", "scribbles-black-1-4-1", "wallscribbles-maze", "symbols-geometry-1-3-1", "overlay-grime-dirtlight-top", "supportrope-one-old", "supportchain-two", "caveart-charcoal-1-2-1", "crop-pumpkin-4", "supportbeam-tarnishedmetal-iron" };
+            string[] met = { "forestfloor-3", "sandwavy-granite", "loosegears-2", "attachingplant-moss", "mosslayertinted-patchy", "crystallayer-amethyst-normal", "scribbles-black-1-4-1", "wallscribbles-maze", "symbols-geometry-1-3-1", "overlay-grime-dirtlight-top", "supportrope-one-old", "supportchain-two", "caveart-charcoal-1-2-1", "crop-pumpkin-4", "supportbeam-tarnishedmetal-2x2-iron" };
             var pageless = met.Where(code => Page(code) is not WikiFamily page || !listed.OfType<WikiFamilyPage>().Any(one => one.Family == page && WikiFamilies.IsIn(one, WikiFamilies.AllBlocks))).ToList();
             Check("blocks that the handbook leaves out are in all blocks", pageless.Count == 0 && Page("crop-pumpkin-4") == Page("pumpkin-fruit-4") && Page("overlay-grime-dirtlight-top") != Page("overlay-leather-stitch1-normal"), string.Join(", ", pageless) + " missing; " + string.Join(", ", met.Select(code => Page(code)?.Title + " (" + Page(code)?.Category + ")").Distinct()));
 
@@ -325,14 +331,14 @@ namespace ResearchTests
             var listed = families.All.Select(family => (GuiHandbookPage)WikiFamilyPageOf(family)).ToList();
             // The game's guides come from a mod system that only a client has
             harmony.Patch(HarmonyLib.AccessTools.Method(typeof(GuiDialogSurvivalHandbook), "initCustomPages"), new HarmonyLib.HarmonyMethod(typeof(WikiTestSystem), nameof(NoGuides)));
-            var dialog = new GuiDialogSurvivalHandbook(capi, () => listed, (page, composer, bounds, open) => composer.AddRichtext("", CairoFont.WhiteSmallText(), bounds, "richtext"));
+            var dialog = new GuiDialogSurvivalHandbook(capi, () => listed.ToList<IFlatListItem>(), (page, composer, bounds, open) => composer.AddRichtext("", CairoFont.WhiteSmallText(), bounds, "richtext"));
             object Get(string field) => HarmonyLib.AccessTools.Field(typeof(GuiDialogHandbook), field).GetValue(dialog);
             Check("the window loads its pages", System.Threading.SpinWait.SpinUntil(() => !(bool)Get("loadingPagesAsync"), 10000));
             void Call(string method, params object[] args) => HarmonyLib.AccessTools.Method(typeof(GuiDialogHandbook), method).Invoke(dialog, args);
             GuiTab[] Tabs() => (GuiTab[])HarmonyLib.AccessTools.Field(typeof(GuiElementVerticalTabs), "tabs").GetValue(((GuiComposer)Get("overviewGui")).GetVerticalTab("verticalTabs"));
             // What is listed has to be what the marked tab stands for
             string Marked() => string.Join("+", Tabs().Where(tab => tab.Active).Select(tab => ((HandbookTab)tab).CategoryCode ?? "everything"));
-            string Shown() => string.Join("+", ((IEnumerable<IFlatListItem>)Get("shownHandbookPages")).Select(page => ((GuiHandbookPage)page).CategoryCode).Distinct().OrderBy(code => code));
+            string Shown() => string.Join("+", ((IEnumerable<IFlatListItem>)Get("shownHandbookListItems")).Select(page => ((GuiHandbookPage)page).CategoryCode).Distinct().OrderBy(code => code));
 
             float scale = RuntimeEnv.GUIScale;
             var cut = new List<string>();
@@ -352,7 +358,7 @@ namespace ResearchTests
             // Also with a half and a group of it open
             foreach (var (_, categories) in WikiFamilies.Groups)
             {
-                dialog.selectTab(categories[^1]);
+                dialog.SelectTab(categories[^1]);
                 GuiElementVerticalTabs element = ((GuiComposer)Get("overviewGui")).GetVerticalTab("verticalTabs");
                 double needed = Tabs().Max(tab => CairoFont.WhiteDetailText().WithFontSize(17).GetTextExtents(tab.Name).XAdvance);
                 int wide = ((int[])HarmonyLib.AccessTools.Field(typeof(GuiElementVerticalTabs), "tabWidths").GetValue(element)).Max();
@@ -360,7 +366,7 @@ namespace ResearchTests
             }
             Check("the names on the tabs aren't cut off", cut.Count == 0, string.Join(", ", cut));
 
-            void Click(string category) => ((GuiComposer)Get(((System.Collections.ICollection)Get("browseHistory")).Count > 0 ? "detailViewGui" : "overviewGui")).GetVerticalTab("verticalTabs").SetValue(HandbookTabsPatch.IndexOf(HandbookTabsPatch.Tabs(Array.Empty<string>(), category), category));
+            void Click(string category) => ((GuiComposer)Get(((Stack<BrowseHistoryElement>)Get("browseHistory")).Peek().Page != null ? "detailViewGui" : "overviewGui")).GetVerticalTab("verticalTabs").SetValue(HandbookTabsPatch.IndexOf(HandbookTabsPatch.Tabs(Array.Empty<string>(), category), category));
             string State() => Marked() + " lists " + Shown();
             // Bookmarks, with a client that has nothing else
             var marker = (ResearchClient)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(ResearchClient));
@@ -369,11 +375,11 @@ namespace ResearchTests
             var clientField = HarmonyLib.AccessTools.Field(typeof(ResearchSystem), "<Client>k__BackingField");
             object clientBefore = clientField.GetValue(ResearchSystem.Of(sapi));
             clientField.SetValue(ResearchSystem.Of(sapi), marker);
-            string Pages() => string.Join("+", ((IEnumerable<IFlatListItem>)Get("shownHandbookPages")).Select(page => ((GuiHandbookPage)page).PageCode));
-            dialog.selectTab("wiki-tools");
+            string Pages() => string.Join("+", ((IEnumerable<IFlatListItem>)Get("shownHandbookListItems")).Select(page => ((GuiHandbookPage)page).PageCode));
+            dialog.SelectTab("wiki-tools");
             int plain = Tabs().Length;
             foreach (int index in new[] { 3, 200 }) marks.Toggle(listed[index]);
-            dialog.selectTab(Bookmarks.Category);
+            dialog.SelectTab(Bookmarks.Category);
             string marked = Marked() + " lists " + Pages();
             foreach (int index in new[] { 3, 200 }) marks.Toggle(listed[index]);
             Call("initOverviewGui");
@@ -381,21 +387,21 @@ namespace ResearchTests
             string unmarked = Marked();
             clientField.SetValue(ResearchSystem.Of(sapi), clientBefore);
             Check("the full wiki lists bookmarks too", marked.StartsWith(Bookmarks.Category + " lists ") && marked.Contains(listed[3].PageCode) && marked.Contains(listed[200].PageCode) && marked.Count(letter => letter == '+') == 1 && unmarked == "guide" && !marks.Any, marked + "; without any: " + unmarked);
-            dialog.selectTab("guide");
-            dialog.selectTab("wiki-tools");
+            dialog.SelectTab("guide");
+            dialog.SelectTab("wiki-tools");
             string first = State();
-            dialog.selectTab("wiki-metal");
+            dialog.SelectTab("wiki-metal");
             Click("wiki-liquids");
             string inside = State();
-            Call("onLeftClickListElement", 0);
+            Call("onLeftClickListElement", Get("shownHandbookListItems"), 0);
             // The heading of another group opens it at the first thing inside
             ((GuiComposer)Get("detailViewGui")).GetVerticalTab("verticalTabs").SetValue(Array.FindIndex(Tabs(), tab => tab.Name == Lang.Get("research:group-flora")));
             string opened = string.Join("/", Tabs().Select(tab => tab.Name.Trim()));
             Check("the broad categories are there, and a click on one opens it and closes the other", opened.Contains("Flora/") && opened.Contains("Fauna/Geology/Food/Gear/Building and machines/Materials/") && opened.EndsWith("All blocks") && opened.Contains("Trees and plants") && !opened.Contains("Metals"), opened);
-            dialog.selectTab(WikiFamilies.AllBlocks);
-            var blocks = ((IEnumerable<IFlatListItem>)Get("shownHandbookPages")).Cast<WikiFamilyPage>().ToList();
+            dialog.SelectTab(WikiFamilies.AllBlocks);
+            var blocks = ((IEnumerable<IFlatListItem>)Get("shownHandbookListItems")).Cast<WikiFamilyPage>().ToList();
             Check("all blocks are in one list, and nothing else is", Marked() == WikiFamilies.AllBlocks && blocks.Count == families.All.Count(family => family.Versions[0].Block != null) && blocks.All(page => page.Stack.Block != null) && blocks.Any(page => page.Family.Title == "Logs") && blocks.Any(page => page.Family.Title == "Quern"), blocks.Count + " blocks, marked " + Marked());
-            dialog.selectTab("wiki-farming");
+            dialog.SelectTab("wiki-farming");
             string second = State();
             Call("FilterItemsBySearchText", "hammer");
             string search = State();
@@ -410,7 +416,7 @@ namespace ResearchTests
             foreach (var (group, categories) in WikiFamilies.Groups)
             {
                 string code = categories.First(one => one.StartsWith("wiki-") || group is "guides" or "blocks");
-                dialog.selectTab(code);
+                dialog.SelectTab(code);
                 screen.Paint(System.IO.Path.Combine(folder, "tabs-of-" + group + ".png"), () => ((GuiComposer)Get("overviewGui")).Render(0.1f));
             }
             screen.On = false;
@@ -471,8 +477,9 @@ namespace ResearchTests
 
             var topics = new WikiTopics(capi);
             topics.Families = families;
-            var wikiPages = new List<GuiHandbookPage>();
-            topics.AddPages(wikiPages);
+            var topicPages = new List<IFlatListItem>();
+            topics.AddPages(topicPages);
+            var wikiPages = topicPages.Cast<GuiHandbookPage>().ToList();
             topics.SetNature(new CreaturePacket { Creatures = WikiCreature.Collect(sapi), Places = WikiPlace.Collect(sapi) });
             RichTextComponentBase[] Page(string code) { ItemStack stack = Thing(code); return Wiki.Improve(capi, new GuiHandbookItemStackPage(capi, stack), Original(stack), new KnowledgeBook(), topics, families, _ => true, recipes); }
             foreach (string code in new[] { "fruitingbush-wild-cranberry-free", "leaves-placed-oak", "tallplant-coopersreed-land-normal-free", "loosestones-basalt-free", "drygrass", "stick", "flint", "firestarter", "cattailtops", "planks-oak-ud", "log-placed-oak-ud", "bread-spelt-perfect", "soil-medium-normal", "rock-basalt", "hammer-copper", "ore-poor-hematite-limestone", "ingot-copper", "tallgrass-tall-free" }) Picture(Page(code), System.IO.Path.Combine(folder, "page-" + code + ".png"));
@@ -509,7 +516,7 @@ namespace ResearchTests
                 var journal = new JournalDialog(capi, system.Content, () => book) { Looked = (page, all) => { looked.Add(all ? "all" : page ?? "journal"); book.Look(new LookedPacket { Day = book.NewestDay, Page = page, All = all }); } };
                 HarmonyLib.AccessTools.Field(typeof(ResearchClient), "journal").SetValue(client, journal);
                 object Get(string field) => HarmonyLib.AccessTools.Field(typeof(GuiDialogHandbook), field).GetValue(journal);
-                List<GuiHandbookPage> List(string category) { return ((List<GuiHandbookPage>)Get("allHandbookPages")).Where(page => !page.IsDuplicate && (category == JournalDialog.ThingCategory ? page is ThingPage { WasFound: true } : category == JournalDialog.MakeCategory ? page is ThingPage { CanMake: true, WasFound: false } : page.CategoryCode == category)).ToList(); }
+                List<GuiHandbookPage> List(string category) { return ((List<IFlatListItem>)Get("allHandbookListItems")).Cast<GuiHandbookPage>().Where(page => !page.IsDuplicate && (category == JournalDialog.ThingCategory ? page is ThingPage { WasFound: true } : category == JournalDialog.MakeCategory ? page is ThingPage { CanMake: true, WasFound: false } : page.CategoryCode == category)).ToList(); }
                 var things = List(JournalDialog.ThingCategory).Cast<ThingPage>().ToList();
                 var make = List(JournalDialog.MakeCategory).Cast<ThingPage>().ToList();
                 Check("the journal puts new things on top and marks them", things.Count == 3 && things[0].Title == "Stick" && things[0].IsNew && !things[1].IsNew && !things[2].IsNew, string.Join(", ", things.Select(page => page.Title + (page.IsNew ? " NEW" : ""))));
@@ -568,7 +575,7 @@ namespace ResearchTests
                 Craft(folder, families, client, Thing);
 
                 // Opening one new page leaves the marks of the others
-                string Marked(string category) => string.Join(", ", (category == null ? ((List<GuiHandbookPage>)Get("allHandbookPages")).Where(page => !page.IsDuplicate) : List(category)).Where(page => ((INewPage)page).IsNew).Select(page => page.PageCode));
+                string Marked(string category) => string.Join(", ", (category == null ? ((List<IFlatListItem>)Get("allHandbookListItems")).Cast<GuiHandbookPage>().Where(page => !page.IsDuplicate) : List(category)).Where(page => ((INewPage)page).IsNew).Select(page => page.PageCode));
                 journal.MarkOutdated();
                 journal.Refresh();
                 string makeNew = Marked(JournalDialog.MakeCategory), thingsNew = Marked(JournalDialog.ThingCategory);
@@ -618,7 +625,7 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
             {
                 var journal = new JournalDialog(capi, system.Content, () => client.Book);
                 HarmonyLib.AccessTools.Field(typeof(ResearchClient), "journal").SetValue(client, journal);
-                return (((List<GuiHandbookPage>)HarmonyLib.AccessTools.Field(typeof(GuiDialogHandbook), "allHandbookPages").GetValue(journal)).Where(page => !page.IsDuplicate).ToList(), journal);
+                return (((List<IFlatListItem>)HarmonyLib.AccessTools.Field(typeof(GuiDialogHandbook), "allHandbookListItems").GetValue(journal)).Cast<GuiHandbookPage>().Where(page => !page.IsDuplicate).ToList(), journal);
             }
             RichTextComponentBase[] Text(GuiHandbookPage page) => (RichTextComponentBase[])HarmonyLib.AccessTools.Method(typeof(ThingPage), "GetPageText", new[] { typeof(ICoreClientAPI), typeof(ItemStack[]), typeof(ActionConsumable<string>) }).Invoke(page, new object[] { capi, null, (ActionConsumable<string>)(_ => true) });
             // On a server, things don't have the part that writes their page
@@ -767,10 +774,10 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
             var journal = new JournalDialog(capi, system.Content, () => book) { Looked = (page, all) => { looked.Add(page); book.Look(new LookedPacket { Day = book.NewestDay, Page = page, All = all }); } };
             object Get(string field) => HarmonyLib.AccessTools.Field(typeof(GuiDialogHandbook), field).GetValue(journal);
             GuiComposer Gui() => (GuiComposer)Get("overviewGui");
-            List<GuiHandbookPage> List() => ((IEnumerable<IFlatListItem>)Get("shownHandbookPages")).Cast<GuiHandbookPage>().ToList();
+            List<GuiHandbookPage> List() => ((IEnumerable<IFlatListItem>)Get("shownHandbookListItems")).Cast<GuiHandbookPage>().ToList();
             string Open() => string.Join("+", List().Where(page => ((INewPage)page).IsOpen).Select(page => page.PageCode));
             void Paint(string name) => screen.Paint(System.IO.Path.Combine(folder, name + ".png"), () => Gui().Render(0.1f));
-            void Click(int index) => HarmonyLib.AccessTools.Method(typeof(JournalDialog), "Pick").Invoke(journal, new object[] { index });
+            void Click(int index) => HarmonyLib.AccessTools.Method(typeof(JournalDialog), "Pick").Invoke(journal, new object[] { Get("shownHandbookListItems"), index });
             void Key(GlKeys key) => journal.OnKeyDown(new KeyEvent { KeyCode = (int)key });
             bool on = screen.On;
             screen.On = true;
@@ -783,7 +790,7 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
                 var list = List();
                 string names = string.Join(", ", list.Select(page => page is ThingPage one ? one.Title : page.PageCode));
                 Check("each thing is listed once", list.Count > 10 && list.GroupBy(page => ((ThingPage)page).Title).All(same => same.Count() == 1) && journal.HasPage("block-leaves-grown-birch") == journal.HasPage("block-leaves-placed-birch"), names);
-                Check("list and page are one window", Get("overviewGui") == Get("detailViewGui") && Gui().GetFlatList("stacklist") != null && Gui().GetRichtext("richtext") != null && Open().Length == 0);
+                Check("list and page are one window", Get("overviewGui") == Get("detailViewGui") && Gui().GetNestedList("stacklist") != null && Gui().GetRichtext("richtext") != null && Open().Length == 0);
                 Paint("window-start");
 
                 Click(2);
@@ -798,7 +805,7 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
                 Check("a click and the arrow keys go through the list, one mark at a time", first == list[2].PageCode && second == list[3].PageCode && Open() == first && left == news - 1 && looked.Count > 1, first + " then " + second + ", " + news + " then " + left + " new");
                 for (int i = 0; i < 40; i++) Key(GlKeys.Down);
                 GuiElementScrollbar bar = Gui().GetScrollbar("scrollbar");
-                GuiElementFlatList rows = Gui().GetFlatList("stacklist");
+                GuiElementNestedList rows = Gui().GetNestedList("stacklist");
                 double lastRow = rows.insideBounds.absY + (list.Count - 1) * GuiElement.scaled(rows.unscaledCellHeight + rows.unscaledCellSpacing);
                 Check("the list follows to its end", Open() == list[^1].PageCode && lastRow < rows.Bounds.absY + rows.Bounds.InnerHeight, bar.CurrentYPosition);
                 Paint("window-last");
@@ -824,7 +831,7 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
                 Paint("window-flax");
 
                 Gui().GetTextInput("searchField").SetValue("flint");
-                HarmonyLib.AccessTools.Method(typeof(GuiDialogHandbook), "FilterItemsBySearchText").Invoke(journal, new object[] { "flint" });
+                HarmonyLib.AccessTools.Method(typeof(JournalDialog), "Find").Invoke(journal, new object[] { "flint" });
                 int found = List().Count;
                 Click(0);
                 Check("no tab is marked during a search", !Tabs().Contains('*'), Tabs());
@@ -862,7 +869,7 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
 
                 var library = new LibraryDialog(capi, system.Content, _ => { });
                 HarmonyLib.AccessTools.Method(typeof(JournalDialog), "Compose").Invoke(library, null);
-                Check("the library has the same window", ((GuiComposer)HarmonyLib.AccessTools.Field(typeof(GuiDialogHandbook), "overviewGui").GetValue(library)).GetFlatList("stacklist") != null);
+                Check("the library has the same window", ((GuiComposer)HarmonyLib.AccessTools.Field(typeof(GuiDialogHandbook), "overviewGui").GetValue(library)).GetNestedList("stacklist") != null);
                 library.Dispose();
                 journal.Dispose();
             }
@@ -892,8 +899,9 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
             topics.SetNature(SerializerUtil.Deserialize<CreaturePacket>(sent));
             Check("places are known", topics.Places.GroupBy(place => place.Kind).Count() == 3, string.Join(", ", topics.Places.GroupBy(place => place.Kind).Select(kind => kind.Key + " " + kind.Count())));
             sapi.Logger.Notification("[wikitest] {0} creatures in {1} bytes", topics.Creatures.Count, sent.Length);
-            var pages = new List<GuiHandbookPage>();
-            topics.AddPages(pages);
+            var listed = new List<IFlatListItem>();
+            topics.AddPages(listed);
+            var pages = listed.Cast<GuiHandbookPage>().ToList();
 
             var names = pages.Cast<WikiTopicPage>().Select(page => page.GetPageText().Title).Concat(families.All.Select(family => family.Title)).GroupBy(name => name.ToLowerInvariant()).Where(same => same.Count() > 1).Select(same => same.First() + " " + same.Count()).ToList();
             Check("no two pages go by one name", names.Count == 0, string.Join(", ", names));

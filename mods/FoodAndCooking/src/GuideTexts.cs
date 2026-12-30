@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Vintagestory.API.Config;
 
 namespace FoodAndCooking
@@ -27,13 +26,17 @@ namespace FoodAndCooking
         public static int Apply()
         {
             if (!Lang.AvailableLanguages.TryGetValue("en", out var english)) return 0;
-            IDictionary<string, string> entries = english.GetAllEntries();
             int right = 0;
             foreach ((string key, string from, string to) in Changes)
             {
-                if (!entries.TryGetValue(key, out string text)) continue;
-                if (text.Contains(from)) entries[key] = text = text.Replace(from, to);
-                if (text.Contains(to)) right++;
+                bool there = false;
+                foreach (TranslationEntriesBucket bucket in english.GetAllBuckets().Values)
+                {
+                    if (!bucket.entryCache.TryGetValue(key, out string text)) continue;
+                    if (text.Contains(from)) bucket.entryCache[key] = text = text.Replace(from, to);
+                    there |= text.Contains(to);
+                }
+                if (there) right++;
             }
             return right;
         }

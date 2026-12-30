@@ -1,5 +1,7 @@
 # World Layout
 
+> **0.5.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.4.1.
+
 New worlds become a planet: a north pole, one equator and a south pole, continents that drifted apart from one
 supercontinent, and climate that follows latitude, wind, mountains and distance from the sea. Needs Overhaul Core 0.5 or newer. Only worlds made
 with the mod are changed; older worlds keep the game's own maps.

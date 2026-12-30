@@ -16,8 +16,8 @@ namespace Research
     {
         public const string GuideCategory = "guide", ThingCategory = "stack", MakeCategory = "research-make";
 
-        static readonly AccessTools.FieldRef<GuiDialogHandbook, List<GuiHandbookPage>> AllPages =
-            AccessTools.FieldRefAccess<GuiDialogHandbook, List<GuiHandbookPage>>("allHandbookPages");
+        /// <summary>The game's list could also have groups of pages in it. The journal has none.</summary>
+        static IEnumerable<GuiHandbookPage> AllPages(JournalDialog dialog) => dialog.allHandbookListItems.OfType<GuiHandbookPage>();
 
         public const string NewCategory = "research-new";
         /// <summary>The tab that leads out of the journal. It has no pages of its own.</summary>
@@ -37,7 +37,7 @@ namespace Research
 
         public override string DialogTitle => Lang.Get("research:journal-title");
 
-        public JournalDialog(ICoreClientAPI capi, ResearchContent content, Func<KnowledgeBook> book) : this(capi, () => CreatePages(capi, content, book())) { }
+        public JournalDialog(ICoreClientAPI capi, ResearchContent content, Func<KnowledgeBook> book) : this(capi, () => CreatePages(capi, content, book()).ToList<IFlatListItem>()) { }
 
         protected JournalDialog(ICoreClientAPI capi, OnCreatePagesDelegate createPages) : base(capi, createPages, ComposePage) { }
 
@@ -120,11 +120,11 @@ namespace Research
         protected override void loadEntries()
         {
             foreach (GuiHandbookPage page in AllPages(this)) page.Dispose();
-            AllPages(this).Clear();
-            pageNumberByPageCode.Clear();
-            shownHandbookPages.Clear();
+            allHandbookListItems.Clear();
+            pageElementByPageCode.Clear();
+            shownHandbookListItems.Clear();
             LoadPages_Async();
-            for (int i = 0; i < AllPages(this).Count; i++) if (AllPages(this)[i] is INewPage page) foreach (string code in page.Codes) pageNumberByPageCode.TryAdd(code, i);
+            foreach (GuiHandbookPage page in AllPages(this)) if (page is INewPage entry) foreach (string code in entry.Codes) pageElementByPageCode.TryAdd(code, page);
             fresh = AllPages(this).Where(page => page is INewPage { IsNew: true }).ToHashSet();
             initOverviewGui();
         }
@@ -188,8 +188,8 @@ namespace Research
         internal void Narrow()
         {
             currentCatgoryCode = Resolve(currentCatgoryCode);
-            if (currentCatgoryCode != null) shownHandbookPages.RemoveAll(page => !Belongs((GuiHandbookPage)page, currentCatgoryCode));
-            GuiElementFlatList list = overviewGui.GetFlatList("stacklist");
+            if (currentCatgoryCode != null) shownHandbookListItems.RemoveAll(page => !Belongs((GuiHandbookPage)page, currentCatgoryCode));
+            GuiElementNestedList list = overviewGui.GetNestedList("stacklist");
             list.CalcTotalHeight();
             overviewGui.GetScrollbar("scrollbar").SetHeights((float)listHeight, (float)list.insideBounds.fixedHeight);
         }
@@ -267,7 +267,7 @@ namespace Research
             ScrollList(0);
         }
 
-        public bool HasPage(string pageCode) => pageNumberByPageCode.ContainsKey(pageCode);
+        public bool HasPage(string pageCode) => pageElementByPageCode.ContainsKey(pageCode);
 
         public void MarkOutdated() => outdated = true;
 
@@ -286,6 +286,18 @@ namespace Research
             // What is new comes first, else where the player was last
             if (fresh.Count > 0) currentCatgoryCode = Resolve(NewCategory);
             base.OnGuiOpened();
+            FilterItems();
+        }
+
+        /// <summary>The game's own version switches between its two windows and their buttons.</summary>
+        public override void OnRenderGUI(float deltaTime)
+        {
+            SingleComposer = overviewGui;
+            foreach (GuiComposer gui in Composers.Values.ToList())
+            {
+                gui.Render(deltaTime);
+                MouseOverCursor = gui.MouseOverCursor;
+            }
         }
 
         /// <summary>Nothing is new any more.</summary>
@@ -353,11 +365,11 @@ namespace Research
                 .AddVerticalTabs(tabs, ElementBounds.Fixed(-TabsWidth, JournalFrame.PagesTop, TabsWidth, listHeight), OnTabClicked, "verticalTabs")
                 .BeginChildElements(book)
                     .AddPlate(searchBounds.FlatCopy())
-                    .AddTextInput(searchBounds, FilterItemsBySearchText, CairoFont.WhiteSmallishText(), "searchField")
+                    .AddTextInput(searchBounds, Find, CairoFont.WhiteSmallishText(), "searchField")
                     .BeginClip(listClip)
-                        .AddFlatList(listBounds, Pick, shownHandbookPages, "stacklist")
+                        .AddNestedList(listBounds, Pick, shownHandbookListItems, "stacklist")
                     .EndClip()
-                    .AddVerticalScrollbar(OnNewScrollbarvalueOverviewPage, listBar, "scrollbar")
+                    .AddVerticalScrollbar(ScrollListTo, listBar, "scrollbar")
                     .BeginClip(pageClip);
             if (Open is GuiHandbookPage shown)
             {
@@ -388,7 +400,7 @@ namespace Research
             gui.GetToggleButton("pausegame")?.SetValue(!capi.Settings.Bool["noHandbookPause"]);
             if (typing) gui.FocusElement(gui.GetTextInput("searchField").TabIndex);
 
-            gui.GetScrollbar("scrollbar").SetHeights((float)listHeight, (float)gui.GetFlatList("stacklist").insideBounds.fixedHeight);
+            gui.GetScrollbar("scrollbar").SetHeights((float)listHeight, (float)gui.GetNestedList("stacklist").insideBounds.fixedHeight);
             ScrollList(scrolled);
             gui.GetScrollbar("pagescrollbar").SetHeights((float)pageHeight, (float)gui.GetRichtext("richtext").Bounds.fixedHeight);
             float at = Open == null ? 0 : browseHistory.Peek().PosY;
@@ -411,7 +423,23 @@ namespace Research
         {
             GuiElementScrollbar bar = overviewGui.GetScrollbar("scrollbar");
             bar.CurrentYPosition = to;
-            OnNewScrollbarvalueOverviewPage(bar.CurrentYPosition);
+            ScrollListTo(bar.CurrentYPosition);
+        }
+
+        /// <summary>The game's own version also notes it down in its history, which has an entry for the list. The journal's only has pages.</summary>
+        void ScrollListTo(float to)
+        {
+            GuiElementNestedList list = overviewGui.GetNestedList("stacklist");
+            list.insideBounds.fixedY = 3 - to;
+            list.insideBounds.CalcWorldBounds();
+        }
+
+        /// <summary>Typing in the search box.</summary>
+        void Find(string text)
+        {
+            if (currentSearchText == text) return;
+            currentSearchText = text;
+            FilterItems();
         }
 
         void ScrollPage(float to)
@@ -423,11 +451,11 @@ namespace Research
         }
 
         /// <summary>A click in the list.</summary>
-        void Pick(int index)
+        void Pick(List<IFlatListItem> items, int index)
         {
             // Not typing any more, so that the journal's key closes it again
             overviewGui.GetTextInput("searchField").OnFocusLost();
-            Go((GuiHandbookPage)shownHandbookPages[index]);
+            Go((GuiHandbookPage)items[index]);
         }
 
         void Go(GuiHandbookPage page)
@@ -440,17 +468,17 @@ namespace Research
         /// <summary>Goes up or down the list from the page that is open.</summary>
         public void Step(int by)
         {
-            if (shownHandbookPages.Count == 0) return;
-            int at = shownHandbookPages.FindIndex(page => page == Open);
-            int to = at < 0 ? (by > 0 ? 0 : shownHandbookPages.Count - 1) : GameMath.Clamp(at + by, 0, shownHandbookPages.Count - 1);
+            if (shownHandbookListItems.Count == 0) return;
+            int at = shownHandbookListItems.FindIndex(page => page == Open);
+            int to = at < 0 ? (by > 0 ? 0 : shownHandbookListItems.Count - 1) : GameMath.Clamp(at + by, 0, shownHandbookListItems.Count - 1);
             Reveal(to);
-            Go((GuiHandbookPage)shownHandbookPages[to]);
+            Go((GuiHandbookPage)shownHandbookListItems[to]);
         }
 
         /// <summary>Scrolls the list so that a row of it can be seen.</summary>
         void Reveal(int index)
         {
-            GuiElementFlatList list = overviewGui.GetFlatList("stacklist");
+            GuiElementNestedList list = overviewGui.GetNestedList("stacklist");
             double row = list.unscaledCellHeight + list.unscaledCellSpacing, top = index * row, now = overviewGui.GetScrollbar("scrollbar").CurrentYPosition;
             if (top < now) ScrollList((float)top);
             else if (top + row + list.unscaledCellSpacing > now + listHeight) ScrollList((float)(top + row + list.unscaledCellSpacing - listHeight));
@@ -499,13 +527,13 @@ namespace Research
                 outdated = true;
             }
             // A page opened from the world shows where it stands. A link on a page leaves the list as it is.
-            if (browseHistory.Count == 1 && !Open.IsDuplicate && !shownHandbookPages.Contains(Open))
+            if (browseHistory.Count == 1 && !Open.IsDuplicate && !shownHandbookListItems.Contains(Open))
             {
                 currentSearchText = null;
                 currentCatgoryCode = Resolve(TabOf(Open));
                 Compose();
                 FilterItems();
-                Reveal(Math.Max(0, shownHandbookPages.IndexOf(Open)));
+                Reveal(Math.Max(0, shownHandbookListItems.IndexOf(Open)));
                 return;
             }
             Compose();
@@ -523,7 +551,7 @@ namespace Research
                 return false;
             }
             capi.Gui.PlaySound("menubutton_press");
-            GuiHandbookPage page = AllPages(this)[pageNumberByPageCode[pageCode]];
+            GuiHandbookPage page = pageElementByPageCode[pageCode];
             bool other = page is ThingPage thing && thing.Show(pageCode);
             if (page == Open && other) initDetailGui();
             else Go(page);
@@ -537,8 +565,8 @@ namespace Research
             var seen = new Uncovered(capi, client?.Book ?? new(), client?.Recipes, client?.Families);
             if (ThingPage.TryMake(capi, new() { new ThingVersion(new() { stack.Collectible }, new()) }, seen, client?.Families?.Of(stack)) is not ThingPage page) return false;
             page.Unlisted = true;
-            AllPages(this).Add(page);
-            foreach (string code in page.Codes) pageNumberByPageCode[code] = AllPages(this).Count - 1;
+            allHandbookListItems.Add(page);
+            foreach (string code in page.Codes) pageElementByPageCode[code] = page;
             return true;
         }
 
@@ -577,6 +605,7 @@ namespace Research
         public override string PageCode => "research-" + code;
         public override string CategoryCode => category;
         public override bool IsDuplicate => false;
+        public override bool IsCraftable => false;
         public override float SearchWeightOffset => 1;
 
         public TextPage(ICoreClientAPI capi, string code, string category, string title, string text)
@@ -683,6 +712,7 @@ namespace Research
         public override string PageCode => page.PageCode;
         public override string CategoryCode => page.CategoryCode;
         public override bool IsDuplicate => false;
+        public override bool IsCraftable => page.IsCraftable;
         public override float SearchWeightOffset => page.SearchWeightOffset;
 
         public bool IsNew

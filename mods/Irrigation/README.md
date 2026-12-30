@@ -1,5 +1,7 @@
 # Irrigation
 
+> **0.2.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.1.2.
+
 Water fields the way farmers did: dig ditches from a river, pond or canal, open and close them with gates, and lift water to higher fields with a bucket wheel or a water screw. Farmland in hot, dry climates dries out faster than vanilla, which makes irrigation worth building there. Works alone with vanilla water; with [River Currents](../RiverCurrents) installed, ditches also fill from its rivers and canals.
 
 ## What's in it

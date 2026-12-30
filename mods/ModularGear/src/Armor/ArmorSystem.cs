@@ -160,7 +160,7 @@ namespace ModularGear
             return json?.Exists == true ? json.AsObject<SuitStats>() : null;
         }
 
-        public ProtectionModifiers ProtectionOf(AssetLocation code)
+        public IProtectionModifiers ProtectionOf(AssetLocation code)
         {
             Item item = api.World.GetItem(code);
             return item?.GetCollectibleInterface<IWearableStatsSupplier>()?.GetProtectionModifiers(new DummySlot(new ItemStack(item)));
@@ -177,7 +177,7 @@ namespace ModularGear
             EnumBodyZone zone = ArmorZones.Pick(random.NextDouble(), angle);
             IInventory worn = player.InventoryManager.GetOwnInventory(GlobalConstants.characterInvClassName);
 
-            float through = new ArmorHit(this, worn, player.Entity, random).Apply(zone, damage, source.DamageTier, out bool covered);
+            float through = new ArmorHit(this, worn, player.Entity, random).Apply(zone, damage, source, out bool covered);
             if (!covered) TearClothes(player, worn, zone, damage, source.Type);
             return through;
         }

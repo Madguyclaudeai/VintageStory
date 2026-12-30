@@ -194,6 +194,17 @@ namespace RiverTravel
             {
                 if (forward != 0) boat.ForwardSpeed = forward;
                 Update.Invoke(boat, new object[] { step });
+                if (boat.Swimming && boat.GetBehavior<EntityBehaviorSeatable>().Controller != null)
+                {
+                    // The rower's game does this part
+                    if (boat.ForwardSpeed != 0)
+                    {
+                        Vec3d ahead = boat.Pos.GetViewVector().Mul((float)-boat.ForwardSpeed).ToVec3d();
+                        boat.Pos.Motion.X = ahead.X;
+                        boat.Pos.Motion.Z = ahead.Z;
+                    }
+                    BoatCurrentPatch.Carry(boat, RiverWater.PushUnder(boat), step);
+                }
                 // Not OnPhysicsTick: the server leaves a boat with a rider to the rider's client.
                 int parts = boat.Pos.Motion.Length() > 0.1 ? 10 : 1;
                 for (int i = 0; i < parts; i++)

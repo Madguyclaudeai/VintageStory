@@ -1,5 +1,7 @@
 # Terrain Overhaul
 
+> **0.13.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.12.0.
+
 Reshapes newly generated land. Design: `Mods/Terrain overhaul.md` in the knowledge base vault. Needs **Overhaul Core**. Works with or without River Currents.
 
 ## Mountains (since 0.4.0)

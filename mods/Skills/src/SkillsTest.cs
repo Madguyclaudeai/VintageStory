@@ -316,7 +316,7 @@ namespace Skills
 
         BlockEntityAnvil AnvilWith(string output, BlockPos pos, bool finished)
         {
-            var anvil = Place<BlockEntityAnvil>("game:anvil-copper", pos);
+            var anvil = Place<BlockEntityAnvil>("game:anvil-singlehorn-copper", pos);
             SmithingRecipe recipe = sapi.GetSmithingRecipes().First(r => r.Output.ResolvedItemstack?.Collectible.Code.Path == output);
             ItemStack work = Item("workitem-copper");
             work.Collectible.SetTemperature(sapi.World, work, 900);
@@ -518,7 +518,7 @@ namespace Skills
                 barrel.SealBarrel();
                 AccessTools.Method(patch, "Postfix").Invoke(null, new[] { barrel, player, before[1] });
             });
-            bool patched = Harmony.GetPatchInfo(AccessTools.Method(typeof(BlockEntityBarrel), nameof(BlockEntityBarrel.OnReceivedClientPacket)))?.Owners.Contains("skills") == true;
+            bool patched = Harmony.GetPatchInfo(BarrelPatch.TargetMethod())?.Owners.Contains("skills") == true;
             Check("sealing a tanning barrel gives Husbandry experience", patched && xp > 0, xp);
         }
 
@@ -672,7 +672,7 @@ namespace Skills
             double butchered = Earned("husbandry", () => raised.GetBehavior<EntityBehaviorHarvestable>().SetHarvested(player));
             Check("skinning and butchering give Husbandry experience once", skinned > 0 && again == 0 && butchered > skinned, skinned + " and " + butchered);
 
-            EntityProperties dairy = sapi.World.EntityTypes.First(type => type.Server.BehaviorsAsJsonObj.Any(behavior => behavior["code"].AsString() == "milkable"));
+            EntityProperties dairy = sapi.World.EntityTypes.First(type => type.Code.Path.EndsWith("-female") && type.Server.BehaviorsAsJsonObj.Any(behavior => behavior["code"].AsString() == "milkable"));
             Entity animal = Spawn(dairy);
             double litres = 0, milkXp = 0;
             void Milk()

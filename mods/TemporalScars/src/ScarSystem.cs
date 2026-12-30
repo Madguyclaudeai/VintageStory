@@ -122,7 +122,7 @@ namespace TemporalScars
         {
             save = sapi.WorldManager.SaveGame.GetData<ScarSave>(SaveKey) ?? new ScarSave();
             anchors = save.Anchors.ToArray();
-            Planner = new ScarPlanner(sapi.WorldManager.SaveGame.Seed, Config, sapi.WorldManager.MapSizeX, sapi.WorldManager.MapSizeZ)
+            Planner = new ScarPlanner(sapi.WorldManager.SeedWorldgen, Config, sapi.WorldManager.MapSizeX, sapi.WorldManager.MapSizeZ)
             {
                 OnPlanned = scar =>
                 {

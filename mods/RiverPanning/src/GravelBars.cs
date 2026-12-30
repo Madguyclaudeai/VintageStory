@@ -49,7 +49,7 @@ namespace RiverPanning
 
         private void Init()
         {
-            edgeNoise = NormalizedSimplexNoise.FromDefaultOctaves(2, 1 / 6.0, 0.7, sapi.World.Seed + 8113);
+            edgeNoise = NormalizedSimplexNoise.FromDefaultOctaves(2, 1 / 6.0, 0.7, sapi.World.SeedWorldgen + 8113);
             barByRock = new int[sapi.World.Blocks.Count];
             foreach (Block block in sapi.World.Blocks)
             {

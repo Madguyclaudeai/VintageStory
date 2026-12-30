@@ -52,7 +52,7 @@ namespace NewClimates.Features
 
         void Init()
         {
-            rand = new LCGRandom(sapi.WorldManager.Seed + 71400);
+            rand = new LCGRandom(sapi.WorldManager.SeedWorldgen + 71400);
             entries = new Dictionary<ClimateDef, Entry[]>();
             foreach (var def in gen.Climates) entries[def] = def.Features.Select((f, i) => Make(f, def.Code, i)).Where(e => e != null).ToArray();
             giantTree = Make(new FeatureDef
@@ -75,7 +75,7 @@ namespace NewClimates.Features
             {
                 Def = f, Build = build, Name = climate + "/" + f.Type,
                 Blocks = new FeatureBlocks(f, sapi, Mod.Logger, climate),
-                Noise = NormalizedSimplexNoise.FromDefaultOctaves(2, 1.0 / f.Scale, 0.5, sapi.WorldManager.Seed + climate.GetHashCodeStable() + index * 17)
+                Noise = NormalizedSimplexNoise.FromDefaultOctaves(2, 1.0 / f.Scale, 0.5, sapi.WorldManager.SeedWorldgen + climate.GetHashCodeStable() + index * 17)
             };
         }
 

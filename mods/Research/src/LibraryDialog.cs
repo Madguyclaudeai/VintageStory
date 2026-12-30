@@ -31,7 +31,7 @@ namespace Research
         public LibraryDialog(ICoreClientAPI capi, ResearchContent content, Action<StudyPacket> study) : this(capi, content, study, new Shelf()) { }
 
         LibraryDialog(ICoreClientAPI capi, ResearchContent content, Action<StudyPacket> study, Shelf shelf)
-            : base(capi, () => LibraryPages.Create(capi, content, shelf.Open))
+            : base(capi, () => LibraryPages.Create(capi, content, shelf.Open).ToList<IFlatListItem>())
         {
             this.shelf = shelf;
             this.study = study;

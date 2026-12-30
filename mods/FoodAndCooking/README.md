@@ -1,6 +1,8 @@
 # Food and cooking
 
-Better meals for Vintage Story 1.22.7. Works on its own; no other mod needed. Food only ever gives bonuses, it never punishes eating the same thing.
+> **0.6.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.5.0.
+
+Better meals for Vintage Story 1.23.0-pre.5. Works on its own; no other mod needed. Food only ever gives bonuses, it never punishes eating the same thing.
 
 - **Meal perks.** A meal gives up to two perks for 8 in-game hours, three at a time. More different ingredients (3, then 5) and seasoning each add a level.
 - **Dishes.** Every different dish counts towards lasting bonuses, at 5, 10, 16, 24, 32 and 45 dishes. `/food` or P shows both; with the Research mod installed, P opens them as a tab of its journal.

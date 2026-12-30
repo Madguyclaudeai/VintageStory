@@ -4,12 +4,12 @@
   "name": "Food and Cooking",
   "description": "Good, varied meals give perks. A prep table chops, mixes, seasons, fills and marinates; a pan and a spit cook over the firepit, several foods side by side; a hanging rack dries and smokes. Nothing here punishes eating the same thing.",
   "authors": ["Ginest"],
-  "version": "0.5.0",
+  "version": "0.6.0",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,
   "dependencies": {
-    "game": "1.22.7",
+    "game": "1.23.0-pre.5",
     "survival": ""
   }
 }

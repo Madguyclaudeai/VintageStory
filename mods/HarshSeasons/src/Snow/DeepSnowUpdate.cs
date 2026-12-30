@@ -61,7 +61,7 @@ namespace HarshSeasons
             mapHeight = api.World.BlockAccessor.MapSizeY;
             for (int i = 1; i < BlockLayers; i++) snow[i] = api.World.GetBlock(new AssetLocation("snowlayer-" + i));
             snow[0] = api.World.GetBlock(0);
-            snow[BlockLayers] = api.World.GetBlock(new AssetLocation("snowblock"));
+            snow[BlockLayers] = api.World.GetBlock(new AssetLocation("meltablesnowblock"));
         }
 
         /// <summary>Whether this column has, or could get, more snow than vanilla handles.</summary>
@@ -109,6 +109,7 @@ namespace HarshSeasons
                 ground = SolidAt(x, --y, z);
             }
             if (missingChunk) return;
+            if (ground is BlockSnow) return; // Built by a player, so it stays
 
             var groundPos = new BlockPos(x, y, z, 0);
             bool onPlant = layers == 0 && IsBuryable(ground);
@@ -229,7 +230,8 @@ namespace HarshSeasons
 
         private static int ColumnKey(int x, int y, int z) => (y * Size + z % Size) * Size + x % Size;
 
-        private static bool IsSnow(Block block) => block is BlockSnowLayer || block is BlockSnow;
+        /// <summary>Snow that fell. The game's other snow block, which players build with, stays.</summary>
+        private static bool IsSnow(Block block) => block is BlockSnowLayer || block is BlockSnow { SnowAccumAffected: true };
 
         /// <summary>One block tall plants without anything stored in them, which can safely be put back later.</summary>
         public static bool IsBuryable(Block block)

@@ -70,7 +70,8 @@ namespace GeologyProspectingTest
                 ["get_LanguageCode"] = _ => "en",
                 ["get_Groups"] = _ => Groups,
                 ["GetGroups"] = _ => Groups,
-                ["get_ConnectionState"] = _ => EnumClientState.Playing,
+                // The game's map only sends to real players
+                ["get_ConnectionState"] = _ => Environment.StackTrace.Contains("SendMapDataToClient") ? EnumClientState.Connected : EnumClientState.Playing,
                 ["get_WorldData"] = _ => mode,
                 ["get_Entity"] = _ => Entity,
                 ["get_InventoryManager"] = _ => inventory,

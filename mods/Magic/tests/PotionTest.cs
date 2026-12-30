@@ -151,6 +151,7 @@ namespace MagicTest
             }
             var enemy = sapi.World.ClassRegistry.CreateEntity(sapi.World.EntityTypes.First(e => e.Code.Path.StartsWith("wolf")));
             enemy.Pos.SetPos(who.Pos.XYZ);
+            enemy.Initialize(sapi.World.EntityTypes.First(e => e.Code.Path.StartsWith("wolf")).Clone(), sapi, 0);
             float blow = Hurt(EnumDamageType.Injury, enemy), burn = Hurt(EnumDamageType.Fire, null);
 
             float walk = Stat("walkspeed");

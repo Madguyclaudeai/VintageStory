@@ -162,19 +162,6 @@ namespace ModularGear
             return !stack.Collectible.HasBehavior<CollectibleBehaviorSharpenable>() || modular.GetEdge(stack) < 0.9f;
         }
 
-        /// <summary>A plain right click grinds any worn tool; vanilla only reaches the wheel with shift and a sword.</summary>
-        [HarmonyPatch(typeof(BlockGrindingWheel), nameof(BlockGrindingWheel.OnBlockInteractStart))]
-        private static class WheelAcceptsTools
-        {
-            private static bool Prefix(BlockGrindingWheel __instance, IPlayer byPlayer, BlockSelection blockSel, ref bool __result)
-            {
-                if (!WantsWheel(byPlayer.InventoryManager.ActiveHotbarSlot?.Itemstack)) return true;
-
-                __result = __instance.GetBlockEntity<BlockEntityGrindingWheel>(blockSel.Position)?.OnInteractStart(byPlayer, blockSel) == true;
-                return false;
-            }
-        }
-
         [HarmonyPatch(typeof(BlockEntityGrindingWheel), "canBuff")]
         private static class WheelKnowsTools
         {
@@ -199,9 +186,9 @@ namespace ModularGear
             {
                 __state = null;
                 ICoreAPI api = __instance.Api;
-                if (api.Side != EnumAppSide.Server || __instance.PlayersGrinding.Count == 0) return true;
+                if (api.Side != EnumAppSide.Server || __instance.PlayersGrinding.Count == 0 || !__instance.HasGrindstone) return true;
 
-                float speed = Math.Abs(__instance.GetBehavior<Vintagestory.GameContent.Mechanics.BEBehaviorMPConsumer>()?.TrueSpeed ?? 0f);
+                float speed = Math.Abs(__instance.GetBehavior<Vintagestory.GameContent.Mechanics.BEBehaviorMPGrindingWheel>()?.CurrentSpeed ?? 0f);
                 foreach (string uid in __instance.PlayersGrinding.Keys.ToArray())
                 {
                     IPlayer player = api.World.PlayerByUid(uid);

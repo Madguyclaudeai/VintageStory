@@ -4,9 +4,9 @@
   "name": "Geology and Prospecting",
   "description": "Ore lies in veins, beds and pipes that follow the geology, and the prospecting pick reads the ore that is really there. Survey together: shared readings, survey stakes, sounding rods, core drills and assays.",
   "authors": ["Ginest"],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,
-  "dependencies": { "game": "1.22.7", "survival": "" }
+  "dependencies": { "game": "1.23.0-pre.5", "survival": "" }
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
+using Vintagestory.GameContent;
 
 namespace ModularGear
 {
@@ -56,33 +57,66 @@ namespace ModularGear
 
         /// <param name="covered">False if no armour was in the way at all.</param>
         /// <returns>The damage that gets through.</returns>
-        public float Apply(EnumBodyZone zone, float damage, int tier, out bool covered)
+        public float Apply(EnumBodyZone zone, float damage, DamageSource source, out bool covered)
         {
             ItemSlotArmor outer = PieceOver(zone);
             ItemSlot inner = GarmentUnder(zone);
             covered = outer != null || inner != null;
 
             bool inGap = outer != null && random.NextDouble() < GapOf(outer.Piece, outer.Itemstack, system.Tuning.FitOf(HarnessOf(worn)), system.Tuning);
-            if (outer != null && !inGap) damage = Layer(outer, outer.Piece.GetProtectionModifiers(outer), damage, tier, 1);
+            if (outer != null && !inGap) damage = Layer(outer, outer.Piece.GetProtectionModifiers(outer), damage, source, 1);
 
             if (inner != null && damage > 0)
             {
+                float share = outer != null && !inGap ? system.Tuning.UnderPlateShare : 1;
+                if (inner.Itemstack.Collectible.GetCollectibleInterface<ICustomArmor>() is { } layered) return LayeredSuit(inner, layered, damage, source, share);
+
                 GarmentStats garment = system.GetGarment(inner.Itemstack.Collectible);
-                ProtectionModifiers guard = StatsOf(inner.Itemstack.Collectible).GetProtectionModifiers(inner);
+                IProtectionModifiers guard = StatsOf(inner.Itemstack.Collectible).GetProtectionModifiers(inner);
                 if (garment?.Mail != null && (inGap || ArmorZones.CoversPair(garment.MailZones, zone)))
                 {
                     guard = system.ProtectionOf(garment.Mail) ?? guard;
                 }
-                damage = Layer(inner, guard, damage, tier, outer != null && !inGap ? system.Tuning.UnderPlateShare : 1);
+                damage = Layer(inner, guard, damage, source, share);
             }
             return damage;
         }
 
-        /// <summary>The vanilla formula, with a share for the second layer and for armour that is worn out.</summary>
-        private float Layer(ItemSlot slot, ProtectionModifiers guard, float damage, int tier, float share)
+        /// <summary>A suit from the game's armour stand is made of bits, and picks the one that was hit by itself.</summary>
+        private float LayeredSuit(ItemSlot slot, ICustomArmor suit, float damage, DamageSource source, float share)
         {
+            IProtectionModifiers guard = suit.GetProtectionModifiers(slot, out string bit);
             if (guard == null) return damage;
 
+            float left = Share(guard, damage, source, share, out float wear);
+            if (wearer != null) suit.DamageArmor(wearer.World, wearer, slot, GameMath.RoundRandom(random, wear), bit);
+            return left;
+        }
+
+        /// <summary>What the game's own rules let through, if the armour counts for only a share.</summary>
+        private float Share(IProtectionModifiers guard, float damage, DamageSource source, float share, out float wear)
+        {
+            float through = damage;
+            guard.Apply(ref through, out int loss, wearer, source);
+            wear = loss * share;
+            return damage - (damage - through) * share;
+        }
+
+        /// <summary>The vanilla formula, with a share for the second layer and for armour that is worn out.</summary>
+        private float Layer(ItemSlot slot, IProtectionModifiers modifiers, float damage, DamageSource source, float share)
+        {
+            if (modifiers == null) return damage;
+            if (modifiers is not LegacyProtectionModifiers guard)
+            {
+                // Armour that is rated for each kind of attack
+                int durability = slot.Itemstack.Collectible.GetRemainingDurability(slot.Itemstack);
+                if (durability <= 0) share *= system.Tuning.BatteredProtection;
+                float after = Share(modifiers, damage, source, share, out float loss);
+                Wear(slot, durability, GameMath.RoundRandom(random, loss));
+                return after;
+            }
+
+            int tier = source.DamageTier;
             float flat = guard.FlatDamageReduction;
             float percent = guard.RelativeProtection;
             for (int i = 1; i <= tier; i++)

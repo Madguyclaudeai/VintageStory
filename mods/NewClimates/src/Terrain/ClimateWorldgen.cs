@@ -129,7 +129,7 @@ namespace NewClimates.Terrain
             {
                 if (Regions != null) return true;
                 if (!routing.EnsureReady()) return false;
-                long seed = sapi.WorldManager.Seed;
+                long seed = sapi.WorldManager.SeedWorldgen;
                 var terrain = routing.Terrain;
                 sea = terrain.SeaLevel;
                 rockId = GlobalConfig.GetInstance(sapi).defaultRockId;

@@ -576,8 +576,8 @@
           "minQuantity": 1,
           "maxQuantity": 1,
           "codes": [
-            "game:blade-falx-tinbronze",
-            "game:blade-falx-blackbronze"
+            "game:blade-short-tinbronze",
+            "game:blade-short-blackbronze"
           ]
         },
         {

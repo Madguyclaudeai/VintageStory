@@ -69,7 +69,7 @@ namespace OverhaulCore.Planet
             var rgb = PlanetRenderer.Draw(planet, w, h, mode, x0, z0, x1, z1, radius <= 0);
             PlanetRenderer.Mark(rgb, w, h, (spawn.X - x0) * scale, (spawn.Z - z0) * scale, 0xD02020);
             if (args.Caller.Player != null) PlanetRenderer.Mark(rgb, w, h, (here.X - x0) * scale, (here.Z - z0) * scale, 0xFFD820);
-            string file = Path.Combine(sapi.GetOrCreateDataPath("PlanetMaps"), string.Format("{0}-{1}{2}.png", sapi.World.Seed, mode.ToString().ToLowerInvariant(),
+            string file = Path.Combine(sapi.GetOrCreateDataPath("PlanetMaps"), string.Format("{0}-{1}{2}.png", sapi.World.SeedWorldgen, mode.ToString().ToLowerInvariant(),
                 radius > 0 ? string.Format("-{0}-{1}-r{2}", here.X, here.Z, radius) : ""));
             File.WriteAllBytes(file, PngWriter.Encode(w, h, rgb));
             return Say(sapi, string.Format("Map drawn in {0} ms: {1}{2}", watch.ElapsedMilliseconds, file,

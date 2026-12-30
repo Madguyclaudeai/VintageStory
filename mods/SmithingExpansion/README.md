@@ -1,8 +1,10 @@
 # Smithing Expansion
 
-Vintage Story 1.22.7. Works on its own; no other mod needed.
+> **0.3.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.2.1.
 
-- **Large bellows** (a vanilla block that did nothing and couldn't be crafted): set it against a forge or bloomery, with a wooden linkage arm below and behind it (also craftable now). It blows for as long as the axle turns. The faster the axle, the hotter the forge and the quicker the bloomery.
+Vintage Story 1.23.0-pre.5. Works on its own; no other mod needed.
+
+- **Large bellows**: set it against a forge or bloomery, with a wooden linkage arm below and behind it. It blows for as long as the axle turns. The faster the axle, the hotter the forge and the quicker the bloomery.
 - **Rolling mill:** hot ingots become plates, rods or nails and strips. Needs an axle.
 - **Wire drawing bench:** metal rods become wire, cranked by hand or driven by an axle. Wire is cut into mail rings, and rings are linked into chain.
 - **Blast furnace:** a hearth with three shaft blocks on top smelts iron ore, charcoal or coke, and lime or limestone into cast iron and slag, for as long as bellows blow. It takes less ore than a bloomery but needs iron parts to build. Slag makes bricks.

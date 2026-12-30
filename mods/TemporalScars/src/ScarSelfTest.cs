@@ -97,7 +97,7 @@ namespace TemporalScars
 
         private void Layout()
         {
-            var again = new ScarPlanner(sapi.WorldManager.SaveGame.Seed, scars.Config, sapi.WorldManager.MapSizeX, sapi.WorldManager.MapSizeZ);
+            var again = new ScarPlanner(sapi.WorldManager.SeedWorldgen, scars.Config, sapi.WorldManager.MapSizeX, sapi.WorldManager.MapSizeZ);
             int count = 0, cells = 0, differ = 0, outside = 0, close = 0, pockets = 0, missingKind = 0;
             int middle = again.ScarCell(sapi.WorldManager.MapSizeX / 2);
             var origins = new int[3];

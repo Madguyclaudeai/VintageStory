@@ -119,7 +119,7 @@ namespace Research
 
         public void SetNature(CreaturePacket packet) => (Creatures, Places) = (packet.Creatures ?? new(), packet.Places ?? new());
 
-        public void AddPages(List<GuiHandbookPage> pages)
+        public void AddPages(List<IFlatListItem> pages)
         {
             foreach (WikiTopic topic in Written.OrderBy(topic => topic.Title, StringComparer.CurrentCulture)) 
             {

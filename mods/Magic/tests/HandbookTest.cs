@@ -77,6 +77,7 @@ namespace MagicTest
 
             var all = sapi.World.Collectibles.SelectMany(c => c.GetHandBookStacks(capi) ?? new()).ToArray();
             sapi.ObjectCache["handbookallstacks"] = all;
+            foreach (string few in new[] { "handbookallcookingcontainers", "handbookallfuels", "handbookallmolds", "handbookallanvils" }) sapi.ObjectCache[few] = Array.Empty<ItemStack>();
             sapi.ObjectCache["handbookpierecipes"] = Array.Empty<CookingRecipe>();
             sapi.ObjectCache["handbookmealrecipes"] = sapi.GetCookingRecipes().ToArray();
 

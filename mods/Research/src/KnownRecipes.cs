@@ -154,7 +154,7 @@ namespace Research
             }
             foreach (KnappingRecipe recipe in api.GetKnappingRecipes()) Add("knapping", recipe, recipe.Output?.ResolvedItemStack, recipe.Ingredients);
             foreach (ClayFormingRecipe recipe in api.GetClayformingRecipes()) Add("clayforming", recipe, recipe.Output?.ResolvedItemStack, recipe.Ingredients);
-            foreach (SmithingRecipe recipe in api.GetSmithingRecipes()) Add("smithing", recipe, recipe.Output?.ResolvedItemStack, recipe.Ingredients, "anvil-*", Hammer);
+            foreach (SmithingRecipe recipe in api.GetSmithingRecipes()) Add("smithing", recipe, recipe.Output?.ResolvedItemStack, recipe.Ingredients, "anvil-" + recipe.AnvilType + "-*", Hammer);
             foreach (BarrelRecipe recipe in api.GetBarrelRecipes()) Add("barrel", recipe, recipe.Output?.ResolvedItemStack, recipe.Ingredients, "barrel");
 
             since = Enumerable.Repeat(double.PositiveInfinity, ingredients.Count).ToArray();
@@ -189,7 +189,7 @@ namespace Research
         public bool HasHeld(ItemStack stack) => held.ContainsKey(stack.Collectible) || (families.Of(stack.Collectible)?.Versions.Any(version => held.ContainsKey(version.Collectible)) ?? false);
 
         /// <summary>The game's own quick version of an ingredient leaves out how to match, and then fits nothing unless it names one thing.</summary>
-        static FastSearchCraftingRecipeIngredient Fast(CraftingRecipeIngredient ingredient) => new(ingredient) { MatchingType = ingredient.MatchingType, ResolvedItemStack = ingredient.ResolvedItemStack };
+        FastSearchCraftingRecipeIngredient Fast(CraftingRecipeIngredient ingredient) => new(ingredient, api.World) { MatchingType = ingredient.MatchingType, ResolvedItemStack = ingredient.ResolvedItemStack };
 
         public IReadOnlyList<KnownWay> All => Ways;
         public int PlaceCount { get { _ = Ways; return ingredients.Count; } }

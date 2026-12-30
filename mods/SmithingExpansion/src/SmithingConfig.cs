@@ -13,8 +13,6 @@ namespace SmithingExpansion
         /// <summary>A piece that breaks while quenching leaves a shattered head instead of nothing.</summary>
         public bool ShatteredHeads = true;
 
-        /// <summary>Air per real second from a large bellows at axle speed 1. A hand-pumped bellows gives about 0.15.</summary>
-        public float BellowsAirPerSecond = 0.35f;
         /// <summary>How much faster a bloomery burns through its charge with a large bellows at axle speed 1 (1 = twice as fast).</summary>
         public float BellowsBloomerySpeedup = 1f;
 

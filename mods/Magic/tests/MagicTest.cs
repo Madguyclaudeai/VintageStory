@@ -57,8 +57,8 @@ namespace MagicTest
             double x0 = sapi.World.DefaultSpawnPosition.X, z0 = sapi.World.DefaultSpawnPosition.Z;
 
             // Two planners asked in opposite order agree on everything.
-            var a = new LeyPlanner(sapi.WorldManager.Seed, config);
-            var b = new LeyPlanner(sapi.WorldManager.Seed, config);
+            var a = new LeyPlanner(sapi.WorldManager.SeedWorldgen, config);
+            var b = new LeyPlanner(sapi.WorldManager.SeedWorldgen, config);
             const int far = 30000;
             var all = a.NexusesBetween(x0 - far, z0 - far, x0 + far, z0 + far).ToList();
             var parts = new List<Nexus>();

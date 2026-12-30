@@ -62,7 +62,7 @@ namespace CavesOverhaul.Worldgen
 
         void LoadBlocks()
         {
-            seed = sapi.WorldManager.Seed + 90211;
+            seed = sapi.WorldManager.SeedWorldgen + 90211;
             patchNoise = NormalizedSimplexNoise.FromDefaultOctaves(2, 1 / 18.0, 0.5, seed);
             var blocks = sapi.World.Blocks;
             isRock = new bool[blocks.Count];

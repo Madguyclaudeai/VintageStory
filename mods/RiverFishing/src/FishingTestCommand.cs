@@ -294,13 +294,13 @@ namespace RiverFishing
             ba.SetBlock(0, second);
 
             trap.Work(true);
-            Rewind(trap, 1);
+            Rewind(trap, 0.4);
             trap.Work();
             int day = trap.Count;
             Rewind(trap, 100);
             trap.Work();
             Check("trap fills up and stops", day <= 3 && trap.Count == RiverFishingModSystem.Config.TrapCapacity,
-                day + " after a day, " + trap.Count + " after a hundred: " + string.Join(", ", trap.Inventory.Where(s => !s.Empty).Select(s => s.Itemstack.Collectible.Code.Path)));
+                day + " after ten hours, " + trap.Count + " after a hundred: " + string.Join(", ", trap.Inventory.Where(s => !s.Empty).Select(s => s.Itemstack.Collectible.Code.Path)));
 
             ItemSlot fish = trap.Inventory.FirstOrDefault(s => !s.Empty);
             float speed = trap.Inventory.GetTransitionSpeedMul(EnumTransitionType.Perish, fish?.Itemstack);

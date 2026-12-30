@@ -58,7 +58,7 @@ namespace TerrainOverhaul.Valleys
             land = api.ModLoader.GetModSystem<LandSystem>();
             routing = api.ModLoader.GetModSystem<RiverRouting>();
             structures = api.ModLoader.GetModSystem<ModSystemWorldGenStructures>();
-            Climate = new ValleyClimate(config, () => routing.Terrain, api.WorldManager.Seed, api.WorldManager.MapSizeY);
+            Climate = new ValleyClimate(config, () => routing.Terrain, api.WorldManager.SeedWorldgen, api.WorldManager.MapSizeY);
             if (config.Valleys) routing.Profile = Climate;
 
             api.Event.ChunkColumnGeneration(OnChunkColumnGen, EnumWorldGenPass.Terrain, "standard");
@@ -77,7 +77,7 @@ namespace TerrainOverhaul.Valleys
                 waterId = blocks.waterBlockId;
                 saltWaterId = blocks.saltWaterBlockId;
                 bool rivers = sapi.ModLoader.IsModEnabled("rivercurrents");
-                long seed = sapi.WorldManager.Seed;
+                long seed = sapi.WorldManager.SeedWorldgen;
                 Groundwater = new WaterTable(routing.Terrain, config, seed);
                 if (config.FedLakes) Hydro = new Hydrology(routing.Planner, routing.Terrain, config, seed, land.HasGroundwater && config.GroundwaterLakes ? Groundwater : null);
                 var made = new ValleyField(routing.Planner, routing.Terrain, Climate, Hydro, config, seed, rivers);

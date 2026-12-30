@@ -97,11 +97,11 @@ namespace TemporalScars
     [HarmonyPatch]
     public static class SeasonPatch
     {
-        public static MethodBase TargetMethod() => AccessTools.Method("Vintagestory.Common.GameCalendar:GetSeasonRel");
+        public static MethodBase TargetMethod() => AccessTools.Method("Vintagestory.Common.GameCalendar:GetSeasonRel", new[] { typeof(double), typeof(double) });
 
-        public static void Postfix(BlockPos pos, ref float __result)
+        public static void Postfix(double x, double z, ref float __result)
         {
-            var pocket = pos == null ? null : ScarSystem.Any?.PocketAt(pos.X, pos.Z);
+            var pocket = ScarSystem.Any?.PocketAt((int)x, (int)z);
             if (pocket != null) __result = pocket.LockedSeason;
         }
     }

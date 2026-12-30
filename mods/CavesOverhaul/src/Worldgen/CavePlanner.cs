@@ -35,7 +35,7 @@ namespace CavesOverhaul.Worldgen
             this.config = config;
             this.terrain = terrain;
             this.rock = rock;
-            seed = sapi.WorldManager.Seed + 77041L;
+            seed = sapi.WorldManager.SeedWorldgen + 77041L;
             sea = terrain.SeaLevel;
             worldHeight = sapi.WorldManager.MapSizeY;
             mapX = sapi.WorldManager.MapSizeX;

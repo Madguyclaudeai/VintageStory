@@ -12,7 +12,7 @@
   "gamemechanicinfo-prospecting": [ "game:prospectingpick-*" ],
   "gamemechanicinfo-temporalstability": [ "game:gear-temporal" ],
   "craftinginfo-armor": [ "game:armor-*" ],
-  "gamemechanicinfo-mechanicalpower": [ "game:woodenaxle-*", "game:windmillrotor-*", "game:sail*", "game:angledgears-*", "game:largegear*", "game:woodentoggle-*", "game:clutch-*", "game:transmission-*", "game:brake-*", "game:quern-*", "game:helvehammer*", "game:pulverizerframe*" ],
+  "gamemechanicinfo-mechanicalpower": [ "game:woodenaxle-*", "game:windmillrotor-*", "game:sail*", "game:angledgears-*", "game:largegear*", "game:woodentoggle-*", "game:clutch-*", "game:brakeframe-*", "game:metalbrakeframe-*", "game:quern-*", "game:helvehammer*", "game:pulverizerframe*" ],
   "gamemechanicinfo-steelmaking": [ "game:ingot-blistersteel", "game:ingot-steel", "game:stonecoffin*", "game:refractorybrick*" ],
   "craftinginfo-cokeoven": [ "game:coke", "game:cokeovendoor-*", "game:ore-bituminouscoal" ],
   "craftinginfo-cheese": [ "game:cheese-*", "game:rawcheese-*", "game:milkportion" ],

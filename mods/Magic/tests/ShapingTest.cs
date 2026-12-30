@@ -137,7 +137,7 @@ namespace MagicTest
             Check("it has no jumps", gap < 40, gap);
 
             // The same after a restart: the changes done again on a fresh plan.
-            var fresh = new LeyPlanner(sapi.WorldManager.Seed, sapi.ModLoader.GetModSystem<MagicModSystem>().Config);
+            var fresh = new LeyPlanner(sapi.WorldManager.SeedWorldgen, sapi.ModLoader.GetModSystem<MagicModSystem>().Config);
             shaping.Replay(fresh);
             var again = fresh.Find(line.Id, tx, tz);
             Check("a restart gives the same line", again != null && again.X.SequenceEqual(now.X) && again.Z.SequenceEqual(now.Z));

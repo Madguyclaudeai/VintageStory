@@ -285,6 +285,7 @@ namespace Research
         public override string CategoryCode => isPart ? PartCategory : WikiFamilies.CategoryPrefix + Family.Category;
         readonly bool isPart;
         public override bool IsDuplicate => false;
+        public override bool IsCraftable => Family.Versions.Any(stack => PageOf(stack).IsCraftable);
 
         WikiFamilyPage(ICoreClientAPI capi, WikiFamily family, Dictionary<string, GuiHandbookItemStackPage> pages, bool isPart) : base(capi, family.Versions[0])
         {
@@ -333,6 +334,10 @@ namespace Research
         public override void ComposePage(GuiComposer detailViewGui, ElementBounds textBounds, ItemStack[] allstacks, ActionConsumable<string> openDetailPageFor) =>
             Shown.ComposePage(detailViewGui, textBounds, allstacks, openDetailPageFor);
 
+        /// <summary>The game can put pages into groups that fold out. A family is such a group already.</summary>
+        public static IEnumerable<GuiHandbookPage> Flat(IEnumerable<IFlatListItem> items) =>
+            items.SelectMany(item => item is INestedListItemWithChildren group ? Flat(group.Children) : item is GuiHandbookPage page ? new[] { page } : Array.Empty<GuiHandbookPage>());
+
         /// <summary>Takes the game's pages out of the lists and puts one for each family in.</summary>
         public static List<GuiHandbookPage> Merge(ICoreClientAPI capi, List<GuiHandbookPage> pages, WikiFamilies families, System.Func<ItemStack, bool> hasOther)
         {
@@ -354,14 +359,15 @@ namespace Research
     [HarmonyPatch(typeof(ModSystemSurvivalHandbook), "onCreatePagesAsync")]
     static class HandbookPagesPatch
     {
-        static void Postfix(ref List<GuiHandbookPage> __result, ICoreClientAPI ___capi)
+        static void Postfix(ref List<IFlatListItem> __result, ICoreClientAPI ___capi)
         {
             ResearchClient client = ResearchSystem.Of(___capi)?.Client;
             if (client == null || ___capi.IsShuttingDown) return;
+            var pages = WikiFamilyPage.Flat(__result).ToList();
             // The pages that aren't about a thing, for the journal to share
-            client.WikiPages = __result.Where(page => page is not GuiHandbookItemStackPage && !page.IsDuplicate).ToList();
-            __result.InsertRange(0, GuidePage.Whole(___capi));
-            __result = WikiFamilyPage.Merge(___capi, __result, client.Families, client.Topics.HasCreature);
+            client.WikiPages = pages.Where(page => page is not GuiHandbookItemStackPage && !page.IsDuplicate).ToList();
+            pages.InsertRange(0, GuidePage.Whole(___capi));
+            __result = WikiFamilyPage.Merge(___capi, pages, client.Families, client.Topics.HasCreature).ToList<IFlatListItem>();
             client.Outdate();
         }
     }
@@ -370,25 +376,27 @@ namespace Research
     static class HandbookSearchPatch
     {
         /// <summary>A search goes through everything, whatever tab is open.</summary>
-        static void Prefix(GuiDialogHandbook __instance, string ___currentSearchText, ref string ___currentCatgoryCode, out string __state)
+        static void Prefix(GuiDialogHandbook __instance, string ___currentSearchText, ref string ___currentCatgoryCode, Stack<BrowseHistoryElement> ___browseHistory, out string __state)
         {
             string text = (___currentSearchText ?? "").ToSearchFriendly().ToLowerInvariant();
             WikiFamilyPage.SearchWords = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (__instance is GuiDialogSurvivalHandbook && WikiFamilyPage.SearchWords.Length == 0) ___currentCatgoryCode ??= HandbookTabsPatch.First;
+            if (__instance is GuiDialogSurvivalHandbook && WikiFamilyPage.SearchWords.Length == 0) ___currentCatgoryCode ??= HandbookTabsPatch.Listed(___browseHistory)?.CategoryCode ?? HandbookTabsPatch.First;
             __state = ___currentCatgoryCode;
             if (WikiFamilyPage.SearchWords.Length > 0 || __instance is JournalDialog || __state is WikiFamilies.AllBlocks or Bookmarks.Category) ___currentCatgoryCode = null;
         }
 
         /// <summary>Marks the tab whose pages are listed. The game doesn't when the tab was clicked next to an open page, or when a link starts a search.</summary>
-        static void Postfix(GuiDialogHandbook __instance, ICoreClientAPI ___capi, GuiTab[] ___tabs, GuiComposer ___overviewGui, List<IFlatListItem> ___shownHandbookPages, double ___listHeight, ref string ___currentCatgoryCode, string __state)
+        static void Postfix(GuiDialogHandbook __instance, ICoreClientAPI ___capi, GuiTab[] ___tabs, GuiComposer ___overviewGui, List<IFlatListItem> ___shownHandbookListItems, double ___listHeight, ref string ___currentCatgoryCode, Stack<BrowseHistoryElement> ___browseHistory, string __state)
         {
             ___currentCatgoryCode = __state;
             bool searching = WikiFamilyPage.SearchWords.Length > 0;
             if (!searching) (__instance as JournalDialog)?.Narrow();
+            // The game takes the tab from here when it makes the window anew
+            if (!searching && __instance is GuiDialogSurvivalHandbook && HandbookTabsPatch.Listed(___browseHistory) is BrowseHistoryElement at) at.CategoryCode = __state;
             if (!searching && __instance is GuiDialogSurvivalHandbook && __state is WikiFamilies.AllBlocks or Bookmarks.Category)
             {
-                ___shownHandbookPages.RemoveAll(page => __state == Bookmarks.Category ? ResearchSystem.Of(___capi)?.Client?.Bookmarks.Has((GuiHandbookPage)page) != true : !WikiFamilies.IsIn((GuiHandbookPage)page, __state));
-                if (___overviewGui?.GetFlatList("stacklist") is GuiElementFlatList list)
+                ___shownHandbookListItems.RemoveAll(page => __state == Bookmarks.Category ? ResearchSystem.Of(___capi)?.Client?.Bookmarks.Has((GuiHandbookPage)page) != true : !WikiFamilies.IsIn((GuiHandbookPage)page, __state));
+                if (___overviewGui?.GetNestedList("stacklist") is GuiElementNestedList list)
                 {
                     list.CalcTotalHeight();
                     ___overviewGui.GetScrollbar("scrollbar").SetHeights((float)___listHeight, (float)list.insideBounds.fixedHeight);
@@ -400,16 +408,49 @@ namespace Research
         }
     }
 
-    [HarmonyPatch(typeof(GuiDialogHandbook), nameof(GuiDialogHandbook.selectTab))]
+    [HarmonyPatch(typeof(GuiDialogHandbook), nameof(GuiDialogHandbook.SelectTab))]
     static class HandbookSelectPatch
     {
-        /// <summary>A click on a tab ends a search, and opens the group that the tab is in.</summary>
-        static void Postfix(GuiDialogHandbook __instance, ref string ___currentSearchText)
+        /// <summary>A click on a tab ends a search, and opens the group that the tab is in. A search also selects tabs, which has to leave its words alone.</summary>
+        static void Prefix(GuiDialogHandbook __instance, string code, ref string ___currentSearchText, Stack<BrowseHistoryElement> ___browseHistory, out bool __state)
         {
-            if (__instance is not GuiDialogSurvivalHandbook) return;
-            ___currentSearchText = null;
-            __instance.initOverviewGui();
-            __instance.FilterItems();
+            __state = __instance is GuiDialogSurvivalHandbook && code != null && !HandbookLinkPatch.Searching;
+            if (!__state) return;
+            ___currentSearchText = "";
+            if (HandbookTabsPatch.Listed(___browseHistory) is not BrowseHistoryElement at) return;
+            at.SearchText = "";
+            at.FilterRegex = null;
+            at.PosY = 0;
+        }
+
+        static void Postfix(GuiDialogHandbook __instance, bool __state)
+        {
+            if (__state) __instance.initOverviewGui();
+        }
+    }
+
+    [HarmonyPatch(typeof(GuiDialogHandbook), nameof(GuiDialogHandbook.Search))]
+    static class HandbookLinkPatch
+    {
+        /// <summary>Whether the handbook is starting a search.</summary>
+        public static bool Searching { get; private set; }
+        static void Prefix() => Searching = true;
+        static void Finalizer() => Searching = false;
+    }
+
+    [HarmonyPatch(typeof(GuiDialogHandbook), nameof(GuiDialogHandbook.initOverviewGui))]
+    static class HandbookStartPatch
+    {
+        /// <summary>Opens on the tab that was open last, whose pages are still listed.</summary>
+        static void Prefix(GuiDialogHandbook __instance, string ___currentCatgoryCode, Stack<BrowseHistoryElement> ___browseHistory)
+        {
+            if (__instance is GuiDialogSurvivalHandbook && ___browseHistory.Count == 0) ___browseHistory.Push(new BrowseHistoryElement { SearchText = "", CategoryCode = ___currentCatgoryCode });
+        }
+
+        /// <summary>A search goes through everything.</summary>
+        static void Postfix(GuiDialogHandbook __instance, GuiTab[] ___tabs, string ___currentSearchText)
+        {
+            if (__instance is GuiDialogSurvivalHandbook && !string.IsNullOrWhiteSpace(___currentSearchText)) foreach (GuiTab tab in ___tabs) tab.Active = false;
         }
     }
 
@@ -436,6 +477,9 @@ namespace Research
         public const string First = "guide";
         /// <summary>Stands before the names of what is inside a group.</summary>
         public const string Inside = "•  ";
+
+        /// <summary>The entry of the list in the handbook's history, if that is what is open.</summary>
+        public static BrowseHistoryElement Listed(Stack<BrowseHistoryElement> history) => history.Count > 0 && history.Peek().Page == null ? history.Peek() : null;
 
         static void Postfix(ICoreClientAPI ___capi, ref GuiTab[] __result, ref int curTab, List<string> ___categoryCodes, string ___currentCatgoryCode)
         {

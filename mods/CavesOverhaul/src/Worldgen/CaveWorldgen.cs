@@ -107,7 +107,7 @@ namespace CavesOverhaul.Worldgen
                 if (rock == null) return false;
                 Rock = rock;
                 Terrain = routing.Terrain;
-                wallNoise = NormalizedSimplexNoise.FromDefaultOctaves(2, 1 / 11.0, 0.6, sapi.WorldManager.Seed + 4177);
+                wallNoise = NormalizedSimplexNoise.FromDefaultOctaves(2, 1 / 11.0, 0.6, sapi.WorldManager.SeedWorldgen + 4177);
                 Planner = new CavePlanner(sapi, config, Terrain, rock);
                 return true;
             }

@@ -433,7 +433,7 @@ namespace RiverCurrents
 
         double Hash01(long key, long day, int salt)
         {
-            ulong h = (ulong)sapi.World.Seed * 0x9E3779B97F4A7C15UL ^ (ulong)key * 0xC2B2AE3D27D4EB4FUL ^ (ulong)(day * 0x165667B19E3779F9L) ^ (ulong)salt * 0x27D4EB2F165667C5UL;
+            ulong h = (ulong)sapi.World.SeedWorldgen * 0x9E3779B97F4A7C15UL ^ (ulong)key * 0xC2B2AE3D27D4EB4FUL ^ (ulong)(day * 0x165667B19E3779F9L) ^ (ulong)salt * 0x27D4EB2F165667C5UL;
             h ^= h >> 33; h *= 0xff51afd7ed558ccdUL; h ^= h >> 33; h *= 0xc4ceb9fe1a85ec53UL; h ^= h >> 33;
             return (h >> 11) / (double)(1UL << 53);
         }

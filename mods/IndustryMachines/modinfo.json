@@ -4,12 +4,12 @@
   "name": "Industry Machines",
   "description": "A hand-worked spinning wheel and loom. Shear sheep for wool, spin yarn, twine and rope, and weave linen, sailcloth, wool cloth and patterned cloth. Working by hand in the crafting grid still works; the machines get more out of the same fibre.",
   "authors": ["Ginest"],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,
   "dependencies": {
-    "game": "1.22.7",
+    "game": "1.23.0-pre.5",
     "survival": ""
   }
 }

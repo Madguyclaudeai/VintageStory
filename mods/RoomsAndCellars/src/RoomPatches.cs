@@ -138,11 +138,7 @@ namespace RoomsAndCellars
         /// <summary>The game multiplies its rate by this to undo another factor.</summary>
         private const float GameOffset = 4f;
 
-        public static IEnumerable<System.Reflection.MethodBase> TargetMethods()
-        {
-            yield return AccessTools.Method(typeof(BlockEntityShelf), "Inv_OnAcquireTransitionSpeed");
-            yield return AccessTools.Method(typeof(BEBehaviorDisplay), "Inv_OnAcquireTransitionSpeed");
-        }
+        public static System.Reflection.MethodBase TargetMethod() => AccessTools.Method(typeof(BEBehaviorDisplay), "Inv_OnAcquireTransitionSpeed");
 
         public static void Postfix(object __instance, EnumTransitionType transType, ref float __result)
         {

@@ -1,3 +1,4 @@
+using System;
 using HarmonyLib;
 using Vintagestory.API.Common;
 using Vintagestory.API.Datastructures;
@@ -8,7 +9,7 @@ using Vintagestory.GameContent.Mechanics;
 namespace SmithingExpansion
 {
     /// <summary>
-    /// Vanilla's large bellows moves with the axle arm below and behind it, but blows no air. This adds the air.
+    /// The game's large bellows blow air into a forge by themselves, but do nothing for a bloomery. This makes it burn faster.
     /// </summary>
     public class BEBehaviorPoweredBellows : BlockEntityBehavior
     {
@@ -23,13 +24,14 @@ namespace SmithingExpansion
 
         private BlockFacing Facing => BlockFacing.FromCode(Block.Variant["side"]);
 
+        /// <summary>How fast the axle arm at the other end of the linkage turns.</summary>
         public float Speed
         {
             get
             {
-                BlockPos arm = Pos.DownCopy().Add(Facing.Opposite);
-                var consumer = Api.World.BlockAccessor.GetBlockEntity(arm)?.GetBehavior<BEBehaviorMPConsumer>();
-                return consumer?.TrueSpeed ?? 0;
+                if (Blockentity is not ILinkageEndpoint endpoint) return 0;
+                var drive = Api.ModLoader.GetModSystem<ModSystemLinkage>().GetConnectedEndpoint(endpoint) as ILinkageProducer;
+                return drive?.Network == null ? 0 : Math.Abs(drive.LinkageSpeed);
             }
         }
 
@@ -37,8 +39,7 @@ namespace SmithingExpansion
         {
             base.Initialize(api, properties);
             lastTotalDays = api.World.Calendar.TotalDays;
-            // On both sides: the forge works out its heat on the server and its sparks and glow on the client.
-            Blockentity.RegisterGameTickListener(Blow, 250);
+            if (api.Side == EnumAppSide.Server) Blockentity.RegisterGameTickListener(Blow, 250);
         }
 
         private void Blow(float dt)
@@ -49,17 +50,10 @@ namespace SmithingExpansion
             float speed = Speed;
             if (speed < MinSpeed) return;
 
-            SmithingConfig config = SmithingExpansionModSystem.ConfigFor(Api);
-            BlockPos target = Pos.AddCopy(Facing);
-            BlockEntity fire = Api.World.BlockAccessor.GetBlockEntity(target);
-
-            if (fire is BlockEntityBloomery { IsBurning: true } bloomery)
+            if (Api.World.BlockAccessor.GetBlockEntity(Pos.AddCopy(Facing)) is BlockEntityBloomery { IsBurning: true } bloomery)
             {
-                burningUntil(bloomery) -= days * speed * config.BellowsBloomerySpeedup;
-                return;
+                burningUntil(bloomery) -= days * speed * SmithingExpansionModSystem.ConfigFor(Api).BellowsBloomerySpeedup;
             }
-            Api.World.BlockAccessor.GetBlock(target).GetInterface<IBellowsAirReceiver>(Api.World, target)
-                ?.BlowAirInto(Api.World, target, config.BellowsAirPerSecond * speed * dt, Facing);
         }
     }
 }

@@ -3,6 +3,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text;
 using HarmonyLib;
+using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Config;
@@ -41,7 +42,6 @@ namespace RiverTravel
                 return;
             }
 
-            Vec3d motion = __instance.Pos.Motion;
             if (!Occupied(__instance))
             {
                 drift.Speed.Set(0, 0, 0);
@@ -51,21 +51,39 @@ namespace RiverTravel
             drift.Anchor = null;
 
             Vec3d push = RiverWater.PushUnder(__instance);
-            Vec3d target = RiverWater.DriftSpeed(push).Mul(RiverTravelModSystem.CurrentStrength(__instance.World));
-            double ease = Math.Min(1, dt / EaseSeconds);
-            drift.Speed.X += (target.X - drift.Speed.X) * ease;
-            drift.Speed.Z += (target.Z - drift.Speed.Z) * ease;
-
-            // Paddling has just set the motion afresh. A boat that was never paddled keeps last tick's instead.
-            if (__instance.ForwardSpeed == 0) motion.X = motion.Z = 0;
-            motion.X += drift.Speed.X / MotionPerSecond;
-            motion.Z += drift.Speed.Z / MotionPerSecond;
+            if (MovedHere(__instance)) Carry(__instance, push, dt);
 
             if (__instance.World.Side != EnumAppSide.Server) return;
             drift.SinceHullCheck += dt;
             if (drift.SinceHullCheck < 1) return;
             if (RiverWater.Strength(push) >= RiverWater.RapidsPush) Rapids.Batter(__instance, drift.SinceHullCheck);
             drift.SinceHullCheck = 0;
+        }
+
+        /// <summary>
+        /// Since game 1.23 only the rower's own game moves a boat, and the server only one that nobody steers.
+        /// Anywhere else the motion isn't set afresh, so adding to it would pile up.
+        /// </summary>
+        private static bool MovedHere(EntityBoat boat)
+        {
+            Entity rower = boat.GetBehavior<EntityBehaviorSeatable>().Controller;
+            return boat.World is IClientWorldAccessor client ? rower == client.Player.Entity : rower == null;
+        }
+
+        /// <summary>Adds the current to the motion that paddling has just set.</summary>
+        internal static void Carry(EntityBoat boat, Vec3d push, float dt)
+        {
+            Drift drift = Drifts.GetOrCreateValue(boat);
+            Vec3d target = RiverWater.DriftSpeed(push).Mul(RiverTravelModSystem.CurrentStrength(boat.World));
+            double ease = Math.Min(1, dt / EaseSeconds);
+            drift.Speed.X += (target.X - drift.Speed.X) * ease;
+            drift.Speed.Z += (target.Z - drift.Speed.Z) * ease;
+
+            // A boat that was never paddled still has last tick's motion.
+            Vec3d motion = boat.Pos.Motion;
+            if (boat.ForwardSpeed == 0) motion.X = motion.Z = 0;
+            motion.X += drift.Speed.X / MotionPerSecond;
+            motion.Z += drift.Speed.Z / MotionPerSecond;
         }
 
         /// <summary>

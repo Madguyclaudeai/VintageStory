@@ -69,7 +69,7 @@ namespace Magic.Worldgen
             structures?.RegisterProvider(new NexusGuard(this));
             api.Event.SaveGameLoaded += () =>
             {
-                Planner = new LeyPlanner(api.WorldManager.Seed, config);
+                Planner = new LeyPlanner(api.WorldManager.SeedWorldgen, config);
                 var data = api.WorldManager.SaveGame.GetData(SitesKey);
                 if (data != null) lock (sites) sites = SerializerUtil.Deserialize<Dictionary<long, NexusSite>>(data);
             };

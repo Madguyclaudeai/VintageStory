@@ -36,7 +36,8 @@ namespace FoodAndCooking
         /// <summary>The slots whose whole content can be cooked where it is.</summary>
         public static List<ItemSlot> CookableSlots(IWorldAccessor world, IEnumerable<ItemSlot> slots)
         {
-            return slots.Where(s => Cooked(world, s.Itemstack) is ItemStack cooked && s.StackSize * cooked.StackSize <= cooked.Collectible.MaxStackSize).ToList();
+            // Cooked fish stack less high than raw ones. What already lies in one slot may stay together there.
+            return slots.Where(s => Cooked(world, s.Itemstack) is ItemStack cooked && (cooked.StackSize == 1 || s.StackSize * cooked.StackSize <= cooked.Collectible.MaxStackSize)).ToList();
         }
 
         public static float Seconds(IWorldAccessor world, ItemSlot slot) => Props(world, slot.Itemstack).MeltingDuration;

@@ -53,7 +53,7 @@ namespace ModularGear
 
         private float Hit(IInventory worn, EnumBodyZone zone, float damage, int tier, double roll = 0.99)
         {
-            return new ArmorHit(system, worn, null, new FixedRandom(roll)).Apply(zone, damage, tier, out _);
+            return new ArmorHit(system, worn, null, new FixedRandom(roll)).Apply(zone, damage, new DamageSource { DamageTier = tier, Type = EnumDamageType.BluntAttack }, out _);
         }
 
         private InventoryCharacter Wearing(params string[] suits)
@@ -112,7 +112,7 @@ namespace ModularGear
             foreach (ItemArmorPiece item in api.World.Items.OfType<ItemArmorPiece>().Where(i => i.Code != null))
             {
                 ItemSlot slot = new DummySlot(new ItemStack(item));
-                ProtectionModifiers guard = item.GetProtectionModifiers(slot);
+                var guard = item.GetProtectionModifiers(slot) as LegacyProtectionModifiers;
                 bool slots = Enum.GetValues<EnumArmorSlot>().Any(s => item.Fits(s) && item.ZonesIn(s).Length > 0);
                 check(guard?.RelativeProtection > 0 && item.GetStatModifiers(slot) != null && item.Durability > 20 && slots, item.Code + " has stats and a slot");
                 check(ArmorShapes.Build(api, item, EnumBodySide.Left).Elements.Length > 0 && ArmorShapes.Build(api, item, EnumBodySide.Right).Elements.Length > 0, item.Code + " has a shape");
@@ -223,7 +223,7 @@ namespace ModularGear
             foreach (string construction in new[] { "plate", "scale", "brigandine" })
             {
                 string[] suit = new[] { "head", "body", "legs" }.Select(p => $"game:armor-{p}-{construction}-iron").ToArray();
-                ProtectionModifiers vanilla = system.ProtectionOf(new AssetLocation(suit[1]));
+                var vanilla = (LegacyProtectionModifiers)system.ProtectionOf(new AssetLocation(suit[1]));
                 float before = (10 - vanilla.FlatDamageReduction) * (1 - vanilla.RelativeProtection);
 
                 double after = 0;

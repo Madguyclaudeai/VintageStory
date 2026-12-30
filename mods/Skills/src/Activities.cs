@@ -190,9 +190,13 @@ namespace Skills
         }
     }
 
-    [HarmonyPatch(typeof(BlockEntityBarrel), nameof(BlockEntityBarrel.OnReceivedClientPacket))]
+    [HarmonyPatch]
     static class BarrelPatch
     {
+        // The game has a newer and an older form of this method. The barrel only has its own version of one of them.
+        internal static System.Reflection.MethodBase TargetMethod() =>
+            AccessTools.GetDeclaredMethods(typeof(BlockEntityBarrel)).Single(method => method.Name == nameof(BlockEntityBarrel.OnReceivedClientPacket));
+
         static void Prefix(BlockEntityBarrel __instance, out bool __state) => __state = __instance.Sealed;
 
         static void Postfix(BlockEntityBarrel __instance, IPlayer player, bool __state)

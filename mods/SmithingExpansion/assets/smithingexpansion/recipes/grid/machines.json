@@ -1,4 +1,3 @@
-// The last one is for vanilla's linkage arm, which works the large bellows and has no recipe of its own.
 // Keep comments out of the list itself: the game reads each one as a broken recipe.
 [
 	{
@@ -25,17 +24,5 @@
 		width: 3,
 		height: 2,
 		output: { type: "block", code: "smithingexpansion:drawbench-north", quantity: 1 }
-	},
-	{
-		ingredientPattern: "HAP,_NP",
-		ingredients: {
-			"H": { type: "item", tags: ["tool-hammer"], isTool: true, toolDurabilityCost: 10 },
-			"A": { type: "block", code: "game:woodenaxle-ud" },
-			"P": { type: "item", code: "game:plank-*", quantity: 2 },
-			"N": { type: "item", code: "game:metalnailsandstrips-*", quantity: 1 }
-		},
-		width: 3,
-		height: 2,
-		output: { type: "block", code: "game:axlearm-wood-north", quantity: 1 }
 	}
 ]

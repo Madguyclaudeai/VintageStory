@@ -217,11 +217,12 @@ namespace Research
         [HarmonyPatch(typeof(GuiDialogWorldMap), "loadWorldPos")]
         static class PositionPatch
         {
-            static bool Prefix(GuiDialogWorldMap __instance, double mouseX, double mouseY, ref Vec3d worldPos)
+            static bool Prefix(GuiDialogWorldMap __instance, ICoreClientAPI ___capi, double mouseX, double mouseY, ref Vec3d worldPos)
             {
                 if (Of(__instance) == null || __instance.SingleComposer.GetElement("mapElem") is not GuiElementMap map) return true;
                 map.TranslateViewPosToWorldPos(new Vec2f((float)(mouseX - map.Bounds.absX), (float)(mouseY - map.Bounds.absY)), ref worldPos);
-                worldPos.Y++;
+                // As the game does since 1.23: no height where the land isn't loaded
+                worldPos.Y = ___capi.World.BlockAccessor.GetMapChunkAtBlockPos(worldPos.AsBlockPos) == null ? -1 : worldPos.Y + 1;
                 return false;
             }
         }

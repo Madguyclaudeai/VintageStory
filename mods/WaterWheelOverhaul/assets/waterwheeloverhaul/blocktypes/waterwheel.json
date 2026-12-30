@@ -15,11 +15,11 @@
 			requiresMinFlowSpeed: 0.5
 		} },
 		{ name: "RightClickConstructable", properties: {
-			brokenDropsRatio: 0.8,
+			brokenDropsRatio: 1,
 			stagesByType: {
 				// Bronze: same build as vanilla, but any wood will do.
 				"waterwheel-bronze-3m-*": [
-					{ addElements: [ "MainOrigin/ORIGIN1WoodShaft", "MainOrigin/ORIGIN2Hubs" ] },
+					{ addElements: [ "MainOrigin/ORIGIN2Hubs" ] },
 					{ requireStacks: [ { type: "block", name: "waterwheelbuilding-ingredient-supportbeams", code: "game:supportbeam-*", quantity: 16, storeWildCard: "wood" } ], addElements: ["MainOrigin/ORIGIN3Spokes"] },
 					{ requireStacks: [ { type: "item", code: "game:plank-{wood}", quantity: 48 }, { type: "item", code: "game:resin", quantity: 4 } ], addElements: ["MainOrigin/ORIGIN4Rims"] },
 					{ requireStacks: [ { type: "block", code: "game:supportbeam-{wood}", quantity: 16 }, { type: "item", code: "game:resin", quantity: 4 } ], addElements: ["MainOrigin/ORIGIN5Braces"] },
@@ -29,7 +29,7 @@
 				],
 				// Iron 3m: identical to the vanilla wheel.
 				"waterwheel-iron-3m-*": [
-					{ addElements: [ "MainOrigin/ORIGIN1WoodShaft", "MainOrigin/ORIGIN2Hubs" ] },
+					{ addElements: [ "MainOrigin/ORIGIN2Hubs" ] },
 					{ requireStacks: [ { type: "block", name: "waterwheelbuilding-ingredient-supportbeams", code: "game:supportbeam-*", allowedVariants: ["oak", "maple", "kapok", "redwood", "ebony", "walnut", "purpleheart"], quantity: 16, storeWildCard: "wood" } ], addElements: ["MainOrigin/ORIGIN3Spokes"] },
 					{ requireStacks: [ { type: "item", code: "game:plank-{wood}", quantity: 48 }, { type: "item", code: "game:resin", quantity: 4 } ], addElements: ["MainOrigin/ORIGIN4Rims"] },
 					{ requireStacks: [ { type: "block", code: "game:supportbeam-{wood}", quantity: 16 }, { type: "item", code: "game:resin", quantity: 4 } ], addElements: ["MainOrigin/ORIGIN5Braces"] },
@@ -39,7 +39,7 @@
 				],
 				// Iron 5m: vanilla quantities scaled by 5/3 and rounded.
 				"waterwheel-iron-5m-*": [
-					{ addElements: [ "MainOrigin/ORIGIN1WoodShaft", "MainOrigin/ORIGIN2Hubs" ] },
+					{ addElements: [ "MainOrigin/ORIGIN2Hubs" ] },
 					{ requireStacks: [ { type: "block", name: "waterwheelbuilding-ingredient-supportbeams", code: "game:supportbeam-*", allowedVariants: ["oak", "maple", "kapok", "redwood", "ebony", "walnut", "purpleheart"], quantity: 28, storeWildCard: "wood" } ], addElements: ["MainOrigin/ORIGIN3Spokes"] },
 					{ requireStacks: [ { type: "item", code: "game:plank-{wood}", quantity: 80 }, { type: "item", code: "game:resin", quantity: 7 } ], addElements: ["MainOrigin/ORIGIN4Rims"] },
 					{ requireStacks: [ { type: "block", code: "game:supportbeam-{wood}", quantity: 28 }, { type: "item", code: "game:resin", quantity: 7 } ], addElements: ["MainOrigin/ORIGIN5Braces"] },
@@ -51,7 +51,21 @@
 		} }
 	],
 	behaviors: [ { name: "HorizontalOrientable" }, { name: "BlockEntityInteract" } ],
+	collisionSelectionBoxes: [],
 	attributes: {
+		// What players and blocks bump into. Has to have the same element names as the shape of the wheel.
+		collisionShapeByType: {
+			"*-5m-*": { base: "waterwheeloverhaul:block/waterwheel5m-collision" },
+			"*": { base: "game:block/wood/mechanics/waterwheel3m-collision" }
+		},
+		mechanicalPower: {
+			rotationalInertiaByType: { "*-5m-*": 5, "*": 2 },
+			connectorFlags: "Cross"
+		},
+		// The game adds the shaft to every building stage by itself
+		shaftElements: {
+			wood: "MainOrigin/ORIGIN1WoodShaft/Woodshaft/*"
+		},
 		handbook: {
 			groupBy: ["waterwheel-{tier}-{size}-*"]
 		}
@@ -66,29 +80,36 @@
 	shapeByType: {
 		// The bronze wheel has its own shape file: the mechanical power renderer caches meshes by shape path,
 		// so sharing the vanilla path would draw it with iron textures once built.
-		"*-bronze-3m-north": { base: "waterwheeloverhaul:block/waterwheel3m-bronze", rotateY: 90, selectiveElements: ["MainOrigin/ORIGIN1WoodShaft/*", "MainOrigin/ORIGIN2Hubs/*"] },
-		"*-iron-3m-north": { base: "game:block/wood/mechanics/waterwheel3m", rotateY: 90, selectiveElements: ["MainOrigin/ORIGIN1WoodShaft/*", "MainOrigin/ORIGIN2Hubs/*"] },
-		"*-bronze-3m-east": { base: "waterwheeloverhaul:block/waterwheel3m-bronze", rotateY: 0, selectiveElements: ["MainOrigin/ORIGIN1WoodShaft/*", "MainOrigin/ORIGIN2Hubs/*"] },
-		"*-iron-3m-east": { base: "game:block/wood/mechanics/waterwheel3m", rotateY: 0, selectiveElements: ["MainOrigin/ORIGIN1WoodShaft/*", "MainOrigin/ORIGIN2Hubs/*"] },
-		"*-bronze-3m-south": { base: "waterwheeloverhaul:block/waterwheel3m-bronze", rotateY: 270, selectiveElements: ["MainOrigin/ORIGIN1WoodShaft/*", "MainOrigin/ORIGIN2Hubs/*"] },
-		"*-iron-3m-south": { base: "game:block/wood/mechanics/waterwheel3m", rotateY: 270, selectiveElements: ["MainOrigin/ORIGIN1WoodShaft/*", "MainOrigin/ORIGIN2Hubs/*"] },
-		"*-bronze-3m-west": { base: "waterwheeloverhaul:block/waterwheel3m-bronze", rotateY: 180, selectiveElements: ["MainOrigin/ORIGIN1WoodShaft/*", "MainOrigin/ORIGIN2Hubs/*"] },
-		"*-iron-3m-west": { base: "game:block/wood/mechanics/waterwheel3m", rotateY: 180, selectiveElements: ["MainOrigin/ORIGIN1WoodShaft/*", "MainOrigin/ORIGIN2Hubs/*"] },
-		"*-5m-north": { base: "waterwheeloverhaul:block/waterwheel5m", rotateY: 90, selectiveElements: ["MainOrigin/ORIGIN1WoodShaft/*", "MainOrigin/ORIGIN2Hubs/*"] },
-		"*-5m-east": { base: "waterwheeloverhaul:block/waterwheel5m", rotateY: 0, selectiveElements: ["MainOrigin/ORIGIN1WoodShaft/*", "MainOrigin/ORIGIN2Hubs/*"] },
-		"*-5m-south": { base: "waterwheeloverhaul:block/waterwheel5m", rotateY: 270, selectiveElements: ["MainOrigin/ORIGIN1WoodShaft/*", "MainOrigin/ORIGIN2Hubs/*"] },
-		"*-5m-west": { base: "waterwheeloverhaul:block/waterwheel5m", rotateY: 180, selectiveElements: ["MainOrigin/ORIGIN1WoodShaft/*", "MainOrigin/ORIGIN2Hubs/*"] }
+		"*-bronze-3m-north": { base: "waterwheeloverhaul:block/waterwheel3m-bronze", rotateY: 90, selectiveElements: ["MainOrigin/ORIGIN2Hubs/*", "MainOrigin/ORIGIN1WoodShaft/Woodshaft/*"] },
+		"*-iron-3m-north": { base: "game:block/wood/mechanics/waterwheel3m", rotateY: 90, selectiveElements: ["MainOrigin/ORIGIN2Hubs/*", "MainOrigin/ORIGIN1WoodShaft/Woodshaft/*"] },
+		"*-bronze-3m-east": { base: "waterwheeloverhaul:block/waterwheel3m-bronze", rotateY: 0, selectiveElements: ["MainOrigin/ORIGIN2Hubs/*", "MainOrigin/ORIGIN1WoodShaft/Woodshaft/*"] },
+		"*-iron-3m-east": { base: "game:block/wood/mechanics/waterwheel3m", rotateY: 0, selectiveElements: ["MainOrigin/ORIGIN2Hubs/*", "MainOrigin/ORIGIN1WoodShaft/Woodshaft/*"] },
+		"*-bronze-3m-south": { base: "waterwheeloverhaul:block/waterwheel3m-bronze", rotateY: 270, selectiveElements: ["MainOrigin/ORIGIN2Hubs/*", "MainOrigin/ORIGIN1WoodShaft/Woodshaft/*"] },
+		"*-iron-3m-south": { base: "game:block/wood/mechanics/waterwheel3m", rotateY: 270, selectiveElements: ["MainOrigin/ORIGIN2Hubs/*", "MainOrigin/ORIGIN1WoodShaft/Woodshaft/*"] },
+		"*-bronze-3m-west": { base: "waterwheeloverhaul:block/waterwheel3m-bronze", rotateY: 180, selectiveElements: ["MainOrigin/ORIGIN2Hubs/*", "MainOrigin/ORIGIN1WoodShaft/Woodshaft/*"] },
+		"*-iron-3m-west": { base: "game:block/wood/mechanics/waterwheel3m", rotateY: 180, selectiveElements: ["MainOrigin/ORIGIN2Hubs/*", "MainOrigin/ORIGIN1WoodShaft/Woodshaft/*"] },
+		"*-5m-north": { base: "waterwheeloverhaul:block/waterwheel5m", rotateY: 90, selectiveElements: ["MainOrigin/ORIGIN2Hubs/*", "MainOrigin/ORIGIN1WoodShaft/Woodshaft/*"] },
+		"*-5m-east": { base: "waterwheeloverhaul:block/waterwheel5m", rotateY: 0, selectiveElements: ["MainOrigin/ORIGIN2Hubs/*", "MainOrigin/ORIGIN1WoodShaft/Woodshaft/*"] },
+		"*-5m-south": { base: "waterwheeloverhaul:block/waterwheel5m", rotateY: 270, selectiveElements: ["MainOrigin/ORIGIN2Hubs/*", "MainOrigin/ORIGIN1WoodShaft/Woodshaft/*"] },
+		"*-5m-west": { base: "waterwheeloverhaul:block/waterwheel5m", rotateY: 180, selectiveElements: ["MainOrigin/ORIGIN2Hubs/*", "MainOrigin/ORIGIN1WoodShaft/Woodshaft/*"] }
 	},
 	blockmaterial: "Wood",
 	texturesByType: {
 		"*-bronze-*": {
 			wood: { base: "game:block/wood/planks/generic" },
+			shaft: { base: "game:block/wood/planks/generic" },
 			cloth: { base: "game:block/cloth/linen/normal1" },
-			metal: { base: "game:block/metal/sheet-plain/tinbronze2" }
+			metal: { base: "game:block/metal/sheet-plain/tinbronze2" },
+			hub: { base: "game:block/metal/sheet-plain/tinbronze2" },
+			metalshaft: { base: "game:block/metal/plate/tinbronze" }
 		},
 		"*": {
 			wood: { base: "game:block/wood/planks/generic" },
-			cloth: { base: "game:block/cloth/linen/normal1" }
+			shaft: { base: "game:block/wood/planks/generic" },
+			cloth: { base: "game:block/cloth/linen/normal1" },
+			metal: { base: "game:block/metal/sheet-plain/iron2" },
+			hub: { base: "game:block/metal/sheet-plain/iron2" },
+			metalshaft: { base: "game:block/metal/plate/iron" }
 		}
 	},
 	sidesolid: { all: false },

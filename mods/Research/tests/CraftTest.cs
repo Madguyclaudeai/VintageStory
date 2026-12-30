@@ -67,7 +67,7 @@ namespace ResearchTests
             CraftOption crock = Find(many.Ready, "crock-blue-raw") ?? Find(many.Ready, "crock-");
             Check("clay counts by how much a shape takes", crock != null && crock.Way.Kind == "clayforming" && crock.Way.Parts[0].Amount > 1 && crock.Times == 64 / crock.Way.Parts[0].Amount, Told(many, crock) + ", takes " + crock?.Way.Parts[0].Amount + "; " + Told(craft, bowl) + ", takes " + bowl?.Way.Parts[0].Amount);
 
-            var smith = Recipes("hammer-copper", "ingot-copper", "anvil-copper");
+            var smith = Recipes("hammer-copper", "ingot-copper", "anvil-singlehorn-copper");
             craft = With(smith, Some("ingot-copper", 4));
             CraftOption head = craft.Almost.Find(option => option.Way.Kind == "smithing");
             var struck = With(smith, Some("ingot-copper", 4), Some("hammer-copper"));
@@ -141,8 +141,8 @@ namespace ResearchTests
                 var journal = new JournalDialog(capi, ResearchSystem.Of(sapi).Content, () => book) { Looked = (page, all) => { } };
                 GuiComposer Gui() => (GuiComposer)AccessTools.Field(typeof(GuiDialogHandbook), "overviewGui").GetValue(journal);
                 string Tabs() => string.Join(" / ", ((GuiTab[])AccessTools.Field(typeof(GuiDialogHandbook), "tabs").GetValue(journal)).Select(tab => tab.Name));
-                List<GuiHandbookPage> List() => ((IEnumerable<IFlatListItem>)AccessTools.Field(typeof(GuiDialogHandbook), "shownHandbookPages").GetValue(journal)).Cast<GuiHandbookPage>().ToList();
-                List<GuiHandbookPage> All() => (List<GuiHandbookPage>)AccessTools.Field(typeof(GuiDialogHandbook), "allHandbookPages").GetValue(journal);
+                List<GuiHandbookPage> List() => ((IEnumerable<IFlatListItem>)AccessTools.Field(typeof(GuiDialogHandbook), "shownHandbookListItems").GetValue(journal)).Cast<GuiHandbookPage>().ToList();
+                List<GuiHandbookPage> All() => ((List<IFlatListItem>)AccessTools.Field(typeof(GuiDialogHandbook), "allHandbookListItems").GetValue(journal)).Cast<GuiHandbookPage>().ToList();
                 BookmarkMark Mark() => Gui().GetRichtext("richtext").Components.OfType<BookmarkMark>().SingleOrDefault();
                 void Set(GuiHandbookPage page) { bool now = marks.Toggle(page); AccessTools.Method(typeof(JournalDialog), "MarkSet").Invoke(journal, new object[] { page, now }); AccessTools.Method(typeof(JournalDialog), "Compose").Invoke(journal, null); }
                 journal.ShowTab(null);

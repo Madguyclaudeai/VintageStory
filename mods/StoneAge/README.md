@@ -1,5 +1,7 @@
 # Stone Age Expansion
 
+> **0.3.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.2.0.
+
 More to do before you own a saw. Pitch a hide tent instead of digging a hole, twist cord from grass and bark, dry and smoke meat over a fire, and paddle a canoe. Nothing here needs planks, metal, a barrel or flax, and nothing in the base game is taken away or made harder. Works alone.
 
 ## What's in it

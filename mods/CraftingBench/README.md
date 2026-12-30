@@ -1,5 +1,7 @@
 # Crafting Bench
 
+> **0.2.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.1.0.
+
 A bench for the big jobs. Furniture, barrels, machines, metal armour and everything else made from sawn planks or metal parts is made at the bench. Tools, baskets, rope, torches, food, clothes and building blocks stay in your inventory grid. Works alone.
 
 ## What it does

@@ -18,7 +18,7 @@ namespace ModularGear
 
         private PieceStats stats;
         private Item source;
-        private ProtectionModifiers protection;
+        private IProtectionModifiers protection;
         private StatModifiers modifiers;
         private ArmorSystem system;
 
@@ -71,7 +71,7 @@ namespace ModularGear
         /// <summary>Unknown keeps it out of the vanilla slots.</summary>
         public EnumCharacterDressType GetDressType(ItemSlot slot) => EnumCharacterDressType.Unknown;
 
-        public ProtectionModifiers GetProtectionModifiers(ItemSlot slot)
+        public IProtectionModifiers GetProtectionModifiers(ItemSlot slot)
         {
             return protection ??= SourceStats?.GetProtectionModifiers(new DummySlot(new ItemStack(source)));
         }
@@ -126,9 +126,7 @@ namespace ModularGear
                 dsc.AppendLine("<font color=\"#ff8484\">" + Lang.Get("modulargear:armor-battered", (int)(100 * system.Tuning.BatteredProtection)) + "</font>");
             }
             dsc.AppendLine(Lang.Get("modulargear:armor-covers", string.Join(", ", stats.Zones.Select(z => Lang.Get("modulargear:zone-" + z.ToLowerInvariant())))));
-            dsc.AppendLine(Lang.Get("Flat damage reduction: {0} hp", guard.FlatDamageReduction));
-            dsc.AppendLine(Lang.Get("Percent protection: {0}%", (int)(100 * guard.RelativeProtection)));
-            dsc.AppendLine(Lang.Get("Protection tier: {0}", guard.ProtectionTier));
+            guard.GetDescription(dsc, world.Api);
             dsc.AppendLine(Lang.Get("modulargear:armor-gap", Math.Round(100 * ArmorHit.GapOf(this, inSlot.Itemstack, 1, system.Tuning))));
 
             StatModifiers effects = GetStatModifiers(inSlot);
@@ -145,7 +143,7 @@ namespace ModularGear
 
         public bool IsAttachable(Entity toEntity, ItemStack itemStack) => stats != null;
         public string GetCategoryCode(ItemStack stack) => Code.Path;
-        public CompositeShape GetAttachedShape(ItemStack stack, string slotCode) => Shape;
+        public CompositeShape GetAttachedShape(ItemStack stack, Entity onEntity, string slotCode) => Shape;
         public string GetTexturePrefixCode(ItemStack stack) => "modulargear-" + Code.Path + "-" + ArmorPatches.DrawnSide + "-";
         public int RequiresBehindSlots { get; set; }
 

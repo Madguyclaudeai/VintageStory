@@ -86,7 +86,7 @@ namespace RuinsOverhaul.Worldgen
         void Plan()
         {
             var size = new Vec3i(sapi.WorldManager.MapSizeX, sapi.WorldManager.MapSizeY, sapi.WorldManager.MapSizeZ);
-            var towns = new TownPlanner(sapi.WorldManager.Seed, size, Enumerable.Range(0, starts.Length / 2).Select(i => new Vec2i(starts[i * 2], starts[i * 2 + 1])).ToArray(), maps, styles, config, StoryNear);
+            var towns = new TownPlanner(sapi.WorldManager.SeedWorldgen, size, Enumerable.Range(0, starts.Length / 2).Select(i => new Vec2i(starts[i * 2], starts[i * 2 + 1])).ToArray(), maps, styles, config, StoryNear);
             Roads = new RoadPlanner(towns);
             Towns = towns;
         }

@@ -5,7 +5,8 @@
     "game:metalnailsandstrips-*",
     "game:metalchain-*",
     "game:metalscale-*",
-    "game:metallamellae-*"
+    "game:metallamellae-*",
+    "game:armorpart-plate-*"
   ],
   "benchTools": ["Saw", "Hammer", "Chisel"],
   "handOutputs": [
@@ -22,5 +23,5 @@
     "game:hoovedwearables-*", "game:clothes-*", "game:miningbag*",
     "game:bugnet-*", "game:snowshovel-*", "game:blade-*", "game:bowstave-*", "game:bomb-*"
   ],
-  "handRecipes": ["*:*repair", "modulargear:mend*"]
+  "handRecipes": ["*:*repair", "modulargear:mend*", "*:weaponhandle*", "*:weapontrim*"]
 }

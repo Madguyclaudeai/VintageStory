@@ -39,7 +39,7 @@ namespace GeologyProspecting.Worldgen
         {
             Specs = specs;
             this.config = config;
-            seed = sapi.WorldManager.Seed;
+            seed = sapi.WorldManager.SeedWorldgen;
             seaLevel = TerraGenConfig.seaLevel;
             regionSize = sapi.WorldManager.RegionSize;
             mapSizeY = sapi.WorldManager.MapSizeY;

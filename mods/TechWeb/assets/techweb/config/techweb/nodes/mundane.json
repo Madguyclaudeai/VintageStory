@@ -42,7 +42,7 @@
 		steps: [{ text: "techweb:step-masonry", any: ["block:game:cobblestone-*|handled", "block:game:cobblestone-*|placed", "block:game:drystone-*|handled", "block:game:drystone-*|placed"] }] },
 	{ code: "mundane-rafts", branch: "mundane", tier: 3, icon: "game:boat-raft-oak", parents: ["mundane-textiles"],
 		steps: [{ text: "techweb:step-rafts", any: ["item:game:boat-*|handled"] }] },
-	{ code: "mundane-smithing", branch: "mundane", tier: 4, icon: "game:anvil-copper", parents: ["mundane-copper"],
+	{ code: "mundane-smithing", branch: "mundane", tier: 4, icon: "game:anvil-singlehorn-copper", parents: ["mundane-copper"],
 		steps: [{ text: "techweb:step-smithing", any: ["block:game:anvil-*|handled", "block:game:anvil-*|placed"] }] },
 	{ code: "mundane-carpentry", branch: "mundane", tier: 4, icon: "game:plank-oak", parents: ["mundane-copper"],
 		steps: [{ text: "techweb:step-carpentry", any: ["item:game:plank-*|handled"] }] },

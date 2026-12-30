@@ -85,21 +85,21 @@ namespace TerrainOverhaul.Land
             int made = save.GetData(SaveKey, 0);
             if (made < 1) return;
 
-            var ranges = new RangeMap(() => planets.Planet, Quiet, api.WorldManager.Seed) { HasRifts = (made & 8) != 0 };
-            Mountains = new MountainField(ranges, api.WorldManager.Seed, api.World.SeaLevel, api.WorldManager.MapSizeY, GameMath.Clamp(config.MountainHeight, 0.2f, 1.2f));
-            if ((made & 2) != 0) Tables = new TableField(ranges, api.WorldManager.Seed, api.World.SeaLevel, api.WorldManager.MapSizeY, (made & 32) != 0);
-            if ((made & 4) != 0) Badlands = new BadlandField(ranges, api.WorldManager.Seed, api.World.SeaLevel, api.WorldManager.MapSizeY);
+            var ranges = new RangeMap(() => planets.Planet, Quiet, api.WorldManager.SeedWorldgen) { HasRifts = (made & 8) != 0 };
+            Mountains = new MountainField(ranges, api.WorldManager.SeedWorldgen, api.World.SeaLevel, api.WorldManager.MapSizeY, GameMath.Clamp(config.MountainHeight, 0.2f, 1.2f));
+            if ((made & 2) != 0) Tables = new TableField(ranges, api.WorldManager.SeedWorldgen, api.World.SeaLevel, api.WorldManager.MapSizeY, (made & 32) != 0);
+            if ((made & 4) != 0) Badlands = new BadlandField(ranges, api.WorldManager.SeedWorldgen, api.World.SeaLevel, api.WorldManager.MapSizeY);
             Land = Mountains;
-            if ((made & 8) != 0) Rifts = new RiftField(ranges, api.WorldManager.Seed, api.World.SeaLevel, api.WorldManager.MapSizeY);
+            if ((made & 8) != 0) Rifts = new RiftField(ranges, api.WorldManager.SeedWorldgen, api.World.SeaLevel, api.WorldManager.MapSizeY);
             if (Rifts != null) Land = new Both(Rifts, Land);
             if (Badlands != null) Land = new Both(Badlands, Land);
             if (Tables != null) Land = new Both(Tables, Land);
-            if ((made & 16) != 0) Lowlands = new LowlandField(ranges, api.WorldManager.Seed, api.World.SeaLevel, api.WorldManager.MapSizeY);
+            if ((made & 16) != 0) Lowlands = new LowlandField(ranges, api.WorldManager.SeedWorldgen, api.World.SeaLevel, api.WorldManager.MapSizeY);
             if (Lowlands != null) Land = new Both(Lowlands, Land);
             var routing = api.ModLoader.GetModSystem<RiverRouting>();
             if ((made & 64) != 0)
             {
-                SaltLakes = new SaltLakeField(ranges, () => planets.Planet, api.WorldManager.Seed, api.World.SeaLevel);
+                SaltLakes = new SaltLakeField(ranges, () => planets.Planet, api.WorldManager.SeedWorldgen, api.World.SeaLevel);
                 Land = new Both(Land, SaltLakes);
                 routing.EndLakes = SaltLakes.IsLake;
             }
@@ -135,7 +135,7 @@ namespace TerrainOverhaul.Land
         void InitWorldGen()
         {
             if (maps.landformsGen is LandformFilter) return;
-            maps.landformsGen = new LandformFilter(maps.landformsGen, sapi.WorldManager.Seed);
+            maps.landformsGen = new LandformFilter(maps.landformsGen, sapi.WorldManager.SeedWorldgen);
         }
 
         /// <summary>0 at places the story needs flat, 1 well away from them.</summary>

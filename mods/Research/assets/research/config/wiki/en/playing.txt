@@ -122,7 +122,7 @@ It takes you to the place where you come back after dying, and works only once.
 It takes you to where you last died. Put in a temporal gear and stand on it for four and a half seconds.
 
 == devices | Old devices worth having
-things: game:nightvisiondevice, game:riftward, game:glider, game:schematic-glider, game:resonator*, game:instrument-*
+things: game:nightvisiondevice*, game:riftward, game:glider, game:schematic-glider, game:resonator*, game:instrument-*
 You find most of these, or the parts and plans for them, in ruins and at the treasure hunter's.
 
 - **Glider:** wear it in place of a backpack and press jump in the air. You fall half as fast and sail far. You need the plans, which you keep, and then sticks, linen, leather and rusty gears.

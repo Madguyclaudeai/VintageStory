@@ -134,15 +134,33 @@ namespace SmithingExpansion
             rotorPower(power) = 9;
         }
 
-        /// <summary>Bellows facing the fire, with the axle arm that drives it below and behind.</summary>
+        /// <summary>Bellows facing the fire, with the axle arm that drives them two blocks below their back half.</summary>
         private void Bellows(BlockPos fire)
         {
             BlockPos bellows = fire.WestCopy();
             Set("rock-granite", bellows.DownCopy()); // bellows fall when nothing holds them up
             Set("bellows-large-east", bellows);
-            BlockPos arm = bellows.DownCopy().West();
-            Set("axlearm-wood-west", arm);
-            Rotor(arm, BlockFacing.WEST);
+            BlockPos body = bellows.WestCopy(), arm = body.DownCopy(2);
+            Set("mpbellowsbody", body);
+            if (Blocks.GetBlockEntity(body) is BEMPMultiblock back) back.Principal = bellows.Copy();
+            Set("axlearm-wood-south", arm);
+            Rotor(arm, BlockFacing.SOUTH);
+            Link(arm, bellows);
+        }
+
+        /// <summary>Hangs a linkage between an axle arm and bellows, the way a player's clicks do.</summary>
+        private void Link(BlockPos arm, BlockPos bellows)
+        {
+            var linkages = sapi.ModLoader.GetModSystem<ModSystemLinkage>();
+            var drive = Blocks.GetBlockEntity(arm)?.GetBehavior<BEBehaviorMPAxleArm>();
+            ItemStack rod = Stack("linkage-light-wood", 1);
+            rod.Attributes.SetString("wood", "oak");
+            rod.Attributes.SetString("metal", "iron");
+            if (drive == null || Blocks.GetBlockEntity(bellows) is not ILinkageEndpoint end) return;
+            LinkageEndpointSelection from = new(drive, 0), to = new(end, BlockEntityMechPoweredBellows.LowerLinkagePoint);
+            if (!linkages.TryValidateSpan(from, to, (ItemLinkage)rod.Item, out string problem)) sapi.Logger.Warning("[smithingexpansion] test linkage doesn't fit: {0}", problem);
+            drive.SetLinkage(end.LinkagePosition, rod, from.Point, to.Point, linkages.GetRodLength(from, to));
+            linkages.ReconnectEndpoint(drive);
         }
 
         private string BellowsDetail(BlockPos fire)
@@ -322,7 +340,7 @@ namespace SmithingExpansion
             string[] wanted =
             {
                 "smithingexpansion:rollingmill-north", "smithingexpansion:drawbench-north", "smithingexpansion:mailrings-iron",
-                "game:metalchain-iron", "game:metalbit-steel", "game:bellows-large-north", "game:axlearm-wood-north",
+                "game:metalchain-iron", "game:metalbit-steel", "game:bellows-large-north",
                 "smithingexpansion:blastfurnace-cold-north", "smithingexpansion:blastfurnaceshaft", "smithingexpansion:fineryforge-cold-north", "smithingexpansion:slagbricks"
             };
             var made = sapi.World.GridRecipes.Select(r => r.Output?.ResolvedItemStack?.Collectible.Code.ToString()).ToHashSet();
@@ -340,7 +358,7 @@ namespace SmithingExpansion
         {
             BlockPos pos = NextSpot();
             Blocks.SetBlock(0, pos);
-            Set("anvil-iron", pos);
+            Set("anvil-singlehorn-iron", pos);
             var anvil = (BlockEntityAnvil)Blocks.GetBlockEntity(pos);
             if (workItem == null) return anvil;
 

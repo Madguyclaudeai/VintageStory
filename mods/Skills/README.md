@@ -1,6 +1,8 @@
 # Skills
 
-Vintage Story 1.22.7, needed on both server and client. Finished work earns experience in its own skill plus a little general experience. You spend both on perks. Nothing gets worse for not using a skill, and dying costs nothing.
+> **0.3.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.2.1.
+
+Vintage Story 1.23.0-pre.5, needed on both server and client. Finished work earns experience in its own skill plus a little general experience. You spend both on perks. Nothing gets worse for not using a skill, and dying costs nothing.
 
 ## In game
 

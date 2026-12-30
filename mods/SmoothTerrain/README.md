@@ -1,5 +1,7 @@
 # Smooth Terrain
 
+> **0.7.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.6.1.
+
 Softens the block steps of the land. Works on its own, on any land: vanilla, Terrain Overhaul or another mod's.
 
 - **Layers.** Soil, forest floor, sand and gravel slope in layers an eighth of a block high, on hillsides, shores and riverbanks. The upper edge of each step is cut down and the lower side raised, so the land keeps its height. Where the ground starts to climb steeply, each block rises twice as much as the one before: 1/8, 1/4, 1/2 and then the slope itself.

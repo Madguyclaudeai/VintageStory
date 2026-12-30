@@ -78,7 +78,7 @@ namespace RoomsAndCellars
             {
                 "packedglacierice" => 1 / 4.0,
                 "lakeice" or "glacierice" => 1 / 8.0,
-                "snowblock" => 1 / 16.0,
+                "snowblock" or "meltablesnowblock" => 1 / 16.0,
                 "snowball" => 1 / 64.0,
                 _ => 0
             };

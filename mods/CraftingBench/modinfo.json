@@ -4,12 +4,12 @@
   "name": "Crafting Bench",
   "description": "Furniture, machines and metalwork are made at a crafting bench. It stores your materials, and the tools hanging on it are used for you.",
   "authors": ["Ginest"],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,
   "dependencies": {
-    "game": "1.22.7",
+    "game": "1.23.0-pre.5",
     "survival": ""
   }
 }

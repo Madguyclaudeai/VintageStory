@@ -1,6 +1,8 @@
 # Research and Discovery
 
-Vintage Story 1.22.7, needed on both server and client. Players learn how the world works by trying things. A journal fills in with what each player has found out, and the game's handbook sits inside it as a wiki: a page for every item and block, readable from the start.
+> **0.12.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.11.2.
+
+Vintage Story 1.23.0-pre.5, needed on both server and client. Players learn how the world works by trying things. A journal fills in with what each player has found out, and the game's handbook sits inside it as a wiki: a page for every item and block, readable from the start.
 
 ## In game
 

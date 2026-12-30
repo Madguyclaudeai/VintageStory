@@ -63,7 +63,7 @@ namespace NewClimates.Terrain
             basalt = Id("rock-basalt"); scoria = Id("rock-scoria"); tuff = Id("rock-tuff"); obsidian = Id("rock-obsidian"); suevite = Id("rock-suevite");
             stone = new bool[sapi.World.Blocks.Count];
             foreach (var b in sapi.World.Blocks) if (b?.Code != null) stone[b.Id] = b.BlockMaterial == EnumBlockMaterial.Stone && b.Id != 0;
-            bendNoise = new SimplexNoise(new[] { 0.7, 0.3 }, new[] { 1 / 90.0, 1 / 30.0 }, sapi.WorldManager.Seed + 71301);
+            bendNoise = new SimplexNoise(new[] { 0.7, 0.3 }, new[] { 1 / 90.0, 1 / 30.0 }, sapi.WorldManager.SeedWorldgen + 71301);
             bands = new Dictionary<ClimateDef, LayerList>();
             foreach (var def in gen.Climates.Where(d => d.Rock != null))
             {
@@ -182,7 +182,7 @@ namespace NewClimates.Terrain
                 {
                     Def = g,
                     Layers = LayerList.Read(g.Layers, sapi.World, Mod.Logger, def.Code),
-                    Noise = NormalizedSimplexNoise.FromDefaultOctaves(3, 1.0 / g.Scale, 0.55, sapi.WorldManager.Seed + def.Code.GetHashCodeStable() + 40)
+                    Noise = NormalizedSimplexNoise.FromDefaultOctaves(3, 1.0 / g.Scale, 0.55, sapi.WorldManager.SeedWorldgen + def.Code.GetHashCodeStable() + 40)
                 }).Where(e => e.Layers != null).ToArray();
         }
 

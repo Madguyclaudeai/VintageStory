@@ -1,6 +1,8 @@
 # Sawmill
 
-A sash sawmill for Vintage Story 1.22.7, driven by windmills or water wheels. Works on its own; no other mod needed.
+> **0.2.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.1.2.
+
+A sash sawmill for Vintage Story 1.23.0-pre.5, driven by windmills or water wheels. Works on its own; no other mod needed.
 
 - One block. Timber comes out of the front, an axle joins on either side.
 - Logs go in by hand, or from a hopper or chute (top, back and sides). Timber goes into a container in front, else into the mill's output slot, else onto the ground in front. A chute in front or below pulls from the output slot. If there is no room anywhere the mill stops and keeps the log.

@@ -94,7 +94,7 @@ namespace ModularGear
             private static bool Prefix(ModSystemWearableStats __instance, ICoreAPI ___api, IPlayer player, float damage, DamageSource dmgSource, ref float __result)
             {
                 if (___api.Side == EnumAppSide.Client) return true;
-                if (dmgSource.Type != EnumDamageType.BluntAttack && dmgSource.Type != EnumDamageType.PiercingAttack && dmgSource.Type != EnumDamageType.SlashingAttack) return true;
+                if (!__instance.DamageTypesBlockedByArmor.Contains(dmgSource.Type)) return true;
                 if (dmgSource.Source == EnumDamageSource.Internal || dmgSource.Source == EnumDamageSource.Suicide) return true;
 
                 __result = 0;

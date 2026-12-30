@@ -244,7 +244,7 @@ namespace RuinsOverhaulTest
             if (!dump) return;
             string dir = Path.Combine(GamePaths.DataPath, "Dumps");
             Directory.CreateDirectory(dir);
-            string name = Path.Combine(dir, $"{sapi.WorldManager.Seed}-{t.Name.Replace(' ', '_')}");
+            string name = Path.Combine(dir, $"{sapi.WorldManager.SeedWorldgen}-{t.Name.Replace(' ', '_')}");
             using (var w = new BinaryWriter(File.Create(name + ".bin")))
             {
                 foreach (int n in new[] { sx, sy, sz, x1, low, z1, t.X, t.Z, t.Buried ? t.UnderY : 0 }) w.Write(n);
@@ -271,6 +271,8 @@ namespace RuinsOverhaulTest
             Check("a town that was built counts as standing", gen.Stands(town));
             Check("inside the town is recognised", sapi.ModLoader.GetModSystem<TownVisits>().Inside(town.X, y, town.Z) == town);
             var notes = sapi.ModLoader.GetModSystem<OldNotes>();
+            // The game's own network only sends to real players
+            typeof(OldNotes).GetField("toClients", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(notes, Stub.Make<IServerNetworkChannel>(null, new Dictionary<string, Answer> { ["SendPacket"] = _ => null }));
             foreach (string line in notes.AllCraftNotes()) Log("   " + line.Replace("\n", " / "));
 
             var learned = new List<string>();

@@ -1,6 +1,8 @@
 # Harsh Seasons
 
-For Vintage Story 1.22.7. Works on its own.
+> **0.2.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.1.0.
+
+For Vintage Story 1.23.0-pre.5. Works on its own.
 
 **Deep snow.** Where midwinter averages below -15 °C, snow piles up past the usual three layers, up to two blocks deep
 at -28 °C. It buries doors, so you may have to dig your way out. Grass and flowers under it come back in the thaw.

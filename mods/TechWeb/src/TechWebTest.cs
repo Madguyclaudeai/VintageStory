@@ -161,7 +161,7 @@ namespace TechWeb
             Check(server.Of(Uid).Open.IsSupersetOf(new[] { "mundane-fire", "mundane-charcoal" }), "opening the parent opens the waiting child");
             Check(announced.Contains("mundane-charcoal"), "other mods are told");
 
-            foreach (string item in new[] { "item:game:axehead-flint", "block:game:crock-red-fired", "item:game:ingot-copper", "block:game:anvil-copper", "item:game:plank-oak", "block:game:woodenaxle-ud", "block:game:windmillrotor-wood-north" }) Fact(item, "handled");
+            foreach (string item in new[] { "item:game:axehead-flint", "block:game:crock-red-fired", "item:game:ingot-copper", "block:game:anvil-singlehorn-copper", "item:game:plank-oak", "block:game:woodenaxle-ud", "block:game:windmillrotor-wood-north" }) Fact(item, "handled");
             Check(server.Of(Uid).Open.Contains("mundane-mechanics"), "mechanics opens after both of its steps");
             Check(!server.Of(Uid).Open.Contains("clockwork-regulation"), "Clockwork stays closed without temporal understanding");
             Fact("item:game:grain-spelt", "handled");
