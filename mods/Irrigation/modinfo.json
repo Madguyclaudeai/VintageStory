@@ -1,0 +1,15 @@
+{
+  "type": "code",
+  "modid": "irrigation",
+  "name": "Irrigation",
+  "description": "Water your fields with ditches, gates and aqueducts, lift water with norias and water screws, and flood paddies for rice. Farmland dries out faster in hot, dry climates.",
+  "authors": ["Ginest"],
+  "version": "0.1.2",
+  "side": "Universal",
+  "requiredOnClient": true,
+  "requiredOnServer": true,
+  "dependencies": {
+    "game": "1.22.7",
+    "survival": ""
+  }
+}
