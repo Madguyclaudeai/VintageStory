@@ -1,10 +1,10 @@
 # Debug Export
 
-> **0.5.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.4.0.
+> **0.5.0 and newer are for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.4.0.
 
 A developer tool for this mod series. It exports what Vintage Story actually has loaded, so mod work can be based on real game data instead of source code alone: every block, item, entity type and recipe after all JSON patches and other mods, worldgen climate and terrain, the live state of the block or entity you look at, and the mod list with logs.
 
-It runs on the server (also in single player); its client side only times frames for the performance monitor and is optional for players joining a server. Commands need the `controlserver` privilege.
+It runs on the server (also in single player); its client side has the testing panel, the chat with Claude and frame timing, and is optional for players joining a server. Commands need the `controlserver` privilege.
 
 ## Where files go
 
@@ -36,6 +36,16 @@ With `AutoExportOnStart` (default on), registries, recipes, the mod list and log
 | `/dbx region` | `world/region_*.json`: the map region's worldgen maps (landform, climate, ocean, beach, forest, shrub, upheaval, geologic province) and generated structures |
 | `/dbx find <code>` | `find/<code>_<time>.json`: full reflection dump of matching blocks and items, wildcards allowed (`/dbx find game:waterwheel-*`) |
 | `/dbx all` | registries and logs, plus climate, chunks, region and look when run by a player |
+
+## Chat with Claude (`.claude`)
+
+Type `.claude this river looks wrong` in the game chat (with a dot, not a slash). `.claude` alone says whether Claude is connected. The mod saves the message to `Debug exports/claude/messages/<id>/` and shows the reply in chat.
+
+- `message.json`: your text, position and direction, what you look at, the blocks at your feet, date and climate, held items, open windows, FPS, the last 40 client warnings and errors, and the mod list.
+- `screen.jpg`: the frame with HUD and open windows, taken just after the chat box closes, at most 1600 pixels wide.
+- `server.json` (single player only): the full state of the block or entity you look at and the block at your feet, as in `/dbx look`, and the last 40 server warnings and errors.
+
+The mod itself sends nothing over the network. The other end is a Claude session on the same PC that follows `tools/claude-chat/LISTEN.md`; it writes replies to `Debug exports/claude/replies/`. Messages sent while nobody listens wait in the folder.
 
 ## Testing panel (press O)
 
@@ -82,4 +92,4 @@ Big JSON values that many variants share (attributes, behavior properties) are w
 
 ## Building
 
-Same as the other mods: set `VINTAGE_STORY` to the game folder, or copy `VintagestoryAPI.dll`, `VSSurvivalMod.dll`, `VSEssentials.dll` and `Newtonsoft.Json.dll` into a gitignored `lib/`, then `dotnet build -c Release`. The zip is written to `bin/DebugExport.zip`.
+Same as the other mods: set `VINTAGE_STORY` to the game folder, or copy `VintagestoryAPI.dll`, `VSSurvivalMod.dll`, `VSEssentials.dll`, `cairo-sharp.dll`, `OpenTK.Graphics.dll`, `OpenTK.Mathematics.dll`, `SkiaSharp.dll` and `Newtonsoft.Json.dll` into a gitignored `lib/`, then `dotnet build -c Release`. The zip is written to `bin/DebugExport.zip`.

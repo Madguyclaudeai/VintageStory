@@ -26,10 +26,14 @@ namespace DebugExport
         {
             try
             {
-                var bin = new DirectoryInfo(Path.TrimEndingDirectorySeparator(GamePaths.Binaries));
-                if (bin.Parent != null && bin.Parent.Name.Equals("GameFiles", StringComparison.OrdinalIgnoreCase) && bin.Parent.Parent != null)
+                // Also finds GameFiles\VintageStoryBeta\Vintagestory, a second install one folder deeper.
+                var dir = new DirectoryInfo(Path.TrimEndingDirectorySeparator(GamePaths.Binaries)).Parent;
+                for (int i = 0; i < 3 && dir != null; i++, dir = dir.Parent)
                 {
-                    return Path.Combine(bin.Parent.Parent.FullName, "Debug exports");
+                    if (dir.Name.Equals("GameFiles", StringComparison.OrdinalIgnoreCase) && dir.Parent != null)
+                    {
+                        return Path.Combine(dir.Parent.FullName, "Debug exports");
+                    }
                 }
             }
             catch { }
