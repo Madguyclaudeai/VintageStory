@@ -1,0 +1,3 @@
+# How deep snow gets from the north to the south of spawn.
+/harshtest climate
+wait 60

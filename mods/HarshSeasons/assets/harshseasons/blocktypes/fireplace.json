@@ -1,0 +1,89 @@
+{
+	code: "fireplace",
+	class: "HarshSeasons.BlockFireplace",
+	entityClass: "HarshSeasons.Fireplace",
+	behaviors: [
+		{ name: "HorizontalOrientable", properties: { drop: { type: "block", code: "fireplace-{material}-unlit-north" } } },
+		{ name: "HeatSource" }
+	],
+	variantgroups: [
+		{ code: "material", states: ["andesite", "chalk", "chert", "conglomerate", "limestone", "claystone", "granite", "sandstone", "shale", "basalt", "peridotite", "phyllite", "slate", "bauxite", "suevite", "whitemarble", "greenmarble", "redmarble", "kimberlite", "black", "brown", "cream", "gray", "orange", "red", "tan"] },
+		{ code: "state", states: ["unlit", "lit"] },
+		{ code: "side", loadFromProperties: "game:abstract/horizontalorientation" }
+	],
+	attributes: {
+		reinforcable: true,
+		handbook: { groupBy: ["fireplace-*-unlit-north"], extraSections: [{ title: "harshseasons:handbook-heating-title", text: "harshseasons:handbook-heating-text" }] }
+	},
+	creativeinventory: { "general": ["*-unlit-north"], "decorative": ["*-unlit-north"] },
+	// side is the way the player looked when placing it, so the opening faces the other way
+	shapeByType: {
+		"*-north": { base: "block/fireplace-{state}", rotateY: 0 },
+		"*-east": { base: "block/fireplace-{state}", rotateY: 270 },
+		"*-south": { base: "block/fireplace-{state}", rotateY: 180 },
+		"*-west": { base: "block/fireplace-{state}", rotateY: 90 }
+	},
+	texturesByType: {
+		"*-black-*": { wall: { base: "game:block/clay/brick/four/running/cream1", overlays: ["game:block/clay/brick/four/running/black1"] } },
+		"*-brown-*": { wall: { base: "game:block/clay/brick/four/running/cream1", overlays: ["game:block/clay/brick/four/running/brown1"] } },
+		"*-cream-*": { wall: { base: "game:block/clay/brick/four/running/cream1", overlays: ["game:block/clay/brick/four/running/cream1"] } },
+		"*-gray-*": { wall: { base: "game:block/clay/brick/four/running/cream1", overlays: ["game:block/clay/brick/four/running/gray1"] } },
+		"*-orange-*": { wall: { base: "game:block/clay/brick/four/running/cream1", overlays: ["game:block/clay/brick/four/running/orange1"] } },
+		"*-red-*": { wall: { base: "game:block/clay/brick/four/running/cream1", overlays: ["game:block/clay/brick/four/running/red1"] } },
+		"*-tan-*": { wall: { base: "game:block/clay/brick/four/running/cream1", overlays: ["game:block/clay/brick/four/running/tan1"] } },
+		"*": { wall: { base: "game:block/stone/cobblestone/{material}1" } }
+	},
+	blockmaterial: "Ceramic",
+	replaceable: 500,
+	resistance: 3.5,
+	soundsByType: {
+		"*-lit-*": {
+			ambient: "game:environment/fireplace",
+			walk: "game:walk/stone",
+			byTool: { "Pickaxe": { hit: "game:block/rock-hit-pickaxe", break: "game:block/rock-break-pickaxe" } }
+		},
+		"*": {
+			walk: "game:walk/stone",
+			byTool: { "Pickaxe": { hit: "game:block/rock-hit-pickaxe", break: "game:block/rock-break-pickaxe" } }
+		}
+	},
+	lightAbsorption: 0,
+	lightHsvByType: {
+		"*-lit-*": [7, 7, 16]
+	},
+	sidesolid: { all: true, up: false },
+	sideopaque: { all: false },
+	particlePropertiesByType: {
+		"*-lit-*": [
+			{
+				// Embers
+				hsvaColor: [{ avg: 30, var: 20 }, { avg: 255, var: 50 }, { avg: 255, var: 50 }, { avg: 255, var: 0 }],
+				gravityEffect: { dist: "invexp", avg: -0.05, var: 0.1 },
+				posOffset: [ { avg: 0, var: 0.2 }, { avg: -0.65, var: 0.05 }, { avg: 0, var: 0.1 }],
+				velocity: [ { avg: 0, var: 0.05 }, { avg: 0.4, var: 0.1 }, { avg: 0, var: 0.05 }],
+				quantity: { avg: 0.03 },
+				size: { avg: 0.25, var: 0 },
+				sizeEvolve: { transform: "quadratic", factor: -0.7 },
+				lifeLength: { avg: 0.9 },
+				vertexFlags: 128
+			},
+			{
+				// Flames
+				hsvaColor: [{ avg: 20, var: 20 }, { avg: 255, var: 50 }, { avg: 255, var: 50 }, { avg: 255, var: 0 }],
+				opacityEvolve: { transform: "quadratic", factor: -16 },
+				gravityEffect: { avg: 0, var: 0 },
+				posOffset: [ { avg: 0, var: 0.2 }, { avg: -0.65, var: 0.08 }, { avg: 0, var: 0.12 }],
+				velocity: [ { avg: 0, var: 0.05 }, { avg: 0.2, var: 0.05 }, { avg: 0, var: 0.05 }],
+				quantity: { avg: 1.2 },
+				size: { avg: 0.3, var: 0.05 },
+				lifeLength: { avg: 0.25 },
+				sizeEvolve: { transform: "linear", factor: 0.25 },
+				particleModel: "Quad",
+				vertexFlags: 128
+			}
+		]
+	},
+	guitransform: { rotation: { x: -22.5, y: 45, z: 0 } },
+	heldTpIdleAnimation: "holdbothhandslarge", heldRightReadyAnimation: "heldblockready", heldTpUseAnimation: "twohandplaceblock",
+	tpHandTransform: { translation: { x: -1.23, y: -0.91, z: -0.8 }, rotation: { x: -2, y: 25, z: -78 }, scale: 0.4 }
+}

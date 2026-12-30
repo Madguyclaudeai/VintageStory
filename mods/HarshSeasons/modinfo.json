@@ -1,0 +1,15 @@
+{
+  "type": "code",
+  "modid": "harshseasons",
+  "name": "Harsh Seasons",
+  "description": "Winters worth preparing for. Snow piles up to two blocks deep in cold climates and buries doors. Build a fireplace with a chimney and it heats the whole room; well insulated houses stay warm long after the fire is out.",
+  "authors": ["Ginest"],
+  "version": "0.1.0",
+  "side": "Universal",
+  "requiredOnClient": true,
+  "requiredOnServer": true,
+  "dependencies": {
+    "game": "1.22.7",
+    "survival": ""
+  }
+}

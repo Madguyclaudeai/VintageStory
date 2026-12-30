@@ -1,0 +1,36 @@
+[
+	{
+		ingredientPattern: "CCC,C_C,CCC",
+		ingredients: {
+			"C": { type: "block", code: "game:cobblestone-*", name: "material", allowedVariants: ["andesite", "chalk", "chert", "conglomerate", "limestone", "claystone", "granite", "sandstone", "shale", "basalt", "peridotite", "phyllite", "slate", "bauxite", "suevite", "whitemarble", "greenmarble", "redmarble", "kimberlite"] }
+		},
+		width: 3, height: 3,
+		output: { type: "block", code: "harshseasons:fireplace-{material}-unlit-north", quantity: 1 }
+	},
+	{
+		ingredientPattern: "BBB,BMB,BBB",
+		ingredients: {
+			"B": { type: "item", code: "game:burnedbrick-*", name: "material", allowedVariants: ["black", "brown", "cream", "gray", "orange", "red", "tan"] },
+			"M": { type: "item", code: "game:mortar" }
+		},
+		width: 3, height: 3,
+		output: { type: "block", code: "harshseasons:fireplace-{material}-unlit-north", quantity: 1 }
+	},
+	{
+		ingredientPattern: "C_C,C_C,C_C",
+		ingredients: {
+			"C": { type: "block", code: "game:cobblestone-*", name: "material", allowedVariants: ["andesite", "chalk", "chert", "conglomerate", "limestone", "claystone", "granite", "sandstone", "shale", "basalt", "peridotite", "phyllite", "slate", "bauxite", "suevite", "whitemarble", "greenmarble", "redmarble", "kimberlite"] }
+		},
+		width: 3, height: 3,
+		output: { type: "block", code: "harshseasons:flue-{material}", quantity: 4 }
+	},
+	{
+		ingredientPattern: "B_B,BMB,B_B",
+		ingredients: {
+			"B": { type: "item", code: "game:burnedbrick-*", name: "material", allowedVariants: ["black", "brown", "cream", "gray", "orange", "red", "tan"] },
+			"M": { type: "item", code: "game:mortar" }
+		},
+		width: 3, height: 3,
+		output: { type: "block", code: "harshseasons:flue-{material}", quantity: 2 }
+	}
+]
