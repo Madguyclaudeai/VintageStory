@@ -31,7 +31,7 @@ A series of Vintage Story overhaul mods. Each mod lives in its own folder under 
 | Tech Web | [`mods/TechWeb`](mods/TechWeb) | 0.5.0 | 0.4.0 |
 | Temporal Scars | [`mods/TemporalScars`](mods/TemporalScars) | 0.2.0 | 0.1.0 |
 | Terrain Overhaul | [`mods/TerrainOverhaul`](mods/TerrainOverhaul) | 0.13.0 | 0.12.0 |
-| Water Wheel Overhaul | [`mods/WaterWheelOverhaul`](mods/WaterWheelOverhaul) | 0.2.0 | 0.1.1 |
+| Water Wheel Overhaul | [`mods/WaterWheelOverhaul`](mods/WaterWheelOverhaul) | 0.3.0 | 0.1.1 |
 | World Layout | [`mods/WorldLayout`](mods/WorldLayout) | 0.5.0 | 0.4.1 |
 
 New versions are tested on a server first. How things look is checked in the game by hand.

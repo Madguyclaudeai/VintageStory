@@ -1,0 +1,52 @@
+// Large 4-way hub: two of these fitted onto a horizontal axle start the large (5m) water wheel,
+// the same way two small hubs start the game's small wheel.
+{
+	code: "hub",
+	behaviors: [
+		{ name: "GroundStorable", properties: { layout: 'Quadrants', placeRemoveSound: 'game:sounds/player/build', collisionBox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.1875, z2: 1 } } },
+		// Axle codes need "game:", wheel codes without a domain are this mod's.
+		{ name: "WaterWheelHub", properties: { wheelByAxle: { "game:woodenaxle-*": "waterwheel-iron-5m-north", "game:metalaxle-*": "waterwheel-iron-5m-north" } } }
+	],
+	variantgroups: [
+		{ code: "type", states: ["large4way"] },
+		{ code: "metal", states: ["iron", "meteoriciron", "steel"] }
+	],
+	shape: { base: "waterwheeloverhaul:item/hub-{type}" },
+	textures: {
+		"metal": { base: "game:block/metal/sheet/{metal}*" }
+	},
+	attributes: {
+		groundStorageTransform: {
+			rotation: { x: 0, y: 25, z: 0 },
+			origin: { x: 0.5, y: 0, z: 0.5 }
+		},
+		handbook: {
+			groupBy: ["hub-large4way-*"],
+			listGroupCode: ["mechanical"]
+		}
+	},
+	maxstacksize: 4,
+	creativeinventory: { "general": ["*"], "items": ["*"] },
+	heldTpIdleAnimation: "holdbothhandslarge",
+	guiTransform: {
+		rotation: { x: 142, y: -17, z: -6 },
+		origin: { x: 0.5, y: 0.3, z: 0.5 },
+		scale: 1.8
+	},
+	groundTransform: {
+		translation: { x: 0, y: 0.2, z: 0 },
+		rotation: { x: 0, y: 0, z: 180 },
+		origin: { x: 0.5, y: 0, z: 0.5 },
+		scale: 3
+	},
+	tpHandTransform: {
+		translation: { x: -0.62, y: 0.22, z: -0.25 },
+		rotation: { x: 11, y: 14, z: -169 },
+		origin: { x: 0.5, y: 0, z: 0.5 },
+		scale: 0.8
+	},
+	heldSounds: {
+		"invpickup": { path: "game:held/ui-inventory/metallarge/ui-metallarge*", pitch: { avg: 1.0, var: 0.25 }, volume: { avg: 0.75, var: 0.0 } },
+		"invplace": { path: "game:held/ui-inventory/metallarge/ui-metallarge*", pitch: { avg: 1.0, var: 0.25 }, volume: { avg: 0.75, var: 0.0 } }
+	}
+}

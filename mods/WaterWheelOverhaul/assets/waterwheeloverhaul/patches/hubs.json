@@ -1,0 +1,14 @@
+// Bronze versions of the game's small 4-way hub. Two of them fitted onto an axle start our bronze wheel;
+// iron and better hubs still start the game's own wheel.
+[
+	{ op: "addmerge", path: "/variantgroups/1/states", value: ["tinbronze", "bismuthbronze", "blackbronze"], file: "game:itemtypes/part/hub.json" },
+	{ op: "addmerge", path: "/ingredient/allowedVariants", value: ["tinbronze", "bismuthbronze", "blackbronze"], file: "game:recipes/smithing/hub-metal.json" },
+	{ op: "replace", path: "/behaviors/1/properties", file: "game:itemtypes/part/hub.json", value: {
+		wheelByAxleByType: {
+			"hub-*-tinbronze": { "woodenaxle-*": "waterwheeloverhaul:waterwheel-bronze-3m-north", "metalaxle-*": "waterwheeloverhaul:waterwheel-bronze-3m-north" },
+			"hub-*-bismuthbronze": { "woodenaxle-*": "waterwheeloverhaul:waterwheel-bronze-3m-north", "metalaxle-*": "waterwheeloverhaul:waterwheel-bronze-3m-north" },
+			"hub-*-blackbronze": { "woodenaxle-*": "waterwheeloverhaul:waterwheel-bronze-3m-north", "metalaxle-*": "waterwheeloverhaul:waterwheel-bronze-3m-north" },
+			"*": { "woodenaxle-*": "waterwheel-3m-north", "metalaxle-*": "waterwheel-3m-north" }
+		}
+	} }
+]
