@@ -1,0 +1,97 @@
+{
+	"code": "preparedmeat",
+	"variantgroups": [
+		{"code": "style", "states": ["seasoned", "marinated"]},
+		{"code": "meat", "states": ["redmeat", "bushmeat", "poultry", "fish"]},
+		{"code": "state", "states": ["soaking", "raw", "cooked"]}
+	],
+	"maxstacksize": 64,
+	"behaviors": [
+		{
+			"name": "GroundStorable",
+			"properties": {"layout": "Quadrants", "collisionBox": {"x1": 0, "y1": 0, "z1": 0, "x2": 1, "y2": 0.125, "z2": 1}}
+		}
+	],
+	"attributes": {"displaycaseable": true, "shelvable": true, "handbook": {"groupBy": ["preparedmeat-*"]}},
+	"shape": {"base": "foodandcooking:item/slab"},
+	"creativeinventory": {"general": ["*"], "items": ["*"]},
+	"materialDensity": 600,
+	"skipVariants": ["preparedmeat-seasoned-*-soaking"],
+	"texturesByType": {
+		"*-cooked": {"food": {"base": "foodandcooking:item/{style}-cooked"}},
+		"*": {"food": {"base": "foodandcooking:item/{style}-raw"}}
+	},
+	"attributesByType": {
+		"*-seasoned-*": {"foodPerk": {"dish": "seasonedmeat", "variety": 1, "seasoned": true}},
+		"*-marinated-*": {"foodPerk": {"dish": "marinatedmeat", "variety": 3, "seasoned": true}}
+	},
+	"nutritionPropsByType": {
+		"*-seasoned-redmeat-cooked": {"satiety": 300, "health": 0, "foodcategory": "Protein"},
+		"*-seasoned-bushmeat-cooked": {"satiety": 135, "health": 0, "foodcategory": "Protein"},
+		"*-seasoned-poultry-cooked": {"satiety": 215, "health": 0, "foodcategory": "Protein"},
+		"*-seasoned-fish-cooked": {"satiety": 115, "health": 0, "foodcategory": "Protein"},
+		"*-marinated-redmeat-cooked": {"satiety": 330, "health": 0, "foodcategory": "Protein"},
+		"*-marinated-bushmeat-cooked": {"satiety": 150, "health": 0, "foodcategory": "Protein"},
+		"*-marinated-poultry-cooked": {"satiety": 240, "health": 0, "foodcategory": "Protein"},
+		"*-marinated-fish-cooked": {"satiety": 130, "health": 0, "foodcategory": "Protein"}
+	},
+	"combustiblePropsByType": {
+		"*-raw": {
+			"meltingPoint": 150,
+			"meltingDuration": 30,
+			"smeltedRatio": 1,
+			"smeltingType": "cook",
+			"smeltedStack": {"type": "item", "code": "preparedmeat-{style}-{meat}-cooked"},
+			"requiresContainer": false
+		}
+	},
+	"transitionablePropsByType": {
+		"*-soaking": [
+			{
+				"type": "Perish",
+				"freshHours": {"avg": 144},
+				"transitionHours": {"avg": 48},
+				"transitionedStack": {"type": "item", "code": "game:rot"},
+				"transitionRatio": 1
+			},
+			{
+				"type": "Cure",
+				"freshHours": {"avg": 0},
+				"transitionHours": {"avg": 12},
+				"transitionedStack": {"type": "item", "code": "preparedmeat-{style}-{meat}-raw"},
+				"transitionRatio": 1
+			}
+		],
+		"*-raw": [
+			{
+				"type": "Perish",
+				"freshHours": {"avg": 72},
+				"transitionHours": {"avg": 24},
+				"transitionedStack": {"type": "item", "code": "game:rot"},
+				"transitionRatio": 1
+			}
+		],
+		"*-cooked": [
+			{
+				"type": "Perish",
+				"freshHours": {"avg": 144},
+				"transitionHours": {"avg": 36},
+				"transitionedStack": {"type": "item", "code": "game:rot"},
+				"transitionRatio": 1
+			}
+		]
+	},
+	"guiTransform": {
+		"translation": {"x": 0, "y": 0, "z": 0},
+		"rotation": {"x": -30, "y": 26, "z": 180},
+		"origin": {"x": 0.5, "y": 0.07, "z": 0.5},
+		"scale": 4.6
+	},
+	"groundTransform": {"origin": {"x": 0.5, "y": 0, "z": 0.5}, "scale": 4},
+	"tpHandTransform": {
+		"translation": {"x": -0.69, "y": -0.16, "z": -0.53},
+		"rotation": {"x": 88, "y": -85, "z": 2},
+		"origin": {"x": 0.5, "y": 0.13, "z": 0.5},
+		"scale": 0.8
+	}
+}

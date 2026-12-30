@@ -1,0 +1,7 @@
+# Food and cooking 0.1.0: every line runs from the server console, no player needed.
+as console
+/foodtest load
+wait 30
+/foodtest run
+wait 2
+stop

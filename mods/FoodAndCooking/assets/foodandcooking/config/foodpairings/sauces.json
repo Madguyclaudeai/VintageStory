@@ -1,0 +1,96 @@
+{
+	"kinds": {
+		"redmeat": [
+			"game:redmeat-*",
+			"foodandcooking:*-redmeat*",
+			"foodandcooking:dish-roastredmeat",
+			"foodandcooking:dish-meatskewer",
+			"foodandcooking:dish-hash",
+			"foodandcooking:dish-patty"
+		],
+		"game": [
+			"game:bushmeat-*",
+			"foodandcooking:*-bushmeat*",
+			"foodandcooking:dish-roastbushmeat"
+		],
+		"poultry": [
+			"game:poultry-*",
+			"foodandcooking:*-poultry*",
+			"foodandcooking:dish-roastpoultry"
+		],
+		"fish": [
+			"game:fish-*",
+			"game:fishchunk-*",
+			"foodandcooking:*-fish-*",
+			"foodandcooking:smokedmeat-fish",
+			"foodandcooking:jerky-fish",
+			"foodandcooking:dish-friedfish",
+			"foodandcooking:dish-fishskewer"
+		],
+		"sausage": [
+			"foodandcooking:sausage-*"
+		],
+		"egg": [
+			"game:egg-*",
+			"foodandcooking:dish-friedegg",
+			"foodandcooking:dish-omelette"
+		],
+		"mushroom": [
+			"game:mushroom-*",
+			"foodandcooking:driedmushroom",
+			"foodandcooking:dish-friedmushrooms",
+			"foodandcooking:dish-mushroomskewer"
+		],
+		"vegetable": [
+			"game:vegetable-*",
+			"foodandcooking:choppedveg",
+			"foodandcooking:roastroots-*"
+		],
+		"dumpling": [
+			"foodandcooking:dumpling-*"
+		],
+		"sweet": [
+			"game:fruit-*",
+			"foodandcooking:driedfruit",
+			"foodandcooking:dish-pancakes",
+			"foodandcooking:dish-berrypancakes",
+			"foodandcooking:dish-fruitskewer"
+		],
+		"bread": [
+			"game:bread-*",
+			"foodandcooking:flatbread-*"
+		]
+	},
+	"sauces": {
+		"sauce-berry": [
+			"game",
+			"sweet"
+		],
+		"sauce-herb": [
+			"fish",
+			"poultry",
+			"bread"
+		],
+		"sauce-onion": [
+			"redmeat",
+			"sausage",
+			"dumpling"
+		],
+		"sauce-honey": [
+			"poultry",
+			"sausage",
+			"sweet"
+		],
+		"sauce-gravy": [
+			"redmeat",
+			"game",
+			"dumpling"
+		],
+		"sauce-cheese": [
+			"egg",
+			"mushroom",
+			"vegetable",
+			"bread"
+		]
+	}
+}
