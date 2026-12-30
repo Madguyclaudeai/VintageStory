@@ -14,9 +14,11 @@ param(
   [string]$File,
   [switch]$More,
   [double]$Minutes = 110,
-  [string]$Folder = (Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'Debug exports\claude')
+  [string]$Folder
 )
 $ErrorActionPreference = 'Stop'
+# Not a parameter default: Windows PowerShell 5.1 can leave $PSScriptRoot empty there.
+if (-not $Folder) { $Folder = Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'Debug exports\claude' }
 $utf8 = New-Object System.Text.UTF8Encoding $false
 [Console]::OutputEncoding = $utf8
 $messages = Join-Path $Folder 'messages'
