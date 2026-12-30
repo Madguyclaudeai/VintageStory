@@ -14,5 +14,6 @@ A series of Vintage Story overhaul mods. Each mod lives in its own folder under 
 | [Tech Web](mods/TechWeb/README.md) | `mods/TechWeb` | 0.4.0, not yet seen in game |
 | [Temporal Scars](mods/TemporalScars/README.md) | `mods/TemporalScars` | 0.1.0, not yet seen in game |
 | [Caves Overhaul](mods/CavesOverhaul/README.md) | `mods/CavesOverhaul` | 0.1.0, tested on a server, not yet seen in game |
+| River Currents | [mods/RiverCurrents](mods/RiverCurrents) | Milestone 1: flowing river water blocks (no worldgen yet) |
 
 `tools/` holds helper scripts used to build mod assets.

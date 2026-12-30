@@ -1,0 +1,26 @@
+# River Currents 0.7.3 headless checks: wash mouths at lakes, plus regression (Debug Export command inbox).
+as console
+/rivertest originspawn 180
+wait 20
+/rivertest build calm 48 5
+wait 5
+/rivertest canal 30 16 3 8
+wait 60
+/rivertest report
+/rivergen test 3000
+wait 30
+/rivergen pools 3000
+wait 40
+/riverseason test 3000
+wait 40
+/riverseason stats
+# The wash that opened into a lake in the terrain thread's run (seed 777410): generate there and look at the mouth
+/rivertest origin 511421 160 513870
+wait 200
+/dbx inspect =511421 =107 =513870
+/dbx inspect =511421 =108 =513870
+/dbx inspect =511421 =109 =513870
+/dbx inspect =511411 =108 =513855
+/dbx inspect =511412 =109 =513855
+/riverseason stats
+/rivergen stats

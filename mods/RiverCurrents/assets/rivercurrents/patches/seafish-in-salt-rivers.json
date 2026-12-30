@@ -1,0 +1,8 @@
+[
+	// Sea fish only spawn in blocks listed in insideBlockCodes ("saltwater-still-7" in vanilla).
+	// Add slow and calm salt river water (estuaries, river mouths) so they have sea fish. Salt rapids are left out, like fresh rapids.
+	{ "op": "add", "path": "/server/spawnconditions/worldgen/insideBlockCodes/-", "value": "rivercurrents:riversalt-*-7", "file": "game:entities/animal/fish/saltwater-adult.json" },
+	{ "op": "add", "path": "/server/spawnconditions/worldgen/insideBlockCodes/-", "value": "rivercurrents:riversaltslow-*-7", "file": "game:entities/animal/fish/saltwater-adult.json" },
+	{ "op": "add", "path": "/server/spawnconditions/runtime/insideBlockCodes/-", "value": "rivercurrents:riversalt-*-7", "file": "game:entities/animal/fish/saltwater-adult.json" },
+	{ "op": "add", "path": "/server/spawnconditions/runtime/insideBlockCodes/-", "value": "rivercurrents:riversaltslow-*-7", "file": "game:entities/animal/fish/saltwater-adult.json" }
+]

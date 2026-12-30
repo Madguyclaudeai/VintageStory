@@ -1,0 +1,21 @@
+# River Currents 0.6.1 headless checks: seasonal rivers (Debug Export command inbox).
+as console
+/rivertest originspawn 180
+wait 20
+# 1. Regression: canal 3 wide with a one-block step at canal row 8
+/rivertest build calm 48 5
+wait 5
+/rivertest canal 30 16 3 8
+wait 60
+/rivertest report
+# 2. Worldgen with floodplains and washes
+/rivergen test 3000
+wait 30
+/rivergen stats
+# 3. Seasons: load the nearest wide river and dry wash, run every phase, log counts
+/riverseason test 3000
+wait 40
+/riverseason info
+/riverseason year
+/riverseason stats
+/rivergen stats
