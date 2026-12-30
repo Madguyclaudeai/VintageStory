@@ -1,0 +1,12 @@
+{
+	ingredientPattern: "BWB,ABA,BNB",
+	ingredients: {
+		"B": { type: "block", code: "game:supportbeam-*" },
+		"W": { type: "item", code: "game:sawblade-*", allowedVariants: ["tinbronze", "bismuthbronze", "blackbronze", "iron", "meteoriciron", "steel"] },
+		"A": { type: "block", code: "game:woodenaxle-ud" },
+		"N": { type: "item", code: "game:metalnailsandstrips-*", quantity: 2 }
+	},
+	width: 3,
+	height: 3,
+	output: { type: "block", code: "sawmill:sawmill-north", quantity: 1 }
+}

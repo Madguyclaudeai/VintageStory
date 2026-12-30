@@ -1,0 +1,13 @@
+{
+	"block-sawmill-*": "Sawmill",
+	"blockdesc-sawmill-*": "Saws logs by itself while wind or water turns its axle.",
+	"dialog-title": "Sawmill",
+	"info-empty": "No logs to saw",
+	"info-input": "To saw: {0}x {1}",
+	"info-output": "Sawn: {0}x {1}",
+	"info-progress": "Sawing, {0}% through this log",
+	"info-nopower": "The axle isn't turning",
+	"info-blocked": "Nowhere to put the timber",
+	"handbook-howto-title": "Running a sawmill",
+	"handbook-howto-text": "Join a turning axle to either side of the mill. Put logs in by hand, or let a hopper or chute feed them in from above or behind. A log gives 12 planks, twice what a hand saw gets, and a debarked log gives support beams. The faster the axle turns, the faster it saws.<br><br>Timber goes into a chest in front of the mill, or a chute in front or below can carry it off. With neither, it piles up in the mill first and then on the ground in front."
+}

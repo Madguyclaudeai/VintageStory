@@ -1,0 +1,15 @@
+{
+  "type": "code",
+  "modid": "sawmill",
+  "name": "Sawmill",
+  "description": "A sash sawmill driven by windmills and water wheels. Feed it logs by hand, chute or hopper and it saws them into planks and support beams while you are away. Sawing by hand gives 6 planks per log; the mill gives the full 12.",
+  "authors": ["Ginest"],
+  "version": "0.1.2",
+  "side": "Universal",
+  "requiredOnClient": true,
+  "requiredOnServer": true,
+  "dependencies": {
+    "game": "1.22.7",
+    "survival": ""
+  }
+}

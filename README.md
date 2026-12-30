@@ -5,5 +5,6 @@ A series of Vintage Story overhaul mods. Each mod lives in its own folder under 
 | Mod | Folder | Status |
 |---|---|---|
 | Debug Export (dev tool) | [`mods/DebugExport`](mods/DebugExport) | 0.4.0 test build |
+| Sawmill | [`mods/Sawmill`](mods/Sawmill) | 0.1.2 test build |
 
 `tools/` holds helper scripts used to build mod assets.
