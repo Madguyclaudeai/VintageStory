@@ -1,0 +1,59 @@
+// Pulls rods into wire. "side" is where the wire comes out; axles join on the two sides across from it.
+{
+	code: "drawbench",
+	class: "SmithingExpansion.FormingMachine",
+	entityClass: "SmithingExpansion.FormingMachine",
+	entityBehaviors: [
+		// Resistance while working and while running empty. Vanilla quern: 0.1.
+		{ name: "SmithingExpansion.MPForming", properties: {
+			resistance: 0.08,
+			idleResistance: 0.02,
+			mechPartShape: { base: "smithingexpansion:block/machine-axle" }
+		} }
+	],
+	variantgroups: [
+		{ code: "side", loadFromProperties: "abstract/horizontalorientation" }
+	],
+	creativeinventory: { "general": ["*-north"], "mechanics": ["*-north"] },
+	attributes: {
+		machine: "drawbench",
+		// Speed while cranked by hand.
+		handSpeed: 0.5,
+		frameShape: "smithingexpansion:block/drawbench-frame",
+		spinning: [
+			{ shape: "smithingexpansion:block/drawbench-reel", y: 0.5 }
+		],
+		handbook: {
+			groupBy: ["drawbench-*"],
+			extraSections: [
+				{ title: "smithingexpansion:handbook-drawbench-title", text: "smithingexpansion:handbook-drawbench-text" }
+			]
+		}
+	},
+	shapeByType: {
+		"*-north": { base: "smithingexpansion:block/drawbench", rotateY: 0 },
+		"*-east": { base: "smithingexpansion:block/drawbench", rotateY: 270 },
+		"*-south": { base: "smithingexpansion:block/drawbench", rotateY: 180 },
+		"*-west": { base: "smithingexpansion:block/drawbench", rotateY: 90 }
+	},
+	textures: {
+		wood: { base: "game:block/wood/planks/generic" },
+		metal: { base: "game:block/metal/sheet-plain/iron2" }
+	},
+	blockmaterial: "Wood",
+	drawtype: "json",
+	lightAbsorption: 0,
+	replaceable: 100,
+	resistance: 3,
+	maxStackSize: 1,
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	emitSideAo: { all: false },
+	drops: [{ type: "block", code: "smithingexpansion:drawbench-north" }],
+	sounds: {
+		place: "game:block/planks",
+		break: "game:block/planks",
+		hit: "game:block/planks",
+		walk: "game:walk/wood"
+	}
+}

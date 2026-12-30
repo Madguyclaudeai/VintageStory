@@ -1,0 +1,46 @@
+// Hearth of the blast furnace. Three shaft blocks go on top. "side" is the front with the tap hole.
+{
+	code: "blastfurnace",
+	class: "SmithingExpansion.Furnace",
+	entityClass: "SmithingExpansion.Furnace",
+	variantgroups: [
+		{ code: "state", states: ["cold", "lit"] },
+		{ code: "side", loadFromProperties: "abstract/horizontalorientation" }
+	],
+	creativeinventory: { "general": ["*-cold-north"], "mechanics": ["*-cold-north"] },
+	attributes: {
+		machine: "blastfurnace",
+		shaftBlock: "smithingexpansion:blastfurnaceshaft",
+		shaftHeight: 3,
+		smokeHeight: 4,
+		handbook: {
+			groupBy: ["blastfurnace-*"],
+			extraSections: [
+				{ title: "smithingexpansion:handbook-blastfurnace-title", text: "smithingexpansion:handbook-blastfurnace-text" }
+			]
+		}
+	},
+	shapeByType: {
+		"*-north": { base: "smithingexpansion:block/blastfurnace", rotateY: 0 },
+		"*-east": { base: "smithingexpansion:block/blastfurnace", rotateY: 270 },
+		"*-south": { base: "smithingexpansion:block/blastfurnace", rotateY: 180 },
+		"*-west": { base: "smithingexpansion:block/blastfurnace", rotateY: 90 }
+	},
+	textures: {
+		brick: { base: "smithingexpansion:block/furnacebrick" },
+		metal: { base: "game:block/metal/sheet-plain/iron2" },
+		fire: { base: "smithingexpansion:block/coals-{state}" }
+	},
+	lightHsvByType: { "*-lit-*": [4, 6, 12] },
+	blockmaterial: "Ceramic",
+	drawtype: "json",
+	lightAbsorption: 0,
+	replaceable: 100,
+	resistance: 3.5,
+	maxStackSize: 1,
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	emitSideAo: { all: false },
+	drops: [{ type: "block", code: "smithingexpansion:blastfurnace-cold-north" }],
+	sounds: { place: "game:block/ceramicplace", walk: "game:walk/stone" }
+}

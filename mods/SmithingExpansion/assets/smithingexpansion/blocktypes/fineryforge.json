@@ -1,0 +1,44 @@
+// Burns the carbon out of cast iron. "side" is the open front.
+{
+	code: "fineryforge",
+	class: "SmithingExpansion.Furnace",
+	entityClass: "SmithingExpansion.Furnace",
+	variantgroups: [
+		{ code: "state", states: ["cold", "lit"] },
+		{ code: "side", loadFromProperties: "abstract/horizontalorientation" }
+	],
+	creativeinventory: { "general": ["*-cold-north"], "mechanics": ["*-cold-north"] },
+	attributes: {
+		machine: "fineryforge",
+		smokeHeight: 1,
+		handbook: {
+			groupBy: ["fineryforge-*"],
+			extraSections: [
+				{ title: "smithingexpansion:handbook-fineryforge-title", text: "smithingexpansion:handbook-fineryforge-text" }
+			]
+		}
+	},
+	shapeByType: {
+		"*-north": { base: "smithingexpansion:block/fineryforge", rotateY: 0 },
+		"*-east": { base: "smithingexpansion:block/fineryforge", rotateY: 270 },
+		"*-south": { base: "smithingexpansion:block/fineryforge", rotateY: 180 },
+		"*-west": { base: "smithingexpansion:block/fineryforge", rotateY: 90 }
+	},
+	textures: {
+		brick: { base: "smithingexpansion:block/furnacebrick" },
+		metal: { base: "game:block/metal/sheet-plain/iron2" },
+		fire: { base: "smithingexpansion:block/coals-{state}" }
+	},
+	lightHsvByType: { "*-lit-*": [4, 6, 12] },
+	blockmaterial: "Ceramic",
+	drawtype: "json",
+	lightAbsorption: 0,
+	replaceable: 100,
+	resistance: 3.5,
+	maxStackSize: 1,
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	emitSideAo: { all: false },
+	drops: [{ type: "block", code: "smithingexpansion:fineryforge-cold-north" }],
+	sounds: { place: "game:block/ceramicplace", walk: "game:walk/stone" }
+}

@@ -1,0 +1,41 @@
+// The last one is for vanilla's linkage arm, which works the large bellows and has no recipe of its own.
+// Keep comments out of the list itself: the game reads each one as a broken recipe.
+[
+	{
+		ingredientPattern: "BPB,IAI,BNB",
+		ingredients: {
+			"B": { type: "block", code: "game:supportbeam-*" },
+			"P": { type: "item", code: "game:metalplate-*", allowedVariants: ["iron", "meteoriciron", "steel"] },
+			"I": { type: "item", code: "game:ingot-*", allowedVariants: ["iron", "meteoriciron", "steel"], quantity: 3 },
+			"A": { type: "block", code: "game:woodenaxle-ud" },
+			"N": { type: "item", code: "game:metalnailsandstrips-*", quantity: 4 }
+		},
+		width: 3,
+		height: 3,
+		output: { type: "block", code: "smithingexpansion:rollingmill-north", quantity: 1 }
+	},
+	{
+		ingredientPattern: "PRA,WWW",
+		ingredients: {
+			"P": { type: "item", code: "game:metalplate-*", allowedVariants: ["tinbronze", "bismuthbronze", "blackbronze", "iron", "meteoriciron", "steel"] },
+			"R": { type: "item", code: "game:rod-*", allowedVariants: ["tinbronze", "bismuthbronze", "blackbronze", "iron", "meteoriciron", "steel"] },
+			"A": { type: "block", code: "game:woodenaxle-ud" },
+			"W": { type: "item", code: "game:plank-*", quantity: 4 }
+		},
+		width: 3,
+		height: 2,
+		output: { type: "block", code: "smithingexpansion:drawbench-north", quantity: 1 }
+	},
+	{
+		ingredientPattern: "HAP,_NP",
+		ingredients: {
+			"H": { type: "item", tags: ["tool-hammer"], isTool: true, toolDurabilityCost: 10 },
+			"A": { type: "block", code: "game:woodenaxle-ud" },
+			"P": { type: "item", code: "game:plank-*", quantity: 2 },
+			"N": { type: "item", code: "game:metalnailsandstrips-*", quantity: 1 }
+		},
+		width: 3,
+		height: 2,
+		output: { type: "block", code: "game:axlearm-wood-north", quantity: 1 }
+	}
+]

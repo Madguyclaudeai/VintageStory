@@ -1,0 +1,204 @@
+{
+ "code": "wire",
+ "variantgroups": [
+  {
+   "code": "metal",
+   "states": [
+    "copper",
+    "tinbronze",
+    "bismuthbronze",
+    "blackbronze",
+    "gold",
+    "silver",
+    "iron",
+    "meteoriciron",
+    "steel",
+    "cupronickel",
+    "electrum"
+   ]
+  }
+ ],
+ "shape": {
+  "base": "smithingexpansion:item/wire"
+ },
+ "textures": {
+  "metal": {
+   "base": "game:block/metal/ingot/{metal}"
+  }
+ },
+ "creativeinventory": {
+  "general": [
+   "*"
+  ],
+  "items": [
+   "*"
+  ]
+ },
+ "maxstacksize": 64,
+ "storageFlags": 5,
+ "materialDensity": 7800,
+ "behaviors": [
+  {
+   "name": "GroundStorable",
+   "properties": {
+    "layout": "Quadrants",
+    "collisionBox": {
+     "x1": 0,
+     "y1": 0,
+     "z1": 0,
+     "x2": 1,
+     "y2": 0.125,
+     "z2": 1
+    }
+   }
+  }
+ ],
+ "guiTransform": {
+  "rotation": {
+   "x": 149,
+   "y": -36,
+   "z": 0
+  },
+  "origin": {
+   "x": 0.5,
+   "y": 0.05,
+   "z": 0.5
+  },
+  "scale": 2.6
+ },
+ "groundTransform": {
+  "origin": {
+   "x": 0.5,
+   "y": 0,
+   "z": 0.5
+  },
+  "scale": 3
+ },
+ "tpHandTransform": {
+  "translation": {
+   "x": -0.9,
+   "y": -0.1,
+   "z": -0.6
+  },
+  "scale": 0.7
+ },
+ "attributes": {
+  "handbook": {
+   "groupBy": [
+    "wire-*"
+   ]
+  }
+ },
+ "combustiblePropsByType": {
+  "wire-copper": {
+   "meltingPoint": 1084,
+   "meltingDuration": 30,
+   "smeltedRatio": 4,
+   "smeltedStack": {
+    "type": "item",
+    "code": "game:ingot-copper",
+    "stacksize": 1
+   }
+  },
+  "wire-tinbronze": {
+   "meltingPoint": 950,
+   "meltingDuration": 30,
+   "smeltedRatio": 4,
+   "smeltedStack": {
+    "type": "item",
+    "code": "game:ingot-tinbronze",
+    "stacksize": 1
+   }
+  },
+  "wire-bismuthbronze": {
+   "meltingPoint": 850,
+   "meltingDuration": 30,
+   "smeltedRatio": 4,
+   "smeltedStack": {
+    "type": "item",
+    "code": "game:ingot-bismuthbronze",
+    "stacksize": 1
+   }
+  },
+  "wire-blackbronze": {
+   "meltingPoint": 1020,
+   "meltingDuration": 30,
+   "smeltedRatio": 4,
+   "smeltedStack": {
+    "type": "item",
+    "code": "game:ingot-blackbronze",
+    "stacksize": 1
+   }
+  },
+  "wire-gold": {
+   "meltingPoint": 1063,
+   "meltingDuration": 30,
+   "smeltedRatio": 4,
+   "smeltedStack": {
+    "type": "item",
+    "code": "game:ingot-gold",
+    "stacksize": 1
+   }
+  },
+  "wire-silver": {
+   "meltingPoint": 961,
+   "meltingDuration": 30,
+   "smeltedRatio": 4,
+   "smeltedStack": {
+    "type": "item",
+    "code": "game:ingot-silver",
+    "stacksize": 1
+   }
+  },
+  "wire-iron": {
+   "meltingPoint": 1482,
+   "meltingDuration": 30,
+   "smeltedRatio": 4,
+   "smeltedStack": {
+    "type": "item",
+    "code": "game:ingot-iron",
+    "stacksize": 1
+   }
+  },
+  "wire-meteoriciron": {
+   "meltingPoint": 1476,
+   "meltingDuration": 30,
+   "smeltedRatio": 4,
+   "smeltedStack": {
+    "type": "item",
+    "code": "game:ingot-meteoriciron",
+    "stacksize": 1
+   }
+  },
+  "wire-steel": {
+   "meltingPoint": 1502,
+   "meltingDuration": 30,
+   "smeltedRatio": 4,
+   "smeltedStack": {
+    "type": "item",
+    "code": "game:ingot-steel",
+    "stacksize": 1
+   }
+  },
+  "wire-cupronickel": {
+   "meltingPoint": 1171,
+   "meltingDuration": 30,
+   "smeltedRatio": 4,
+   "smeltedStack": {
+    "type": "item",
+    "code": "game:ingot-cupronickel",
+    "stacksize": 1
+   }
+  },
+  "wire-electrum": {
+   "meltingPoint": 1010,
+   "meltingDuration": 30,
+   "smeltedRatio": 4,
+   "smeltedStack": {
+    "type": "item",
+    "code": "game:ingot-electrum",
+    "stacksize": 1
+   }
+  }
+ }
+}

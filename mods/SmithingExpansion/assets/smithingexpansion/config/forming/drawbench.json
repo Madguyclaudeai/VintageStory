@@ -1,0 +1,3 @@
+[
+	{ machine: "drawbench", profile: "wire", input: "game:rod-*", inputQuantity: 1, output: "smithingexpansion:wire-{metal}", outputQuantity: 4, seconds: 6 }
+]
