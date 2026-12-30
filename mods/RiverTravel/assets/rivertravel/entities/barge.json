@@ -1,0 +1,311 @@
+{
+	"code": "barge",
+	"class": "EntityBoat",
+	"tags": [
+		"inanimate",
+		"vehicle"
+	],
+	"weight": 900,
+	"variantgroups": [
+		{
+			"code": "material",
+			"states": [
+				"birch",
+				"oak",
+				"maple",
+				"pine",
+				"acacia",
+				"kapok",
+				"baldcypress",
+				"larch",
+				"redwood",
+				"ebony",
+				"walnut",
+				"purpleheart"
+			]
+		}
+	],
+	"attributes": {
+		"deconstructible": true,
+		"deconstructDrops": [
+			{
+				"type": "item",
+				"code": "game:plank-{material}",
+				"quantity": 36
+			},
+			{
+				"type": "block",
+				"code": "game:supportbeam-{material}",
+				"quantity": 3
+			},
+			{
+				"type": "item",
+				"code": "game:rope",
+				"quantity": 3
+			}
+		],
+		"shouldSwivelFromMotion": false,
+		"speedMultiplier": 0.6,
+		"swimmingOffsetY": 0.45,
+		"requiresPaddlingTool": true,
+		"rightClickPickup": true,
+		"riverTravel": {
+			"rapidsWear": 0.25,
+			"flipChance": 0
+		},
+		"mountAnimations": {
+			"idle": "sitflooridle",
+			"ready": "crudeOarReady",
+			"forwards": "crudeOarForward",
+			"backwards": "crudeOarBackward"
+		}
+	},
+	"hitboxSize": {
+		"x": 2,
+		"y": 0.6,
+		"z": 2
+	},
+	"behaviorConfigs": {
+		"passivephysicsmultibox": {
+			"collisionBoxes": [
+				{
+					"x1": -1.1,
+					"y1": 0,
+					"z1": -2.4,
+					"x2": 1.1,
+					"y2": 0.6,
+					"z2": -0.7999999999999998
+				},
+				{
+					"x1": -1.1,
+					"y1": 0,
+					"z1": -0.8,
+					"x2": 1.1,
+					"y2": 0.6,
+					"z2": 0.8
+				},
+				{
+					"x1": -1.1,
+					"y1": 0,
+					"z1": 0.8,
+					"x2": 1.1,
+					"y2": 0.6,
+					"z2": 2.4000000000000004
+				}
+			],
+			"groundDragFactor": 1,
+			"airDragFallingFactor": 0.5,
+			"gravityFactor": 1.0
+		},
+		"creaturecarrier": {
+			"seats": [
+				{
+					"apName": "HelmAP",
+					"controllable": true,
+					"bodyYawLimit": null,
+					"eyeHeight": 1
+				}
+			]
+		},
+		"rideableaccessories": {
+			"dropContentsOnDeath": true,
+			"wearableSlots": [
+				{
+					"code": "Left hold 1",
+					"forCategoryCodes": [
+						"seat",
+						"chest",
+						"ropetiepost",
+						"basket",
+						"crate"
+					],
+					"attachmentPointCode": "LHold1AP",
+					"stepParentTo": {
+						"": {
+							"elementName": "LHold1"
+						}
+					}
+				},
+				{
+					"code": "Left hold 2",
+					"forCategoryCodes": [
+						"seat",
+						"chest",
+						"ropetiepost",
+						"basket",
+						"crate"
+					],
+					"attachmentPointCode": "LHold2AP",
+					"stepParentTo": {
+						"": {
+							"elementName": "LHold2"
+						}
+					}
+				},
+				{
+					"code": "Left hold 3",
+					"forCategoryCodes": [
+						"seat",
+						"chest",
+						"ropetiepost",
+						"basket",
+						"crate"
+					],
+					"attachmentPointCode": "LHold3AP",
+					"stepParentTo": {
+						"": {
+							"elementName": "LHold3"
+						}
+					}
+				},
+				{
+					"code": "Right hold 1",
+					"forCategoryCodes": [
+						"seat",
+						"chest",
+						"ropetiepost",
+						"basket",
+						"crate"
+					],
+					"attachmentPointCode": "RHold1AP",
+					"stepParentTo": {
+						"": {
+							"elementName": "RHold1"
+						}
+					}
+				},
+				{
+					"code": "Right hold 2",
+					"forCategoryCodes": [
+						"seat",
+						"chest",
+						"ropetiepost",
+						"basket",
+						"crate"
+					],
+					"attachmentPointCode": "RHold2AP",
+					"stepParentTo": {
+						"": {
+							"elementName": "RHold2"
+						}
+					}
+				},
+				{
+					"code": "Right hold 3",
+					"forCategoryCodes": [
+						"seat",
+						"chest",
+						"ropetiepost",
+						"basket",
+						"crate"
+					],
+					"attachmentPointCode": "RHold3AP",
+					"stepParentTo": {
+						"": {
+							"elementName": "RHold3"
+						}
+					}
+				},
+				{
+					"code": "Helm",
+					"forCategoryCodes": []
+				},
+				{
+					"code": "Oar Storage",
+					"forCategoryCodes": [
+						"oar"
+					],
+					"attachmentPointCode": "OarAP",
+					"stepParentTo": {
+						"": {
+							"elementName": "OarStorage"
+						}
+					}
+				}
+			]
+		},
+		"selectionboxes": {
+			"selectionBoxes": [
+				"LHold1AP",
+				"LHold2AP",
+				"LHold3AP",
+				"RHold1AP",
+				"RHold2AP",
+				"RHold3AP",
+				"HelmAP",
+				"OarAP"
+			]
+		}
+	},
+	"client": {
+		"size": 1,
+		"renderer": "Shape",
+		"shape": {
+			"base": "rivertravel:entity/barge"
+		},
+		"textures": {
+			"planks": {
+				"base": "game:block/wood/planks/{material}1"
+			},
+			"beam": {
+				"base": "game:block/wood/debarked/{material}"
+			}
+		},
+		"animations": [
+			{
+				"code": "turnLeft",
+				"animation": "turnLeft",
+				"animationSpeed": 1,
+				"easeInSpeed": 2,
+				"easeOutSpeed": 2
+			},
+			{
+				"code": "turnRight",
+				"animation": "turnRight",
+				"animationSpeed": 1,
+				"easeInSpeed": 2,
+				"easeOutSpeed": 2
+			}
+		],
+		"behaviors": [
+			{
+				"code": "repulseagents"
+			},
+			{
+				"code": "passivephysicsmultibox"
+			},
+			{
+				"code": "interpolateposition"
+			},
+			{
+				"code": "selectionboxes"
+			},
+			{
+				"code": "rideableaccessories"
+			},
+			{
+				"code": "creaturecarrier"
+			}
+		]
+	},
+	"server": {
+		"behaviors": [
+			{
+				"code": "repulseagents"
+			},
+			{
+				"code": "passivephysicsmultibox"
+			},
+			{
+				"code": "selectionboxes"
+			},
+			{
+				"code": "rideableaccessories"
+			},
+			{
+				"code": "creaturecarrier"
+			}
+		]
+	},
+	"sounds": {}
+}

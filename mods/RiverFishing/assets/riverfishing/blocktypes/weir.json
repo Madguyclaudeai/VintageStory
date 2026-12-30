@@ -1,0 +1,93 @@
+{
+	"blockmaterial": "Wood",
+	"drawtype": "json",
+	"faceCullMode": "NeverCull",
+	"lightAbsorption": 0,
+	"replaceable": 100,
+	"resistance": 1.5,
+	"sidesolid": {
+		"all": false
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"emitSideAo": {
+		"all": false
+	},
+	"sounds": {
+		"place": "game:block/planks",
+		"break": "game:block/planks",
+		"hit": "game:block/planks",
+		"walk": "game:walk/wood"
+	},
+	"combustibleProps": {
+		"burnTemperature": 600,
+		"burnDuration": 12
+	},
+	"code": "weir",
+	"class": "RiverFishing.BlockWeir",
+	"maxStackSize": 64,
+	"variantgroups": [
+		{
+			"code": "across",
+			"states": [
+				"we",
+				"ns"
+			]
+		}
+	],
+	"creativeinventory": {
+		"general": [
+			"*-we"
+		],
+		"riverlife": [
+			"*-we"
+		]
+	},
+	"attributes": {
+		"handbook": {
+			"groupBy": [
+				"weir-*"
+			],
+			"extraSections": [
+				{
+					"title": "riverfishing:handbook-trap-title",
+					"text": "riverfishing:handbook-trap-text"
+				}
+			]
+		}
+	},
+	"shapeByType": {
+		"*-we": {
+			"base": "riverfishing:block/weir"
+		},
+		"*-ns": {
+			"base": "riverfishing:block/weir",
+			"rotateY": 90
+		}
+	},
+	"drops": [
+		{
+			"type": "block",
+			"code": "riverfishing:weir-we"
+		}
+	],
+	"collisionselectionboxByType": {
+		"*-we": {
+			"x1": 0,
+			"y1": 0,
+			"z1": 0.42,
+			"x2": 1,
+			"y2": 1,
+			"z2": 0.56
+		},
+		"*-ns": {
+			"x1": 0.42,
+			"y1": 0,
+			"z1": 0,
+			"x2": 0.56,
+			"y2": 1,
+			"z2": 1
+		}
+	}
+}

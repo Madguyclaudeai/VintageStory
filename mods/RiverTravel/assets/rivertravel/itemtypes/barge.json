@@ -1,0 +1,116 @@
+{
+	"code": "barge",
+	"class": "ItemBoat",
+	"variantgroups": [
+		{
+			"code": "material",
+			"states": [
+				"birch",
+				"oak",
+				"maple",
+				"pine",
+				"acacia",
+				"kapok",
+				"baldcypress",
+				"larch",
+				"redwood",
+				"ebony",
+				"walnut",
+				"purpleheart"
+			]
+		}
+	],
+	"shape": {
+		"base": "rivertravel:entity/barge"
+	},
+	"textures": {
+		"planks": {
+			"base": "game:block/wood/planks/{material}1"
+		},
+		"beam": {
+			"base": "game:block/wood/debarked/{material}"
+		}
+	},
+	"attributes": {
+		"handbook": {
+			"groupBy": [
+				"barge-*"
+			],
+			"extraSections": [
+				{
+					"title": "rivertravel:handbook-travel-title",
+					"text": "rivertravel:handbook-travel-text"
+				}
+			]
+		}
+	},
+	"heldTpIdleAnimation": "holdunderarm",
+	"maxstacksize": 1,
+	"materialDensity": 1,
+	"liquidSelectable": 1,
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"items": [
+			"*"
+		],
+		"riverlife": [
+			"*"
+		]
+	},
+	"guiTransform": {
+		"translation": {
+			"x": 4,
+			"y": 7,
+			"z": 0
+		},
+		"rotation": {
+			"x": -32,
+			"y": -35,
+			"z": -180
+		},
+		"origin": {
+			"x": 0.5,
+			"y": 0,
+			"z": 0.5
+		},
+		"scale": 0.5
+	},
+	"groundTransform": {
+		"translation": {
+			"x": 0,
+			"y": 0,
+			"z": 0
+		},
+		"rotation": {
+			"x": 0,
+			"y": 0,
+			"z": 0
+		},
+		"origin": {
+			"x": 0.5,
+			"y": 0,
+			"z": 0.5
+		},
+		"scale": 3
+	},
+	"tpHandTransform": {
+		"translation": {
+			"x": -0.73,
+			"y": 0.54,
+			"z": -0.5
+		},
+		"rotation": {
+			"x": -85,
+			"y": -34,
+			"z": 0
+		},
+		"origin": {
+			"x": 0.5,
+			"y": 0,
+			"z": 0.5
+		},
+		"scale": 0.45
+	}
+}

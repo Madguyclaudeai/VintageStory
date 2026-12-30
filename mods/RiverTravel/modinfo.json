@@ -1,0 +1,15 @@
+{
+  "type": "code",
+  "modid": "rivertravel",
+  "name": "River Life: Travel",
+  "description": "Currents carry boats: downstream is faster, upstream slower. Rapids can wreck a raft or tip you out, so carry it round or dig a canal. Adds a slow cargo barge. Works on its own; best with River Currents.",
+  "authors": ["Ginest"],
+  "version": "0.1.0",
+  "side": "Universal",
+  "requiredOnClient": true,
+  "requiredOnServer": true,
+  "dependencies": {
+    "game": "1.22.7",
+    "survival": ""
+  }
+}
