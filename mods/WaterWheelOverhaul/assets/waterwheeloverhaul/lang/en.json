@@ -1,0 +1,14 @@
+{
+	"block-waterwheel-bronze-3m-*": "Small bronze water wheel",
+	"block-waterwheel-iron-3m-*": "Small water wheel",
+	"block-waterwheel-iron-5m-*": "Large water wheel",
+
+	"block-handbooktitle-waterwheel-*": "Construction",
+	"block-handbooktext-waterwheel-bronze-3m-*": "The first water wheel you can build. Smith two <a href=\"handbooksearch://small 4-way hub\">small 4-way hubs</a> from bronze and fit them to a regular axle to make the axle-block. Place it above or beside flowing water, then follow the tooltips to build the wheel around it (Block Interaction Help must be on). Any type of wood will do.<br><br><strong>Where to place</strong><br>The paddles must reach flowing water. Calm streams turn it slowly; rapid water turns it much harder.",
+	"block-handbooktext-waterwheel-iron-3m-*": "Smith two <a href=\"handbooksearch://small 4-way hub\">small 4-way hubs</a> (iron or better) and fit them to a regular axle to make the axle-block. Place it above or beside flowing water, then follow the tooltips to build the wheel around it (Block Interaction Help must be on). All wooden parts must be one of the stronger wood types.<br><br><strong>Where to place</strong><br>The paddles must reach flowing water. Calm streams turn it slowly; rapid water turns it much harder.",
+	"block-handbooktext-waterwheel-iron-5m-*": "A bigger wheel that reaches more water and gives more power. Smith four <a href=\"handbooksearch://small 4-way hub\">small 4-way hubs</a> (iron or better) and fit them to two axles to make the axle-block, then build the wheel around it as with the small wheel. It needs a clear circle 5 blocks across.",
+
+	"game:item-hub-light4way-tinbronze": "Small 4-way tin bronze hub",
+	"game:item-hub-light4way-bismuthbronze": "Small 4-way bismuth bronze hub",
+	"game:item-hub-light4way-blackbronze": "Small 4-way black bronze hub"
+}

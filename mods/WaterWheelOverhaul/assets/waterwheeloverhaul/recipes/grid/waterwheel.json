@@ -1,0 +1,39 @@
+// Axle-blocks that start a water wheel. Place one, then build the wheel around it with right-clicks.
+[
+	{
+		// Bronze wheel: like the vanilla recipe, with bronze hubs.
+		ingredientPattern: "_H_,BAB",
+		ingredients: {
+			"H": { type: "item", tags: ["tool-hammer"], isTool: true, toolDurabilityCost: 10 },
+			"B": { type: "item", code: "game:hub-light4way-*", name: "metal", allowedVariants: ["tinbronze", "bismuthbronze", "blackbronze"] },
+			"A": { type: "block", code: "game:woodenaxle-ud" }
+		},
+		width: 3,
+		height: 2,
+		output: { type: "block", code: "waterwheeloverhaul:waterwheel-bronze-3m-north", quantity: 1 }
+	},
+	{
+		// Iron 3m wheel: the vanilla recipe, making our wheel.
+		ingredientPattern: "_H_,BAB",
+		ingredients: {
+			"H": { type: "item", tags: ["tool-hammer"], isTool: true, toolDurabilityCost: 10 },
+			"B": { type: "item", code: "game:hub-light4way-*", name: "metal", allowedVariants: ["iron", "meteoriciron", "steel"] },
+			"A": { type: "block", code: "game:woodenaxle-ud" }
+		},
+		width: 3,
+		height: 2,
+		output: { type: "block", code: "waterwheeloverhaul:waterwheel-iron-3m-north", quantity: 1 }
+	},
+	{
+		// Iron 5m wheel: a longer, doubled axle with four iron hubs.
+		ingredientPattern: "_H_,BAB,BAB",
+		ingredients: {
+			"H": { type: "item", tags: ["tool-hammer"], isTool: true, toolDurabilityCost: 20 },
+			"B": { type: "item", code: "game:hub-light4way-*", name: "metal", allowedVariants: ["iron", "meteoriciron", "steel"] },
+			"A": { type: "block", code: "game:woodenaxle-ud" }
+		},
+		width: 3,
+		height: 3,
+		output: { type: "block", code: "waterwheeloverhaul:waterwheel-iron-5m-north", quantity: 1 }
+	}
+]
