@@ -1,0 +1,13 @@
+{
+	enabled: true,
+	ingredientPattern: "BPB,TST,BPB",
+	ingredients: {
+		"B": { type: "block", code: "game:supportbeam-*" },
+		"P": { type: "item", code: "game:plank-*", quantity: 2 },
+		"S": { type: "item", code: "game:stick", quantity: 4 },
+		"T": { type: "item", code: "game:flaxtwine", quantity: 2 }
+	},
+	width: 3,
+	height: 3,
+	output: { type: "block", code: "industrymachines:loom-north" }
+}

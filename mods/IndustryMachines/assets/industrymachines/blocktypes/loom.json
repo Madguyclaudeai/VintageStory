@@ -1,0 +1,63 @@
+// Hand-worked floor loom. The weaver sits on the side of whoever places it.
+{
+	code: "loom",
+	class: "IndustryMachines.BlockTextileMachine",
+	entityClass: "IndustryMachines.TextileMachine",
+	behaviors: [{ name: "HorizontalOrientable" }],
+	variantgroups: [
+		{ code: "side", loadFromProperties: "abstract/horizontalorientation" }
+	],
+	creativeinventory: { "general": ["*-north"], "decorative": ["*-north"] },
+	attributes: {
+		// Which recipes in config/textiles/ it works.
+		machine: "loom",
+		moving: { shape: "block/loom-beater", pivot: [8, 1, 10], turnsPerSecond: 0.7, swingDegrees: 8 },
+		threadShape: "block/loom-threads",
+		workSound: { path: "game:sounds/block/waterwheel-wood", volume: 0.3, pitch: 1.2 },
+		handbook: {
+			groupBy: ["loom-*"],
+			extraSections: [
+				{ title: "industrymachines:handbook-loom-title", text: "industrymachines:handbook-loom-text" }
+			]
+		}
+	},
+	shapeInventory: { base: "industrymachines:block/loom", rotateY: 0 },
+	shapeByType: {
+		"*-north": { base: "industrymachines:block/loom-frame", rotateY: 0 },
+		"*-east": { base: "industrymachines:block/loom-frame", rotateY: 270 },
+		"*-south": { base: "industrymachines:block/loom-frame", rotateY: 180 },
+		"*-west": { base: "industrymachines:block/loom-frame", rotateY: 90 }
+	},
+	textures: {
+		wood: { base: "game:block/wood/planks/generic" },
+		thread: { base: "game:block/cloth/linen/normal1" }
+	},
+	blockmaterial: "Wood",
+	drawtype: "json",
+	heldTpIdleAnimation: "holdbothhandslarge", heldRightReadyAnimation: "heldblockready", heldTpUseAnimation: "twohandplaceblock",
+	lightAbsorption: 0,
+	replaceable: 100,
+	resistance: 2.5,
+	maxStackSize: 1,
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	emitSideAo: { all: false },
+	combustibleProps: { burnTemperature: 600, burnDuration: 30 },
+	guiTransform: {
+		rotation: { x: -22, y: -40, z: 0 },
+		origin: { x: 0.5, y: 0.48, z: 0.5 },
+		scale: 1.25
+	},
+	tpHandTransform: {
+		translation: { x: -1, y: -0.5, z: -0.6 },
+		rotation: { x: 0, y: -28, z: 90 },
+		origin: { x: 0.5, y: 0.25, z: 0.5 },
+		scale: 0.55
+	},
+	sounds: {
+		place: "game:block/planks",
+		break: "game:block/planks",
+		hit: "game:block/planks",
+		walk: "game:walk/wood"
+	}
+}

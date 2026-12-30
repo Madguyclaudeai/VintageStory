@@ -1,0 +1,30 @@
+// Wool takes dye without a mordant. Four yarn per two litres.
+[
+	{
+		code: "dyedyarn",
+		sealHours: 8,
+		ingredients: [
+			{ type: "item", code: "game:dye-*", name: "color", allowedVariants: ["black", "red", "blue", "green", "yellow", "gray", "purple", "pink", "orange"], litres: 2, consumelitres: 2 },
+			{ type: "item", code: "yarn-plain", quantity: 4 }
+		],
+		output: { type: "item", code: "yarn-{color}", stackSize: 4 }
+	},
+	{
+		code: "dyedyarn",
+		sealHours: 8,
+		ingredients: [
+			{ type: "item", code: "game:strongtanninportion", litres: 2, consumelitres: 2 },
+			{ type: "item", code: "yarn-plain", quantity: 4 }
+		],
+		output: { type: "item", code: "yarn-brown", stackSize: 4 }
+	},
+	{
+		code: "dyedyarn",
+		sealHours: 8,
+		ingredients: [
+			{ type: "item", code: "game:dye-woad", litres: 2, consumelitres: 2 },
+			{ type: "item", code: "yarn-plain", quantity: 4 }
+		],
+		output: { type: "item", code: "yarn-blue", stackSize: 4 }
+	}
+]

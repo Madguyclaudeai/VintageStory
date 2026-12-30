@@ -1,0 +1,63 @@
+// Woollen clothes that the game has but gives no recipe for.
+[
+	{
+		ingredientPattern: "WW,Y_",
+		ingredients: {
+			"W": { type: "block", code: "woolcloth-*-down" },
+			"Y": { type: "item", code: "yarn-*" }
+		},
+		width: 2,
+		height: 2,
+		output: { type: "item", code: "game:clothes-shoulder-woolen-scarf" }
+	},
+	{
+		ingredientPattern: "WYW,WWW",
+		ingredients: {
+			"W": { type: "block", code: "woolcloth-*-down" },
+			"Y": { type: "item", code: "yarn-*" }
+		},
+		width: 3,
+		height: 2,
+		output: { type: "item", code: "game:clothes-upperbody-woolen-shirt" }
+	},
+	{
+		ingredientPattern: "WWW,WYW",
+		ingredients: {
+			"W": { type: "block", code: "woolcloth-*-down" },
+			"Y": { type: "item", code: "yarn-*" }
+		},
+		width: 3,
+		height: 2,
+		output: { type: "item", code: "game:clothes-lowerbody-warm-woolen-pants" }
+	},
+	{
+		ingredientPattern: "WYW,W_W",
+		ingredients: {
+			"W": { type: "block", code: "woolcloth-*-down" },
+			"Y": { type: "item", code: "yarn-*" }
+		},
+		width: 3,
+		height: 2,
+		output: { type: "item", code: "game:clothes-lowerbody-woolen-leggings" }
+	},
+	{
+		ingredientPattern: "WYW,L_L",
+		ingredients: {
+			"W": { type: "block", code: "woolcloth-*-down" },
+			"Y": { type: "item", code: "yarn-*" },
+			"L": { type: "item", code: "game:leather-normal-*" }
+		},
+		width: 3,
+		height: 2,
+		output: { type: "item", code: "game:clothes-foot-wool-lined-knee-high-boots" }
+	},
+	{
+		ingredientPattern: "WWW,WWW",
+		ingredients: {
+			"W": { type: "block", code: "woolcloth-*-down" }
+		},
+		width: 3,
+		height: 2,
+		output: { type: "item", code: "game:hoovedwearables-blanket-wool" }
+	}
+]

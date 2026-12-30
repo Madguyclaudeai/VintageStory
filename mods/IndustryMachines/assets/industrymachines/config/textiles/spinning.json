@@ -1,0 +1,12 @@
+// One finished piece per entry; "seconds" is how long it takes with somebody working the machine.
+// Other mods can ship their own file in config/textiles/ and it is read along with this one.
+[
+	// By hand in the crafting grid: 4 fibres.
+	{ machine: "spinningwheel", input: { code: "game:flaxfibers", quantity: 3 }, output: { code: "game:flaxtwine" }, seconds: 2 },
+	{ machine: "spinningwheel", input: { code: "wool", quantity: 2 }, output: { code: "yarn-plain" }, seconds: 2 },
+
+	// By hand: 6 tops.
+	{ machine: "spinningwheel", input: { code: "game:cattailtops", quantity: 4 }, output: { code: "game:rope" }, seconds: 3 },
+	{ machine: "spinningwheel", input: { code: "game:papyrustops", quantity: 4 }, output: { code: "game:rope" }, seconds: 3 },
+	{ machine: "spinningwheel", input: { code: "game:flaxtwine", quantity: 2 }, output: { code: "game:rope" }, seconds: 3 }
+]
