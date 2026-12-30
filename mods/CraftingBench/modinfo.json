@@ -1,0 +1,15 @@
+{
+  "type": "code",
+  "modid": "craftingbench",
+  "name": "Crafting Bench",
+  "description": "Furniture, machines and metalwork are made at a crafting bench. It stores your materials, and the tools hanging on it are used for you.",
+  "authors": ["Ginest"],
+  "version": "0.1.0",
+  "side": "Universal",
+  "requiredOnClient": true,
+  "requiredOnServer": true,
+  "dependencies": {
+    "game": "1.22.7",
+    "survival": ""
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "ingredientPattern": "PPP,LSL,L_L",
+  "ingredients": {
+    "P": { "type": "item", "code": "game:plank-*", "quantity": 4 },
+    "L": { "type": "block", "code": "game:log-placed-*-ud" },
+    "S": { "type": "item", "tags": ["tool-saw"], "isTool": true }
+  },
+  "width": 3,
+  "height": 3,
+  "attributes": { "craftingbench": false },
+  "output": { "type": "block", "code": "craftingbench:bench-north" }
+}

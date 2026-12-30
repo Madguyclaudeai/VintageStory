@@ -1,0 +1,26 @@
+{
+  "benchIngredients": [
+    "game:plank-*",
+    "game:metalplate-*",
+    "game:metalnailsandstrips-*",
+    "game:metalchain-*",
+    "game:metalscale-*",
+    "game:metallamellae-*"
+  ],
+  "benchTools": ["Saw", "Hammer", "Chisel"],
+  "handOutputs": [
+    "game:plank-*", "game:planks-*", "game:plankslab-*", "game:plankstairs-*", "game:debarkedlog-*", "game:supportbeam-*",
+    "game:woodenfence-*", "game:woodenfencegate-*", "game:woodenpath-*", "game:ladder-*", "game:sign-*", "game:signpost*",
+
+    "game:brickcourse-*", "game:brickslabs-*", "game:brickstairs-*", "game:stonebrick-*", "game:rockpolished-*", "game:polishedrockslab-*",
+    "game:drystonefence-*", "game:tile-*", "game:diamond-*", "game:plaster-*", "game:shingleblock-*", "game:slantedroofing*",
+    "game:glassslab-*", "game:glasspane-*", "game:metalblock-*",
+
+    "game:metalbit-*", "game:nugget-*", "game:ingot-*", "game:solderbar-*",
+    "game:ore-*", "game:amethyst", "game:clearquartz", "game:rosequartz", "game:smokyquartz",
+
+    "game:hoovedwearables-*", "game:clothes-*", "game:miningbag*",
+    "game:bugnet-*", "game:snowshovel-*", "game:blade-*", "game:bowstave-*", "game:bomb-*"
+  ],
+  "handRecipes": ["*:*repair", "modulargear:mend*"]
+}
