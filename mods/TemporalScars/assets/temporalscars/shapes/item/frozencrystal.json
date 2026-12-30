@@ -1,0 +1,171 @@
+{
+ "textureWidth": 16,
+ "textureHeight": 16,
+ "textures": {
+  "frozen": "temporalscars:block/frozen"
+ },
+ "elements": [
+  {
+   "name": "a",
+   "from": [
+    6.5,
+    0,
+    6.5
+   ],
+   "to": [
+    9.5,
+    9,
+    9.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#frozen",
+     "uv": [
+      0,
+      0,
+      3.0,
+      9
+     ],
+     "glow": 40
+    },
+    "east": {
+     "texture": "#frozen",
+     "uv": [
+      0,
+      0,
+      3.0,
+      9
+     ],
+     "glow": 40
+    },
+    "south": {
+     "texture": "#frozen",
+     "uv": [
+      0,
+      0,
+      3.0,
+      9
+     ],
+     "glow": 40
+    },
+    "west": {
+     "texture": "#frozen",
+     "uv": [
+      0,
+      0,
+      3.0,
+      9
+     ],
+     "glow": 40
+    },
+    "up": {
+     "texture": "#frozen",
+     "uv": [
+      0,
+      0,
+      3.0,
+      3.0
+     ],
+     "glow": 40
+    },
+    "down": {
+     "texture": "#frozen",
+     "uv": [
+      0,
+      0,
+      3.0,
+      3.0
+     ],
+     "glow": 40
+    }
+   },
+   "rotationOrigin": [
+    8,
+    0,
+    8
+   ],
+   "rotationY": 45
+  },
+  {
+   "name": "tip",
+   "from": [
+    7.2,
+    9,
+    7.2
+   ],
+   "to": [
+    8.8,
+    11.5,
+    8.8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#frozen",
+     "uv": [
+      0,
+      0,
+      1.6,
+      2.5
+     ],
+     "glow": 40
+    },
+    "east": {
+     "texture": "#frozen",
+     "uv": [
+      0,
+      0,
+      1.6,
+      2.5
+     ],
+     "glow": 40
+    },
+    "south": {
+     "texture": "#frozen",
+     "uv": [
+      0,
+      0,
+      1.6,
+      2.5
+     ],
+     "glow": 40
+    },
+    "west": {
+     "texture": "#frozen",
+     "uv": [
+      0,
+      0,
+      1.6,
+      2.5
+     ],
+     "glow": 40
+    },
+    "up": {
+     "texture": "#frozen",
+     "uv": [
+      0,
+      0,
+      1.6,
+      1.6
+     ],
+     "glow": 40
+    },
+    "down": {
+     "texture": "#frozen",
+     "uv": [
+      0,
+      0,
+      1.6,
+      1.6
+     ],
+     "glow": 40
+    }
+   },
+   "rotationOrigin": [
+    8,
+    0,
+    8
+   ],
+   "rotationY": 45
+  }
+ ]
+}

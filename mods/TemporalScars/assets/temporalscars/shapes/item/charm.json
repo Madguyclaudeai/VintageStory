@@ -1,0 +1,386 @@
+{
+ "textureWidth": 16,
+ "textureHeight": 16,
+ "textures": {
+  "cord": "temporalscars:item/cord",
+  "shard": "temporalscars:block/shard",
+  "brass": "temporalscars:block/brass"
+ },
+ "elements": [
+  {
+   "name": "frame",
+   "from": [
+    5,
+    0,
+    7
+   ],
+   "to": [
+    11,
+    6,
+    9
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      6,
+      6
+     ]
+    },
+    "east": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      2,
+      6
+     ]
+    },
+    "south": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      6,
+      6
+     ]
+    },
+    "west": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      2,
+      6
+     ]
+    },
+    "up": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      6,
+      2
+     ]
+    },
+    "down": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      6,
+      2
+     ]
+    }
+   },
+   "rotationOrigin": [
+    8,
+    3,
+    8
+   ],
+   "rotationZ": 45
+  },
+  {
+   "name": "stone",
+   "from": [
+    6.2,
+    1.2,
+    6.4
+   ],
+   "to": [
+    9.8,
+    4.8,
+    9.6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      3.6,
+      3.6
+     ],
+     "glow": 120
+    },
+    "east": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      3.2,
+      3.6
+     ],
+     "glow": 120
+    },
+    "south": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      3.6,
+      3.6
+     ],
+     "glow": 120
+    },
+    "west": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      3.2,
+      3.6
+     ],
+     "glow": 120
+    },
+    "up": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      3.6,
+      3.2
+     ],
+     "glow": 120
+    },
+    "down": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      3.6,
+      3.2
+     ],
+     "glow": 120
+    }
+   },
+   "rotationOrigin": [
+    8,
+    3,
+    8
+   ],
+   "rotationZ": 45
+  },
+  {
+   "name": "cordl",
+   "from": [
+    5,
+    7,
+    7.7
+   ],
+   "to": [
+    5.6,
+    14,
+    8.3
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cord",
+     "uv": [
+      0,
+      0,
+      0.6,
+      7
+     ]
+    },
+    "east": {
+     "texture": "#cord",
+     "uv": [
+      0,
+      0,
+      0.6,
+      7
+     ]
+    },
+    "south": {
+     "texture": "#cord",
+     "uv": [
+      0,
+      0,
+      0.6,
+      7
+     ]
+    },
+    "west": {
+     "texture": "#cord",
+     "uv": [
+      0,
+      0,
+      0.6,
+      7
+     ]
+    },
+    "up": {
+     "texture": "#cord",
+     "uv": [
+      0,
+      0,
+      0.6,
+      0.6
+     ]
+    },
+    "down": {
+     "texture": "#cord",
+     "uv": [
+      0,
+      0,
+      0.6,
+      0.6
+     ]
+    }
+   },
+   "rotationOrigin": [
+    8,
+    7,
+    8
+   ],
+   "rotationZ": -8
+  },
+  {
+   "name": "cordr",
+   "from": [
+    10.4,
+    7,
+    7.7
+   ],
+   "to": [
+    11,
+    14,
+    8.3
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cord",
+     "uv": [
+      0,
+      0,
+      0.6,
+      7
+     ]
+    },
+    "east": {
+     "texture": "#cord",
+     "uv": [
+      0,
+      0,
+      0.6,
+      7
+     ]
+    },
+    "south": {
+     "texture": "#cord",
+     "uv": [
+      0,
+      0,
+      0.6,
+      7
+     ]
+    },
+    "west": {
+     "texture": "#cord",
+     "uv": [
+      0,
+      0,
+      0.6,
+      7
+     ]
+    },
+    "up": {
+     "texture": "#cord",
+     "uv": [
+      0,
+      0,
+      0.6,
+      0.6
+     ]
+    },
+    "down": {
+     "texture": "#cord",
+     "uv": [
+      0,
+      0,
+      0.6,
+      0.6
+     ]
+    }
+   },
+   "rotationOrigin": [
+    8,
+    7,
+    8
+   ],
+   "rotationZ": 8
+  },
+  {
+   "name": "cordt",
+   "from": [
+    4.2,
+    13.6,
+    7.7
+   ],
+   "to": [
+    11.8,
+    14.2,
+    8.3
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cord",
+     "uv": [
+      0,
+      0,
+      7.6,
+      0.6
+     ]
+    },
+    "east": {
+     "texture": "#cord",
+     "uv": [
+      0,
+      0,
+      0.6,
+      0.6
+     ]
+    },
+    "south": {
+     "texture": "#cord",
+     "uv": [
+      0,
+      0,
+      7.6,
+      0.6
+     ]
+    },
+    "west": {
+     "texture": "#cord",
+     "uv": [
+      0,
+      0,
+      0.6,
+      0.6
+     ]
+    },
+    "up": {
+     "texture": "#cord",
+     "uv": [
+      0,
+      0,
+      7.6,
+      0.6
+     ]
+    },
+    "down": {
+     "texture": "#cord",
+     "uv": [
+      0,
+      0,
+      7.6,
+      0.6
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,196 @@
+[
+	{
+		"code": "scars-edge",
+		"branch": "temporal",
+		"tier": 2,
+		"icon": "temporalscars:charm",
+		"parents": [
+			"temporal-gear"
+		],
+		"needs": {
+			"temporal": 1
+		},
+		"points": 1,
+		"steps": [
+			{
+				"text": "temporalscars:techweb-step-enter",
+				"any": [
+					"process:temporalscar|entered"
+				],
+				"fallback": [
+					"process:temporalscar|entered"
+				]
+			},
+			{
+				"text": "temporalscars:techweb-step-shard",
+				"any": [
+					"item:temporalscars:temporalshard|handled"
+				],
+				"fallback": [
+					"item:temporalscars:temporalshard|handled"
+				]
+			}
+		],
+		"recipes": [
+			"temporalscars:charm",
+			"temporalscars:lozenge"
+		]
+	},
+	{
+		"code": "season-pockets",
+		"branch": "temporal",
+		"tier": 2,
+		"icon": "temporalscars:frozencrystal",
+		"parents": [
+			"scars-edge"
+		],
+		"needs": {
+			"temporal": 2
+		},
+		"points": 1,
+		"steps": [
+			{
+				"text": "temporalscars:techweb-step-pocket",
+				"any": [
+					"process:seasonpocket|entered"
+				],
+				"fallback": [
+					"process:seasonpocket|entered"
+				]
+			}
+		]
+	},
+	{
+		"code": "scars-anomalies",
+		"branch": "temporal",
+		"tier": 3,
+		"icon": "temporalscars:frozencrystal",
+		"parents": [
+			"scars-edge"
+		],
+		"needs": {
+			"temporal": 2
+		},
+		"points": 2,
+		"steps": [
+			{
+				"text": "temporalscars:techweb-step-fast",
+				"any": [
+					"process:anomaly-fast|entered"
+				],
+				"fallback": [
+					"process:anomaly-fast|entered"
+				]
+			},
+			{
+				"text": "temporalscars:techweb-step-still",
+				"any": [
+					"process:anomaly-still|entered"
+				],
+				"fallback": [
+					"process:anomaly-still|entered"
+				]
+			},
+			{
+				"text": "temporalscars:techweb-step-echo",
+				"any": [
+					"process:anomaly-echo|entered"
+				],
+				"fallback": [
+					"process:anomaly-echo|entered"
+				]
+			}
+		]
+	},
+	{
+		"code": "scars-foothold",
+		"branch": "temporal",
+		"tier": 3,
+		"icon": "temporalscars:anchor",
+		"parents": [
+			"scars-anomalies"
+		],
+		"needs": {
+			"temporal": 4
+		},
+		"points": 2,
+		"steps": [
+			{
+				"text": "temporalscars:techweb-step-crystal",
+				"any": [
+					"item:temporalscars:frozencrystal|handled"
+				],
+				"fallback": [
+					"item:temporalscars:frozencrystal|handled"
+				]
+			},
+			{
+				"text": "temporalscars:techweb-step-relic",
+				"any": [
+					"item:temporalscars:rustedrelic|handled"
+				],
+				"fallback": [
+					"item:temporalscars:rustedrelic|handled"
+				]
+			}
+		],
+		"recipes": [
+			"temporalscars:anchor"
+		]
+	},
+	{
+		"code": "scars-containment",
+		"branch": "temporal",
+		"tier": 4,
+		"icon": "temporalscars:cage-regulator",
+		"parents": [
+			"scars-foothold"
+		],
+		"needs": {
+			"temporal": 6
+		},
+		"points": 3,
+		"steps": [
+			{
+				"text": "temporalscars:techweb-step-epicentre",
+				"any": [
+					"process:temporalscar|epicentre"
+				],
+				"fallback": [
+					"process:temporalscar|epicentre"
+				]
+			}
+		],
+		"recipes": [
+			"temporalscars:cage-*"
+		]
+	},
+	{
+		"code": "scars-harness",
+		"branch": "temporal",
+		"tier": 5,
+		"icon": "temporalscars:engine-north",
+		"parents": [
+			"scars-containment"
+		],
+		"needs": {
+			"temporal": 9
+		},
+		"points": 4,
+		"steps": [
+			{
+				"text": "temporalscars:techweb-step-contain",
+				"any": [
+					"process:temporalscar|contained"
+				],
+				"fallback": [
+					"process:temporalscar|contained"
+				]
+			}
+		],
+		"recipes": [
+			"temporalscars:condenser",
+			"temporalscars:engine-*"
+		]
+	}
+]

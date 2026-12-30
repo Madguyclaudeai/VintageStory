@@ -1,0 +1,513 @@
+{
+ "textureWidth": 16,
+ "textureHeight": 16,
+ "textures": {
+  "metal": "temporalscars:block/cagemetal",
+  "glass": "temporalscars:block/cageglass",
+  "brass": "temporalscars:block/brass",
+  "shard": "temporalscars:block/shard"
+ },
+ "elements": [
+  {
+   "name": "body",
+   "from": [
+    1,
+    1,
+    1
+   ],
+   "to": [
+    15,
+    15,
+    15
+   ],
+   "faces": {
+    "north": {
+     "texture": "#metal",
+     "uv": [
+      0,
+      0,
+      14,
+      14
+     ]
+    },
+    "east": {
+     "texture": "#metal",
+     "uv": [
+      0,
+      0,
+      14,
+      14
+     ]
+    },
+    "south": {
+     "texture": "#metal",
+     "uv": [
+      0,
+      0,
+      14,
+      14
+     ]
+    },
+    "west": {
+     "texture": "#metal",
+     "uv": [
+      0,
+      0,
+      14,
+      14
+     ]
+    },
+    "up": {
+     "texture": "#metal",
+     "uv": [
+      0,
+      0,
+      14,
+      14
+     ]
+    },
+    "down": {
+     "texture": "#metal",
+     "uv": [
+      0,
+      0,
+      14,
+      14
+     ]
+    }
+   }
+  },
+  {
+   "name": "rod0",
+   "from": [
+    0,
+    4,
+    4
+   ],
+   "to": [
+    16,
+    12,
+    12
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      16,
+      8
+     ]
+    },
+    "east": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      8,
+      8
+     ]
+    },
+    "south": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      16,
+      8
+     ]
+    },
+    "west": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      8,
+      8
+     ]
+    },
+    "up": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      16,
+      8
+     ]
+    },
+    "down": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      16,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "name": "eye0",
+   "from": [
+    -0.2,
+    6,
+    6
+   ],
+   "to": [
+    16.2,
+    10,
+    10
+   ],
+   "faces": {
+    "north": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      16,
+      4
+     ],
+     "glow": 160
+    },
+    "east": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      4,
+      4
+     ],
+     "glow": 160
+    },
+    "south": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      16,
+      4
+     ],
+     "glow": 160
+    },
+    "west": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      4,
+      4
+     ],
+     "glow": 160
+    },
+    "up": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      16,
+      4
+     ],
+     "glow": 160
+    },
+    "down": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      16,
+      4
+     ],
+     "glow": 160
+    }
+   }
+  },
+  {
+   "name": "rod1",
+   "from": [
+    4,
+    0,
+    4
+   ],
+   "to": [
+    12,
+    16,
+    12
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      8,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      8,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      8,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      8,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      8,
+      8
+     ]
+    },
+    "down": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      8,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "name": "eye1",
+   "from": [
+    6,
+    -0.2,
+    6
+   ],
+   "to": [
+    10,
+    16.2,
+    10
+   ],
+   "faces": {
+    "north": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      4,
+      16
+     ],
+     "glow": 160
+    },
+    "east": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      4,
+      16
+     ],
+     "glow": 160
+    },
+    "south": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      4,
+      16
+     ],
+     "glow": 160
+    },
+    "west": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      4,
+      16
+     ],
+     "glow": 160
+    },
+    "up": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      4,
+      4
+     ],
+     "glow": 160
+    },
+    "down": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      4,
+      4
+     ],
+     "glow": 160
+    }
+   }
+  },
+  {
+   "name": "rod2",
+   "from": [
+    4,
+    4,
+    0
+   ],
+   "to": [
+    12,
+    12,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      8,
+      8
+     ]
+    },
+    "east": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      16,
+      8
+     ]
+    },
+    "south": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      8,
+      8
+     ]
+    },
+    "west": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      16,
+      8
+     ]
+    },
+    "up": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      8,
+      16
+     ]
+    },
+    "down": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      0,
+      8,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "name": "eye2",
+   "from": [
+    6,
+    6,
+    -0.2
+   ],
+   "to": [
+    10,
+    10,
+    16.2
+   ],
+   "faces": {
+    "north": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      4,
+      4
+     ],
+     "glow": 160
+    },
+    "east": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      16,
+      4
+     ],
+     "glow": 160
+    },
+    "south": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      4,
+      4
+     ],
+     "glow": 160
+    },
+    "west": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      16,
+      4
+     ],
+     "glow": 160
+    },
+    "up": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      4,
+      16
+     ],
+     "glow": 160
+    },
+    "down": {
+     "texture": "#shard",
+     "uv": [
+      0,
+      0,
+      4,
+      16
+     ],
+     "glow": 160
+    }
+   }
+  }
+ ]
+}
