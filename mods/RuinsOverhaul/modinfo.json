@@ -1,0 +1,12 @@
+{
+  "type": "code",
+  "modid": "ruinsoverhaul",
+  "name": "Ruins Overhaul",
+  "description": "Ruined towns that were once whole: streets, squares, walls and districts in one building style, brought down by one cause, with cellars, crypts, cisterns and mines below, buried towns, and old roads between them.",
+  "authors": ["Ginest"],
+  "version": "0.1.1",
+  "side": "Universal",
+  "requiredOnClient": true,
+  "requiredOnServer": true,
+  "dependencies": { "game": "1.22.7", "survival": "" }
+}

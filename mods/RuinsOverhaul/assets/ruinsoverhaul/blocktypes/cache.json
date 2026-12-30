@@ -1,0 +1,762 @@
+{
+  "code": "cache",
+  "class": "BlockLootVessel",
+  "behaviors": [
+    {
+      "name": "UnstableFalling"
+    }
+  ],
+  "heldTpIdleAnimation": "holdunderarm",
+  "attributes": {
+    "handbook": {
+      "foundIn": "ruinsoverhaul:foundin-ruins"
+    },
+    "lootTriesByType": {
+      "*-household": 2,
+      "*-farm": 2,
+      "*-workshop": 2,
+      "*-smithy": 2,
+      "*-granary": 1,
+      "*-archive": 2,
+      "*-temple": 2,
+      "*-mine": 2,
+      "*-cellar": 3,
+      "*-tomb": 3,
+      "*-treasury": 3
+    },
+    "lootListByType": {
+      "*-household": [
+        {
+          "type": "item",
+          "chance": 1,
+          "minQuantity": 1,
+          "maxQuantity": 2,
+          "codes": [
+            "game:candle"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 1,
+          "minQuantity": 1,
+          "maxQuantity": 3,
+          "codes": [
+            "game:cloth-plain",
+            "game:cloth-brown",
+            "game:cloth-blue",
+            "game:cloth-red"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 1,
+          "minQuantity": 2,
+          "maxQuantity": 6,
+          "codes": [
+            "game:flaxtwine"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.6,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "game:clothes-arm-copper-bracelet",
+            "game:clothes-neck-copper-torc",
+            "game:clothes-neck-acorn-amulet"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.6,
+          "minQuantity": 1,
+          "maxQuantity": 3,
+          "codes": [
+            "game:gear-rusty"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.4,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "game:sewingkit"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.25,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "ruinsoverhaul:oldnote-chronicle"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.25,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "game:knife-generic-copper"
+          ]
+        }
+      ],
+      "*-farm": [
+        {
+          "type": "item",
+          "chance": 2,
+          "minQuantity": 2,
+          "maxQuantity": 5,
+          "codes": [
+            "game:seeds-carrot",
+            "game:seeds-onion",
+            "game:seeds-spelt",
+            "game:seeds-turnip",
+            "game:seeds-rye",
+            "game:seeds-flax",
+            "game:seeds-cabbage",
+            "game:seeds-parsnip",
+            "game:seeds-pumpkin"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 1,
+          "minQuantity": 3,
+          "maxQuantity": 10,
+          "codes": [
+            "game:flaxfibers"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 1,
+          "minQuantity": 2,
+          "maxQuantity": 4,
+          "codes": [
+            "game:linensack"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.3,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "game:scythe-copper",
+            "game:scythe-tinbronze"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.4,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "game:shears-copper",
+            "game:hoe-copper"
+          ]
+        }
+      ],
+      "*-workshop": [
+        {
+          "type": "item",
+          "chance": 1,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "game:saw-copper",
+            "game:chisel-copper",
+            "game:axe-felling-copper",
+            "game:chisel-tinbronze"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 1,
+          "minQuantity": 3,
+          "maxQuantity": 8,
+          "codes": [
+            "game:metalnailsandstrips-copper",
+            "game:metalnailsandstrips-tinbronze"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 1,
+          "minQuantity": 2,
+          "maxQuantity": 6,
+          "codes": [
+            "game:flaxtwine",
+            "game:rope"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.8,
+          "minQuantity": 1,
+          "maxQuantity": 3,
+          "codes": [
+            "game:fat"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.3,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "ruinsoverhaul:oldnote-craft"
+          ]
+        }
+      ],
+      "*-smithy": [
+        {
+          "type": "item",
+          "chance": 1.5,
+          "minQuantity": 3,
+          "maxQuantity": 12,
+          "codes": [
+            "game:metalbit-copper",
+            "game:metalbit-tinbronze",
+            "game:metalbit-bismuthbronze"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 1,
+          "minQuantity": 4,
+          "maxQuantity": 12,
+          "codes": [
+            "game:charcoal"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.7,
+          "minQuantity": 1,
+          "maxQuantity": 2,
+          "codes": [
+            "game:ingot-copper",
+            "game:ingot-tinbronze"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.6,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "game:hammer-copper",
+            "game:hammer-tinbronze",
+            "game:tongs"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.3,
+          "minQuantity": 2,
+          "maxQuantity": 8,
+          "codes": [
+            "game:metalbit-iron"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.5,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "ruinsoverhaul:oldnote-craft"
+          ]
+        }
+      ],
+      "*-granary": [
+        {
+          "type": "item",
+          "chance": 3,
+          "minQuantity": 8,
+          "maxQuantity": 20,
+          "codes": [
+            "game:grain-spelt",
+            "game:grain-rye",
+            "game:grain-flax",
+            "game:grain-rice"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 1,
+          "minQuantity": 3,
+          "maxQuantity": 8,
+          "codes": [
+            "game:seeds-spelt",
+            "game:seeds-rye",
+            "game:seeds-flax"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.4,
+          "minQuantity": 1,
+          "maxQuantity": 2,
+          "codes": [
+            "game:linensack"
+          ]
+        }
+      ],
+      "*-archive": [
+        {
+          "type": "item",
+          "chance": 1.5,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "ruinsoverhaul:oldnote-chronicle"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 1,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "ruinsoverhaul:oldnote-map"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 1,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "ruinsoverhaul:oldnote-craft"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 1,
+          "minQuantity": 1,
+          "maxQuantity": 3,
+          "codes": [
+            "game:paper-parchment"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.6,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "game:candle"
+          ]
+        }
+      ],
+      "*-temple": [
+        {
+          "type": "item",
+          "chance": 1.5,
+          "minQuantity": 2,
+          "maxQuantity": 5,
+          "codes": [
+            "game:candle"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.8,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "game:clothes-neck-bronzeamulet",
+            "game:clothes-arm-silver-bracelet",
+            "game:clothes-emblem-silver-pin"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.5,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "game:gear-temporal"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.6,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "ruinsoverhaul:oldnote-chronicle"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.4,
+          "minQuantity": 2,
+          "maxQuantity": 8,
+          "codes": [
+            "game:metalbit-silver",
+            "game:metalbit-gold"
+          ]
+        }
+      ],
+      "*-mine": [
+        {
+          "type": "item",
+          "chance": 1.5,
+          "minQuantity": 4,
+          "maxQuantity": 14,
+          "codes": [
+            "game:nugget-nativecopper",
+            "game:nugget-malachite",
+            "game:nugget-galena",
+            "game:nugget-cassiterite",
+            "game:nugget-limonite"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.6,
+          "minQuantity": 2,
+          "maxQuantity": 8,
+          "codes": [
+            "game:ore-bituminouscoal",
+            "game:ore-lignite"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.7,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "game:pickaxe-copper",
+            "game:pickaxe-tinbronze",
+            "game:prospectingpick-copper"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.7,
+          "minQuantity": 1,
+          "maxQuantity": 2,
+          "codes": [
+            "game:candle"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.4,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "ruinsoverhaul:oldnote-craft"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.3,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "ruinsoverhaul:oldnote-map"
+          ]
+        }
+      ],
+      "*-cellar": [
+        {
+          "type": "item",
+          "chance": 1.5,
+          "minQuantity": 2,
+          "maxQuantity": 6,
+          "codes": [
+            "game:salt"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 1,
+          "minQuantity": 4,
+          "maxQuantity": 12,
+          "codes": [
+            "game:flaxtwine"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 1,
+          "minQuantity": 1,
+          "maxQuantity": 3,
+          "codes": [
+            "game:candle"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 1,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "game:axe-felling-tinbronze",
+            "game:shovel-tinbronze",
+            "game:knife-generic-tinbronze",
+            "game:hoe-tinbronze"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.8,
+          "minQuantity": 2,
+          "maxQuantity": 6,
+          "codes": [
+            "game:gear-rusty"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.5,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "ruinsoverhaul:oldnote-map"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.5,
+          "minQuantity": 1,
+          "maxQuantity": 2,
+          "codes": [
+            "game:ingot-tinbronze",
+            "game:ingot-copper"
+          ]
+        }
+      ],
+      "*-tomb": [
+        {
+          "type": "item",
+          "chance": 1.2,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "game:clothes-arm-silver-bracelet",
+            "game:clothes-neck-bronzeamulet",
+            "game:clothes-emblem-silver-brooch",
+            "game:clothes-neck-copper-torc",
+            "game:clothes-head-silver-diadem"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 1,
+          "minQuantity": 3,
+          "maxQuantity": 10,
+          "codes": [
+            "game:metalbit-silver",
+            "game:metalbit-gold"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 1,
+          "minQuantity": 2,
+          "maxQuantity": 6,
+          "codes": [
+            "game:gear-rusty"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.7,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "game:blade-falx-tinbronze",
+            "game:blade-falx-blackbronze"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.4,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "game:gear-temporal"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.5,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "ruinsoverhaul:oldnote-chronicle"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.3,
+          "minQuantity": 1,
+          "maxQuantity": 2,
+          "codes": [
+            "game:gem-emerald-rough",
+            "game:gem-olivine_peridot-rough"
+          ]
+        }
+      ],
+      "*-treasury": [
+        {
+          "type": "item",
+          "chance": 1,
+          "minQuantity": 1,
+          "maxQuantity": 3,
+          "codes": [
+            "game:ingot-silver",
+            "game:ingot-gold"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 1,
+          "minQuantity": 2,
+          "maxQuantity": 4,
+          "codes": [
+            "game:ingot-tinbronze",
+            "game:ingot-blackbronze",
+            "game:ingot-iron"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 1,
+          "minQuantity": 4,
+          "maxQuantity": 10,
+          "codes": [
+            "game:gear-rusty"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.8,
+          "minQuantity": 1,
+          "maxQuantity": 2,
+          "codes": [
+            "game:gear-temporal"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.6,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "game:clothes-head-gold-coronet",
+            "game:clothes-head-silver-diadem"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.6,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "game:pickaxe-iron",
+            "game:axe-felling-iron",
+            "game:blade-falx-iron"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.6,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "codes": [
+            "ruinsoverhaul:oldnote-map"
+          ]
+        },
+        {
+          "type": "item",
+          "chance": 0.4,
+          "minQuantity": 1,
+          "maxQuantity": 2,
+          "codes": [
+            "game:gem-emerald-rough",
+            "game:gem-olivine_peridot-rough"
+          ]
+        }
+      ]
+    }
+  },
+  "variantgroups": [
+    {
+      "code": "type",
+      "states": [
+        "household",
+        "farm",
+        "workshop",
+        "smithy",
+        "granary",
+        "archive",
+        "temple",
+        "mine",
+        "cellar",
+        "tomb",
+        "treasury"
+      ]
+    }
+  ],
+  "shape": {
+    "base": "game:block/clay/lootvessel"
+  },
+  "blockmaterial": "Ceramic",
+  "creativeinventory": {
+    "general": [
+      "*"
+    ],
+    "decorative": [
+      "*"
+    ]
+  },
+  "replaceable": 1000,
+  "resistance": 0.45,
+  "maxStackSize": 4,
+  "lightAbsorption": 0,
+  "sounds": {
+    "walk": "game:walk/stone",
+    "break": "game:block/ceramicbreak",
+    "hit": "game:block/ceramicbreak",
+    "place": "game:block/ceramicplace"
+  },
+  "sideopaque": {
+    "all": false
+  },
+  "sidesolid": {
+    "all": false
+  },
+  "collisionSelectionBox": {
+    "x1": 0.125,
+    "y1": 0,
+    "z1": 0.125,
+    "x2": 0.875,
+    "y2": 1,
+    "z2": 0.875
+  },
+  "tpHandTransform": {
+    "translation": {
+      "x": -0.86,
+      "y": -0.37,
+      "z": -0.58
+    },
+    "rotation": {
+      "x": -33,
+      "y": -19,
+      "z": -107
+    },
+    "scale": 0.5
+  }
+}

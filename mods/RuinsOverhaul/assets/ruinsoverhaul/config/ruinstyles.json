@@ -1,0 +1,58 @@
+[
+  {
+    "code": "timber", "weight": 1.2, "maxTemp": 9, "minRain": 80,
+    "foundation": ["cobblestone-{rock}", "drystone-{rock}"],
+    "walls": [["debarkedlog-aged-we"], ["planks-aged-ns", "planks-aged-ns", "planks-veryaged-ns"]],
+    "upperWalls": [["planks-aged-ns", "planks-veryaged-ns"]],
+    "frame": "debarkedlog-aged-{axis}", "floor": "planks-aged-{axis}",
+    "roof": ["aged", "agedthatch", "sod"],
+    "paving": ["packeddirt", "stonepath-free", "packeddirt"],
+    "townWall": "cobblestone-{rock}",
+    "mossy": { "cobblestone-": ["mossycobblestone-{rock}", "lichencobblestone-{rock}"], "planks-aged": ["planks-veryaged-ns"] }
+  },
+  {
+    "code": "stone", "maxTemp": 20, "minRain": 40,
+    "foundation": ["cobblestone-{rock}"],
+    "walls": [["stonebricks-{rock}", "agedstonebricks-{rock}"], ["cobblestone-{rock}"], ["agedstonebricks-{rock}", "cobblestone-{rock}"]],
+    "frame": "debarkedlog-aged-{axis}", "floor": "planks-aged-{axis}",
+    "roof": ["slate", "aged", "grayclay"],
+    "paving": ["stonepath-free", "stonepath-free", "cobblestone-{rock}"],
+    "townWall": "stonebricks-{rock}",
+    "mossy": { "cobblestone-": ["mossycobblestone-{rock}", "lichencobblestone-{rock}"], "stonebricks-": ["mossystonebricks-{rock}", "lichenstonebricks-{rock}"], "agedstonebricks-": ["mossystonebricks-{rock}"] },
+    "cracked": { "stonebricks-": ["crackedstonebricks-{rock}"], "agedstonebricks-": ["crackedstonebricks-{rock}"] }
+  },
+  {
+    "code": "halftimber", "weight": 1.3, "minTemp": 3, "maxTemp": 22, "minRain": 90,
+    "foundation": ["cobblestone-{rock}"],
+    "walls": [["cobblestone-{rock}"], ["daub-ash-normal"], ["daub-tan-normal"], ["daub-browngolden-normal"]],
+    "upperWalls": [["daub-ash-normal"], ["daub-brownlight-normal"], ["daub-yellow-normal"]],
+    "frame": "debarkedlog-aged-{axis}", "floor": "planks-aged-{axis}",
+    "roof": ["redclay", "agedthatch", "brownclay"],
+    "paving": ["stonepath-free", "cobblestone-{rock}", "packeddirt"],
+    "townWall": "cobblestone-{rock}",
+    "mossy": { "cobblestone-": ["mossycobblestone-{rock}", "lichencobblestone-{rock}"], "daub-ash": ["daub-ash-cracked", "daub-ash-wattle"], "daub-tan": ["daub-tan-cracked", "daub-tan-wattle"], "daub-browngolden": ["daub-browngolden-cracked", "daub-browngolden-wattle"], "daub-brownlight": ["daub-brownlight-cracked", "daub-brownlight-wattle"], "daub-yellow": ["daub-yellow-cracked", "daub-yellow-wattle"] },
+    "cracked": { "daub-ash": ["daub-ash-cracked"], "daub-tan": ["daub-tan-cracked"], "daub-browngolden": ["daub-browngolden-cracked"], "daub-brownlight": ["daub-brownlight-cracked"], "daub-yellow": ["daub-yellow-cracked"] }
+  },
+  {
+    "code": "mudbrick", "weight": 1.4, "minTemp": 14, "maxRain": 120,
+    "foundation": ["cobblestone-{rock}", "drystone-{rock}"],
+    "walls": [["mudbrick-light"], ["mudbrick-dark"], ["rammed-light-plain", "rammed-light-thinlight"]],
+    "frame": null, "floor": "planks-aged-{axis}", "flatRoof": "drypackeddirt",
+    "paving": ["drypackeddirt", "drypackeddirt", "stonepath-free"],
+    "townWall": "mudbrick-light",
+    "stairs": "cobblestonestairs-{rock}-up-{dir}-free",
+    "mossy": { "cobblestone-": ["mossycobblestone-{rock}"] },
+    "cracked": { "mudbrick-light": ["mudbrick-dark", "drypackeddirt"], "mudbrick-dark": ["drypackeddirt"] }
+  },
+  {
+    "code": "brick", "minTemp": 10, "minRain": 70,
+    "foundation": ["cobblestone-{rock}"],
+    "walls": [["claybricks-uneven-four-running-red"], ["claybricks-uneven-four-running-orange"], ["claybricks-uneven-four-running-brown"], ["claybricks-uneven-four-running-tan"]],
+    "frame": "debarkedlog-aged-{axis}", "floor": "planks-aged-{axis}",
+    "roof": ["redclay", "orangeclay", "thatch"],
+    "paving": ["stonepath-free", "packeddirt"],
+    "townWall": "cobblestone-{rock}",
+    "mossy": { "cobblestone-": ["mossycobblestone-{rock}", "lichencobblestone-{rock}"], "claybricks-uneven-four-running-red": ["brickruin-irregular-red"], "claybricks-uneven-four-running-orange": ["brickruin-irregular-orange"], "claybricks-uneven-four-running-brown": ["brickruin-irregular-brown"], "claybricks-uneven-four-running-tan": ["brickruin-irregular-tan"] },
+    "cracked": { "claybricks-uneven-four-running-red": ["brickruin-irregular-red"], "claybricks-uneven-four-running-orange": ["brickruin-irregular-orange"], "claybricks-uneven-four-running-brown": ["brickruin-irregular-brown"], "claybricks-uneven-four-running-tan": ["brickruin-irregular-tan"] }
+  }
+]
