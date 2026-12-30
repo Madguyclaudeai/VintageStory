@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Test mod for a headless server. Build it, zip SmoothTest.dll with modinfo.json, and put it beside SmoothTerrain.zip. Never ship it. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>SmoothTest</AssemblyName>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <VSPath>$(VINTAGE_STORY)</VSPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="VintagestoryAPI"><HintPath>$(VSPath)/VintagestoryAPI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VSSurvivalMod"><HintPath>$(VSPath)/Mods/VSSurvivalMod.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VSEssentials"><HintPath>$(VSPath)/Mods/VSEssentials.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VintagestoryLib"><HintPath>$(VSPath)/VintagestoryLib.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(VSPath)/Lib/0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SmoothTerrain"><HintPath>../../bin/Release/SmoothTerrain.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

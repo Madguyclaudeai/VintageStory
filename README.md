@@ -16,5 +16,6 @@ A series of Vintage Story overhaul mods. Each mod lives in its own folder under 
 | [Caves Overhaul](mods/CavesOverhaul/README.md) | `mods/CavesOverhaul` | 0.1.0, tested on a server, not yet seen in game |
 | River Currents | [mods/RiverCurrents](mods/RiverCurrents) | Milestone 1: flowing river water blocks (no worldgen yet) |
 | Crafting Bench | `mods/CraftingBench` | 0.1.0, server tested, not yet seen in game |
+| Smooth Terrain | `mods/SmoothTerrain` | 0.5.0, not yet tried in the game |
 
 `tools/` holds helper scripts used to build mod assets.
