@@ -91,6 +91,24 @@ namespace FoodAndCooking
             return isNew;
         }
 
+        /// <summary>Sauces tried on kinds of food, as "sauce|kind".</summary>
+        public string[] TriedPairings => (Tree["pairings"] as StringArrayAttribute)?.value ?? Array.Empty<string>();
+
+        public static string Pairing(string sauce, string kind) => sauce + "|" + kind;
+
+        /// <summary>Remembers what a sauce was tried with. Returns the kinds that are new.</summary>
+        public string[] Try(string sauce, IEnumerable<string> kinds)
+        {
+            string[] known = TriedPairings;
+            string[] news = kinds.Where(k => !known.Contains(Pairing(sauce, k))).ToArray();
+            if (news.Length > 0)
+            {
+                Tree["pairings"] = new StringArrayAttribute(known.Concat(news.Select(k => Pairing(sauce, k))).ToArray());
+                MarkDirty();
+            }
+            return news;
+        }
+
         public void Reset()
         {
             entity.WatchedAttributes.RemoveAttribute(TreeKey);

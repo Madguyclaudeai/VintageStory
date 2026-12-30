@@ -54,7 +54,7 @@ namespace FoodAndCooking
         private TextCommandResult Run()
         {
             passed = failed = 0;
-            foreach (Action part in new Action[] { TestSetup, TestPot, TestRating, TestPerks, TestPrepTable, TestFire, TestPlainFood, TestRoastingStick, TestFirepit, TestRack })
+            foreach (Action part in new Action[] { TestSetup, TestPot, TestRating, TestSauces, TestPerks, TestPrepTable, TestFire, TestPlainFood, TestRoastingStick, TestFirepit, TestRack })
             {
                 try
                 {
@@ -90,8 +90,8 @@ namespace FoodAndCooking
 
         private void TestSetup()
         {
-            Check("prep table recipes load", food.Prep.All.Count == 21, food.Prep.All.Count);
-            Check("pan and spit recipes load", food.FireCooking.All.Count == 15, food.FireCooking.All.Count);
+            Check("prep table recipes load", food.Prep.All.Count == 25, food.Prep.All.Count);
+            Check("pan and spit recipes load", food.FireCooking.All.Count == 17, food.FireCooking.All.Count);
             int pans = sapi.GetSmithingRecipes().Count(r => r.Output.ResolvedItemstack?.Collectible is BlockFireCooker);
             Check("pans can be smithed from seven metals", pans == 7, pans);
             Check("raw meat dries and smokes", food.Rack.Dry(Stack("redmeat-raw")) != null && food.Rack.Smoke(Stack("redmeat-raw")) != null);
@@ -100,7 +100,7 @@ namespace FoodAndCooking
                 food.Rack.Dry(Stack("mushroom-fieldmushroom-normal")) != null && food.Rack.Dry(Stack("mushroom-flyagaric-normal")) == null);
 
             int patched = HarmonyLib.Harmony.GetAllPatchedMethods().Count(m => HarmonyLib.Harmony.GetPatchInfo(m).Owners.Contains("foodandcooking"));
-            Check("eating and tooltips are patched", patched == 6, patched);
+            Check("eating and tooltips are patched", patched == 8, patched);
 
             int crafted = sapi.World.GridRecipes.Count(r => r.Output.ResolvedItemStack?.Collectible.Code.Domain == "foodandcooking");
             Check("prep table, rack and spit can be crafted", crafted >= 9, crafted);
@@ -174,6 +174,108 @@ namespace FoodAndCooking
             Expect("pemmican", food.Rater.RateFood(Food("pemmican")), "pemmican", 2, "hearty", "quick");
             Expect("bread counts as a dish", food.Rater.RateFood(Stack("bread-spelt-perfect")), "bread-spelt-perfect", 1);
             Check("a stick is not a dish", food.Rater.RateFood(Stack("stick")) == null);
+        }
+
+        private void TestSauces()
+        {
+            SaucePairings pairings = food.Pairings;
+            Check("six sauces have pairings, with kinds that exist", pairings.Sauces.Count() == 6
+                && pairings.Sauces.All(s => sapi.World.GetItem(new AssetLocation(s)) is ItemSauce && pairings.LikedBy(s).Any() && pairings.LikedBy(s).All(pairings.Kinds.Contains)), string.Join(", ", pairings.Sauces));
+            string[] lonely = pairings.Kinds.Where(k => !pairings.Sauces.Any(s => pairings.Fits(s, k))).ToArray();
+            Check("every kind of food has a sauce that suits it", lonely.Length == 0, string.Join(", ", lonely));
+            var texts = pairings.Kinds.Select(FoodText.KindKey).Concat(pairings.Sauces.Select(FoodText.SauceKey)).Where(k => Lang.Get(k) == k).ToArray();
+            Check("sauces and kinds have names", texts.Length == 0, string.Join(", ", texts));
+
+            void Kind(string expected, ItemStack stack) => Check(stack.Collectible.Code.Path + " is " + expected, string.Join("+", pairings.KindsOf(new[] { stack })) == expected, string.Join("+", pairings.KindsOf(new[] { stack })));
+            Kind("redmeat", Stack("redmeat-cooked"));
+            Kind("game", Food("preparedmeat-marinated-bushmeat-cooked"));
+            Kind("poultry", Food("smokedmeat-poultry"));
+            Kind("fish", Food("preparedmeat-seasoned-fish-cooked"));
+            Kind("vegetable", Food("roastroots-cooked"));
+            Kind("sweet", Food("dish-berrypancakes"));
+            ItemStack skewer = Food("dish-meatskewer");
+            food.Rater.MarkDish(skewer, new[] { Stack("poultry-raw"), Stack("vegetable-carrot") });
+            Kind("poultry", skewer);
+
+            // The way a click in the inventory does it: the sauce is on the mouse, the food in the slot.
+            ItemStack Pour(ItemStack onto, string sauce, int portions, out int left)
+            {
+                var slot = new DummySlot(onto);
+                var hand = new DummySlot(Food("sauce-" + sauce, portions));
+                int fits = onto.Collectible.GetMergableQuantity(onto, hand.Itemstack, EnumMergePriority.DirectMerge);
+                if (fits > 0)
+                {
+                    var op = new ItemStackMoveOperation(sapi.World, EnumMouseButton.Left, 0, EnumMergePriority.DirectMerge, portions);
+                    slot.ActivateSlot(hand, ref op);
+                }
+                left = hand.StackSize;
+                return slot.Itemstack;
+            }
+
+            ItemStack meat = Pour(Stack("redmeat-cooked", 6), "gravy", 3, out int rest);
+            Check("two portions cover six pieces", SaucePairings.On(meat) == "foodandcooking:sauce-gravy" && rest == 1 && meat.StackSize == 6, rest + " left");
+            Pour(meat, "onion", 3, out rest);
+            Check("one sauce is enough", SaucePairings.On(meat) == "foodandcooking:sauce-gravy" && rest == 3);
+            Check("too little sauce is not used up", SaucePairings.On(Pour(Stack("redmeat-cooked", 9), "gravy", 2, out rest)) == null && rest == 2);
+            Check("raw food takes no sauce", SaucePairings.On(Pour(Stack("redmeat-raw"), "gravy", 1, out rest)) == null && rest == 1);
+            Check("nor does a stick", SaucePairings.On(Pour(Stack("stick"), "gravy", 1, out rest)) == null && rest == 1);
+            ItemStack more = Food("sauce-gravy", 3);
+            Check("sauce still stacks with sauce", more.Collectible.GetMergableQuantity(more, Food("sauce-gravy", 2), EnumMergePriority.DirectMerge) == 2);
+            ItemStack plain = Stack("redmeat-cooked");
+            Check("sauced and plain meat stay apart", plain.Collectible.GetMergableQuantity(plain, meat, EnumMergePriority.DirectMerge) == 0);
+
+            void Rates(string what, MealRating rating, string dish, int level, int plainLevel, bool perks)
+            {
+                Check(what, rating.Dish == dish && rating.Level == level && rating.PlainLevel == plainLevel && rating.Perks.Count > 0 == perks,
+                    rating.Dish + " level " + rating.Level + ", " + rating.PlainLevel + " without the match, " + string.Join("+", rating.Perks.Select(p => p.Code)));
+            }
+            Rates("plain meat gives no perks", food.Rater.RateFood(plain), "redmeat", 1, 1, false);
+            Rates("with a good sauce it does", food.Rater.RateFood(meat), "redmeat+foodandcooking:sauce-gravy", 3, 2, true);
+            Rates("another sauce still counts as seasoning", food.Rater.RateFood(Pour(Stack("redmeat-cooked"), "herb", 1, out _)), "redmeat", 2, 2, true);
+
+            ItemStack Bowl(params ItemStack[] contents)
+            {
+                ItemStack bowl = Stack("bowl-blue-meal");
+                ((BlockMeal)bowl.Block).SetContents("meatystew", bowl, contents, 1);
+                return bowl;
+            }
+            MealRating RateBowlOf(ItemStack bowl) => food.Rater.RateMeal(sapi.World, bowl, ((BlockMeal)bowl.Block).GetNonEmptyContents(sapi.World, bowl));
+            ItemStack Stew() => Bowl(Stack("bushmeat-raw"), Stack("bushmeat-raw"), Stack("vegetable-carrot"));
+            MealRating without = RateBowlOf(Stew());
+            ItemStack sauced = Pour(Stew(), "berry", 1, out rest);
+            Rates("a bowl of stew takes a sauce", RateBowlOf(sauced), without.Dish + "+foodandcooking:sauce-berry", without.Level + 3, without.Level + 2, true);
+            foreach (string sauce in pairings.Sauces.Select(s => new AssetLocation(s).Path.Substring(6)))
+            {
+                MealRating any = RateBowlOf(Pour(Stew(), sauce, 1, out _));
+                Check(sauce + " never makes a stew worse", any.Level > without.Level && any.Perks.Count >= without.Perks.Count, "level " + any.Level);
+            }
+            ItemStack best = Pour(Bowl(Food("choppedveg"), Food("sausage-raw"), Stack("salt"), Stack("redmeat-raw")), "gravy", 1, out _);
+            Check("no meal gets past level five", RateBowlOf(best).Level == 5, RateBowlOf(best).Level);
+
+            var eater = (EntityAgent)sapi.World.ClassRegistry.CreateEntity(sapi.World.EntityTypes.First(t => t.Code.Path.Contains("chicken") || t.Code.Path.Contains("hare")));
+            eater.Pos.SetPos(sapi.World.DefaultSpawnPosition.XYZ.AddCopy(0, Height, 0));
+            sapi.World.SpawnEntity(eater);
+            var state = new PlayerFoodState(eater, food.Config);
+            string Tooltip(MealRating rating)
+            {
+                var text = new System.Text.StringBuilder();
+                FoodText.AppendRating(text, rating, state, pairings);
+                return text.ToString().Trim().Replace("\n", " | ");
+            }
+            string before = Tooltip(food.Rater.RateFood(meat));
+            Check("the tooltip does not give an unknown match away", before.Contains("With Mushroom gravy") && !before.Contains("good match") && before.Contains(" II ("), before);
+            var learned = food.Learn(state, food.Rater.RateFood(meat));
+            Check("eating it teaches the match", learned.Count == 1 && learned[0] == ("redmeat", true));
+            string after = Tooltip(food.Rater.RateFood(meat));
+            Check("then the tooltip shows it", after.Contains("good match") && after.Contains(" III ("), after);
+            Check("the second time is no news", food.Learn(state, food.Rater.RateFood(meat)).Count == 0);
+            var stewed = food.Learn(state, RateBowlOf(sauced));
+            Check("a stew teaches only what fits", stewed.Count == 1 && stewed[0] == ("game", true), string.Join(", ", stewed));
+            learned = food.Learn(state, food.Rater.RateFood(Pour(Stack("fish-cooked"), "gravy", 1, out _)));
+            Check("a poor match is remembered too", learned.Count == 1 && learned[0] == ("fish", false));
+            string summary = food.Summary(eater);
+            Check("the summary lists what was tried", summary.Contains("Mushroom gravy: Goes well with red meat. Nothing special with fish.") && !summary.Contains("foodandcooking:"), FoodText.Sauces(state, pairings).Replace("\n", " | "));
+            eater.Die(EnumDespawnReason.Removed);
         }
 
         private void TestPerks()
@@ -296,9 +398,7 @@ namespace FoodAndCooking
 
             Clear();
             inv[0].Itemstack = Stack("redmeat-raw", 2);
-            Freshness(inv[0]);
-            sapi.World.Calendar.Add(24);
-            float old = Freshness(inv[0]);
+            float old = Age(inv[0]);
             table.Prepare(null);
             float fresh = Freshness(inv[BlockEntityPrepTable.OutputSlotId]);
             Check("old meat makes old mince", old > 0.3f && fresh > 0.2f, "meat " + old + ", mince " + fresh);
@@ -348,7 +448,7 @@ namespace FoodAndCooking
                 MealRating rating = food.Rater.RateFood(fire.outputStack);
                 Check(recipe.Job + ": " + recipe.Code + (withOptional ? " with everything" : ""), can && fire.outputStack?.StackSize == recipe.Quantity * 2
                     && fire.outputStack.Collectible == recipe.ResolvedOutput.Collectible && fire.otherCookingSlots.All(s => s.Empty) && fire.inputStack != null
-                    && rating?.Dish == "dish-" + recipe.Code && rating.Perks.Count > 0 && rating.Seasoned == withOptional
+                    && (recipe.Code.StartsWith("sauce-") || rating?.Dish == "dish-" + recipe.Code && rating.Perks.Count > 0 && rating.Seasoned == withOptional)
                     && text.Contains(fire.outputStack.GetName()),
                     Shown(fire.outputStack) + ", " + rating?.Dish + " level " + rating?.Level + " " + string.Join("+", rating?.Perks.Select(p => p.Code) ?? Array.Empty<string>()) + ", " + text);
             }
@@ -377,9 +477,7 @@ namespace FoodAndCooking
                 Shown(pan.outputStack) + ", " + pan.otherCookingSlots[2].StackSize + " milk left");
 
             pan = PlaceFire("spit", Stack("poultry-raw"), Stack("vegetable-onion"), Stack("salt"));
-            Freshness(pan.otherCookingSlots[0]);
-            sapi.World.Calendar.Add(24);
-            float old = Freshness(pan.otherCookingSlots[0]);
+            float old = Age(pan.otherCookingSlots[0]);
             pan.smeltItems();
             Check("old meat makes an old skewer", old > 0.3f && Freshness(pan.outputSlot) > 0.1f, old + " to " + Freshness(pan.outputSlot));
             Blocks.SetBlock(0, pan.Pos);
@@ -457,9 +555,7 @@ namespace FoodAndCooking
             Check("what can't be cooked is left alone", Shown(fire.otherCookingSlots[2].Itemstack) == "2 vegetable-carrot" && Shown(fire.otherCookingSlots[1].Itemstack) == "1 fish-cooked");
 
             fire = PlaceFire("spit", Stack("poultry-raw", 4));
-            Freshness(fire.otherCookingSlots[0]);
-            sapi.World.Calendar.Add(24);
-            float old = Freshness(fire.otherCookingSlots[0]);
+            float old = Age(fire.otherCookingSlots[0]);
             fire.smeltItems();
             Check("old meat is not fresh again when cooked", old > 0.3f && Freshness(fire.otherCookingSlots[0]) > 0.1f, old + " to " + Freshness(fire.otherCookingSlots[0]));
             fire.inputStack = null;
@@ -484,19 +580,18 @@ namespace FoodAndCooking
             int heard = 0;
             sapi.Event.RegisterEventBusListener((string name, ref EnumHandling handling, Vintagestory.API.Datastructures.IAttribute data) => heard++, 0.1, ItemRoastingStick.RoastedEvent);
 
-            double Experience()
+            string Experience()
             {
                 object system = sapi.ModLoader.Systems.FirstOrDefault(s => s.GetType().Name == "SkillsSystem");
                 object server = system?.GetType().GetProperty("Server")?.GetValue(system);
                 object book = server?.GetType().GetMethod("BookOf")?.Invoke(server, new object[] { "foodtest" });
-                if (book == null) return -1;
-                string text = Newtonsoft.Json.JsonConvert.SerializeObject(book);
-                return text.Length;
+                if (book == null) return null;
+                return Newtonsoft.Json.JsonConvert.SerializeObject(book);
             }
-            double before = Experience();
+            string before = Experience();
             item.Announce("foodtest", done);
             Check("other mods hear what was roasted", heard == done.Count, heard);
-            if (before >= 0) Check("the Skills mod counts it", Experience() > before);
+            if (before != null) Check("the Skills mod counts it", Experience() != before);
         }
 
         private void TestRoastingStick()
@@ -643,6 +738,18 @@ namespace FoodAndCooking
             string result = passed + " passed, " + failed + " failed";
             Log("HARSH RESULT " + result);
             return TextCommandResult.Success(result);
+        }
+
+        /// <summary>Lets time pass until the food is well on its way to spoiling. In winter that takes days.</summary>
+        private float Age(ItemSlot slot)
+        {
+            float old = Freshness(slot);
+            for (int days = 0; days < 60 && old < 0.4f; days++)
+            {
+                sapi.World.Calendar.Add(24);
+                old = Freshness(slot);
+            }
+            return old;
         }
 
         /// <summary>Share of its fresh time that has passed.</summary>

@@ -33,6 +33,10 @@ namespace FoodAndCooking
 
         public FoodPerkConfig Config { get; private set; } = new FoodPerkConfig();
         public MealRater Rater { get; private set; }
+        public SaucePairings Pairings { get; private set; }
+
+        /// <summary>What this client's player ate. Null on a server and before the player is there.</summary>
+        public PlayerFoodState OwnState => (api as ICoreClientAPI)?.World.Player?.Entity is EntityPlayer own ? new PlayerFoodState(own, Config) : null;
 
         // Read on first use: a client only knows its blocks and items once the server has sent them.
         public PrepRecipes Prep => prep ??= new PrepRecipes(api, Mod.Logger, "config/prep/", PrepRecipes.Jobs);
@@ -58,6 +62,7 @@ namespace FoodAndCooking
             api.RegisterBlockEntityClass("FoodAndCooking.PrepTable", typeof(BlockEntityPrepTable));
             api.RegisterBlockClass("FoodAndCooking.BlockFireCooker", typeof(BlockFireCooker));
             api.RegisterItemClass("FoodAndCooking.ItemRoastingStick", typeof(ItemRoastingStick));
+            api.RegisterItemClass("FoodAndCooking.ItemSauce", typeof(ItemSauce));
             api.RegisterBlockClass("FoodAndCooking.BlockHangingRack", typeof(BlockHangingRack));
             api.RegisterBlockEntityClass("FoodAndCooking.HangingRack", typeof(BlockEntityHangingRack));
 
@@ -72,7 +77,8 @@ namespace FoodAndCooking
         public override void AssetsLoaded(ICoreAPI api)
         {
             Config = api.Assets.Get("foodandcooking:config/foodperks/perks.json").ToObject<FoodPerkConfig>();
-            Rater = new MealRater(Config);
+            Pairings = new SaucePairings(api, Mod.Logger);
+            Rater = new MealRater(Config, Pairings);
             Patches.Food = this;
         }
 
@@ -126,7 +132,15 @@ namespace FoodAndCooking
             new FoodTestCommand(sapi, this).Register();
         }
 
-        public string Summary(EntityAgent entity) => FoodText.Summary(new PlayerFoodState(entity, Config), Config, api.World.Calendar.TotalHours);
+        public string Summary(EntityAgent entity) => FoodText.Summary(new PlayerFoodState(entity, Config), Config, Pairings, api.World.Calendar.TotalHours);
+
+        /// <summary>What a meal teaches about its sauce: with several kinds of food in it, only those that fit, if any do.</summary>
+        public List<(string Kind, bool Fits)> Learn(PlayerFoodState state, MealRating rating)
+        {
+            if (rating.Sauce == null) return new List<(string, bool)>();
+            IEnumerable<string> kinds = rating.Kinds.Where(k => !rating.Paired || Pairings.Fits(rating.Sauce, k));
+            return state.Try(rating.Sauce, kinds).Select(k => (k, rating.Paired)).ToList();
+        }
 
         private void ServerTick(float dt)
         {
@@ -160,6 +174,11 @@ namespace FoodAndCooking
             bool isNew = state.Eat(rating);
 
             if (isNew) Tell(splayer, Lang.GetL(splayer.LanguageCode, "foodandcooking:msg-newdish", state.Dishes.Length));
+            foreach ((string kind, bool fits) in Learn(state, rating))
+            {
+                Tell(splayer, Lang.GetL(splayer.LanguageCode, "foodandcooking:msg-" + (fits ? "goodpair" : "plainpair"),
+                    Lang.GetL(splayer.LanguageCode, FoodText.SauceKey(rating.Sauce)), Lang.GetL(splayer.LanguageCode, FoodText.KindKey(kind))));
+            }
             foreach (MilestoneDef milestone in state.Reached.Skip(milestonesBefore))
             {
                 Tell(splayer, Lang.GetL(splayer.LanguageCode, "foodandcooking:msg-milestone", milestone.Dishes, FoodText.Effect(milestone.Effect, milestone.Value)));

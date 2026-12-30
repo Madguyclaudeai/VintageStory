@@ -62,7 +62,7 @@ namespace FoodAndCooking
         public static void MealInfo(BlockMeal __instance, ItemSlot inSlot, StringBuilder dsc, IWorldAccessor world)
         {
             if (Food == null || inSlot.Itemstack == null) return;
-            FoodText.AppendRating(dsc, Food.Rater.RateMeal(world, inSlot.Itemstack, __instance.GetNonEmptyContents(world, inSlot.Itemstack)));
+            FoodText.AppendRating(dsc, Food.Rater.RateMeal(world, inSlot.Itemstack, __instance.GetNonEmptyContents(world, inSlot.Itemstack)), Food.OwnState, Food.Pairings);
         }
 
         [HarmonyPostfix]
@@ -70,7 +70,29 @@ namespace FoodAndCooking
         public static void FoodInfo(ItemSlot inSlot, StringBuilder dsc)
         {
             if (Food == null || inSlot.Itemstack == null) return;
-            FoodText.AppendRating(dsc, Food.Rater.RateFood(inSlot.Itemstack));
+            FoodText.AppendRating(dsc, Food.Rater.RateFood(inSlot.Itemstack), Food.OwnState, Food.Pairings);
+        }
+
+        /// <summary>Holding sauce and clicking on finished food in the inventory pours it on. For any food, whichever mod it is from.</summary>
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(CollectibleObject), nameof(CollectibleObject.GetMergableQuantity))]
+        public static void SauceFits(ItemStack sinkStack, ItemStack sourceStack, EnumMergePriority priority, ref int __result)
+        {
+            if (sourceStack?.Collectible is not ItemSauce sauce || priority != EnumMergePriority.DirectMerge || Food == null) return;
+            if (sinkStack?.Collectible is ItemSauce || !SaucePairings.Takes(Food, sauce.World, sinkStack)) return;
+            int portions = SaucePairings.PortionsFor(sinkStack);
+            if (sourceStack.StackSize >= portions) __result = portions;
+        }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(CollectibleObject), nameof(CollectibleObject.TryMergeStacks))]
+        public static bool PourSauce(ItemStackMergeOperation op)
+        {
+            if (op.SourceSlot?.Itemstack?.Collectible is not ItemSauce || op.SinkSlot?.Itemstack?.Collectible is null or ItemSauce) return true;
+            int before = op.SourceSlot.StackSize;
+            if (Food == null || op.CurrentPriority != EnumMergePriority.DirectMerge || !SaucePairings.TryAdd(Food, op.World, op.SinkSlot, op.SourceSlot)) return true;
+            op.MovedQuantity = before - op.SourceSlot.StackSize;
+            return false;
         }
     }
 }

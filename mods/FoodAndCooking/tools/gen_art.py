@@ -121,6 +121,14 @@ def skewer():
     return parts
 
 
+def sauce():
+    """A little clay dish of it."""
+    parts = [cube("Bottom", 8, 0, 8, 3.4, 0.4, 3.4, "clay"), cube("Sauce", 8, 0.4, 8, 3.6, 0.9, 3.6)]
+    for name, x, z, w, d in (("North", 8, 6, 4.4, 0.4), ("South", 8, 10, 4.4, 0.4), ("West", 6, 8, 0.4, 3.6), ("East", 10, 8, 0.4, 3.6)):
+        parts.append(cube(name, x, 0.3, z, w, 1.5, d, "clay"))
+    return parts
+
+
 def roasting_stick(pieces):
     """Lies like the game's stick, from hand to tip, so it can use the same transforms. Food sits at the tip."""
     parts = [box("Stick", (0, 0.4, 7.6), (16, 1.2, 8.4), "stick")]
@@ -230,6 +238,12 @@ COLOURS = {
     "stick-fish": ((222, 170, 150), 8, [((240, 206, 190), 0.2)]),
     "stick-mushroom": ((206, 180, 144), 10, [((168, 132, 94), 0.2)]),
     "stick-fat": ((236, 222, 190), 6, [((214, 192, 150), 0.15)]),
+    "sauce-berry": ((122, 30, 62), 10, [((86, 18, 48), 0.2)]),
+    "sauce-herb": ((190, 196, 112), 8, [((78, 116, 52), 0.25)]),
+    "sauce-onion": ((168, 104, 68), 10, [((212, 176, 140), 0.25)]),
+    "sauce-honey": ((222, 152, 40), 7, [((240, 186, 84), 0.15)]),
+    "sauce-gravy": ((110, 72, 44), 7, [((74, 48, 32), 0.15)]),
+    "sauce-cheese": ((240, 206, 112), 6, [((250, 228, 160), 0.15)]),
     "seasoned-raw": ((168, 70, 60), 10, [((92, 110, 54), 0.14), ((216, 170, 156), 0.1)]),
     "seasoned-cooked": ((120, 74, 44), 10, [((64, 74, 36), 0.14), ((82, 48, 30), 0.14)]),
     "marinated-raw": ((132, 44, 44), 9, [((94, 28, 34), 0.2), ((92, 110, 54), 0.08)]),
@@ -307,6 +321,7 @@ if __name__ == "__main__":
         write_shape("item/" + item, build(), {"food": "foodandcooking:item/choppedveg", "food2": "foodandcooking:item/choppedveg", "stick": "foodandcooking:item/board"})
     write_shape("block/preptable", prep_table(), BLOCK_TEXTURES)
     write_shape("block/hangingrack", hanging_rack(), BLOCK_TEXTURES)
+    write_shape("item/sauce", sauce(), {"food": "foodandcooking:item/sauce-berry", "clay": "foodandcooking:item/clay"})
     for pieces in range(5):
         write_shape(f"item/roastingstick-{pieces}", roasting_stick(pieces),
                     {"stick": "foodandcooking:item/board", **{f"piece{i}": "foodandcooking:item/mincedmeat" for i in range(4)}})

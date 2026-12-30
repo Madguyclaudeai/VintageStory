@@ -33,7 +33,7 @@ namespace FoodAndCooking
 
         private void Compose()
         {
-            ElementBounds text = ElementBounds.Fixed(0, GuiStyle.TitleBarHeight, 460, 340);
+            ElementBounds text = ElementBounds.Fixed(0, GuiStyle.TitleBarHeight, 500, 480);
             ElementBounds background = ElementBounds.Fill.WithFixedPadding(GuiStyle.ElementToDialogPadding);
             background.BothSizing = ElementSizing.FitToChildren;
             background.WithChildren(text);

@@ -75,7 +75,7 @@ namespace FoodAndCooking
             gui.GetDynamicText("perks-title").SetNewText(FoodText.PerksTitle(state));
             gui.GetDynamicText("perks").SetNewText(FoodText.Perks(state, food.Config, capi.World.Calendar.TotalHours));
             gui.GetDynamicText("dishes-title").SetNewText(FoodText.DishesTitle(state));
-            gui.GetDynamicText("dishes").SetNewText(FoodText.Dishes(state));
+            gui.GetDynamicText("dishes").SetNewText(FoodText.Dishes(state) + "\n\n" + FoodText.SaucesTitle + "\n" + FoodText.Sauces(state, food.Pairings));
         }
 
         private void StopRefreshing()

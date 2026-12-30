@@ -4,6 +4,7 @@
 	"perkSlots": 3,
 	"perksPerMeal": 2,
 	"varietyLevels": [3, 5],
+	"maxLevel": 5,
 	"minServing": 0.2,
 	"seasonings": ["foodandcooking:seasoning-*", "game:salt"],
 	"ignored": ["game:waterportion"],
