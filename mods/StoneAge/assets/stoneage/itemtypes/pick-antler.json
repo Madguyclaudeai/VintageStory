@@ -1,0 +1,29 @@
+{
+	// Tier 1: rock and ore need 2, so copper keeps its place. Flint in rock needs none, and that is what antler picks were for.
+	code: "pick-antler",
+	tags: ["tool", "tool-pickaxe"],
+	tool: "pickaxe",
+	tooltier: 1,
+	damagedby: ["blockbreaking", "attacking"],
+	behaviors: [
+		{ name: "GroundStorable", properties: { layout: "WallHalves", wallOffY: 1, ctrlKey: true, selectionBox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.1, z2: 1 }, collisionBox: { x1: 0, y1: 0, z1: 0, x2: 0, y2: 0, z2: 0 } } },
+		{ name: "Buffable" }
+	],
+	attributes: {
+		heldItemPitchFollow: 0.9,
+		attachableToEntity: { categoryCode: "toolholding" },
+		toolrackTransform: { rotation: { y: 2.5, z: -1 }, translation: { x: -0.1, y: 0.59 }, scale: 1.25 },
+		groundStorageTransform: { translation: { x: 0, y: 0.1, z: -0.105 }, rotation: { x: 20, y: 88, z: -87 }, scale: 0.88 }
+	},
+	shape: { base: "item/pick-antler" },
+	heldTpHitAnimation: "pickaxe",
+	miningspeed: { "stone": 2.5, "ore": 2.5, "ceramic": 1.3, "ice": 1.5, "soil": 1.6, "gravel": 2.2 },
+	attackpower: 1.25,
+	durability: 120,
+	maxstacksize: 1,
+	creativeinventory: { "general": ["*"], "items": ["*"], "tools": ["*"], "stoneage": ["*"] },
+	materialDensity: 600,
+	guiTransform: { rotation: { x: -89, y: 47, z: 33 }, origin: { x: 0.65, y: 0, z: 0.47 }, scale: 1.49 },
+	groundTransform: { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, origin: { x: 0.5, y: 0, z: 0.5 }, scale: 3.4 },
+	tpHandTransform: { translation: { x: -0.87, y: -0.01, z: -0.56 }, rotation: { x: -90, y: 0, z: 0 }, origin: { x: 0.5, y: 0, z: 0.5 }, scale: 0.8 }
+}

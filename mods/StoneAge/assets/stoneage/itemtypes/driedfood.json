@@ -1,0 +1,40 @@
+{
+	code: "driedfood",
+	behaviors: [ { name: "GroundStorable", properties: { layout: "Quadrants", collisionBox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.125, z2: 1 } } } ],
+	variantgroups: [ { code: "type", states: ["redmeat", "bushmeat", "poultry"] }, { code: "method", states: ["dried", "smoked"] } ],
+	attributes: {
+		foodTags: ["meat"],
+		displaycaseable: true,
+		shelvable: true,
+		nutritionPropsWhenInMealByType: {
+			"*-redmeat-*": { satiety: 350, foodcategory: "Protein" },
+			"*": { satiety: 280, foodcategory: "Protein" }
+		},
+		handbook: { groupBy: ["driedfood-*-{method}"] }
+	},
+	shapeByType: {
+		"*-redmeat-*": { base: "game:item/food/meat/red" },
+		"*-bushmeat-*": { base: "game:item/food/meat/bushmeat" },
+		"*-poultry-*": { base: "game:item/food/meat/poultry" }
+	},
+	texturesByType: {
+		"*-dried": { "meat": { base: "game:item/food/meat/cured" } },
+		"*-smoked": { "meat": { base: "game:item/food/meat/smoked" } }
+	},
+	creativeinventory: { "general": ["*"], "items": ["*"], "stoneage": ["*"] },
+	maxstacksize: 64,
+	// Same filling as salt-cured meat. Salt keeps food for a year; drying keeps it for a season, smoke for about half a year.
+	nutritionPropsByType: {
+		"*-redmeat-*": { satiety: 200, foodcategory: "Protein" },
+		"*-poultry-*": { satiety: 150, foodcategory: "Protein" },
+		"*-bushmeat-*": { satiety: 130, foodcategory: "Protein" }
+	},
+	transitionablePropsByType: {
+		"*-dried": [ { type: "Perish", freshHours: { avg: 1440 }, transitionHours: { avg: 240 }, transitionedStack: { type: "item", code: "game:rot" }, transitionRatio: 1 } ],
+		"*-smoked": [ { type: "Perish", freshHours: { avg: 4320 }, transitionHours: { avg: 720 }, transitionedStack: { type: "item", code: "game:rot" }, transitionRatio: 1 } ]
+	},
+	materialDensity: 500,
+	guiTransform: { translation: { x: 0.5, y: 0, z: 0 }, rotation: { x: 171, y: -122, z: 28 }, origin: { x: 0.4, y: 0.08, z: 0.5 }, scale: 4.3 },
+	groundTransform: { rotation: { x: 180, y: 33, z: -180 }, origin: { x: 0.5, y: 0, z: 0.5 }, scale: 5 },
+	tpHandTransform: { translation: { x: -0.1, y: 0.26, z: -0.04 }, rotation: { x: -78, y: 15, z: 0 }, origin: { x: 0.23, y: 0, z: 0.13 }, scale: 0.92 }
+}
