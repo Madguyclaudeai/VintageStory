@@ -1,0 +1,6 @@
+[
+  {"activity": "kill", "category": "combat", "xp": 8, "free": 8},
+  {"activity": "skin", "category": "husbandry", "xp": 4, "free": 8},
+  {"activity": "butcher", "category": "husbandry", "xp": 8, "free": 12},
+  {"activity": "milk", "category": "husbandry", "xp": 5, "free": 8}
+]

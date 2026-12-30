@@ -1,0 +1,7 @@
+[
+  {"activity": "cook", "category": "cooking", "xp": 3, "free": 12},
+  {"activity": "cook", "category": "cooking", "xp": 0.8, "free": 12, "match": ["game:*"]},
+  {"activity": "bake", "category": "cooking", "xp": 2.5, "free": 12, "match": ["game:*-perfect", "game:*-cooked"]},
+  {"activity": "barrel", "category": "cooking", "xp": 6, "free": 4},
+  {"activity": "barrel", "category": "husbandry", "xp": 6, "free": 4, "match": ["game:hide-*", "game:leather-*"]}
+]
