@@ -1,0 +1,4 @@
+[
+	{"activity": "foodandcooking:roasted", "codeFrom": ["item"], "category": "cooking", "xp": 3, "free": 12},
+	{"activity": "foodandcooking:roasted", "codeFrom": ["item"], "category": "cooking", "xp": 0.8, "free": 12, "match": ["game:*"]}
+]

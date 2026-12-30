@@ -1,0 +1,87 @@
+[
+	{
+		"code": "sauce-berry",
+		"job": "mix",
+		"ingredients": [
+			{
+				"match": [
+					"game:fruit-*"
+				],
+				"quantity": 3
+			},
+			{
+				"match": [
+					"seasoning-*",
+					"game:salt"
+				],
+				"quantity": 1
+			}
+		],
+		"output": "sauce-berry",
+		"quantity": 4
+	},
+	{
+		"code": "sauce-herb",
+		"job": "mix",
+		"ingredients": [
+			{
+				"match": [
+					"seasoning-*"
+				],
+				"quantity": 2
+			},
+			{
+				"match": [
+					"game:fat",
+					"game:fat-rendered"
+				],
+				"quantity": 1
+			}
+		],
+		"output": "sauce-herb",
+		"quantity": 4
+	},
+	{
+		"code": "sauce-onion",
+		"job": "mix",
+		"ingredients": [
+			{
+				"match": [
+					"game:vegetable-onion"
+				],
+				"quantity": 2
+			},
+			{
+				"match": [
+					"game:vinegarportion",
+					"game:ciderportion-*",
+					"game:juiceportion-*"
+				],
+				"litres": 0.25
+			}
+		],
+		"output": "sauce-onion",
+		"quantity": 4
+	},
+	{
+		"code": "sauce-honey",
+		"job": "mix",
+		"ingredients": [
+			{
+				"match": [
+					"game:honeyportion"
+				],
+				"litres": 0.25
+			},
+			{
+				"match": [
+					"seasoning-*",
+					"game:salt"
+				],
+				"quantity": 1
+			}
+		],
+		"output": "sauce-honey",
+		"quantity": 4
+	}
+]

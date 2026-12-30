@@ -1,0 +1,42 @@
+{
+	"code": "roastingstick",
+	"class": "FoodAndCooking.ItemRoastingStick",
+	"maxstacksize": 1,
+	"heldPriorityInteract": true,
+	"attributes": {
+		// First match wins. The second name is one of the textures below.
+		"pieceTextures": [
+			["*fish*", "fish"], ["*mushroom*", "mushroom"], ["fat*", "fat"], ["seasoning*", "herb"], ["salt*", "fat"], ["dumpling*", "dumpling"], ["sausage*", "sausage"],
+			["*root*", "root"], ["vegetable*", "root"], ["choppedveg", "root"], ["*", "meat"]
+		],
+		"handbook": {"extraSections": [{"title": "foodandcooking:handbook-roastingstick-title", "text": "foodandcooking:handbook-roastingstick-text"}]}
+	},
+	"creativeinventory": {"general": ["*"], "items": ["*"]},
+	"shape": {"base": "foodandcooking:item/roastingstick-0"},
+	"textures": {
+		"stick": {"base": "foodandcooking:item/board"},
+		"meat": {"base": "foodandcooking:item/mincedmeat"},
+		"fish": {"base": "foodandcooking:item/stick-fish"},
+		"mushroom": {"base": "foodandcooking:item/stick-mushroom"},
+		"fat": {"base": "foodandcooking:item/stick-fat"},
+		"herb": {"base": "foodandcooking:item/seasoning-herb"},
+		"dumpling": {"base": "foodandcooking:item/dumpling-raw"},
+		"sausage": {"base": "foodandcooking:item/sausage-raw"},
+		"root": {"base": "foodandcooking:item/roastroots-raw"}
+	},
+	"materialDensity": 450,
+	"combustibleProps": {"burnTemperature": 700, "burnDuration": 8},
+	"guiTransform": {
+		"translation": {"x": 0, "y": 0, "z": 0},
+		"rotation": {"x": -53, "y": 91, "z": -9},
+		"origin": {"x": 0.58, "y": 0.19, "z": 0.44},
+		"scale": 2.11
+	},
+	"tpHandTransform": {
+		"translation": {"x": -1.22, "y": 0.06, "z": -0.89},
+		"rotation": {"x": -6, "y": 30, "z": 18},
+		"origin": {"x": 0.5, "y": 0, "z": 0.5},
+		"scale": 0.59
+	},
+	"groundTransform": {"origin": {"x": 0.5, "y": 0, "z": 0.5}, "scale": 5}
+}

@@ -1,0 +1,124 @@
+// Only mushrooms that are safe to eat: chopping must not hide a poisonous one.
+[
+	{
+		"code": "choppedveg",
+		"job": "chop",
+		"ingredients": [
+			{
+				"match": [
+					"game:vegetable-*",
+					"game:mushroom-fieldmushroom-normal*",
+					"game:mushroom-almondmushroom-normal*",
+					"game:mushroom-blacktrumpet-normal*",
+					"game:mushroom-chanterelle-normal*",
+					"game:mushroom-commonmorel-normal*",
+					"game:mushroom-greencrackedrussula-normal*",
+					"game:mushroom-indigomilkcap-normal*",
+					"game:mushroom-kingbolete-normal*",
+					"game:mushroom-lobster-normal*",
+					"game:mushroom-paddystraw-normal*",
+					"game:mushroom-puffball-normal*",
+					"game:mushroom-redwinecap-normal*",
+					"game:mushroom-saffronmilkcap-normal*",
+					"game:mushroom-bolete-normal*",
+					"game:mushroom-beardedtooth-normal*",
+					"game:mushroom-chickenofthewoods-normal*",
+					"game:mushroom-dryadsaddle-normal*",
+					"game:mushroom-pinkoyster-normal*",
+					"game:mushroom-whiteoyster-normal*",
+					"game:mushroom-shiitake-normal*"
+				],
+				"quantity": 1
+			},
+			{
+				"match": [
+					"game:vegetable-*",
+					"game:mushroom-fieldmushroom-normal*",
+					"game:mushroom-almondmushroom-normal*",
+					"game:mushroom-blacktrumpet-normal*",
+					"game:mushroom-chanterelle-normal*",
+					"game:mushroom-commonmorel-normal*",
+					"game:mushroom-greencrackedrussula-normal*",
+					"game:mushroom-indigomilkcap-normal*",
+					"game:mushroom-kingbolete-normal*",
+					"game:mushroom-lobster-normal*",
+					"game:mushroom-paddystraw-normal*",
+					"game:mushroom-puffball-normal*",
+					"game:mushroom-redwinecap-normal*",
+					"game:mushroom-saffronmilkcap-normal*",
+					"game:mushroom-bolete-normal*",
+					"game:mushroom-beardedtooth-normal*",
+					"game:mushroom-chickenofthewoods-normal*",
+					"game:mushroom-dryadsaddle-normal*",
+					"game:mushroom-pinkoyster-normal*",
+					"game:mushroom-whiteoyster-normal*",
+					"game:mushroom-shiitake-normal*"
+				],
+				"quantity": 1
+			},
+			{
+				"match": [
+					"game:vegetable-*",
+					"game:mushroom-fieldmushroom-normal*",
+					"game:mushroom-almondmushroom-normal*",
+					"game:mushroom-blacktrumpet-normal*",
+					"game:mushroom-chanterelle-normal*",
+					"game:mushroom-commonmorel-normal*",
+					"game:mushroom-greencrackedrussula-normal*",
+					"game:mushroom-indigomilkcap-normal*",
+					"game:mushroom-kingbolete-normal*",
+					"game:mushroom-lobster-normal*",
+					"game:mushroom-paddystraw-normal*",
+					"game:mushroom-puffball-normal*",
+					"game:mushroom-redwinecap-normal*",
+					"game:mushroom-saffronmilkcap-normal*",
+					"game:mushroom-bolete-normal*",
+					"game:mushroom-beardedtooth-normal*",
+					"game:mushroom-chickenofthewoods-normal*",
+					"game:mushroom-dryadsaddle-normal*",
+					"game:mushroom-pinkoyster-normal*",
+					"game:mushroom-whiteoyster-normal*",
+					"game:mushroom-shiitake-normal*"
+				],
+				"quantity": 1
+			}
+		],
+		"distinct": true,
+		"output": "choppedveg",
+		"quantity": 3
+	},
+	{
+		"code": "minced-meat",
+		"job": "chop",
+		"ingredients": [{"match": ["game:redmeat-raw", "game:poultry-raw"], "quantity": 1}],
+		"output": "mincedmeat",
+		"quantity": 2
+	},
+	{
+		"code": "minced-bushmeat",
+		"job": "chop",
+		"ingredients": [{"match": ["game:bushmeat-raw"], "quantity": 1}],
+		"output": "mincedmeat"
+	},
+	{
+		"code": "seasoning-herb",
+		"job": "chop",
+		"ingredients": [{"match": ["game:herb-*", "game:herbbundle-*", "game:spice-licorice-raw"], "quantity": 1}],
+		"output": "seasoning-herb",
+		"quantity": 4
+	},
+	{
+		"code": "seasoning-wild",
+		"job": "chop",
+		"ingredients": [{"match": ["game:flower-catmint-*", "game:flower-mugwort-*", "game:flower-heather-*"], "quantity": 1}],
+		"output": "seasoning-wild",
+		"quantity": 2
+	},
+	{
+		"code": "casing",
+		"job": "chop",
+		"ingredients": [{"match": ["intestines"], "quantity": 1}],
+		"output": "casing",
+		"quantity": 2
+	}
+]

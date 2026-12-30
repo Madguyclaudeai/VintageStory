@@ -1,0 +1,96 @@
+{
+	"code": "dish",
+	"variantgroups": [
+		{
+			"code": "type",
+			"states": [
+				"friedegg",
+				"omelette",
+				"pancakes",
+				"berrypancakes",
+				"hash",
+				"patty",
+				"friedmushrooms",
+				"friedfish",
+				"meatskewer",
+				"fishskewer",
+				"mushroomskewer",
+				"fruitskewer",
+				"roastredmeat",
+				"roastbushmeat",
+				"roastpoultry"
+			]
+		}
+	],
+	"maxstacksize": 32,
+	"behaviors": [
+		{
+			"name": "GroundStorable",
+			"properties": {"layout": "Quadrants", "collisionBox": {"x1": 0, "y1": 0, "z1": 0, "x2": 1, "y2": 0.125, "z2": 1}}
+		}
+	],
+	"attributes": {"displaycaseable": true, "shelvable": true, "foodPerk": {"dish": "dish-{type}"}},
+	"shapeByType": {
+		"*-friedegg": {"base": "foodandcooking:item/friedegg"},
+		"*-omelette": {"base": "foodandcooking:item/slab"},
+		"*-pancakes": {"base": "foodandcooking:item/pancakes"},
+		"*-berrypancakes": {"base": "foodandcooking:item/pancakes"},
+		"*-hash": {"base": "foodandcooking:item/pile"},
+		"*-patty": {"base": "foodandcooking:item/patty"},
+		"*-friedmushrooms": {"base": "foodandcooking:item/chunks"},
+		"*-friedfish": {"base": "foodandcooking:item/slab"},
+		"*-meatskewer": {"base": "foodandcooking:item/skewer"},
+		"*-fishskewer": {"base": "foodandcooking:item/skewer"},
+		"*-mushroomskewer": {"base": "foodandcooking:item/skewer"},
+		"*-fruitskewer": {"base": "foodandcooking:item/skewer"},
+		"*-roastredmeat": {"base": "foodandcooking:item/joint"},
+		"*-roastbushmeat": {"base": "foodandcooking:item/joint"},
+		"*-roastpoultry": {"base": "foodandcooking:item/joint"}
+	},
+	"creativeinventory": {"general": ["*"], "items": ["*"]},
+	"materialDensity": 600,
+	"textures": {
+		"food": {"base": "foodandcooking:item/dish-{type}"},
+		"food2": {"base": "foodandcooking:item/dish-{type}2"},
+		"stick": {"base": "foodandcooking:item/board"}
+	},
+	"nutritionPropsByType": {
+		"*-friedegg": {"satiety": 180, "health": 0, "foodcategory": "Protein"},
+		"*-omelette": {"satiety": 460, "health": 0, "foodcategory": "Protein"},
+		"*-pancakes": {"satiety": 330, "health": 0, "foodcategory": "Grain"},
+		"*-berrypancakes": {"satiety": 400, "health": 0, "foodcategory": "Grain"},
+		"*-hash": {"satiety": 230, "health": 0, "foodcategory": "Protein"},
+		"*-patty": {"satiety": 330, "health": 0, "foodcategory": "Protein"},
+		"*-friedmushrooms": {"satiety": 280, "health": 0, "foodcategory": "Vegetable"},
+		"*-friedfish": {"satiety": 380, "health": 0, "foodcategory": "Protein"},
+		"*-meatskewer": {"satiety": 200, "health": 0, "foodcategory": "Protein"},
+		"*-fishskewer": {"satiety": 180, "health": 0, "foodcategory": "Protein"},
+		"*-mushroomskewer": {"satiety": 190, "health": 0, "foodcategory": "Vegetable"},
+		"*-fruitskewer": {"satiety": 170, "health": 0, "foodcategory": "Fruit"},
+		"*-roastredmeat": {"satiety": 340, "health": 0, "foodcategory": "Protein"},
+		"*-roastbushmeat": {"satiety": 170, "health": 0, "foodcategory": "Protein"},
+		"*-roastpoultry": {"satiety": 260, "health": 0, "foodcategory": "Protein"}
+	},
+	"transitionableProps": [
+		{
+			"type": "Perish",
+			"freshHours": {"avg": 96},
+			"transitionHours": {"avg": 36},
+			"transitionedStack": {"type": "item", "code": "game:rot"},
+			"transitionRatio": 1
+		}
+	],
+	"guiTransform": {
+		"translation": {"x": 0, "y": 0, "z": 0},
+		"rotation": {"x": -30, "y": 26, "z": 180},
+		"origin": {"x": 0.5, "y": 0.07, "z": 0.5},
+		"scale": 4.6
+	},
+	"groundTransform": {"origin": {"x": 0.5, "y": 0, "z": 0.5}, "scale": 4},
+	"tpHandTransform": {
+		"translation": {"x": -0.69, "y": -0.16, "z": -0.53},
+		"rotation": {"x": 88, "y": -85, "z": 2},
+		"origin": {"x": 0.5, "y": 0.13, "z": 0.5},
+		"scale": 0.8
+	}
+}

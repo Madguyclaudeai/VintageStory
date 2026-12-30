@@ -1,0 +1,76 @@
+[
+	{
+		"code": "sauce-gravy",
+		"job": "fry",
+		"ingredients": [
+			{
+				"match": [
+					"game:mushroom-fieldmushroom-normal*",
+					"game:mushroom-almondmushroom-normal*",
+					"game:mushroom-blacktrumpet-normal*",
+					"game:mushroom-chanterelle-normal*",
+					"game:mushroom-commonmorel-normal*",
+					"game:mushroom-greencrackedrussula-normal*",
+					"game:mushroom-indigomilkcap-normal*",
+					"game:mushroom-kingbolete-normal*",
+					"game:mushroom-lobster-normal*",
+					"game:mushroom-paddystraw-normal*",
+					"game:mushroom-puffball-normal*",
+					"game:mushroom-redwinecap-normal*",
+					"game:mushroom-saffronmilkcap-normal*",
+					"game:mushroom-bolete-normal*",
+					"game:mushroom-beardedtooth-normal*",
+					"game:mushroom-chickenofthewoods-normal*",
+					"game:mushroom-dryadsaddle-normal*",
+					"game:mushroom-pinkoyster-normal*",
+					"game:mushroom-whiteoyster-normal*",
+					"game:mushroom-shiitake-normal*",
+					"driedmushroom"
+				],
+				"quantity": 2
+			},
+			{
+				"match": [
+					"game:fat",
+					"game:fat-rendered"
+				],
+				"quantity": 1
+			},
+			{
+				"match": [
+					"game:flour-*"
+				],
+				"quantity": 1
+			},
+			{
+				"match": [
+					"seasoning-*",
+					"game:salt"
+				],
+				"optional": true
+			}
+		],
+		"output": "sauce-gravy",
+		"quantity": 4
+	},
+	{
+		"code": "sauce-cheese",
+		"job": "fry",
+		"ingredients": [
+			{
+				"match": [
+					"game:cheese-*"
+				],
+				"quantity": 1
+			},
+			{
+				"match": [
+					"game:milkportion"
+				],
+				"litres": 0.25
+			}
+		],
+		"output": "sauce-cheese",
+		"quantity": 4
+	}
+]

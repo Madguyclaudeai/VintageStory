@@ -1,0 +1,14 @@
+[
+	{
+		"ingredientPattern": "PSB,_T_",
+		"ingredients": {
+			"P": {"type": "item", "code": "game:plank-*"},
+			"S": {"type": "item", "code": "game:stick"},
+			"B": {"type": "block", "code": "game:bowl-*-fired"},
+			"T": {"type": "block", "code": "game:table-normal"}
+		},
+		"width": 3,
+		"height": 2,
+		"output": {"type": "block", "code": "foodandcooking:preptable-north"}
+	}
+]

@@ -1,0 +1,121 @@
+// Only mushrooms that are safe to eat: cooking must not hide a poisonous one.
+[
+	{
+		"code": "friedegg",
+		"job": "fry",
+		"ingredients": [
+			{"match": ["game:egg-*-raw"], "quantity": 1},
+			{"match": ["game:fat", "game:fat-rendered"], "optional": true},
+			{"match": ["seasoning-*", "game:salt"], "optional": true}
+		],
+		"output": "dish-friedegg",
+		"quantity": 1,
+		"seconds": 20
+	},
+	{
+		"code": "omelette",
+		"job": "fry",
+		"ingredients": [
+			{"match": ["game:egg-*-raw"], "quantity": 2},
+			{"match": ["choppedveg", "game:vegetable-*", "driedmushroom"], "quantity": 1},
+			{"match": ["game:fat", "game:fat-rendered"], "optional": true},
+			{"match": ["seasoning-*", "game:salt"], "optional": true}
+		],
+		"output": "dish-omelette",
+		"quantity": 1
+	},
+	{
+		"code": "pancakes",
+		"job": "fry",
+		"ingredients": [
+			{"match": ["game:flour-*"], "quantity": 2},
+			{"match": ["game:egg-*-raw"], "quantity": 1},
+			{"match": ["game:milkportion"], "litres": 0.5}
+		],
+		"output": "dish-pancakes",
+		"quantity": 2
+	},
+	{
+		"code": "berrypancakes",
+		"job": "fry",
+		"ingredients": [
+			{"match": ["game:flour-*"], "quantity": 2},
+			{"match": ["game:egg-*-raw"], "quantity": 1},
+			{"match": ["game:milkportion"], "litres": 0.5},
+			{"match": ["game:fruit-*", "driedfruit"], "quantity": 2}
+		],
+		"output": "dish-berrypancakes",
+		"quantity": 2
+	},
+	{
+		"code": "hash",
+		"job": "fry",
+		"ingredients": [
+			{"match": ["mincedmeat"], "quantity": 1},
+			{"match": ["choppedveg", "game:vegetable-*"], "quantity": 1},
+			{"match": ["game:fat", "game:fat-rendered"], "optional": true},
+			{"match": ["seasoning-*", "game:salt"], "optional": true}
+		],
+		"output": "dish-hash",
+		"quantity": 2
+	},
+	{
+		"code": "patty",
+		"job": "fry",
+		"ingredients": [
+			{"match": ["mincedmeat"], "quantity": 2},
+			{"match": ["game:egg-*-raw"], "quantity": 1},
+			{"match": ["game:fat", "game:fat-rendered"], "optional": true},
+			{"match": ["seasoning-*", "game:salt"], "optional": true}
+		],
+		"output": "dish-patty",
+		"quantity": 2
+	},
+	{
+		"code": "friedmushrooms",
+		"job": "fry",
+		"ingredients": [
+			{
+				"match": [
+					"game:mushroom-fieldmushroom-normal*",
+					"game:mushroom-almondmushroom-normal*",
+					"game:mushroom-blacktrumpet-normal*",
+					"game:mushroom-chanterelle-normal*",
+					"game:mushroom-commonmorel-normal*",
+					"game:mushroom-greencrackedrussula-normal*",
+					"game:mushroom-indigomilkcap-normal*",
+					"game:mushroom-kingbolete-normal*",
+					"game:mushroom-lobster-normal*",
+					"game:mushroom-paddystraw-normal*",
+					"game:mushroom-puffball-normal*",
+					"game:mushroom-redwinecap-normal*",
+					"game:mushroom-saffronmilkcap-normal*",
+					"game:mushroom-bolete-normal*",
+					"game:mushroom-beardedtooth-normal*",
+					"game:mushroom-chickenofthewoods-normal*",
+					"game:mushroom-dryadsaddle-normal*",
+					"game:mushroom-pinkoyster-normal*",
+					"game:mushroom-whiteoyster-normal*",
+					"game:mushroom-shiitake-normal*"
+				],
+				"quantity": 2
+			},
+			{"match": ["game:fat", "game:fat-rendered"], "quantity": 1},
+			{"match": ["seasoning-*", "game:salt"], "optional": true}
+		],
+		"output": "dish-friedmushrooms",
+		"quantity": 1
+	},
+	{
+		"code": "friedfish",
+		"job": "fry",
+		"ingredients": [
+			{"match": ["game:fish-raw"], "quantity": 1},
+			{"match": ["game:flour-*"], "quantity": 1},
+			{"match": ["game:fat", "game:fat-rendered"], "quantity": 1},
+			{"match": ["seasoning-*", "game:salt"], "optional": true}
+		],
+		"output": "dish-friedfish",
+		"quantity": 1
+	}
+]

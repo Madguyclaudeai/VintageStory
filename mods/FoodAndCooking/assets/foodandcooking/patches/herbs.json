@@ -1,0 +1,58 @@
+// The game has nine culinary herbs but never grows them. They now turn up in new land; catmint, mugwort and heather work anywhere.
+[
+	{"op": "replace", "path": "/attributes/handbook/exclude", "value": false, "file": "game:blocktypes/plant/herb.json"},
+	{
+		"op": "add",
+		"path": "/-",
+		"file": "game:worldgen/blockpatches/flower.json",
+		"side": "Server",
+		"value": {
+			"comment": "Food and cooking",
+			"blockCodes": ["herb-sage", "herb-thyme", "herb-marjoram", "herb-lavender"],
+			"minTemp": 8,
+			"maxTemp": 28,
+			"minRain": 0.25,
+			"maxRain": 0.55,
+			"minForest": 0,
+			"maxForest": 0.5,
+			"quantity": {"dist": "invexp", "avg": 2, "var": 5},
+			"chance": 0.04
+		}
+	},
+	{
+		"op": "add",
+		"path": "/-",
+		"file": "game:worldgen/blockpatches/flower.json",
+		"side": "Server",
+		"value": {
+			"comment": "Food and cooking",
+			"blockCodes": ["herb-mint", "herb-chamomile"],
+			"minTemp": 2,
+			"maxTemp": 20,
+			"minRain": 0.45,
+			"maxRain": 0.95,
+			"minForest": 0,
+			"maxForest": 0.5,
+			"quantity": {"dist": "invexp", "avg": 2, "var": 5},
+			"chance": 0.04
+		}
+	},
+	{
+		"op": "add",
+		"path": "/-",
+		"file": "game:worldgen/blockpatches/flower.json",
+		"side": "Server",
+		"value": {
+			"comment": "Food and cooking",
+			"blockCodes": ["herb-basil", "herb-cilantro", "herb-saffron"],
+			"minTemp": 18,
+			"maxTemp": 38,
+			"minRain": 0.35,
+			"maxRain": 0.8,
+			"minForest": 0,
+			"maxForest": 0.5,
+			"quantity": {"dist": "invexp", "avg": 2, "var": 5},
+			"chance": 0.04
+		}
+	}
+]

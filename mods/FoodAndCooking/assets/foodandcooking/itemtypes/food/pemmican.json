@@ -1,0 +1,38 @@
+{
+	"code": "pemmican",
+	"maxstacksize": 64,
+	"behaviors": [
+		{
+			"name": "GroundStorable",
+			"properties": {"layout": "Quadrants", "collisionBox": {"x1": 0, "y1": 0, "z1": 0, "x2": 1, "y2": 0.125, "z2": 1}}
+		}
+	],
+	"attributes": {"displaycaseable": true, "shelvable": true, "foodPerk": {"dish": "pemmican", "variety": 3}},
+	"shape": {"base": "foodandcooking:item/slab"},
+	"creativeinventory": {"general": ["*"], "items": ["*"]},
+	"materialDensity": 600,
+	"textures": {"food": {"base": "foodandcooking:item/pemmican"}},
+	"nutritionProps": {"satiety": 300, "health": 0, "foodcategory": "Protein"},
+	"transitionableProps": [
+		{
+			"type": "Perish",
+			"freshHours": {"avg": 6000},
+			"transitionHours": {"avg": 1500},
+			"transitionedStack": {"type": "item", "code": "game:rot"},
+			"transitionRatio": 1
+		}
+	],
+	"guiTransform": {
+		"translation": {"x": 0, "y": 0, "z": 0},
+		"rotation": {"x": -30, "y": 26, "z": 180},
+		"origin": {"x": 0.5, "y": 0.07, "z": 0.5},
+		"scale": 4.6
+	},
+	"groundTransform": {"origin": {"x": 0.5, "y": 0, "z": 0.5}, "scale": 4},
+	"tpHandTransform": {
+		"translation": {"x": -0.69, "y": -0.16, "z": -0.53},
+		"rotation": {"x": 88, "y": -85, "z": 2},
+		"origin": {"x": 0.5, "y": 0.13, "z": 0.5},
+		"scale": 0.8
+	}
+}

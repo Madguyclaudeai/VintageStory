@@ -1,0 +1,12 @@
+{
+	"ingredient": {
+		"type": "item",
+		"code": "game:ingot-*",
+		"name": "metal",
+		"allowedVariants": ["copper", "tinbronze", "bismuthbronze", "blackbronze", "iron", "meteoriciron", "steel"]
+	},
+	"name": "fryingpan",
+	"code": "fryingpan-{metal}",
+	"pattern": [["__####________", "_######_______", "_###########__", "_###########__", "_######_______", "__####________"]],
+	"output": {"type": "block", "code": "foodandcooking:fryingpan-{metal}"}
+}

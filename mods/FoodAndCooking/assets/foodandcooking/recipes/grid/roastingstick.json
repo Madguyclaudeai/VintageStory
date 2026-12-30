@@ -1,0 +1,7 @@
+{
+	"ingredientPattern": "S,K",
+	"ingredients": {"S": {"type": "item", "code": "game:stick"}, "K": {"type": "item", "tags": ["tool-knife"], "isTool": true}},
+	"width": 1,
+	"height": 2,
+	"output": {"type": "item", "code": "foodandcooking:roastingstick"}
+}
