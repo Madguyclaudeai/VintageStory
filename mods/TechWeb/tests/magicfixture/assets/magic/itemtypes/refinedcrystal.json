@@ -1,0 +1,1 @@
+{ code: "refinedcrystal", variantgroups: [{ code: "aspect", states: ["fire", "water", "earth", "air", "frost", "life", "light", "shadow"] }], shape: { base: "game:item/stone" } }

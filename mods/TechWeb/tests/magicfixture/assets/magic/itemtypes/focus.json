@@ -1,0 +1,1 @@
+{ code: "focus-guardian", variantgroups: [{ code: "aspect", states: ["fire"] }], shape: { base: "game:item/stone" } }

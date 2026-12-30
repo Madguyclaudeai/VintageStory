@@ -11,5 +11,6 @@ A series of Vintage Story overhaul mods. Each mod lives in its own folder under 
 | Industry Machines | [`mods/IndustryMachines`](mods/IndustryMachines) | 0.1.0 test build |
 | Geology and Prospecting | `mods/GeologyProspecting` | 0.1.0, tested on a server, not yet seen in game |
 | Skills | [`mods/Skills`](mods/Skills) | 0.2.1 test build |
+| [Tech Web](mods/TechWeb/README.md) | `mods/TechWeb` | 0.4.0, not yet seen in game |
 
 `tools/` holds helper scripts used to build mod assets.

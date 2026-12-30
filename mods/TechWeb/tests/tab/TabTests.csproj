@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A throwaway mod for a test server: "/webtabtest" lays the web out against a stand-in client. Never ship it. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>TechWebTests</AssemblyName>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <VSPath>$(VINTAGE_STORY)</VSPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="0Harmony"><HintPath>$(VSPath)/Lib/0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="TechWeb"><HintPath>../../bin/Release/TechWeb.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VintagestoryAPI"><HintPath>$(VSPath)/VintagestoryAPI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="cairo-sharp"><HintPath>$(VSPath)/Lib/cairo-sharp.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <Target Name="PackageMod" AfterTargets="Build">
+    <RemoveDir Directories="bin/package" />
+    <Copy SourceFiles="modinfo.json;$(TargetPath)" DestinationFolder="bin/package" />
+    <ZipDirectory SourceDirectory="$(MSBuildProjectDirectory)/bin/package" DestinationFile="$(MSBuildProjectDirectory)/bin/TechWebTests.zip" Overwrite="true" />
+  </Target>
+</Project>

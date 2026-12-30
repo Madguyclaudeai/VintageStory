@@ -1,0 +1,432 @@
+{
+	"textureWidth": 16,
+	"textureHeight": 16,
+	"textures": {
+		"iron": "game:block/metal/sheet-plain/iron2",
+		"brass": "game:block/metal/sheet-plain/brass3",
+		"temporal": "game:item/resource/temporalgear",
+		"frost": "game:block/metal/plate/silver"
+	},
+	"elements": [
+		{
+			"name": "Case",
+			"from": [
+				4,
+				0,
+				4
+			],
+			"to": [
+				12,
+				2,
+				12
+			],
+			"faces": {
+				"north": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						8,
+						2
+					]
+				},
+				"south": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						8,
+						2
+					]
+				},
+				"east": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						8,
+						2
+					]
+				},
+				"west": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						8,
+						2
+					]
+				},
+				"up": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						8,
+						8
+					]
+				},
+				"down": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						8,
+						8
+					]
+				}
+			}
+		},
+		{
+			"name": "Dial",
+			"from": [
+				4.75,
+				2,
+				4.75
+			],
+			"to": [
+				11.25,
+				2.2,
+				11.25
+			],
+			"faces": {
+				"north": {
+					"texture": "#frost",
+					"uv": [
+						0,
+						0,
+						6.5,
+						0.2
+					]
+				},
+				"south": {
+					"texture": "#frost",
+					"uv": [
+						0,
+						0,
+						6.5,
+						0.2
+					]
+				},
+				"east": {
+					"texture": "#frost",
+					"uv": [
+						0,
+						0,
+						6.5,
+						0.2
+					]
+				},
+				"west": {
+					"texture": "#frost",
+					"uv": [
+						0,
+						0,
+						6.5,
+						0.2
+					]
+				},
+				"up": {
+					"texture": "#frost",
+					"uv": [
+						0,
+						0,
+						6.5,
+						6.5
+					]
+				},
+				"down": {
+					"texture": "#frost",
+					"uv": [
+						0,
+						0,
+						6.5,
+						6.5
+					]
+				}
+			}
+		},
+		{
+			"name": "Hand",
+			"from": [
+				7.75,
+				2.2,
+				5.25
+			],
+			"to": [
+				8.25,
+				2.4,
+				8.25
+			],
+			"faces": {
+				"north": {
+					"texture": "#iron",
+					"uv": [
+						0,
+						0,
+						0.5,
+						0.2
+					]
+				},
+				"south": {
+					"texture": "#iron",
+					"uv": [
+						0,
+						0,
+						0.5,
+						0.2
+					]
+				},
+				"east": {
+					"texture": "#iron",
+					"uv": [
+						0,
+						0,
+						3.0,
+						0.2
+					]
+				},
+				"west": {
+					"texture": "#iron",
+					"uv": [
+						0,
+						0,
+						3.0,
+						0.2
+					]
+				},
+				"up": {
+					"texture": "#iron",
+					"uv": [
+						0,
+						0,
+						0.5,
+						3.0
+					]
+				},
+				"down": {
+					"texture": "#iron",
+					"uv": [
+						0,
+						0,
+						0.5,
+						3.0
+					]
+				}
+			}
+		},
+		{
+			"name": "Hand2",
+			"from": [
+				7.75,
+				2.2,
+				7.75
+			],
+			"to": [
+				10.25,
+				2.4,
+				8.25
+			],
+			"faces": {
+				"north": {
+					"texture": "#iron",
+					"uv": [
+						0,
+						0,
+						2.5,
+						0.2
+					]
+				},
+				"south": {
+					"texture": "#iron",
+					"uv": [
+						0,
+						0,
+						2.5,
+						0.2
+					]
+				},
+				"east": {
+					"texture": "#iron",
+					"uv": [
+						0,
+						0,
+						0.5,
+						0.2
+					]
+				},
+				"west": {
+					"texture": "#iron",
+					"uv": [
+						0,
+						0,
+						0.5,
+						0.2
+					]
+				},
+				"up": {
+					"texture": "#iron",
+					"uv": [
+						0,
+						0,
+						2.5,
+						0.5
+					]
+				},
+				"down": {
+					"texture": "#iron",
+					"uv": [
+						0,
+						0,
+						2.5,
+						0.5
+					]
+				}
+			}
+		},
+		{
+			"name": "Heart",
+			"from": [
+				7.5,
+				2.3,
+				7.5
+			],
+			"to": [
+				8.5,
+				2.7,
+				8.5
+			],
+			"faces": {
+				"north": {
+					"texture": "#temporal",
+					"uv": [
+						0,
+						0,
+						1.0,
+						0.4
+					],
+					"glow": 60
+				},
+				"south": {
+					"texture": "#temporal",
+					"uv": [
+						0,
+						0,
+						1.0,
+						0.4
+					],
+					"glow": 60
+				},
+				"east": {
+					"texture": "#temporal",
+					"uv": [
+						0,
+						0,
+						1.0,
+						0.4
+					],
+					"glow": 60
+				},
+				"west": {
+					"texture": "#temporal",
+					"uv": [
+						0,
+						0,
+						1.0,
+						0.4
+					],
+					"glow": 60
+				},
+				"up": {
+					"texture": "#temporal",
+					"uv": [
+						0,
+						0,
+						1.0,
+						1.0
+					],
+					"glow": 60
+				},
+				"down": {
+					"texture": "#temporal",
+					"uv": [
+						0,
+						0,
+						1.0,
+						1.0
+					],
+					"glow": 60
+				}
+			}
+		},
+		{
+			"name": "Crown",
+			"from": [
+				7,
+				0.5,
+				2.75
+			],
+			"to": [
+				9,
+				1.5,
+				4
+			],
+			"faces": {
+				"north": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						2,
+						1.0
+					]
+				},
+				"south": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						2,
+						1.0
+					]
+				},
+				"east": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						1.25,
+						1.0
+					]
+				},
+				"west": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						1.25,
+						1.0
+					]
+				},
+				"up": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						2,
+						1.25
+					]
+				},
+				"down": {
+					"texture": "#brass",
+					"uv": [
+						0,
+						0,
+						2,
+						1.25
+					]
+				}
+			}
+		}
+	]
+}
