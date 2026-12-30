@@ -1,0 +1,12 @@
+{
+	code: "surveyreport",
+	class: "geologyprospecting.SurveyReport",
+	maxstacksize: 1,
+	shape: { base: "geologyprospecting:item/surveyreport" },
+	creativeinventory: { "general": ["*"], "items": ["*"], "geologyprospecting": ["*"] },
+	materialDensity: 210,
+	combustibleProps: { burnTemperature: 600, burnDuration: 4 },
+	guiTransform: { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 125, y: 0, z: 0 }, origin: { x: 0.5, y: 0, z: 0.5 }, scale: 1.7 },
+	groundTransform: { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, origin: { x: 0.5, y: 0, z: 0.5 }, scale: 3 },
+	tpHandTransform: { translation: { x: -0.9, y: -0.05, z: -0.5 }, rotation: { x: 0, y: 0, z: 0 }, scale: 0.7 }
+}

@@ -1,0 +1,12 @@
+{
+	code: "touchstone",
+	class: "geologyprospecting.Touchstone",
+	maxstacksize: 1,
+	durability: 60,
+	shape: { base: "geologyprospecting:item/touchstone" },
+	creativeinventory: { "general": ["*"], "items": ["*"], "tools": ["*"], "geologyprospecting": ["*"] },
+	materialDensity: 2700,
+	guiTransform: { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 145, y: -30, z: 0 }, origin: { x: 0.5, y: 0.05, z: 0.5 }, scale: 2.8 },
+	groundTransform: { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, origin: { x: 0.5, y: 0, z: 0.5 }, scale: 3 },
+	tpHandTransform: { translation: { x: -0.8, y: -0.1, z: -0.45 }, rotation: { x: 0, y: 0, z: 0 }, scale: 0.6 }
+}

@@ -1,0 +1,3 @@
+[
+	{ "op": "replace", "path": "/class", "value": "geologyprospecting.ProspectingPick", "file": "game:itemtypes/tool/prospectingpick.json", "side": "Universal" }
+]

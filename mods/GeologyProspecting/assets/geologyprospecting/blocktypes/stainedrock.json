@@ -1,0 +1,15 @@
+{
+	code: "stainedrock",
+	variantgroups: [ { code: "stain", states: ["green", "pale", "yellow", "rust", "black"] } ],
+	attributes: { oresign: true, handbook: { groupBy: ["stainedrock-*"] } },
+	creativeinventory: { "general": ["*"], "terrain": ["*"], "geologyprospecting": ["*"] },
+	shape: { base: "game:block/basic/cube" },
+	drawtype: "cube",
+	textures: { "all": { base: "geologyprospecting:block/stainedrock/{stain}1", alternates: [ { base: "geologyprospecting:block/stainedrock/{stain}2" } ] } },
+	blockmaterial: "Gravel",
+	replaceable: 700,
+	resistance: 3,
+	drops: [ { type: "block", code: "geologyprospecting:stainedrock-{stain}" } ],
+	sounds: { "place": "block/gravel", "break": "block/gravel", "hit": "block/gravel", "walk": "walk/gravel" },
+	materialDensity: 1800
+}

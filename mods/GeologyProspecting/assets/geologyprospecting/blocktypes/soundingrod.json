@@ -1,0 +1,22 @@
+{
+	code: "soundingrod",
+	class: "geologyprospecting.SoundingRod",
+	entityclass: "geologyprospecting.SoundingRod",
+	behaviors: [ { name: "Unstable" } ],
+	creativeinventory: { "general": ["*"], "tools": ["*"], "geologyprospecting": ["*"] },
+	shape: { base: "geologyprospecting:block/soundingrod" },
+	drawtype: "JSON",
+	blockmaterial: "Metal",
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	replaceable: 500,
+	resistance: 2,
+	lightAbsorption: 0,
+	rainPermeable: true,
+	maxstacksize: 16,
+	collisionbox: { x1: 0.42, y1: 0, z1: 0.42, x2: 0.58, y2: 0.95, z2: 0.58 },
+	selectionbox: { x1: 0.36, y1: 0, z1: 0.36, x2: 0.64, y2: 0.95, z2: 0.64 },
+	sounds: { "place": "block/anvil", "break": "block/anvil", "hit": "block/anvil" },
+	materialDensity: 7000,
+	guiTransform: { translation: { x: 0, y: 3, z: 0 }, rotation: { x: -15, y: -35, z: 0 }, origin: { x: 0.5, y: 0.5, z: 0.5 }, scale: 1.6 }
+}

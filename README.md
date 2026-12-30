@@ -9,5 +9,6 @@ A series of Vintage Story overhaul mods. Each mod lives in its own folder under 
 | Water Wheel Overhaul | [`mods/WaterWheelOverhaul`](mods/WaterWheelOverhaul) | 0.1.1 test build (JSON only) |
 | Irrigation | [`mods/Irrigation`](mods/Irrigation) | 0.1.2 test build |
 | Industry Machines | [`mods/IndustryMachines`](mods/IndustryMachines) | 0.1.0 test build |
+| Geology and Prospecting | `mods/GeologyProspecting` | 0.1.0, tested on a server, not yet seen in game |
 
 `tools/` holds helper scripts used to build mod assets.
