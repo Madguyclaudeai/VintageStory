@@ -12,7 +12,7 @@ namespace Sawmill
     public class BEBehaviorMPSawmill : BEBehaviorMPConsumer
     {
         private float idleResistance;
-        private CompositeShape crankShape;
+        private CompositeShape shaftShape;
 
         public BEBehaviorMPSawmill(BlockEntity blockentity) : base(blockentity) { }
 
@@ -24,7 +24,7 @@ namespace Sawmill
             base.Initialize(api, properties);
 
             idleResistance = properties["idleResistance"].AsFloat(0.02f);
-            // Same signs as the vanilla axles, so the cranks turn with the axle they are joined to.
+            // Same signs as the vanilla axles, so the shaft turns with the axle it is joined to.
             AxisSign = AxleAlongX ? new[] { -1, 0, 0 } : new[] { 0, 0, -1 };
             Shape = GetShape();
         }
@@ -32,9 +32,9 @@ namespace Sawmill
         protected override CompositeShape GetShape()
         {
             // One instance: assigning a different one re-registers the mill with the renderer on every sync.
-            return crankShape ??= new CompositeShape
+            return shaftShape ??= new CompositeShape
             {
-                Base = new AssetLocation("sawmill:shapes/block/sawmill-crank.json"),
+                Base = new AssetLocation("sawmill:shapes/block/sawmill-shaft.json"),
                 rotateY = AxleAlongX ? 0 : 90
             };
         }

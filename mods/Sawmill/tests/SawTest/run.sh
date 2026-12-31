@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 dotnet build -c Release -v q --nologo
 mkdir -p /tmp/w && python3 -c "
 import json,sys; c=json.load(open(sys.argv[1])); c['PassTimeWhenEmpty']=True; json.dump(c,open('/tmp/w/conf.json','w'))" "$SRV/conf.json"
-python3 "$SRV/srv.py" saw 42555 "$VINTAGE_STORY" SawmillRebuild -x "$PWD" -- /sawtest "~${WAIT:-36}"
+python3 "$SRV/srv.py" saw 42555 "$VINTAGE_STORY" Sawmill -x "$PWD" -- /sawtest "~${WAIT:-36}"
 grep -h 'sawtest\]' /tmp/srv/saw/Logs/server-main.log | sed 's/.*\[sawtest\] //'
 echo '--- log lines about the mod, warnings and errors'
-grep -hiE 'sawmillrebuild|\[(Warning|Error|Fatal)\]|exception' /tmp/srv/saw/Logs/server-main.log | sort | uniq -c | sort -rn | head -30
+grep -hiE '\[sawmill\]|\[(Warning|Error|Fatal)\]|exception' /tmp/srv/saw/Logs/server-main.log | sort | uniq -c | sort -rn | head -30

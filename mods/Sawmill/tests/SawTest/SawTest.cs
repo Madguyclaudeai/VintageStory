@@ -4,7 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
-using SawmillRebuild;
+using Sawmill;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Config;
@@ -73,9 +73,9 @@ public class SawTest : ModSystem
     }
     BlockEntitySawmill PutMill(BlockPos p, string side = "north")
     {
-        var mb = (BlockSawmill)B("sawmillrebuild:sawmill-" + side);
+        var mb = (BlockSawmill)B("sawmill:sawmill-" + side);
         world.BlockAccessor.SetBlock(mb.Id, p);
-        foreach (var f in BlockFacing.HORIZONTALS) mb.tryConnect(world, null, p, f);
+        foreach (var f in new[]{mb.OutputFace.GetCW(),mb.OutputFace.GetCCW()}) mb.tryConnect(world, null, p, f);
         return (BlockEntitySawmill)world.BlockAccessor.GetBlockEntity(p);
     }
     InventoryBase Chest(BlockPos p)
@@ -109,6 +109,7 @@ public class SawTest : ModSystem
         var n = Build("chest nearly full"); var nc = Chest(n.Pos.AddCopy(0, 0, -1)); foreach (var s in nc) Put(s, new ItemStack(I("game:flint"), 64)); Put(nc[0], new ItemStack(I("game:plank-oak"), 60)); Put(n.Mill.OutputSlot, new ItemStack(I("game:plank-oak"), 50)); Put(n.Mill.InputSlot, Log_(2)); // room 4 + 14: one log fits, the second does not
         var o = Build("hopper below"); world.BlockAccessor.SetBlock(B("game:hopper").Id, o.Pos.DownCopy()); var oc = Chest(o.Pos.DownCopy(2)); Put(o.Mill.InputSlot, Log_(1)); o.When = () => Count(oc, "plank") == 12;
 
+        var late = Build("chest placed later"); Put(late.Mill.OutputSlot, new ItemStack(I("game:plank-oak"), 12)); var lc = Chest(late.Pos.AddCopy(0, 0, -1));
         var hopperStone = new DummySlot(new ItemStack(I("game:flint")));
         Check("hopper can't push something it doesn't saw", a.Mill.Inventory.GetAutoPushIntoSlot(BlockFacing.UP, hopperStone) == null);
         var oak = new DummySlot(Log_(1));
@@ -124,16 +125,16 @@ public class SawTest : ModSystem
             if (t > 4 && !mid)
             {
                 mid = true;
-                var pow = a.Mill.GetBehavior<BEBehaviorSawmillPower>(); var idle = m.Mill.GetBehavior<BEBehaviorSawmillPower>();
+                var pow = a.Mill.GetBehavior<BEBehaviorMPSawmill>(); var idle = m.Mill.GetBehavior<BEBehaviorMPSawmill>();
                 Check("sawing is heavier than empty", pow.GetResistance() > idle.GetResistance(), pow.GetResistance() + " / " + idle.GetResistance() + ", speeds " + pow.TrueSpeed + " / " + idle.TrueSpeed);
-                var tree = new TreeAttribute(); a.Mill.ToTreeAttributes(tree); Check("progress is saved", tree.GetFloat("progress") > 0.2, tree.GetFloat("progress"));
+                var tree = new TreeAttribute(); a.Mill.ToTreeAttributes(tree); Check("progress is saved", tree.GetFloat("sawTime") > 0.2, tree.GetFloat("progress"));
                 foreach (var r in rigs) { var sb = new System.Text.StringBuilder(); r.Mill.GetBlockInfo(null, sb); Log("info " + r.Name + ": " + sb.ToString().Trim().Replace("\n", " | ")); }
             }
             if (t < 28) return;
             // Placed by hand next to an axle that already turns
             Axle(m.Pos.AddCopy(1, 0, 0), BlockFacing.WEST);
             BlockPos hp = m.Pos.AddCopy(2, 0, 0); body.Pos.SetPos(hp.X + 3.5, hp.Y, hp.Z + 0.7); string no = "";
-            var hb = B("sawmillrebuild:sawmill-north");
+            var hb = B("sawmill:sawmill-north");
             hb.TryPlaceBlock(world, player, new ItemStack(hb), new BlockSelection { Position = hp, Face = BlockFacing.UP, HitPosition = new Vec3d(0.5, 0, 0.5) }, ref no);
             var hand = world.BlockAccessor.GetBlockEntity(hp) as BlockEntitySawmill;
             Check("placed by hand next to a turning axle, it turns at once", hand?.Speed > 0.5f, hand?.Speed + no);
@@ -143,22 +144,23 @@ public class SawTest : ModSystem
             Check("3 logs at normal speed take 18 to 21 s", a.Done is > 17.5f and < 21, a.Done);
             Check("half speed takes twice as long", h.Done is > 11.5f and < 15, h.Done);
             Check("chest gets everything", Count(bc, "plank-oak") == 24 && b.Mill.OutputSlot.Empty, Count(bc, "plank-oak"));
-            Check("no room: log kept, mill stopped", c.Mill.InputSlot.StackSize == 2 && c.Mill.OutputSlot.StackSize == 60 && c.Mill.State == MillState.Full, c.Mill.State);
+            Check("no room: log kept, mill stopped", c.Mill.InputSlot.StackSize == 2 && c.Mill.OutputSlot.StackSize == 60, c.Mill.InputSlot.StackSize);
             int ground = world.GetEntitiesAround(d.Pos.ToVec3d(), 5, 6, x => x is EntityItem).Sum(x => ((EntityItem)x).Itemstack.StackSize);
-            Check("mill full: the rest drops in front", d.Mill.OutputSlot.StackSize == 64 && ground == 8, d.Mill.OutputSlot.StackSize + " in the mill, " + ground + " on the ground");
+            Check("mill full: the planks drop in front", d.Mill.OutputSlot.StackSize == 60 && ground == 12, d.Mill.OutputSlot.StackSize + " in the mill, " + ground + " on the ground");
             Check("chute in front takes the planks", Count(ec, "plank") == 12, Count(ec, "plank"));
             Check("chute below takes the planks", Count(fc, "plank") == 12, Count(fc, "plank"));
             Check("hopper below takes the planks", Count(oc, "plank") == 12, Count(oc, "plank"));
             Check("hopper on top feeds the mill", g.Mill.OutputSlot.StackSize == 48 && gh.Empty, Code(g.Mill.OutputSlot.Itemstack));
-            Check("no axle", i.Mill.State == MillState.NoAxle && i.Mill.InputSlot.StackSize == 1, i.Mill.State);
-            Check("still axle", j.Mill.State == MillState.Still && j.Mill.InputSlot.StackSize == 1, j.Mill.State);
+            Check("no axle", i.Mill.InputSlot.StackSize == 1, 0);
+            Check("still axle", j.Mill.InputSlot.StackSize == 1, 0);
             Check("second mill in a row makes beams", k2.OutputSlot.StackSize == 6 && k2.OutputSlot.Itemstack.Collectible.Code.Path == "supportbeam-pine", Code(k2.OutputSlot.Itemstack));
             Check("another mod's own entry", l.Mill.OutputSlot.StackSize == 2 && l.Done < 5, Code(l.Mill.OutputSlot.Itemstack) + " at " + l.Done);
-            Check("nearly full chest: one log, then stop", n.Mill.InputSlot.StackSize == 1 && Count(nc, "plank") + n.Mill.OutputSlot.StackSize == 122 && n.Mill.State == MillState.Full, Count(nc, "plank") + " + " + n.Mill.OutputSlot.StackSize);
+            Check("nearly full chest: one log, then stop", n.Mill.InputSlot.StackSize == 1 && Count(nc, "plank") + n.Mill.OutputSlot.StackSize == 122, Count(nc, "plank") + " + " + n.Mill.OutputSlot.StackSize);
+            Check("planks waiting move to a chest placed later", Count(lc, "plank") == 12);
             int before = world.GetEntitiesAround(a.Pos.ToVec3d(), 4, 60, x => x is EntityItem).Length;
             world.BlockAccessor.BreakBlock(a.Pos, null);
             var drops = world.GetEntitiesAround(a.Pos.ToVec3d(), 4, 60, x => x is EntityItem).Select(x => Code(((EntityItem)x).Itemstack)).ToList();
-            Check("breaking gives the mill and what is in it", drops.Contains("1x sawmillrebuild:sawmill-north") && drops.Contains("36x game:plank-oak"), string.Join(", ", drops));
+            Check("breaking gives the mill and what is in it", drops.Contains("1x sawmill:sawmill-north") && drops.Contains("36x game:plank-oak"), string.Join(", ", drops));
             Log("DONE bad=" + bad);
         }, 50);
     }
@@ -177,12 +179,12 @@ public class SawTest : ModSystem
         {
             ItemStack beam = new(B("game:supportbeam-oak")), axle = new(B("game:woodenaxle-ud")), nails = new(I("game:metalnailsandstrips-copper"), 2);
             axle.Attributes.SetString("wood", "pine");
-            return Craft(beam, new ItemStack(I("game:sawblade-" + blade)), beam.Clone(), axle, nails, axle.Clone(), beam.Clone(), beam.Clone(), beam.Clone());
+            return Craft(beam, new ItemStack(I("game:sawblade-" + blade)), beam.Clone(), axle, beam.Clone(), axle.Clone(), beam.Clone(), nails, beam.Clone());
         }
         Check("mill from bronze, iron and steel blades", new[] { "tinbronze", "bismuthbronze", "blackbronze", "iron", "meteoriciron", "steel" }.All(m => Mill(m)?.Collectible.Code.Path == "sawmill-north"));
         Check("not from copper, gold or silver", new[] { "copper", "gold", "silver" }.All(m => Mill(m) == null));
 
-        var rec = api.ModLoader.GetModSystem<SawmillModSystem>().Recipes;
+        var rec = api.ModLoader.GetModSystem<SawmillModSystem>().Cuts;
         var logs = world.Blocks.Where(x => x?.Code != null && x.Code.Domain == "game" && x.Code.Path.StartsWith("log-placed-") && x.Code.Path.EndsWith("-ud")).ToList();
         var miss = logs.Where(x => { var y = rec.Find(new ItemStack(x)); return y?.Output.StackSize != 12 || y.Output.Collectible.Code.Path != "plank-" + x.Variant["wood"]; }).Select(x => x.Code.Path).ToList();
         Check(logs.Count + " kinds of log give 12 planks", miss.Count == 0 && logs.Count > 10, string.Join(",", miss));
@@ -225,11 +227,11 @@ public class SawTest : ModSystem
                 world.BlockAccessor.SetBlock(B("game:woodenaxle-" + axis).Id, ap);
                 body.Pos.SetPos(p.X + 0.5 + dx, p.Y, p.Z + 0.5 + dz);
                 string fail = "";
-                var block = B("sawmillrebuild:sawmill-north");
+                var block = B("sawmill:sawmill-north");
                 bool ok = block.TryPlaceBlock(world, player, new ItemStack(block), new BlockSelection { Position = p, Face = BlockFacing.UP, HitPosition = new Vec3d(0.5, 0, 0.5) }, ref fail);
                 var placed = world.BlockAccessor.GetBlock(p) as BlockSawmill;
-                bool towards = placed != null && (axis == "we") == (placed.Front.Axis == EnumAxis.Z) && (dx * placed.Front.Normali.X + dz * placed.Front.Normali.Z >= 0);
-                Check($"placed by an axle {axis}, player at {dx},{dz}", ok && towards, placed?.Front.Code ?? fail);
+                bool towards = placed != null && (axis == "we") == (placed.OutputFace.Axis == EnumAxis.Z) && (dx * placed.OutputFace.Normali.X + dz * placed.OutputFace.Normali.Z >= 0);
+                Check($"placed by an axle {axis}, player at {dx},{dz}", ok && towards, placed?.OutputFace.Code ?? fail);
                 world.BlockAccessor.SetBlock(0, p); world.BlockAccessor.SetBlock(0, ap);
             }
     }

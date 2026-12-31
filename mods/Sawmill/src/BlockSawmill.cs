@@ -25,9 +25,17 @@ namespace Sawmill
             if (!CanPlaceBlock(world, byPlayer, blockSel, ref failureCode)) return false;
 
             // Timber comes out towards the player, unless an axle next to the mill asks for a quarter turn.
-            BlockFacing output = SuggestedHVOrientation(byPlayer, blockSel)[0];
+            // SuggestedHVOrientation says which way the player looks, so the front is the other way.
+            BlockFacing output = SuggestedHVOrientation(byPlayer, blockSel)[0].Opposite;
             BlockFacing axle = FindAxle(world, blockSel.Position);
-            if (axle != null && axle.Axis == output.Axis) output = output.GetCW();
+            if (axle != null && axle.Axis == output.Axis)
+            {
+                // Of the two sides that are left, the one nearest the player.
+                Vec3d player = byPlayer.Entity.Pos.XYZ;
+                output = axle.Axis == EnumAxis.X
+                    ? (player.Z < blockSel.Position.Z + 0.5 ? BlockFacing.NORTH : BlockFacing.SOUTH)
+                    : (player.X < blockSel.Position.X + 0.5 ? BlockFacing.WEST : BlockFacing.EAST);
+            }
 
             Block oriented = world.GetBlock(CodeWithVariant("side", output.Code));
             if (oriented == null || !oriented.DoPlaceBlock(world, byPlayer, blockSel, itemstack)) return false;

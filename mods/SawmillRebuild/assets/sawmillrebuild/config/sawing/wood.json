@@ -1,5 +1,0 @@
-[
-	{ "input": { "type": "block", "code": "log-placed-{wood}-ud" }, "output": { "type": "item", "code": "plank-{wood}", "quantity": 12 }, "anyMod": true },
-	{ "input": { "type": "block", "code": "logsection-placed-{wood}-ne-ud" }, "output": { "type": "item", "code": "plank-{wood}", "quantity": 12 }, "anyMod": true },
-	{ "input": { "type": "block", "code": "debarkedlog-{wood}-ud" }, "output": { "type": "block", "code": "supportbeam-{wood}", "quantity": 3 }, "skipVariants": ["veryaged", "rotten", "veryrotten"], "anyMod": true }
-]
