@@ -33,7 +33,7 @@ things: game:crop-*, game:seeds-*, game:farmland-*, game:hoe-*, game:bonemeal, g
 The game's guide shows [how to farm](gamemechanicinfo-farming). This page has the numbers. What each crop needs is in [the crop table](table-crops).
 
 # Water
-- Water next to the farmland keeps it fully wet. Each block further away makes it a quarter drier, up to 4 blocks.
+- Water next to the farmland keeps it at least three quarters wet, two blocks away half, three blocks away a quarter. Further away it does nothing.
 - Without water nearby it dries out over 4 days, unless it rains or you use a watering can.
 - Below 10 percent moisture nothing grows.
 
