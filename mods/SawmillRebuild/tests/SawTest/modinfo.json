@@ -1,0 +1,1 @@
+{ "type": "code", "modid": "sawtest", "name": "Saw test", "version": "1.0.0", "side": "Server", "authors": ["test"], "dependencies": { "sawmillrebuild": "" } }

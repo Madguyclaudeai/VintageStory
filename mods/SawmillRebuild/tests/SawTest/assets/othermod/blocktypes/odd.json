@@ -1,0 +1,1 @@
+{ code: "tropical", variantgroups: [ { code: "part", states: ["log"] }, { code: "tree", states: ["teak"] } ], shape: { base: "game:block/basic/cube" }, drawtype: "cube", blockmaterial: "Wood", textures: { all: { base: "game:block/wood/planks/generic" } } }

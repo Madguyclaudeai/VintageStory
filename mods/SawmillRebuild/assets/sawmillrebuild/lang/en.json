@@ -1,0 +1,17 @@
+{
+	"block-sawmill-*": "Sawmill",
+	"blockdesc-sawmill-*": "Saws logs into planks and debarked logs into support beams. Needs an axle on its left or right side. The planks come out at the front.",
+	"window-title": "Sawmill",
+	"help-open": "Open",
+	"info-in": "To saw: {0}x {1}",
+	"info-out": "Sawn: {0}x {1}",
+	"info-empty": "Empty",
+	"info-sawing": "Sawing, {0}% done",
+	"info-waiting": "Stopped at {0}%",
+	"stop-nolog": "Not sawing: no log in the mill",
+	"stop-noaxle": "Not sawing: no axle on its left or right side",
+	"stop-still": "Not sawing: the axle is not turning",
+	"stop-full": "Not sawing: no room for what it saws",
+	"handbook-title": "Sawing",
+	"handbook-text": "Place the mill next to a turning <a href=\"handbook://block-woodenaxle-ud\">wooden axle</a>. The axle goes on the left or the right side.<br><br>Put logs in by hand, or with a hopper or chute at the back, the top or a side. At an axle speed of 48 rpm a log takes 6 seconds. A slower axle takes longer.<br><br>1 log or piece of a big redwood log gives 12 planks. A hand saw gives 6. 1 debarked log gives 3 support beams.<br><br>What is sawn goes into a chest in front of the mill. A chute in front or below takes it too. Without either it stays in the mill, and when the mill is full it drops on the ground in front."
+}

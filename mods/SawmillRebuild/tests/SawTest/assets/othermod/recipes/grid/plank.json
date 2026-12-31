@@ -1,0 +1,1 @@
+[ { ingredientPattern: "SL", ingredients: { "S": { type: "item", tags: ["tool-saw"], isTool: true }, "L": { type: "block", code: "othermod:tropical-log-*", name: "wood" } }, width: 2, height: 1, shapeless: true, output: { type: "item", code: "othermod:plank-{wood}", quantity: 12 } } ]

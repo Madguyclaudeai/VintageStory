@@ -1,0 +1,1 @@
+[ { "input": { "type": "item", "code": "game:bone" }, "output": { "type": "item", "code": "game:flint", "quantity": 2 }, "seconds": 2 } ]
