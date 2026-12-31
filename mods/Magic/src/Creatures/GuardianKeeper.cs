@@ -26,10 +26,13 @@ namespace Magic.Creatures
         const double ComeOut = 96, GoAway = 128;
         const int TickMs = 2000;
         /// <summary>Seconds of drawing too much until the second warning, and until the guardian attacks.</summary>
-        const double WatchAfter = 40, AttackAfter = 90;
+        internal const double WatchAfter = 40, AttackAfter = 90;
         /// <summary>A hostile guardian can be dominated below this share of its health.</summary>
-        const float WeakBelow = 0.25f;
-        const double BlessingSeconds = 1200;
+        internal const float WeakBelow = 0.25f;
+        internal const double BlessingSeconds = 1200;
+
+        /// <summary>Refined shadow crystals that a weakened guardian takes to be dominated.</summary>
+        internal static int PriceToDominate(NexusTier tier) => 2 + 2 * (int)tier;
 
         class Party
         {
@@ -142,7 +145,7 @@ namespace Magic.Creatures
 
             if (state.Bond == Bond.None && state.TemperOf(n) == Temperament.Hostile)
             {
-                int price = 2 + 2 * (int)n.Tier;
+                int price = PriceToDominate(n.Tier);
                 var health = guardian.GetBehavior<EntityBehaviorHealth>();
                 if (Aspects.Codes[aspect] != "shadow") { Say("offer-hostile"); return; }
                 if (health.Health > health.MaxHealth * WeakBelow) { Say("offer-toostrong"); return; }

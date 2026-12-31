@@ -17,7 +17,7 @@ namespace Magic.Alchemy
     public class BlockEntityCauldron : BlockEntityLeyDevice
     {
         public const int ShardsPerEffect = 4, PetalsPerTrait = 2;
-        const float Litres = 4;
+        internal const float Litres = 4;
 
         bool water, hot;
         readonly List<int> effects = new List<int>();

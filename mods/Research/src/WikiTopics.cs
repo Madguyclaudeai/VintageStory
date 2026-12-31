@@ -22,6 +22,11 @@ namespace Research
         /// <summary>The items and blocks whose pages point here. Each part may contain *.</summary>
         public AssetLocation[] Things = Array.Empty<AssetLocation>();
 
+        /// <summary>The mod it came with.</summary>
+        public string Mod = "research";
+        /// <summary>It is about one thing, so it stands on that thing's own page and isn't listed.</summary>
+        public bool Inside;
+
         /// <summary>What a player has to find for the page to be in their journal, apart from the things it is about. Null if only those count.</summary>
         public AssetLocation[] Opens;
 
@@ -31,12 +36,13 @@ namespace Research
         public bool IsAbout(CollectibleObject thing) => Things.Any(pattern => WildcardUtil.Match(pattern, thing.Code));
 
         /// <summary>
-        /// Reads pages in this form, where "things", "tab" and "opens" may be left out:
+        /// Reads pages in this form, where "things", "tab", "opens" and "inside" may be left out:
         /// <code>
         /// == code | Title
         /// things: game:quern-*, game:flour-*
         /// tab: wikistory
         /// opens: game:locatormap-*
+        /// inside: yes
         /// Text. # starts a heading, - a list line, [words](page) is a link.
         /// </code>
         /// A "tab" before the first page counts for all that don't name one.
@@ -57,6 +63,7 @@ namespace Research
                     if (lines[0].StartsWith("things:")) topic.Things = Patterns(lines[0].Substring("things:".Length).Split(','));
                     else if (lines[0].StartsWith("tab:")) topic.Tab = lines[0].Substring("tab:".Length).Trim();
                     else if (lines[0].StartsWith("opens:")) topic.Opens = Patterns(lines[0].Substring("opens:".Length).Split(','));
+                    else if (lines[0].StartsWith("inside:")) topic.Inside = lines[0].Substring("inside:".Length).Trim() == "yes";
                     else break;
                 }
                 topic.Text = string.Join("\n", lines).Trim();
@@ -78,6 +85,8 @@ namespace Research
         readonly Dictionary<string, string> creaturePages = new();
         readonly Dictionary<string, WikiCreaturePage> creatureItems = new();
         public List<WikiTopic> Written { get; } = new();
+        /// <summary>Texts that stand on the page of the thing they are about.</summary>
+        public List<WikiTopic> Inside { get; } = new();
         /// <summary>Every page that item pages can point to.</summary>
         public IEnumerable<WikiTopic> AllLinked => guides.Concat(Written);
         public List<WikiCreature> Creatures { get; private set; } = new();
@@ -93,6 +102,7 @@ namespace Research
             {
                 foreach (WikiTopic topic in WikiTopic.Read(text.ToText()))
                 {
+                    topic.Mod = text.Location.Domain;
                     if (topics.TryGetValue(topic.Code, out WikiTopic english))
                     {
                         english.Title = topic.Title;
@@ -101,7 +111,7 @@ namespace Research
                     else
                     {
                         topics[topic.Code] = topic;
-                        Written.Add(topic);
+                        (topic.Inside ? Inside : Written).Add(topic);
                     }
                 }
             }
@@ -125,7 +135,7 @@ namespace Research
             {
                 // What the search finds would give the story away
                 bool story = topic.Tab == WikiTopicPage.StoryTab;
-                pages.Add(new WikiTopicPage(topic.Code, topic.Title, story ? "" : topic.Text, () => (story ? Lang.Get("research:wiki-spoilers") + "\n\n" : "") + WithNote(topic.Text), topic.Tab) { OpensWhen = topic.OpensWhen });
+                pages.Add(new WikiTopicPage(topic.Code, topic.Title, story ? "" : TextOf(topic), () => (story ? Lang.Get("research:wiki-spoilers") + "\n\n" : "") + (topic.Mod == "research" ? WithNote(topic.Text) : TextOf(topic)), topic.Tab) { OpensWhen = topic.OpensWhen });
             }
             foreach (var (code, make) in WikiTables.All) pages.Add(new WikiTopicPage("table-" + code, Lang.Get("research:table-" + code), "", () => make(capi, this), WikiTables.TabOf(code)) { OpensWhen = seen => WikiTables.OpensWhen(code, seen), Partly = seen => WikiTables.Partly(code, seen, () => make(capi, this), this) });
             traders = WikiTables.Traders(capi).ToList();
@@ -158,6 +168,19 @@ namespace Research
 
         /// <summary>The page of the creature that an item places, or null.</summary>
         public string CreaturePageFor(string pageCode) => pageCode != null && pageCode.StartsWith("item-") ? creatureItems.GetValueOrDefault(pageCode.Substring("item-".Length))?.PageCode : null;
+
+        /// <summary>A page's text with its numbers filled in and its links to things' own pages made out.</summary>
+        public string TextOf(WikiTopic topic) => Regex.Replace(WikiNumbers.Fill(capi, topic.Text), @"\]\(([^)]+)\)", match => Inside.Find(one => one.Code == match.Groups[1].Value) is WikiTopic inside && FirstThing(inside) is ItemStack stack ? "](" + Wiki.PageOf(capi, stack) + ")" : match.Value);
+
+        ItemStack FirstThing(WikiTopic topic) => (ObjectCacheUtil.TryGet<ItemStack[]>(capi, "handbookallstacks") ?? Array.Empty<ItemStack>()).FirstOrDefault(stack => topic.IsAbout(stack.Collectible));
+
+        /// <summary>What mods have written about a thing for its own page, or null.</summary>
+        public string InsideFor(ItemStack stack, Uncovered seen = null)
+        {
+            if (seen?.Found(stack) == false) return null;
+            var texts = Inside.Where(topic => topic.IsAbout(stack.Collectible)).Select(topic => Format(TextOf(topic)).TrimEnd()).ToList();
+            return texts.Count == 0 ? null : string.Join("\n\n", texts);
+        }
 
         static string WithNote(string text) => text + "\n\n" + Lang.Get("research:wiki-numbers");
 

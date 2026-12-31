@@ -220,6 +220,7 @@
   "stat-fertility": "Fertility %",
   "wiki-notes": "From your journal",
   "wiki-howitworks": "How it works",
+  "wiki-valueof": "{0} {1}",
   "wiki-numbers": "These are the numbers of the base game. World settings and other mods can change them.",
   "table-classes": "Table: Classes and traits",
   "table-controls": "Table: Controls",

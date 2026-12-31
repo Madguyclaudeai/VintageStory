@@ -42,6 +42,9 @@ namespace Magic
             }
         }
 
+        public override void StartServerSide(ICoreServerAPI api) =>
+            api.Event.SaveGameLoaded += () => WikiNumbers.Publish(api, Config, api.ModLoader.GetModSystem<MagicWorldgen>().Themes ?? new NexusThemes(api, Mod.Logger));
+
         public override void Start(ICoreAPI api)
         {
             api.RegisterItemClass("MagicPendulum", typeof(ItemPendulum));

@@ -933,8 +933,22 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
             Check("every link on them goes somewhere", dead.Count == 0, dead.Count + ": " + string.Join(", ", dead.Take(40)));
 
             var things = allStacks.Select(stack => stack.Collectible).Distinct().ToList();
-            Check("the first lines of every page are understood", topics.Written.All(topic => !Regex.IsMatch(topic.Text, "^(things|tab|opens):", RegexOptions.Multiline)), "");
-            var unused = topics.AllLinked.SelectMany(topic => topic.Things.Concat(topic.Opens ?? Array.Empty<AssetLocation>()).Where(pattern => !things.Any(thing => WildcardUtil.Match(pattern, thing.Code))).Select(pattern => topic.Code + " " + pattern)).ToList();
+            var texts = topics.Written.Concat(topics.Inside).ToList();
+            var missing = new List<string>();
+            foreach (WikiTopic topic in texts.Where(topic => topic.Mod != "research")) WikiNumbers.Fill(capi, topic.Text, missing);
+            Check("every number in the pages of other mods comes from the game", missing.Count == 0, texts.Count(topic => topic.Mod != "research") + " pages, missing: " + string.Join(", ", missing));
+            foreach (WikiTopic topic in topics.Inside)
+            {
+                var about = allStacks.First(stack => topic.IsAbout(stack.Collectible));
+                var parts = Wiki.Improve(capi, new GuiHandbookItemStackPage(capi, about), Original(about), new KnowledgeBook(), topics, families, _ => true);
+                string words = Words(parts), first = Regex.Replace(WikiNumbers.Fill(capi, topic.Text).Split('\n')[0], @"\[([^\]]+)\]\([^)]+\)", "$1").Replace("**", "");
+                var lost = parts.OfType<LinkTextComponent>().Select(link => link.Href.Replace("handbook://", "").Replace("\\", "")).Where(target => target.StartsWith("wiki-") && !codes.Contains(target)).ToList();
+                Check("the page of " + topic.Title + " has its text", words.Replace(" ", "").Contains(first.Replace(" ", "")) && !words.Contains('{') && lost.Count == 0 && !topics.Written.Contains(topic), first + " " + string.Join(", ", lost));
+                File.WriteAllText(System.IO.Path.Combine(folder, "text-inside-" + topic.Code + ".txt"), words);
+                Picture(parts, System.IO.Path.Combine(folder, "inside-" + topic.Code + ".png"));
+            }
+            Check("the first lines of every page are understood", texts.All(topic => !Regex.IsMatch(topic.Text, "^(things|tab|opens|inside):", RegexOptions.Multiline)), "");
+            var unused = topics.AllLinked.Concat(topics.Inside).SelectMany(topic => topic.Things.Concat(topic.Opens ?? Array.Empty<AssetLocation>()).Where(pattern => !things.Any(thing => WildcardUtil.Match(pattern, thing.Code))).Select(pattern => topic.Code + " " + pattern)).ToList();
             Check("every pattern fits something", unused.Count == 0, string.Join(", ", unused));
             var linked = things.Count(thing => topics.LinksFor(new ItemStack(thing)) != null);
             var most = things.OrderByDescending(thing => topics.LinksFor(new ItemStack(thing))?.Count(c => c == '•') ?? 0).First();
