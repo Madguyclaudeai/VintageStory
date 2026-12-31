@@ -24,8 +24,12 @@ namespace Sawmill
 
         public override void AssetsFinalize(ICoreAPI api)
         {
-            // Read them now on the server, so mistakes in cut files show up in the start-up log.
-            if (api.Side == EnumAppSide.Server) _ = Cuts;
+            if (api.Side != EnumAppSide.Server) return;
+            // Read them now, so mistakes in cut files show up in the start-up log.
+            _ = Cuts;
+            int halved = HandSaw.HalvePlanks(api);
+            if (halved == 0) Mod.Logger.Warning("Found no hand saw recipes for planks, so sawing by hand still gives as much as the mill");
+            else Mod.Logger.Notification("Sawing by hand gives half the planks now, {0} recipes", halved);
         }
 
         public override void StartServerSide(ICoreServerAPI api)

@@ -6,6 +6,7 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <Nullable>disable</Nullable>
     <AssemblyName>Sawmill</AssemblyName>
     <RootNamespace>Sawmill</RootNamespace>
@@ -18,6 +19,8 @@
     <VSMods Condition="Exists('$(VSPath)/Mods/VSSurvivalMod.dll')">$(VSPath)/Mods</VSMods>
     <VSMods Condition="'$(VSMods)' == ''">$(VSPath)</VSMods>
   </PropertyGroup>
+
+  <ItemGroup><Compile Include="src/**/*.cs" /></ItemGroup>
 
   <ItemGroup>
     <Reference Include="VintagestoryAPI"><HintPath>$(VSPath)/VintagestoryAPI.dll</HintPath><Private>false</Private></Reference>
