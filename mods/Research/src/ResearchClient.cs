@@ -632,7 +632,7 @@ namespace Research
             int own = tabs.Count;
             if (News.Count > 0) Add(JournalDialog.NewCategory, Lang.Get("research:tab-new"));
             if (Bookmarks.Any) Add(Bookmarks.Category, Lang.Get("research:tab-bookmarks"));
-            var groups = HandbookTabsPatch.Tabs(tabCategories, null, tabCategories.Contains);
+            var groups = HandbookTabs.Tabs(tabCategories, null, tabCategories.Contains);
             if (groups.Length > 0) groups[0].PaddingTop = 18;
             if (tabs.Count > own) tabs[own].PaddingTop = 18;
             tabs.AddRange(groups);
@@ -752,7 +752,7 @@ namespace Research
         /// <param name="about">The item to open the page of, or null for the overview.</param>
         void OpenHandbook(ItemStack about)
         {
-            GuiDialogHandbook handbook = Wiki.Handbook(capi);
+            GuiDialogSurvivalHandbook handbook = Wiki.Handbook(capi);
             if (journal.IsOpened()) journal.TryClose();
             if (!handbook.IsOpened()) handbook.TryOpen();
             if (about != null && !handbook.OpenDetailPageFor(Wiki.PageOf(capi, about))) handbook.OpenDetailPageFor(GuiHandbookItemStackPage.PageCodeForStack(new ItemStack(about.Collectible)));

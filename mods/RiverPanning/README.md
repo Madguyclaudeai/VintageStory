@@ -1,6 +1,6 @@
 # River Life: Panning
 
-> **0.2.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.1.0.
+> **0.2.1 is the build for game 1.23** (made for 1.23.0-rc.1). For game 1.22.7 use 0.1.0.
 
 Rivers become places to look for ore: gravel bars form on the inside of bends, panning shows what lies upstream, and a sluice box does the work for you. Works alone with vanilla water; gravel bars need rivers, so use [River Currents](../RiverCurrents) for those. One of three separate River Life mods, with [Fishing](../RiverFishing) and [Travel](../RiverTravel).
 

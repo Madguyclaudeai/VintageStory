@@ -238,6 +238,8 @@ namespace MagicTest
             acc.SetBlock(B("leytap-steel").Id, wildPos);
             var wildTap = acc.GetBlockEntity(wildPos) as BlockEntityLeyTap;
             Check("an overloaded nexus can't be tapped", wildTap != null && wildTap.Wild && wildTap.Rate == 0);
+            // Left standing it would share the nexus with the repair test's tap.
+            acc.SetBlock(0, wildPos);
 
             // What the game does when a player places or breaks a block.
             for (int i = 1; i <= 20; i++) acc.TriggerNeighbourBlockUpdate(tapPos.AddCopy(i, 0, 0));

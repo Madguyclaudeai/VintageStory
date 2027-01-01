@@ -1,6 +1,6 @@
 # Debug Export
 
-> **0.5.0 and newer are for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.4.0.
+> **0.5.0 and newer are for game 1.23** (made for 1.23.0-rc.1). For game 1.22.7 use 0.4.0.
 
 A developer tool for this mod series. It exports what Vintage Story actually has loaded, so mod work can be based on real game data instead of source code alone: every block, item, entity type and recipe after all JSON patches and other mods, worldgen climate and terrain, the live state of the block or entity you look at, and the mod list with logs.
 

@@ -1,8 +1,8 @@
 # Caves Overhaul
 
-> **0.2.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.1.0.
+> **0.2.1 is the build for game 1.23** (made for 1.23.0-rc.1). For game 1.22.7 use 0.1.0.
 
-Caves shaped by the rock they are in, with water, ways in and things growing. For Vintage Story 1.23.0-pre.5, needed on both the server and the client. Needs Overhaul Core 0.9.0.
+Caves shaped by the rock they are in, with water, ways in and things growing. For Vintage Story 1.23.0-rc.1, needed on both the server and the client. Needs Overhaul Core 0.9.0.
 
 The game's own tunnels stay; these caves are added on top. Only newly generated land gets them.
 

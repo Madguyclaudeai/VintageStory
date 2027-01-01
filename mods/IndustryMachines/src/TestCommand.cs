@@ -219,7 +219,7 @@ namespace IndustryMachines
             var missing = outputs.Where(o => !sapi.World.GridRecipes.Any(r => r.Output?.ResolvedItemStack?.Collectible.Code.ToString() == o)).ToList();
             check("grid-recipes", missing.Count == 0, missing.Count == 0 ? outputs.Length + " loaded" : "missing " + string.Join(", ", missing));
 
-            foreach (string sail in new[] { "game:sail", "game:sail-large-oak" })
+            foreach (string sail in new[] { "game:sail-small", "game:sail-large" })
             {
                 int count = sapi.World.GridRecipes.Count(r => r.Output?.ResolvedItemStack?.Collectible.Code.ToString() == sail
                     && r.ResolvedIngredients?.Any(i => i?.Code?.Path == "sailcloth") == true);

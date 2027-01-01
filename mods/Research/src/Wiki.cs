@@ -15,9 +15,9 @@ namespace Research
     public static class Wiki
     {
         /// <summary>The handbook, or null before the world has loaded.</summary>
-        public static GuiDialogHandbook Handbook(ICoreAPI api) => HandbookOf(api.ModLoader.GetModSystem<ModSystemSurvivalHandbook>());
+        public static GuiDialogSurvivalHandbook Handbook(ICoreAPI api) => HandbookOf(api.ModLoader.GetModSystem<ModSystemSurvivalHandbook>());
 
-        static readonly AccessTools.FieldRef<ModSystemSurvivalHandbook, GuiDialogHandbook> HandbookOf = AccessTools.FieldRefAccess<ModSystemSurvivalHandbook, GuiDialogHandbook>("dialog");
+        static readonly AccessTools.FieldRef<ModSystemSurvivalHandbook, GuiDialogSurvivalHandbook> HandbookOf = AccessTools.FieldRefAccess<ModSystemSurvivalHandbook, GuiDialogSurvivalHandbook>("dialog");
 
         public static string PageOf(ICoreClientAPI capi, ItemStack stack) =>
             stack.Collectible.GetCollectibleInterface<IHandBookPageCodeProvider>()?.HandbookPageCodeForStack(capi.World, stack) ?? GuiHandbookItemStackPage.PageCodeForStack(stack);
@@ -129,24 +129,10 @@ namespace Research
         /// <summary>The recipes for every version of a thing as few that stand for all, or null if they have too little in common.</summary>
         static List<WikiRecipe> Together(ICoreClientAPI capi, GridRecipe[] all)
         {
-            // The game's own component finds out what a slot with a wildcard takes
-            SlideshowGridRecipeTextComponent Resolve(params GridRecipe[] recipes) => new(capi, recipes, 40, EnumFloat.None, null, ObjectCacheUtil.TryGet<ItemStack[]>(capi, "handbookallstacks"));
-            bool CanBeMade(GridRecipe recipe)
-            {
-                try { Resolve(recipe).Dispose(); return true; }
-                catch (ArgumentException) { return false; }
-            }
-            SlideshowGridRecipeTextComponent resolver;
-            try { resolver = Resolve(all); }
-            catch (ArgumentException)
-            {
-                // The game has recipes that nothing fits, such as a hat from a small gray pelt
-                all = all.Where(CanBeMade).ToArray();
-                if (all.Length == 0) return null;
-                resolver = Resolve(all);
-            }
-            var together = WikiRecipe.Combine(resolver.GridRecipesAndUnnamedIngredients, capi.World.GridRecipes);
-            resolver.Dispose();
+            // The game finds out what a slot with a wildcard takes. It leaves out recipes that nothing fits, such as a hat from a small gray pelt.
+            var resolved = SlideshowGridRecipeTextComponent.ResolveRecipes(capi, all, ObjectCacheUtil.TryGet<ItemStack[]>(capi, "handbookallstacks"), new Random(123));
+            if (resolved.Count == 0) return null;
+            var together = WikiRecipe.Combine(resolved.ToArray(), capi.World.GridRecipes);
             return together.Count > MaxTogether || together.Any(recipe => recipe.NotEveryMix) ? null : together;
         }
 
@@ -392,7 +378,7 @@ namespace Research
             BookmarkMark.AddTo(detailViewGui.GetRichtext("richtext"), capi, page, _ =>
             {
                 // The tab for bookmarks may be new, or gone
-                GuiDialogHandbook handbook = Wiki.Handbook(capi);
+                GuiDialogSurvivalHandbook handbook = Wiki.Handbook(capi);
                 handbook.initOverviewGui();
                 handbook.FilterItems();
                 handbook.ReloadPage();

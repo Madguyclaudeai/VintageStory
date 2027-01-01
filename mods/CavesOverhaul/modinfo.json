@@ -4,9 +4,9 @@
   "name": "Caves Overhaul",
   "description": "Caves shaped by the rock they are in: flooded limestone caves with sinkholes, lava tubes, sea caves, ice caves, rifts, ravines, crystal hollows, huge caverns and underground rivers, with dripstone, cave pearls, fungi and glowing caps.",
   "authors": ["Ginest"],
-  "version": "0.2.0",
+  "version": "0.2.1",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,
-  "dependencies": { "game": "1.23.0-pre.5", "survival": "", "overhaulcore": "0.9.0" }
+  "dependencies": { "game": "1.23.0-rc.1", "survival": "", "overhaulcore": "0.9.0" }
 }

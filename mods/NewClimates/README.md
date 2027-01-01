@@ -1,6 +1,6 @@
 # New Climates
 
-> **0.2.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.1.0.
+> **0.2.1 is the build for game 1.23** (made for 1.23.0-rc.1). For game 1.22.7 use 0.1.0.
 
 New kinds of land in ordinary worlds. Each climate is a region of about 1500 blocks with its own shape, ground, plants and mood; the land between them stays as the game makes it. Works on its own (needs only Overhaul Core), and fits Terrain Overhaul and River Currents when they are there.
 

@@ -6,12 +6,12 @@
   "authors": [
     "Ginest"
   ],
-  "version": "0.9.0",
+  "version": "0.9.1",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,
   "dependencies": {
-    "game": "1.23.0-pre.5",
+    "game": "1.23.0-rc.1",
     "survival": "",
     "overhaulcore": "0.9.0"
   }

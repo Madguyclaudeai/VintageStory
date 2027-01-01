@@ -1,8 +1,8 @@
 # Smithing Expansion
 
-> **0.3.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.2.1.
+> **0.3.1 is the build for game 1.23** (made for 1.23.0-rc.1). For game 1.22.7 use 0.2.1.
 
-Vintage Story 1.23.0-pre.5. Works on its own; no other mod needed.
+Vintage Story 1.23.0-rc.1. Works on its own; no other mod needed.
 
 - **Large bellows**: set it against a forge or bloomery, with a wooden linkage arm below and behind it. It blows for as long as the axle turns. The faster the axle, the hotter the forge and the quicker the bloomery.
 - **Rolling mill:** hot ingots become plates, rods or nails and strips. Needs an axle.

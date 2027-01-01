@@ -259,8 +259,10 @@ namespace Research
 
             foreach (var (recipe, used) in facts.Where(fact => fact.Property.StartsWith("crafted/", StringComparison.Ordinal)).SelectMany(fact => LibraryPages.LayoutsFor(capi.World, subject, fact)).DistinctBy(layout => layout.recipe).Take(MaxLayouts))
             {
+                var resolved = SlideshowGridRecipeTextComponent.ResolveRecipes(capi, new[] { recipe }, used, new Random(123));
+                if (resolved.Count == 0) continue;
                 AddText(capi, parts, "<strong>" + Lang.Get("research:library-layout") + "</strong>");
-                parts.Add(new SlideshowGridRecipeTextComponent(capi, new[] { recipe }, GridSize, EnumFloat.Inline, stack => openPage(PageCodeForStack(stack)), used));
+                parts.Add(new SlideshowGridRecipeTextComponent(capi, resolved, GridSize, EnumFloat.Inline, stack => openPage(PageCodeForStack(stack)), used));
                 parts.Add(new ClearFloatTextComponent(capi, 14));
             }
 

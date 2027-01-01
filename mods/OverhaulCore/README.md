@@ -1,6 +1,6 @@
 # Overhaul Core
 
-> **0.9.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.8.1.
+> **0.9.1 is the build for game 1.23** (made for 1.23.0-rc.1). For game 1.22.7 use 0.8.1.
 
 Shared library for the overhaul mods. By itself it changes nothing in a world; it only adds the `/planet` command.
 

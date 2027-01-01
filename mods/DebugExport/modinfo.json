@@ -4,12 +4,12 @@
   "name": "Debug Export",
   "description": "Developer tool: exports what the game actually has loaded (blocks, items, entities and recipes after all patches, worldgen climate and terrain, the block or entity you look at, mod list and logs) as JSON and CSV files. Use /dbx. Type .claude and a message to talk to a Claude session on this PC from the game chat.",
   "authors": ["Ginest"],
-  "version": "0.6.0",
+  "version": "0.6.1",
   "side": "Universal",
   "requiredOnClient": false,
   "requiredOnServer": false,
   "dependencies": {
-    "game": "1.23.0-pre.5",
+    "game": "1.23.0-rc.1",
     "survival": ""
   }
 }

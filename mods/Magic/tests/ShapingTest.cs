@@ -335,7 +335,7 @@ namespace MagicTest
             foreach (string aspect in Aspects.Codes.Skip(1)) end = Give(aspect, 4);
             double power = land.Planner.NexusPower(n);
             Check("all eight mend it", state.Restored && acc.GetBlock(heart).Code.Path == "nexusheart-restored" && end.Contains("whole again"), end);
-            Check("now it gives its energy", !tap.Wild && tap.Rate > power * 0.9 && power > 1000, tap.Rate.ToString("0"));
+            Check("now it gives its energy", !tap.Wild && tap.Rate > power * 0.9 && power > 1000, $"{tap.Rate:0} of {power:0}");
             Check("and says so", Give(null, 0).StartsWith("A restored nexus"));
             Done();
         }

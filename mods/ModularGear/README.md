@@ -1,6 +1,6 @@
 # Modular Gear
 
-> **0.4.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.3.0.
+> **0.4.1 is the build for game 1.23** (made for 1.23.0-rc.1). For game 1.22.7 use 0.3.0.
 
 Vanilla tools, weapons and armour become things made of parts. The head, the handle and the binding wear separately, better parts make a better tool, and a worn-out tool is mended instead of vanishing.
 

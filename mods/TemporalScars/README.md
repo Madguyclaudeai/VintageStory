@@ -1,10 +1,10 @@
 # Temporal Scars
 
-> **0.2.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.1.0.
+> **0.2.1 is the build for game 1.23** (made for 1.23.0-rc.1). For game 1.22.7 use 0.1.0.
 
 Places where time is broken. A scar is a fixed region a few hundred blocks across that never spreads, and it is the main source of temporal materials. The endgame is to shut in its heart and draw power from it.
 
-For Vintage Story 1.23.0-pre.5. Needed on both server and client. Works on its own.
+For Vintage Story 1.23.0-rc.1. Needed on both server and client. Works on its own.
 
 ## What it adds
 

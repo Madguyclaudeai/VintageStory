@@ -1,6 +1,6 @@
 # Ruins Overhaul
 
-> **0.2.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.1.1.
+> **0.2.1 is the build for game 1.23** (made for 1.23.0-rc.1). For game 1.22.7 use 0.1.1.
 
 Ruined towns that were once whole. Instead of single ruins dropped at random, the world holds settlements with streets, a square, homes, workshops, a hall and a temple. Each town was built in one style and brought down by one cause.
 

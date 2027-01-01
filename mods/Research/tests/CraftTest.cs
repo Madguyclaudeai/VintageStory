@@ -139,10 +139,10 @@ namespace ResearchTests
             try
             {
                 var journal = new JournalDialog(capi, ResearchSystem.Of(sapi).Content, () => book) { Looked = (page, all) => { } };
-                GuiComposer Gui() => (GuiComposer)AccessTools.Field(typeof(GuiDialogHandbook), "overviewGui").GetValue(journal);
-                string Tabs() => string.Join(" / ", ((GuiTab[])AccessTools.Field(typeof(GuiDialogHandbook), "tabs").GetValue(journal)).Select(tab => tab.Name));
-                List<GuiHandbookPage> List() => ((IEnumerable<IFlatListItem>)AccessTools.Field(typeof(GuiDialogHandbook), "shownHandbookListItems").GetValue(journal)).Cast<GuiHandbookPage>().ToList();
-                List<GuiHandbookPage> All() => ((List<IFlatListItem>)AccessTools.Field(typeof(GuiDialogHandbook), "allHandbookListItems").GetValue(journal)).Cast<GuiHandbookPage>().ToList();
+                GuiComposer Gui() => (GuiComposer)AccessTools.Field(typeof(JournalDialog), "overviewGui").GetValue(journal);
+                string Tabs() => string.Join(" / ", ((GuiTab[])AccessTools.Field(typeof(JournalDialog), "tabs").GetValue(journal)).Select(tab => tab.Name));
+                List<GuiHandbookPage> List() => ((IEnumerable<IFlatListItem>)AccessTools.Field(typeof(JournalDialog), "shownHandbookListItems").GetValue(journal)).Cast<GuiHandbookPage>().ToList();
+                List<GuiHandbookPage> All() => ((List<IFlatListItem>)AccessTools.Field(typeof(JournalDialog), "allHandbookListItems").GetValue(journal)).Cast<GuiHandbookPage>().ToList();
                 BookmarkMark Mark() => Gui().GetRichtext("richtext").Components.OfType<BookmarkMark>().SingleOrDefault();
                 void Set(GuiHandbookPage page) { bool now = marks.Toggle(page); AccessTools.Method(typeof(JournalDialog), "MarkSet").Invoke(journal, new object[] { page, now }); AccessTools.Method(typeof(JournalDialog), "Compose").Invoke(journal, null); }
                 journal.ShowTab(null);
@@ -183,7 +183,7 @@ namespace ResearchTests
                 gridSlots[0].Itemstack = thing("drygrass");
                 gridSlots[3].Itemstack = gridSlots[4].Itemstack = thing("stick");
                 gridSlots[9].Itemstack = thing("firestarter");
-                GuiTab[] SideTabs() => new[] { InventoryPage.Category, JournalDialog.NewCategory, Bookmarks.Category }.Select((code, i) => (GuiTab)new HandbookTab { CategoryCode = code, Name = Lang.Get("research:tab-" + new[] { "inventory", "new", "bookmarks" }[i]), PaddingTop = i == 1 ? 18 : i * 3, DataInt = i }).Concat(HandbookTabsPatch.Tabs(Array.Empty<string>(), null)).ToArray();
+                GuiTab[] SideTabs() => new[] { InventoryPage.Category, JournalDialog.NewCategory, Bookmarks.Category }.Select((code, i) => (GuiTab)new HandbookTab { CategoryCode = code, Name = Lang.Get("research:tab-" + new[] { "inventory", "new", "bookmarks" }[i]), PaddingTop = i == 1 ? 18 : i * 3, DataInt = i }).Concat(HandbookTabs.Tabs(Array.Empty<string>(), null)).ToArray();
                 string left = null;
                 InventoryPage Page(KnownRecipes with, Action<ItemStack> open) => new(capi, new CraftNow(capi, with, families), marks, open) { Tabs = SideTabs, TabClicked = code => left = code };
                 var window = Page(known, stack => opens = stack.Collectible.Code.Path);

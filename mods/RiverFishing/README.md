@@ -1,6 +1,6 @@
 # River Life: Fishing
 
-> **0.2.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.1.0.
+> **0.2.1 is the build for game 1.23** (made for 1.23.0-rc.1). For game 1.22.7 use 0.1.0.
 
 Rivers get their own fish and seasonal runs, the current decides where fish gather, and traps catch while you are away. Works alone with vanilla water; it comes into its own with [River Currents](../RiverCurrents), whose rivers it reads from the water blocks. One of three separate River Life mods, with [Travel](../RiverTravel) and [Panning](../RiverPanning).
 

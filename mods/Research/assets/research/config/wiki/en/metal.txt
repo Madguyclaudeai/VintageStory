@@ -100,7 +100,7 @@ It needs a good wind, or more than one mill. See [Mechanical power](gamemechanic
 
 == pulverizer | Pulverizer
 tab: wikitopic-construction
-things: game:pulverizerframe-*, game:pounder-*, game:poundercap-*, game:crushed-*
+things: game:pulverizerframe-*, game:pounder, game:poundercap-*, game:crushed-*
 A pulverizer crushes ore and minerals into bits that a quern or a crucible can use.
 
 # Building it

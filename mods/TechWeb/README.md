@@ -1,8 +1,8 @@
 # Tech Web
 
-> **0.5.0 and later are for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.4.0.
+> **0.5.0 and later are for game 1.23** (made for 1.23.0-rc.1). For game 1.22.7 use 0.4.0.
 
-Vintage Story 1.23.0-pre.5, needed on both server and client. One web of mundane, magic and temporal knowledge. Nodes open by themselves as a player understands the world, and hybrid nodes open where two branches meet.
+Vintage Story 1.23.0-rc.1, needed on both server and client. One web of mundane, magic and temporal knowledge. Nodes open by themselves as a player understands the world, and hybrid nodes open where two branches meet.
 
 Nothing is ever locked. Anyone with the materials can make every device, with an empty web too: metals, temporal gears and refined crystals are what hold things back. Nodes show what a player has worked out so far and add to the understanding that opens the hybrids. They give no bonuses for now.
 

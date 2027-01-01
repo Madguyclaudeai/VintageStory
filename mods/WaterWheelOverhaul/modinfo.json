@@ -2,7 +2,7 @@
 	"type": "content",
 	"modid": "waterwheeloverhaul",
 	"name": "Water Wheel Overhaul",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"authors": [
 		"Madguyclaudeai"
 	],
@@ -11,6 +11,6 @@
 	"requiredOnClient": true,
 	"requiredOnServer": true,
 	"dependencies": {
-		"game": "1.23.0-pre.5"
+		"game": "1.23.0-rc.1"
 	}
 }

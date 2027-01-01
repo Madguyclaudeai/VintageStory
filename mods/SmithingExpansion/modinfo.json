@@ -4,12 +4,12 @@
   "name": "Smithing Expansion",
   "description": "Powered bellows, a rolling mill, a wire drawing bench, a helve hammer that can forge anything, and better tools for smiths who work cleanly.",
   "authors": ["Ginest"],
-  "version": "0.3.0",
+  "version": "0.3.1",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,
   "dependencies": {
-    "game": "1.23.0-pre.5",
+    "game": "1.23.0-rc.1",
     "survival": ""
   }
 }

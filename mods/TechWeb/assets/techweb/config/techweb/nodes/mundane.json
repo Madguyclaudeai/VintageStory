@@ -83,7 +83,7 @@
 		steps: [{ text: "techweb:step-dairy", any: ["item:game:cheese-*|handled", "item:game:rawcheese-*|handled", "item:game:butter-*|handled"] }] },
 	{ code: "mundane-brewing", branch: "mundane", topic: "food", tier: 6, icon: "game:fruitpress-ns", parents: ["mundane-barrels"],
 		steps: [{ text: "techweb:step-brewing", any: ["block:game:fruitpress-*|handled", "block:game:fruitpress-*|placed"] }] },
-	{ code: "mundane-sailing", branch: "mundane", topic: "water", tier: 6, icon: "game:sail", parents: ["mundane-rafts", "mundane-carpentry"],
+	{ code: "mundane-sailing", branch: "mundane", topic: "water", tier: 6, icon: "game:sail-small", parents: ["mundane-rafts", "mundane-carpentry"],
 		steps: [{ text: "techweb:step-sailing", any: ["item:game:sail*|handled", "item:game:roller|handled", "item:game:ratlines|handled"] }] },
 	{ code: "mundane-moving", branch: "mundane", topic: "machines", tier: 6, icon: "game:archimedesscrew-straight", parents: ["mundane-mechanics"],
 		steps: [{ text: "techweb:step-moving", any: ["block:game:archimedesscrew-*|handled", "block:game:archimedesscrew-*|placed", "block:game:hopper|handled", "block:game:hopper|placed", "block:game:chute-*|handled", "block:game:chute-*|placed"] }] },

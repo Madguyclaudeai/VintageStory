@@ -1,8 +1,8 @@
 # Geology and Prospecting
 
-> **0.2.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.1.0.
+> **0.2.1 is the build for game 1.23** (made for 1.23.0-rc.1). For game 1.22.7 use 0.1.0.
 
-Ore lies where the geology puts it, and the prospecting pick reads the ore that is really in the ground. For Vintage Story 1.23.0-pre.5, needed on both the server and the client.
+Ore lies where the geology puts it, and the prospecting pick reads the ore that is really in the ground. For Vintage Story 1.23.0-rc.1, needed on both the server and the client.
 
 ## Ore
 

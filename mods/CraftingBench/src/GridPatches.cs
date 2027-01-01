@@ -121,7 +121,7 @@ namespace CraftingBench
 
         /// <summary>Notes "Made at a crafting bench" under the recipe in the handbook, where the game notes required traits.</summary>
         [HarmonyPatch(typeof(SlideshowGridRecipeTextComponent), MethodType.Constructor,
-            [typeof(ICoreClientAPI), typeof(GridRecipe[]), typeof(double), typeof(EnumFloat), typeof(Action<ItemStack>), typeof(ItemStack[])])]
+            [typeof(ICoreClientAPI), typeof(List<GridRecipeAndUnnamedIngredients>), typeof(double), typeof(EnumFloat), typeof(Action<ItemStack>), typeof(ItemStack[])])]
         public static class HandbookNote
         {
             static void Postfix(SlideshowGridRecipeTextComponent __instance, ICoreClientAPI api, Dictionary<int, LoadedTexture> ___extraTexts)

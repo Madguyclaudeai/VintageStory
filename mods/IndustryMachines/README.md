@@ -1,8 +1,8 @@
 # Industry Machines
 
-> **0.2.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.1.0.
+> **0.2.1 is the build for game 1.23** (made for 1.23.0-rc.1). For game 1.22.7 use 0.1.0.
 
-A hand-worked spinning wheel and loom for Vintage Story 1.23.0-pre.5. Works on its own; no other mod needed. Powered versions come later.
+A hand-worked spinning wheel and loom for Vintage Story 1.23.0-rc.1. Works on its own; no other mod needed. Powered versions come later.
 
 Right click loads, holding right click works the machine, ctrl + right click picks the next cloth on the loom, sneak + right click with an empty hand takes things out. Hoppers and chutes can load from above and the sides; a chute below takes finished pieces.
 

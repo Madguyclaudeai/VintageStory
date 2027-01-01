@@ -1,6 +1,6 @@
 # River Currents
 
-> **0.9.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.8.3.
+> **0.9.1 is the build for game 1.23** (made for 1.23.0-rc.1). For game 1.22.7 use 0.8.3.
 
 River water whose **source blocks carry a current**. The surface visibly moves, swimmers, items and boats drift downstream, and water wheels turn in it. Design and research: `Mods/River currents.md` in the knowledge base vault.
 
@@ -106,7 +106,7 @@ Rivers follow the year, from the climate alone, so a chunk loaded after months a
 - 0.1.0: first test build.
 
 ## Install
-Drop `RiverCurrents.zip` into `%AppData%\VintagestoryData\Mods`. Needed on both client and server. Game 1.23.0-pre.5.
+Drop `RiverCurrents.zip` into `%AppData%\VintagestoryData\Mods`. Needed on both client and server. Game 1.23.0-rc.1.
 
 ## Test it (creative world)
 1. Make a creative world, or use `/gamemode creative`.

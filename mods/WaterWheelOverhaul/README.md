@@ -1,6 +1,6 @@
 # Water Wheel Overhaul 0.3.0 (game 1.23)
 
-> Made for game 1.23.0-pre.5. For game 1.22.7 use 0.1.1.
+> Made for game 1.23.0-rc.1. For game 1.22.7 use 0.1.1.
 
 Builds on the game's own water wheel (1.23), JSON only. Plan: `Mods/Water wheel overhaul.md` in the Obsidian vault.
 
@@ -19,7 +19,7 @@ There is no small iron wheel of our own any more: the game's wheel is the small 
 ## Install for testing
 1. Zip the **contents** of this folder (`modinfo.json` and `assets/` at the top level of the zip).
 2. Put the zip in `%appdata%\VintagestoryData\Mods`.
-3. Start a creative world on 1.23.0-pre.5.
+3. Start a creative world on 1.23.0-rc.1.
 
 ## What to test
 1. **Loads cleanly.** No errors about `waterwheeloverhaul` in `server-main.log` or `client-main.log`.

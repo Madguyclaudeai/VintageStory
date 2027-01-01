@@ -12,7 +12,7 @@ using Vintagestory.GameContent;
 namespace Research
 {
     /// <summary>The handbook window, filled only with what the player has found out.</summary>
-    public class JournalDialog : GuiDialogHandbook
+    public class JournalDialog : GuiDialogHandbook<Func<List<IFlatListItem>>>
     {
         public const string GuideCategory = "guide", ThingCategory = "stack", MakeCategory = "research-make";
 
@@ -39,7 +39,19 @@ namespace Research
 
         public JournalDialog(ICoreClientAPI capi, ResearchContent content, Func<KnowledgeBook> book) : this(capi, () => CreatePages(capi, content, book()).ToList<IFlatListItem>()) { }
 
-        protected JournalDialog(ICoreClientAPI capi, OnCreatePagesDelegate createPages) : base(capi, createPages, ComposePage) { }
+        protected JournalDialog(ICoreClientAPI capi, Func<List<IFlatListItem>> createPages) : base(capi, createPages, make => make(), ComposePage)
+        {
+            // The game has just made its own window in the new size
+            capi.Settings.AddWatcher<float>("guiScale", _ =>
+            {
+                if (!opened) return;
+                if (browseHistory.Count > 0 && Open == null) browseHistory.Pop();
+                currentCatgoryCode = listed;
+                overviewGui?.Dispose();
+                Compose();
+                FilterItems();
+            });
+        }
 
         /// <summary>The pages of the wiki that the player has uncovered, and the player's own step by step pages.</summary>
         static List<GuiHandbookPage> CreatePages(ICoreClientAPI capi, ResearchContent content, KnowledgeBook book)
@@ -116,6 +128,16 @@ namespace Research
             text.Components = Wiki.StandStill(composer.Api, text.Components, openPage);
         }
 
+        protected override void LoadPages_Async()
+        {
+            // With a window there, the game would list the pages in its own way
+            GuiComposer window = overviewGui;
+            overviewGui = null;
+            base.LoadPages_Async();
+            overviewGui = window;
+            if (opened && window != null) capi.Event.EnqueueMainThreadTask(FilterItems, "listjournal");
+        }
+
         /// <summary>Unlike the handbook's thousands of pages, these are few enough to build at once.</summary>
         protected override void loadEntries()
         {
@@ -126,7 +148,7 @@ namespace Research
             LoadPages_Async();
             foreach (GuiHandbookPage page in AllPages(this)) if (page is INewPage entry) foreach (string code in entry.Codes) pageElementByPageCode.TryAdd(code, page);
             fresh = AllPages(this).Where(page => page is INewPage { IsNew: true }).ToHashSet();
-            initOverviewGui();
+            Compose();
         }
 
         // ---- Tabs ----
@@ -185,7 +207,7 @@ namespace Research
         }
 
         /// <summary>Leaves only the pages of the open tab in the list.</summary>
-        internal void Narrow()
+        void Narrow()
         {
             currentCatgoryCode = Resolve(currentCatgoryCode);
             if (currentCatgoryCode != null) shownHandbookListItems.RemoveAll(page => !Belongs((GuiHandbookPage)page, currentCatgoryCode));
@@ -211,7 +233,7 @@ namespace Research
                 foreach (string part in parts)
                 {
                     string key = part switch { GuideCategory => "new-guides", ThingCategory => "new-things", _ => "new-make" };
-                    tabs.Add(new HandbookTab { Name = HandbookTabsPatch.Inside + Lang.Get("research:" + key), CategoryCode = main + "/" + part });
+                    tabs.Add(new HandbookTab { Name = HandbookTabs.Inside + Lang.Get("research:" + key), CategoryCode = main + "/" + part });
                 }
             }
             foreach (var (side, name) in this is LibraryDialog ? new() : ResearchSystem.Of(capi)?.Client?.Sides ?? new())
@@ -229,12 +251,12 @@ namespace Research
             // The rest is as in the wiki
             var there = AllPages(this).Where(page => !page.IsDuplicate && WikiFamilies.IsIn(page, page.CategoryCode)).Select(page => page.CategoryCode).ToHashSet();
             if (PagesOf(WikiFamilies.AllBlocks).Any()) there.Add(WikiFamilies.AllBlocks);
-            var groups = HandbookTabsPatch.Tabs(there, open is NewCategory or Bookmarks.Category ? null : open, there.Contains);
+            var groups = HandbookTabs.Tabs(there, open is NewCategory or Bookmarks.Category ? null : open, there.Contains);
             if (groups.Length > 0 && tabs.Count > 0) groups[0].PaddingTop = 18;
             tabs.AddRange(groups);
             if (ResearchSystem.Of(capi).Config.HandbookInJournal) tabs.Add(new HandbookTab { Name = Lang.Get("research:tab-handbook"), CategoryCode = HandbookCategory, PaddingTop = 26 });
             for (int i = 0; i < tabs.Count; i++) tabs[i].DataInt = i;
-            curTab = HandbookTabsPatch.IndexOf(tabs.ToArray(), code);
+            curTab = HandbookTabs.IndexOf(tabs.ToArray(), code);
             return tabs.ToArray();
         }
 
@@ -285,7 +307,9 @@ namespace Research
             Looked?.Invoke(null, false);
             // What is new comes first, else where the player was last
             if (fresh.Count > 0) currentCatgoryCode = Resolve(NewCategory);
-            base.OnGuiOpened();
+            // As the game's own version does, with the journal's window
+            Compose();
+            if (capi.IsSinglePlayer && !capi.OpenedToLan && !capi.Settings.Bool["noHandbookPause"]) capi.PauseGame(true);
             FilterItems();
         }
 
@@ -314,24 +338,28 @@ namespace Research
 
         const double PageWidth = JournalFrame.PageWidth, TabsWidth = JournalFrame.TabsWidth, SearchHeight = JournalFrame.SearchHeight, Gap = JournalFrame.Gap, Bar = JournalFrame.Bar, Top = JournalFrame.Top;
 
-        /// <summary>The game's handbook has one window for the list and one for a page. The journal has both side by side, so this stands in for the first.</summary>
-        [HarmonyPatch(typeof(GuiDialogHandbook), nameof(initOverviewGui))]
-        static class OneWindowPatch
-        {
-            static bool Prefix(GuiDialogHandbook __instance)
-            {
-                if (__instance is not JournalDialog journal) return true;
-                journal.Compose();
-                return false;
-            }
-        }
+        /// <summary>The tab that is listed.</summary>
+        string listed;
 
         GuiHandbookPage Open => browseHistory.Count == 0 ? null : browseHistory.Peek().Page;
 
         /// <summary>Marks the tab that is open.</summary>
         internal void Retab() => Compose();
 
-        /// <summary>Tabs, search and list on the left, and the page that was picked on the right.</summary>
+        /// <summary>The list. All pages come first, and then only those of the tab stay. A search goes through everything.</summary>
+        public new void FilterItems()
+        {
+            bool searching = WikiFamilyPage.SearchFor(currentSearchText);
+            string tab = currentCatgoryCode;
+            currentCatgoryCode = null;
+            base.FilterItems();
+            currentCatgoryCode = tab;
+            if (!searching) Narrow();
+            listed = currentCatgoryCode;
+            HandbookTabs.Mark(overviewGui, tabs, searching ? null : currentCatgoryCode);
+        }
+
+        /// <summary>The game's handbook has one window for the list and one for a page. The journal has both side by side, in this one: tabs, search and list on the left, and the page that was picked on the right.</summary>
         void Compose()
         {
             var search = overviewGui?.GetTextInput("searchField");
@@ -355,7 +383,7 @@ namespace Research
             // The tabs stand out on the left, so the window moves over by half their width
             ElementBounds window = ElementStdBounds.AutosizedMainDialog.WithAlignment(EnumDialogArea.CenterFixed).WithFixedPosition(frame.ShiftFor(capi), JournalFrame.WindowTop);
 
-            currentCatgoryCode = Resolve(currentCatgoryCode);
+            listed = currentCatgoryCode = Resolve(currentCatgoryCode);
             tabs = genTabs(out int current);
             foreach (GuiHandbookPage page in AllPages(this)) if (page is INewPage entry) entry.IsOpen = page == Open;
 

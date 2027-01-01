@@ -248,8 +248,8 @@ namespace ResearchTests
             var lost = pages.Where(page => !codes.ContainsKey(page.PageCode)).ToList();
             Check("every version still has its page for links", lost.Count == 0 && usual.All(page => families.Of(page.PageCode) != null || topics.HasCreature(((GuiHandbookItemStackPage)page).Stack)), lost.Count);
             Check("every category has pages", WikiFamilies.Categories.All(category => families.All.Any(family => family.Category == category)));
-            var allTabs = WikiFamilies.Groups.SelectMany(group => HandbookTabsPatch.Tabs(new[] { "stack", "guide" }, group.Categories[0])).ToList();
-            Check("every tab has a name, and only the open group shows what is inside", allTabs.All(tab => ((HandbookTab)tab).CategoryCode == "elsewhere" || !tab.Name.Contains("category-") && !tab.Name.Contains("group-")) && WikiFamilies.Groups.All(group => HandbookTabsPatch.Tabs(new[] { "stack" }, group.Categories[^1]).Length is >= 10 and <= 15) && allTabs.Count > 0 && HandbookTabWidthPatch.WidthFor(allTabs.ToArray()) <= 210 && allTabs.All(tab => tab.Name == tab.Name.Trim()), HandbookTabWidthPatch.WidthFor(allTabs.ToArray()) + " wide: " + string.Join("; ", allTabs.Select(tab => tab.Name.Trim()).Distinct()));
+            var allTabs = WikiFamilies.Groups.SelectMany(group => HandbookTabs.Tabs(new[] { "stack", "guide" }, group.Categories[0])).ToList();
+            Check("every tab has a name, and only the open group shows what is inside", allTabs.All(tab => ((HandbookTab)tab).CategoryCode == "elsewhere" || !tab.Name.Contains("category-") && !tab.Name.Contains("group-")) && WikiFamilies.Groups.All(group => HandbookTabs.Tabs(new[] { "stack" }, group.Categories[^1]).Length is >= 10 and <= 15) && allTabs.Count > 0 && HandbookTabWidthPatch.WidthFor(allTabs.ToArray()) <= 210 && allTabs.All(tab => tab.Name == tab.Name.Trim()), HandbookTabWidthPatch.WidthFor(allTabs.ToArray()) + " wide: " + string.Join("; ", allTabs.Select(tab => tab.Name.Trim()).Distinct()));
 
             // What the game's handbook leaves out, though players meet it
             WikiFamily Page(string code) => families.Of(sapi.World.GetBlock(new AssetLocation(code)));
@@ -331,10 +331,10 @@ namespace ResearchTests
             var listed = families.All.Select(family => (GuiHandbookPage)WikiFamilyPageOf(family)).ToList();
             // The game's guides come from a mod system that only a client has
             harmony.Patch(HarmonyLib.AccessTools.Method(typeof(GuiDialogSurvivalHandbook), "initCustomPages"), new HarmonyLib.HarmonyMethod(typeof(WikiTestSystem), nameof(NoGuides)));
-            var dialog = new GuiDialogSurvivalHandbook(capi, () => listed.ToList<IFlatListItem>(), (page, composer, bounds, open) => composer.AddRichtext("", CairoFont.WhiteSmallText(), bounds, "richtext"));
-            object Get(string field) => HarmonyLib.AccessTools.Field(typeof(GuiDialogHandbook), field).GetValue(dialog);
+            var dialog = new WikiHandbook(capi, _ => listed.ToList<IFlatListItem>(), (page, composer, bounds, open) => composer.AddRichtext("", CairoFont.WhiteSmallText(), bounds, "richtext"));
+            object Get(string field) => HarmonyLib.AccessTools.Field(typeof(WikiHandbook), field).GetValue(dialog);
             Check("the window loads its pages", System.Threading.SpinWait.SpinUntil(() => !(bool)Get("loadingPagesAsync"), 10000));
-            void Call(string method, params object[] args) => HarmonyLib.AccessTools.Method(typeof(GuiDialogHandbook), method).Invoke(dialog, args);
+            void Call(string method, params object[] args) => HarmonyLib.AccessTools.Method(typeof(WikiHandbook), method).Invoke(dialog, args);
             GuiTab[] Tabs() => (GuiTab[])HarmonyLib.AccessTools.Field(typeof(GuiElementVerticalTabs), "tabs").GetValue(((GuiComposer)Get("overviewGui")).GetVerticalTab("verticalTabs"));
             // What is listed has to be what the marked tab stands for
             string Marked() => string.Join("+", Tabs().Where(tab => tab.Active).Select(tab => ((HandbookTab)tab).CategoryCode ?? "everything"));
@@ -366,7 +366,7 @@ namespace ResearchTests
             }
             Check("the names on the tabs aren't cut off", cut.Count == 0, string.Join(", ", cut));
 
-            void Click(string category) => ((GuiComposer)Get(((Stack<BrowseHistoryElement>)Get("browseHistory")).Peek().Page != null ? "detailViewGui" : "overviewGui")).GetVerticalTab("verticalTabs").SetValue(HandbookTabsPatch.IndexOf(HandbookTabsPatch.Tabs(Array.Empty<string>(), category), category));
+            void Click(string category) => ((GuiComposer)Get(((Stack<BrowseHistoryElement>)Get("browseHistory")).Peek().Page != null ? "detailViewGui" : "overviewGui")).GetVerticalTab("verticalTabs").SetValue(HandbookTabs.IndexOf(HandbookTabs.Tabs(Array.Empty<string>(), category), category));
             string State() => Marked() + " lists " + Shown();
             // Bookmarks, with a client that has nothing else
             var marker = (ResearchClient)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(ResearchClient));
@@ -407,6 +407,18 @@ namespace ResearchTests
             string search = State();
             Call("FilterItemsBySearchText", "");
             string back = State();
+            // .NET compiles busy methods a second time, which must not bring the game's own list back
+            for (int round = 0; round < 8; round++)
+            {
+                for (int i = 0; i < 20; i++) dialog.FilterItems();
+                System.Threading.Thread.Sleep(150);
+            }
+            Call("FilterItemsBySearchText", "hammer");
+            string busy = State();
+            Call("FilterItemsBySearchText", "");
+            Check("the list stays ours after much use", busy == search && State() == second, busy + "; " + State());
+            bool Generic(MethodBase method) => method.DeclaringType?.IsGenericType == true;
+            Check("no change is made to a generic class, where it would be lost", !HarmonyLib.Harmony.GetAllPatchedMethods().Any(Generic), string.Join(", ", HarmonyLib.Harmony.GetAllPatchedMethods().Where(Generic).Select(method => method.DeclaringType + "." + method.Name)));
             Check("the marked tab is the one that is listed, also inside a group", first == "wiki-tools lists wiki-tools" && inside == "wiki-liquids lists wiki-liquids" && second == "wiki-farming lists wiki-farming" && back == second, string.Join("; ", first, inside, second, back));
             Check("a search goes through everything, with no tab marked", search.StartsWith(" lists ") && search.Contains("wiki-tools") && search.Contains("wiki-m"), search);
             dialog.Search("hammer");
@@ -515,7 +527,7 @@ namespace ResearchTests
                 var looked = new List<string>();
                 var journal = new JournalDialog(capi, system.Content, () => book) { Looked = (page, all) => { looked.Add(all ? "all" : page ?? "journal"); book.Look(new LookedPacket { Day = book.NewestDay, Page = page, All = all }); } };
                 HarmonyLib.AccessTools.Field(typeof(ResearchClient), "journal").SetValue(client, journal);
-                object Get(string field) => HarmonyLib.AccessTools.Field(typeof(GuiDialogHandbook), field).GetValue(journal);
+                object Get(string field) => HarmonyLib.AccessTools.Field(typeof(JournalDialog), field).GetValue(journal);
                 List<GuiHandbookPage> List(string category) { return ((List<IFlatListItem>)Get("allHandbookListItems")).Cast<GuiHandbookPage>().Where(page => !page.IsDuplicate && (category == JournalDialog.ThingCategory ? page is ThingPage { WasFound: true } : category == JournalDialog.MakeCategory ? page is ThingPage { CanMake: true, WasFound: false } : page.CategoryCode == category)).ToList(); }
                 var things = List(JournalDialog.ThingCategory).Cast<ThingPage>().ToList();
                 var make = List(JournalDialog.MakeCategory).Cast<ThingPage>().ToList();
@@ -625,7 +637,7 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
             {
                 var journal = new JournalDialog(capi, system.Content, () => client.Book);
                 HarmonyLib.AccessTools.Field(typeof(ResearchClient), "journal").SetValue(client, journal);
-                return (((List<IFlatListItem>)HarmonyLib.AccessTools.Field(typeof(GuiDialogHandbook), "allHandbookListItems").GetValue(journal)).Cast<GuiHandbookPage>().Where(page => !page.IsDuplicate).ToList(), journal);
+                return (((List<IFlatListItem>)HarmonyLib.AccessTools.Field(typeof(JournalDialog), "allHandbookListItems").GetValue(journal)).Cast<GuiHandbookPage>().Where(page => !page.IsDuplicate).ToList(), journal);
             }
             RichTextComponentBase[] Text(GuiHandbookPage page) => (RichTextComponentBase[])HarmonyLib.AccessTools.Method(typeof(ThingPage), "GetPageText", new[] { typeof(ICoreClientAPI), typeof(ItemStack[]), typeof(ActionConsumable<string>) }).Invoke(page, new object[] { capi, null, (ActionConsumable<string>)(_ => true) });
             // On a server, things don't have the part that writes their page
@@ -772,7 +784,7 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
             bookField.SetValue(client, book);
             var looked = new List<string>();
             var journal = new JournalDialog(capi, system.Content, () => book) { Looked = (page, all) => { looked.Add(page); book.Look(new LookedPacket { Day = book.NewestDay, Page = page, All = all }); } };
-            object Get(string field) => HarmonyLib.AccessTools.Field(typeof(GuiDialogHandbook), field).GetValue(journal);
+            object Get(string field) => HarmonyLib.AccessTools.Field(typeof(JournalDialog), field).GetValue(journal);
             GuiComposer Gui() => (GuiComposer)Get("overviewGui");
             List<GuiHandbookPage> List() => ((IEnumerable<IFlatListItem>)Get("shownHandbookListItems")).Cast<GuiHandbookPage>().ToList();
             string Open() => string.Join("+", List().Where(page => ((INewPage)page).IsOpen).Select(page => page.PageCode));
@@ -869,7 +881,7 @@ Check("the symbol keeps to its corner", JournalSymbol.PlaceFor("bottomright", 19
 
                 var library = new LibraryDialog(capi, system.Content, _ => { });
                 HarmonyLib.AccessTools.Method(typeof(JournalDialog), "Compose").Invoke(library, null);
-                Check("the library has the same window", ((GuiComposer)HarmonyLib.AccessTools.Field(typeof(GuiDialogHandbook), "overviewGui").GetValue(library)).GetNestedList("stacklist") != null);
+                Check("the library has the same window", ((GuiComposer)HarmonyLib.AccessTools.Field(typeof(JournalDialog), "overviewGui").GetValue(library)).GetNestedList("stacklist") != null);
                 library.Dispose();
                 journal.Dispose();
             }

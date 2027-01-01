@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the mod and this test and runs them on the real game server.
-# VINTAGE_STORY = an unpacked 1.23.0-pre.5 server. SRV = folder with srv.py and conf.json (project files, tools/cloud-server/tests-1.23).
+# VINTAGE_STORY = an unpacked 1.23.0-rc.1 server. SRV = folder with srv.py and conf.json (project files, tools/cloud-server/tests-1.23).
 set -e
 export VINTAGE_STORY="${VINTAGE_STORY:-/tmp/vs/game}" SRV="${SRV:-/mnt/project-files/tools/cloud-server/tests-1.23}"
 cd "$(dirname "$0")"

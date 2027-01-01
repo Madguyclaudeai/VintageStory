@@ -1,6 +1,6 @@
 # Magic
 
-> **0.8.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.6.1.
+> **0.8.1 is the build for game 1.23** (made for 1.23.0-rc.1). For game 1.22.7 use 0.6.1.
 
 Leylines of glowing crystal run through the world. Each carries one kind of energy: fire, water, earth, air, frost, life, light or shadow. Where lines of different energies cross, a **nexus** grows its own landmark and landscape. Works on its own; needs only the base game.
 

@@ -1,6 +1,6 @@
 # Rooms and Cellars
 
-> **0.2.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.1.2.
+> **0.2.1 is the build for game 1.23** (made for 1.23.0-rc.1). For game 1.22.7 use 0.1.2.
 Bigger cellars and greenhouses, doors and shapes that seal the way they look, a "sheltered" state between room and outdoors, and upgrades you build into a room. There are no room types: a room is a room, and each mechanic decides what it does with it.
 
 Needs Overhaul Core 0.4.0, which holds the room check itself (`mods/OverhaulCore/src/Rooms`).
