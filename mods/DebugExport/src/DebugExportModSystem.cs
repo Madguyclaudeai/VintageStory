@@ -38,15 +38,22 @@ namespace DebugExport
         private ClientPerf clientPerf;
         private TravelCommands travel;
         private TestPanelClient panel;
+        private ClaudeChatClient claude;
+        private ClaudeChatServer claudeServer;
 
         public override bool ShouldLoad(EnumAppSide forSide) => true;
 
         public override void StartClientSide(Vintagestory.API.Client.ICoreClientAPI capi)
         {
-            // Only frame timing lives on the client; see ClientPerf.
             clientPerf = new ClientPerf(capi);
             capi.Event.RegisterRenderer(clientPerf, Vintagestory.API.Client.EnumRenderStage.Before, "debugexport-perf");
             panel = new TestPanelClient(capi);
+
+            // Same folder as the server side's exports, also when this game is only a client.
+            string path = "";
+            try { path = capi.LoadModConfig<DebugExportConfig>("debugexport.json")?.ExportPath; } catch { }
+            try { claude = new ClaudeChatClient(capi, new ExportFiles(path).Root); }
+            catch (Exception e) { Mod.Logger.Error("Chat with Claude is off: " + e); }
         }
 
         public override double ExecuteOrder() => 0; // start early so the log hook sees as much as possible
@@ -66,6 +73,7 @@ namespace DebugExport
             recorder = new Recorder(api, files);
             perf = new PerfMonitor(api, files, config.SpikeWatchMs);
             travel = new TravelCommands(api);
+            claudeServer = new ClaudeChatServer(api, inspect, logs);
             api.Event.ServerRunPhase(EnumServerRunPhase.RunGame, () => perf.StartWatching());
             if (config.EnableCommandInbox)
             {
@@ -99,6 +107,8 @@ namespace DebugExport
         public override void Dispose()
         {
             clientPerf?.Dispose();
+            claude?.Dispose();
+            claudeServer?.Stop();
             logs?.Dispose();
         }
 

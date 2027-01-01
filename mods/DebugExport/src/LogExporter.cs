@@ -56,6 +56,11 @@ namespace DebugExport
             }
         }
 
+        public string[] LastProblems(int count)
+        {
+            lock (problems) return problems.Skip(Math.Max(0, problems.Count - count)).ToArray();
+        }
+
         public string Run()
         {
             // Mods

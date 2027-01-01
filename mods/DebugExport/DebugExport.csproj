@@ -24,6 +24,9 @@
     <Reference Include="VSSurvivalMod"><HintPath>$(VSMods)/VSSurvivalMod.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="VSEssentials"><HintPath>$(VSMods)/VSEssentials.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="cairo-sharp"><HintPath>$(VSLib)/cairo-sharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="OpenTK.Graphics"><HintPath>$(VSLib)/OpenTK.Graphics.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="OpenTK.Mathematics"><HintPath>$(VSLib)/OpenTK.Mathematics.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SkiaSharp"><HintPath>$(VSLib)/SkiaSharp.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Newtonsoft.Json"><HintPath>$(VSLib)/Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 
