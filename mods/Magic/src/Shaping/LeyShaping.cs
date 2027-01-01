@@ -23,9 +23,12 @@ namespace Magic.Shaping
         const string ChangesKey = "magic:leychanges", NewKey = "magic:newnexuses";
         /// <summary>A line can't be moved closer to its own nexus than this.</summary>
         const double FreeOfNexus = 160;
-        const double BoostStep = 0.15;
-        const int BoostCrystals = 4, NewNexusRadius = 24;
-        const double GrowthPerDay = 1.5;
+        internal const double BoostStep = 0.15;
+        internal const int BoostCrystals = 4, NewNexusRadius = 24;
+        internal const double GrowthPerDay = 1.5;
+        const int GrownAtOnce = 3;
+        /// <summary>Days until the landscape of a new nexus has reached its full size.</summary>
+        internal static double GrowthDays => (NewNexusRadius - GrownAtOnce) / GrowthPerDay;
 
         ICoreServerAPI sapi;
         MagicModSystem magic;
@@ -282,7 +285,7 @@ namespace Magic.Shaping
                 var nexus = gen.Planner.NexusesBetween(spot.X - 1, spot.Z - 1, spot.X + 1, spot.Z + 1).FirstOrDefault(n => n.Id == spot.Id);
                 // Somebody bent the lines apart again.
                 if (nexus == null) { born.Remove(spot); continue; }
-                int reach = Math.Min(NewNexusRadius, (int)(3 + GrowthPerDay * (sapi.World.Calendar.TotalDays - spot.Day)));
+                int reach = Math.Min(NewNexusRadius, (int)(GrownAtOnce + GrowthPerDay * (sapi.World.Calendar.TotalDays - spot.Day)));
                 if (reach <= spot.Grown) continue;
                 if (!spot.HasHeart) spot.HasHeart = Heart(nexus);
                 if (spot.Palette == null)

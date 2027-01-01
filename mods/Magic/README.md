@@ -1,6 +1,6 @@
 # Magic
 
-> **0.7.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.6.1.
+> **0.8.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.6.1.
 
 Leylines of glowing crystal run through the world. Each carries one kind of energy: fire, water, earth, air, frost, life, light or shadow. Where lines of different energies cross, a **nexus** grows its own landmark and landscape. Works on its own; needs only the base game.
 
@@ -63,6 +63,9 @@ New land only: existing chunks don't change.
 - **Code:** `MagicModSystem.Read(pos)` gives the line, nexus, magic (0 to 1) and energy per hour at a place (server side).
 - **Skills and Tech Web:** with them installed, magic gets its own skill (with the Far sense perk) and twelve nodes.
 - **Research:** finds are pushed as the event `research:learn` (`leyline:fire` / `sensed`, `nexus:minor` / `sensed` or `touched`).
+
+## Wiki pages
+With the Research mod, 20 texts about magic stand in its wiki: four pages, and one on the page of each of 16 items. `assets/magic/config/wiki/en/magic.txt` is written by the blueprint "Magic mod (real, 0.7.0)" in the planning tool "Build blueprint", so change the words there and copy the file over. `src/WikiNumbers.cs` gives the numbers in it their real values, from the settings and the code.
 
 ## Commands (controlserver)
 `/ley here`, `/ley near [tier, aspect or landscape]`, `/ley map [radius]`, `/ley tour [count] [what]`, `/ley stats`, `/ley guardian`
