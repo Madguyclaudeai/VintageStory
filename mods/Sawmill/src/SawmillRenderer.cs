@@ -7,15 +7,15 @@ namespace Sawmill
 {
     /// <summary>
     /// Draws the moving parts the mechanical power renderer can't: the sash that slides up and down
-    /// with the cranks, and the log being pushed through it.
+    /// as the shaft turns, and the log being pushed through it.
     /// </summary>
     public class SawmillRenderer : IRenderer
     {
-        /// <summary>Half the sash's travel. Matches the crank pin's distance from the axle in the shape.</summary>
-        private const float Stroke = 1.5f / 16f;
-        private const float LogWidth = 4f / 16f;
+        /// <summary>Half the sash's travel. At its lowest it still clears the shaft.</summary>
+        private const float Stroke = 1f / 16f;
+        private const float LogWidth = 3.5f / 16f;
         private const float LogLength = 0.5f;
-        private const float LogCentreY = 6f / 16f;
+        private const float LogCentreY = 10.4f / 16f + LogWidth / 2; // lies on the bed
 
         private readonly ICoreClientAPI capi;
         private readonly BlockEntitySawmill be;
@@ -75,7 +75,8 @@ namespace Sawmill
 
             if (sashMesh != null)
             {
-                float lift = Stroke * (float)Math.Cos(mech?.AngleRad ?? 0);
+                // The shaft is a cross, so two of its ridges lift the sash in each turn.
+                float lift = Stroke * (float)Math.Sin(2 * (mech?.AngleRad ?? 0));
                 prog.ModelMatrix = Base(pos, camera).Translate(-0.5f, lift, -0.5f).Values;
                 render.RenderMultiTextureMesh(sashMesh, "tex");
             }

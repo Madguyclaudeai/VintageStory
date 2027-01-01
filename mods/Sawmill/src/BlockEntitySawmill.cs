@@ -68,6 +68,7 @@ namespace Sawmill
             {
                 RegisterGameTickListener(ServerTick, 100);
                 RegisterGameTickListener(_ => SyncProgress(), 500);
+                RegisterGameTickListener(_ => PassOnTimber(), 250);
             }
         }
 
@@ -126,7 +127,7 @@ namespace Sawmill
             return stack.Collectible.GetMergableQuantity(OutputSlot.Itemstack, stack, EnumMergePriority.AutoMerge);
         }
 
-        /// <summary>Chutes and hoppers are left out: they pull from the output slot themselves.</summary>
+        /// <summary>Chutes and hoppers are left out: they carry one thing at a time, see <see cref="PushIntoChute"/>.</summary>
         private void PushIntoContainer(ItemSlot source)
         {
             BlockPos front = Pos.AddCopy(OutputFace);
@@ -141,6 +142,36 @@ namespace Sawmill
                 target.MarkDirty();
                 container.MarkDirty();
             }
+        }
+
+        /// <summary>What waits in the mill goes on to a container in front, or a chute or hopper in front or below.</summary>
+        private void PassOnTimber()
+        {
+            if (OutputSlot.Empty) return;
+            int before = OutputSlot.StackSize;
+            PushIntoContainer(OutputSlot);
+            PushIntoChute(OutputFace);
+            PushIntoChute(BlockFacing.DOWN);
+            if (OutputSlot.StackSize == before) return;
+            OutputSlot.MarkDirty();
+            MarkDirty();
+        }
+
+        /// <summary>
+        /// Only chutes that point down pull by themselves. A chute lying flat and a hopper wait to be given something.
+        /// </summary>
+        private void PushIntoChute(BlockFacing face)
+        {
+            if (OutputSlot.Empty || Api.World.BlockAccessor.GetBlockEntity(Pos.AddCopy(face)) is not BlockEntityItemFlow chute) return;
+
+            ItemSlot target = chute.Inventory.GetAutoPushIntoSlot(face.Opposite, OutputSlot);
+            if (target == null || !target.Empty || OutputSlot.TryPutInto(Api.World, target, 1) == 0) return;
+
+            // The same notes chutes leave for each other, so the item keeps going the way it came.
+            target.Itemstack.Attributes.SetInt("chuteQHTravelled", face.IsHorizontal ? 1 : 0);
+            target.Itemstack.Attributes.SetInt("chuteDir", face.Index);
+            target.MarkDirty();
+            chute.MarkDirty();
         }
 
         private bool DropInFront(ItemStack stack, bool force)
@@ -184,7 +215,7 @@ namespace Sawmill
             if (CurrentCut is SawCut cut) SawTime = Math.Min(cut.Seconds, SawTime + dt * Speed);
             dialog?.Update(SawTime, CurrentCut?.Seconds ?? 1);
 
-            Sawdust.MinPos.Set(Pos.X + 0.42, Pos.Y + 0.2, Pos.Z + 0.42);
+            Sawdust.MinPos.Set(Pos.X + 0.42, Pos.Y + 0.65, Pos.Z + 0.42);
             Sawdust.AddPos.Set(0.16, 0.05, 0.16);
             Sawdust.AddQuantity = 4 * Math.Min(1.5f, Speed);
             Api.World.SpawnParticles(Sawdust);

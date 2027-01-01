@@ -8,7 +8,7 @@
 		{ name: "Sawmill.MPSawmill", properties: {
 			resistance: 0.15,
 			idleResistance: 0.02,
-			mechPartShape: { base: "sawmill:block/sawmill-crank" }
+			mechPartShape: { base: "sawmill:block/sawmill-shaft" }
 		} }
 	],
 	variantgroups: [
@@ -30,8 +30,9 @@
 		"*-west": { base: "sawmill:block/sawmill", rotateY: 90 }
 	},
 	textures: {
-		wood: { base: "game:block/wood/planks/generic" },
-		metal: { base: "game:block/metal/sheet-plain/tinbronze2" }
+		wood: { base: "game:block/wood/debarked/oak" },
+		dark: { base: "game:block/wood/planks/generic" },
+		metal: { base: "game:block/metal/ingot/iron" }
 	},
 	blockmaterial: "Wood",
 	drawtype: "json",

@@ -1,89 +1,44 @@
-"""Writes the sawmill's shapes. Timber leaves to the north, the axle runs along X.
-
-Units are 1/16 block. The pin sits STROKE from the axle and slides in the sash's yoke, so the sash's
-height is exactly STROKE * cos(angle) (see SawmillRenderer.Stroke).
-
-  sawmill.json        everything, for the inventory
-  sawmill-frame.json  the still parts
-  sawmill-crank.json  turns with the axle (drawn by the mechanical power renderer)
-  sawmill-sash.json   slides up and down (drawn by SawmillRenderer)
-"""
+"""Writes the mill's shapes. Run from the mod folder: python3 tools/gen_shapes.py
+North (z = 0) is the front. The shaft runs along x at height 8, the log along z above it."""
 import json
-import os
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "sawmill", "shapes", "block")
-STROKE = 1.5
-TEXTURES = {
-    "wood": "game:block/wood/planks/generic",
-    "metal": "game:block/metal/sheet-plain/tinbronze2",
-}
+OUT = 'assets/sawmill/'
+TEX = {'wood': 'game:block/wood/debarked/oak', 'dark': 'game:block/wood/planks/generic', 'metal': 'game:block/metal/ingot/iron'}
 
+def box(name, a, b, tex='wood'):
+    d = [b[i] - a[i] for i in range(3)]
+    def uv(w, h): return [0, 0, round(min(w, 16), 2), round(min(h, 16), 2)]
+    f = {'north': uv(d[0], d[1]), 'south': uv(d[0], d[1]), 'east': uv(d[2], d[1]), 'west': uv(d[2], d[1]), 'up': uv(d[0], d[2]), 'down': uv(d[0], d[2])}
+    return {'name': name, 'from': list(a), 'to': list(b), 'faces': {k: {'texture': '#' + tex, 'uv': v} for k, v in f.items()}}
 
-def box(name, a, b, texture="wood", rotate_x=0):
-    dx, dy, dz = (round(b[i] - a[i], 3) for i in range(3))
-    sizes = {"north": (dx, dy), "south": (dx, dy), "east": (dz, dy), "west": (dz, dy), "up": (dx, dz), "down": (dx, dz)}
-    element = {
-        "name": name,
-        "from": list(a),
-        "to": list(b),
-        "faces": {f: {"texture": "#" + texture, "uv": [0, 0, u, v]} for f, (u, v) in sizes.items()},
-    }
-    if rotate_x:
-        element["rotationOrigin"] = [8, 8, 8]
-        element["rotationX"] = rotate_x
-    return element
+def save(name, elements):
+    used = {f['texture'][1:] for e in elements for f in e['faces'].values()}
+    json.dump({'textureWidth': 16, 'textureHeight': 16, 'textures': {k: v for k, v in TEX.items() if k in used}, 'elements': elements},
+              open(f'{OUT}shapes/block/{name}.json', 'w'), indent=1)
 
+frame = []
+for side, x in (('l', 1.0), ('r', 13.0)):
+    frame += [
+        box(f'sill-{side}', (x, 0, 0.5), (x + 2, 2, 15.5)),
+        box(f'post-{side}', (x, 2, 6.5), (x + 2, 16, 9.5)),           # holds the shaft and guides the blade
+        box(f'legfront-{side}', (x, 2, 0.5), (x + 2, 9.6, 2.5)),
+        box(f'legback-{side}', (x, 2, 13.5), (x + 2, 9.6, 15.5)),
+        box(f'braceF-{side}', (x + .3, 8, 2.5), (x + 1.7, 9.6, 6.5)),
+        box(f'braceB-{side}', (x + .3, 8, 9.5), (x + 1.7, 9.6, 13.5)),
+    ]
+frame += [
+    box('tieF', (3, 0.3, 1), (13, 1.7, 2.5)), box('tieB', (3, 0.3, 13.5), (13, 1.7, 15)),
+    box('bedF', (3, 9.6, 0), (13, 10.4, 5.5), 'dark'),                # planks slide out over this one
+    box('bedB', (3, 9.6, 10.5), (13, 10.4, 16), 'dark'),
+    box('stopL', (4.6, 10.4, 10.5), (5.4, 11.6, 16)), box('stopR', (10.6, 10.4, 10.5), (11.4, 11.6, 16)),
+]
+# The sash hangs above the shaft, clear of it at the lowest point of a stroke.
+blade = [
+    box('sashtop', (3.1, 14.8, 7.5), (12.9, 15.6, 8.5)),
+    box('sashl', (3.1, 11.4, 7.6), (3.7, 14.8, 8.4)), box('sashr', (12.3, 11.4, 7.6), (12.9, 14.8, 8.4)),
+    box('blade', (7.9, 11.3, 7.2), (8.1, 14.8, 8.8), 'metal'),
+] + [box(f'tooth{i}', (7.9, 11.4 + i * .6, 8.8), (8.1, 11.7 + i * .6, 9.2), 'metal') for i in range(6)]
+shaft = [box('shaft1', (0, 7, 6), (16, 9, 10), 'dark'), box('shaft2', (0.01, 6, 7), (15.99, 10, 9), 'dark')]
 
-def mirrored(name, a, b, **kw):
-    """The box and its mirror image across the blade."""
-    return [box(name + "L", a, b, **kw), box(name + "R", (16 - b[0], a[1], a[2]), (16 - a[0], b[1], b[2]), **kw)]
-
-
-def frame():
-    parts = mirrored("Sill", (3, 0, 0), (5, 2, 16))
-    parts += mirrored("BearingFoot", (0.5, 0, 6), (3, 1.5, 10))
-    parts += mirrored("Bearing", (0.5, 1.5, 7), (1.5, 6.5, 9))
-    for tag, z1, z2 in (("Front", 4, 5.5), ("Back", 10.5, 12)):
-        parts += mirrored("Post" + tag, (3, 2, z1), (5, 14.5, z2))
-        parts.append(box("Beam" + tag, (3, 14.5, z1), (13, 16, z2)))
-    for tag, z1, z2 in (("Front", 1, 2.5), ("Back", 13.5, 15)):
-        parts.append(box("Sleeper" + tag, (3, 2, z1), (13, 3, z2)))
-    for tag, z1, z2 in (("Front", 0, 6.5), ("Back", 9.5, 16)):
-        parts += mirrored("Bed" + tag, (6, 3, z1), (7, 4, z2))
-    return parts
-
-
-def crank():
-    parts = mirrored("Axle", (0, 6.5, 6.5), (1.5, 9.5, 9.5))
-    for angle in (0, 45):  # two crossed bars and a hub read as a wheel at this size
-        parts += mirrored(f"Wheel{angle}A", (1.5, 4, 6.5), (2.5, 12, 9.5), rotate_x=angle)
-        parts += mirrored(f"Wheel{angle}B", (1.52, 6.5, 4), (2.48, 9.5, 12), rotate_x=angle)
-    parts += mirrored("Pin", (2.5, 8 + STROKE - 0.5, 7.5), (5.5, 8 + STROKE + 0.5, 8.5), texture="metal")
-    return parts
-
-
-def sash():
-    parts = mirrored("Stile", (5, 1.5, 7.25), (6, 14, 8.75))
-    parts += mirrored("Yoke", (4.5, 7, 5.5), (5.4, 9, 10.5))
-    parts.append(box("RailBottom", (6, 1.5, 7.25), (10, 2.5, 8.75)))
-    parts.append(box("RailTop", (6, 13, 7.25), (10, 14, 8.75)))
-    parts.append(box("Blade", (7.75, 2.5, 7), (8.25, 13, 9), texture="metal"))
-    return parts
-
-
-def lift(parts, by):
-    return [dict(p, **{"from": [p["from"][0], p["from"][1] + by, p["from"][2]], "to": [p["to"][0], p["to"][1] + by, p["to"][2]]}) for p in parts]
-
-
-def write(name, elements):
-    shape = {"textureWidth": 16, "textureHeight": 16, "textures": TEXTURES, "elements": elements}
-    with open(os.path.join(OUT, name + ".json"), "w", newline="\n") as f:
-        json.dump(shape, f, indent=1)
-        f.write("\n")
-
-
-if __name__ == "__main__":
-    write("sawmill-frame", frame())
-    write("sawmill-crank", crank())
-    write("sawmill-sash", sash())
-    write("sawmill", frame() + crank() + lift(sash(), STROKE))
+# sawmill.json is the whole machine, for the inventory. The others are the still part, the part that slides and the part that turns.
+save('sawmill-frame', frame); save('sawmill-sash', blade); save('sawmill-shaft', shaft); save('sawmill', frame + shaft + blade)

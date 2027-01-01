@@ -1,0 +1,1 @@
+{ code: "plank", variantgroups: [ { code: "wood", states: ["elm", "teak"] } ], maxstacksize: 64, shape: { base: "game:item/plank" }, textures: { wood: { base: "game:block/wood/planks/generic" } } }
