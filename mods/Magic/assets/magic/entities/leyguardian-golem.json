@@ -1,0 +1,230 @@
+{
+	"code": "leyguardian-golem",
+	"class": "MagicCreature",
+	"tags": [
+		"habitat-land"
+	],
+	"variantgroups": [
+		{
+			"code": "aspect",
+			"states": [
+				"fire",
+				"earth"
+			]
+		}
+	],
+	"weight": 1080,
+	"hitboxSize": {
+		"x": 1.99,
+		"y": 2.62
+	},
+	"deadHitboxSize": {
+		"x": 1.99,
+		"y": 1.05
+	},
+	"eyeHeight": 2.31,
+	"knockbackResistance": 0.85,
+	"drops": [],
+	"attributes": {
+		"guardian": true,
+		"body": "golem"
+	},
+	"client": {
+		"renderer": "Shape",
+		"shape": {
+			"base": "magic:entity/golem"
+		},
+		"size": 2.1,
+		"glowLevel": 40,
+		"lightHsv": [
+			9,
+			2,
+			9
+		],
+		"texturesByType": {
+			"*-fire": {
+				"crystal": {
+					"base": "magic:block/leycrystal/bright-fire1"
+				},
+				"stone": {
+					"base": "game:block/stone/rock/basalt1"
+				}
+			},
+			"*-earth": {
+				"crystal": {
+					"base": "magic:block/leycrystal/bright-earth1"
+				},
+				"stone": {
+					"base": "game:block/stone/rock/sandstone1"
+				}
+			}
+		},
+		"behaviors": [
+			{
+				"code": "repulseagents"
+			},
+			{
+				"code": "controlledphysics",
+				"stepHeight": 2.1251
+			},
+			{
+				"code": "interpolateposition"
+			},
+			{
+				"code": "floatupwhenstuck",
+				"onlyWhenDead": true
+			},
+			{
+				"code": "boss",
+				"bossHpBarRange": 30
+			}
+		],
+		"animations": [
+			{
+				"code": "hurt",
+				"animation": "attack",
+				"animationSpeed": 2.2,
+				"weight": 0.2,
+				"blendMode": "Add"
+			},
+			{
+				"code": "die",
+				"animation": "die",
+				"weight": 10,
+				"blendMode": "Average",
+				"triggeredBy": {
+					"onControls": [
+						"dead"
+					]
+				}
+			},
+			{
+				"code": "idle",
+				"animation": "idle",
+				"blendMode": "Average",
+				"triggeredBy": {
+					"defaultAnim": true
+				}
+			},
+			{
+				"code": "walk",
+				"animation": "walk",
+				"blendMode": "Average"
+			},
+			{
+				"code": "run",
+				"animation": "run",
+				"blendMode": "Average"
+			},
+			{
+				"code": "attack",
+				"animation": "attack",
+				"weight": 10,
+				"blendMode": "Average"
+			}
+		]
+	},
+	"server": {
+		"behaviors": [
+			{
+				"code": "repulseagents"
+			},
+			{
+				"code": "controlledphysics",
+				"stepHeight": 2.1251
+			},
+			{
+				"code": "health",
+				"currenthealth": 28,
+				"maxhealth": 28
+			},
+			{
+				"code": "deaddecay",
+				"hoursToDecay": 0.25
+			},
+			{
+				"code": "floatupwhenstuck",
+				"onlyWhenDead": true
+			},
+			{
+				"code": "boss",
+				"bossHpBarRange": 30
+			},
+			{
+				"code": "emotionstates",
+				"states": [
+					{
+						"code": "aggressiveondamage",
+						"duration": 12,
+						"chance": 1,
+						"slot": 0,
+						"priority": 1,
+						"accumType": "max"
+					}
+				]
+			},
+			{
+				"code": "taskai",
+				"aiCreatureType": "LandCreature",
+				"aitasks": [
+					{
+						"code": "magic-melee",
+						"entityCodes": [
+							"*"
+						],
+						"priority": 3,
+						"damage": 10.2,
+						"damageTier": 3,
+						"damageType": "BluntAttack",
+						"slot": 1,
+						"mincooldown": 1400,
+						"maxcooldown": 2200,
+						"attackDurationMs": 1000,
+						"damagePlayerAtMs": 550,
+						"minDist": 2.9,
+						"minVerDist": 2.5,
+						"attackAngleRangeDeg": 35,
+						"knockbackStrength": 1.6,
+						"animation": "attack",
+						"animationSpeed": 1
+					},
+					{
+						"code": "magic-seek",
+						"entityCodes": [
+							"*"
+						],
+						"priority": 2.5,
+						"movespeed": 0.0322,
+						"seekingRange": 32,
+						"searchWaitMs": 1000,
+						"executionChance": 0.6,
+						"maxFollowTime": 40,
+						"animation": "run",
+						"animationSpeed": 1.2
+					},
+					{
+						"code": "getoutofwater",
+						"movespeed": 0.011,
+						"animation": "walk"
+					},
+					{
+						"code": "wander",
+						"priority": 1,
+						"movespeed": 0.011,
+						"animation": "walk",
+						"wanderChance": 0.008,
+						"maxDistanceToSpawn": 14
+					},
+					{
+						"code": "lookaround",
+						"priority": 0.5
+					}
+				]
+			}
+		]
+	},
+	"sounds": {
+		"hurt": "game:block/ceramicbreak",
+		"death": "game:block/ceramicbreak"
+	}
+}

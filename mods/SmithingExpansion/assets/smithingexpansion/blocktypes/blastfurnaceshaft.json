@@ -1,0 +1,19 @@
+{
+	code: "blastfurnaceshaft",
+	creativeinventory: { "general": ["*"], "mechanics": ["*"] },
+	shape: { base: "smithingexpansion:block/blastfurnaceshaft" },
+	textures: {
+		brick: { base: "smithingexpansion:block/furnacebrick" },
+		metal: { base: "game:block/metal/sheet-plain/iron2" }
+	},
+	blockmaterial: "Ceramic",
+	drawtype: "json",
+	lightAbsorption: 0,
+	replaceable: 100,
+	resistance: 3.5,
+	maxStackSize: 16,
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	emitSideAo: { all: false },
+	sounds: { place: "game:block/ceramicplace", walk: "game:walk/stone" }
+}

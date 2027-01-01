@@ -1,0 +1,15 @@
+{
+  "type": "code",
+  "modid": "skills",
+  "name": "Skills",
+  "description": "Get better at what you do. Finished work earns experience in its own skill and a little general experience, which you spend on perks.",
+  "authors": ["Ginest"],
+  "version": "0.3.1",
+  "side": "Universal",
+  "requiredOnClient": true,
+  "requiredOnServer": true,
+  "dependencies": {
+    "game": "1.23.0-rc.1",
+    "survival": ""
+  }
+}

@@ -1,0 +1,208 @@
+{
+  "code": "guard",
+  "behaviors": [
+    {
+      "name": "GroundStorable",
+      "properties": {
+        "layout": "Quadrants",
+        "collisionBox": {
+          "x1": 0,
+          "y1": 0,
+          "z1": 0,
+          "x2": 1,
+          "y2": 0.1,
+          "z2": 1
+        }
+      }
+    }
+  ],
+  "shape": {
+    "base": "modulargear:item/guard"
+  },
+  "textures": {
+    "metal": {
+      "base": "game:block/metal/sheet/{metal}1"
+    }
+  },
+  "attributes": {
+    "handbook": {
+      "groupBy": [
+        "guard-*"
+      ]
+    }
+  },
+  "materialDensity": 7000,
+  "creativeinventory": {
+    "general": [
+      "*"
+    ],
+    "items": [
+      "*"
+    ],
+    "modulargear": [
+      "*"
+    ]
+  },
+  "maxstacksize": 8,
+  "guiTransform": {
+    "translation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "rotation": {
+      "x": -53,
+      "y": 91,
+      "z": -9
+    },
+    "origin": {
+      "x": 0.58,
+      "y": 0.19,
+      "z": 0.44
+    },
+    "scale": 2.0
+  },
+  "tpHandTransform": {
+    "translation": {
+      "x": -1.22,
+      "y": 0.06,
+      "z": -0.89
+    },
+    "rotation": {
+      "x": -6,
+      "y": 30,
+      "z": 18
+    },
+    "origin": {
+      "x": 0.5,
+      "y": 0,
+      "z": 0.5
+    },
+    "scale": 0.59
+  },
+  "groundTransform": {
+    "origin": {
+      "x": 0.5,
+      "y": 0,
+      "z": 0.5
+    },
+    "scale": 4.5
+  },
+  "variantgroups": [
+    {
+      "code": "metal",
+      "states": [
+        "copper",
+        "tinbronze",
+        "bismuthbronze",
+        "blackbronze",
+        "gold",
+        "silver",
+        "iron",
+        "meteoriciron",
+        "steel"
+      ]
+    }
+  ],
+  "attributesByType": {
+    "*-copper": {
+      "modulargear": {
+        "kinds": [
+          "guard"
+        ],
+        "life": 0,
+        "attack": 1.04,
+        "texture": "game:block/metal/sheet/copper1",
+        "recoverable": true
+      }
+    },
+    "*-tinbronze": {
+      "modulargear": {
+        "kinds": [
+          "guard"
+        ],
+        "life": 0,
+        "attack": 1.05,
+        "texture": "game:block/metal/sheet/tinbronze1",
+        "recoverable": true
+      }
+    },
+    "*-bismuthbronze": {
+      "modulargear": {
+        "kinds": [
+          "guard"
+        ],
+        "life": 0,
+        "attack": 1.05,
+        "texture": "game:block/metal/sheet/bismuthbronze1",
+        "recoverable": true
+      }
+    },
+    "*-blackbronze": {
+      "modulargear": {
+        "kinds": [
+          "guard"
+        ],
+        "life": 0,
+        "attack": 1.06,
+        "texture": "game:block/metal/sheet/blackbronze1",
+        "recoverable": true
+      }
+    },
+    "*-gold": {
+      "modulargear": {
+        "kinds": [
+          "guard"
+        ],
+        "life": 0,
+        "attack": 1.04,
+        "texture": "game:block/metal/sheet/gold1",
+        "recoverable": true
+      }
+    },
+    "*-silver": {
+      "modulargear": {
+        "kinds": [
+          "guard"
+        ],
+        "life": 0,
+        "attack": 1.04,
+        "texture": "game:block/metal/sheet/silver1",
+        "recoverable": true
+      }
+    },
+    "*-iron": {
+      "modulargear": {
+        "kinds": [
+          "guard"
+        ],
+        "life": 0,
+        "attack": 1.07,
+        "texture": "game:block/metal/sheet/iron1",
+        "recoverable": true
+      }
+    },
+    "*-meteoriciron": {
+      "modulargear": {
+        "kinds": [
+          "guard"
+        ],
+        "life": 0,
+        "attack": 1.08,
+        "texture": "game:block/metal/sheet/meteoriciron1",
+        "recoverable": true
+      }
+    },
+    "*-steel": {
+      "modulargear": {
+        "kinds": [
+          "guard"
+        ],
+        "life": 0,
+        "attack": 1.1,
+        "texture": "game:block/metal/sheet/steel1",
+        "recoverable": true
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+	code: "slagbricks",
+	creativeinventory: { "general": ["*"], "construction": ["*"] },
+	drawtype: "cube",
+	texture: { base: "smithingexpansion:block/slagbrick" },
+	blockmaterial: "Stone",
+	replaceable: 90,
+	resistance: 3.5,
+	maxStackSize: 64,
+	attributes: { reinforcable: true },
+	sounds: { place: "game:block/ceramicplace", walk: "game:walk/stone" }
+}

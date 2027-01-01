@@ -1,0 +1,16 @@
+{
+	"type": "content",
+	"modid": "waterwheeloverhaul",
+	"name": "Water Wheel Overhaul",
+	"version": "0.3.1",
+	"authors": [
+		"Madguyclaudeai"
+	],
+	"description": "Water wheels that run on calm rivers as well as rapids: a small bronze wheel and a large 5-block iron wheel next to the game's own, and the game's wheel turns in calm water too.",
+	"side": "Universal",
+	"requiredOnClient": true,
+	"requiredOnServer": true,
+	"dependencies": {
+		"game": "1.23.0-rc.1"
+	}
+}

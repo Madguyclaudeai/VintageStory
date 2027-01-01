@@ -1,0 +1,41 @@
+{
+	"code": "fryingpan",
+	"class": "FoodAndCooking.BlockFireCooker",
+	"variantgroups": [{"code": "metal", "states": ["copper", "tinbronze", "bismuthbronze", "blackbronze", "iron", "meteoriciron", "steel"]}],
+	"creativeinventory": {"general": ["*"]},
+	"maxstacksize": 1,
+	"attributes": {
+		"cookJob": "fry",
+		"maxBatches": 4,
+		"cookingContainerSlots": 4,
+		"maxContainerSlotStackSize": 16,
+		"cookingSlotCapacityLitres": 2,
+		"storageType": 1,
+		"maxTemperature": 250,
+		"firepitModel": "Wide",
+		"firepitShape": "block/fryingpan-fire",
+		"firepitShapeFilled": "block/fryingpan-filled",
+		"handbook": {
+			"groupBy": ["fryingpan-*"],
+			"extraSections": [{"title": "foodandcooking:handbook-fryingpan-title", "text": "foodandcooking:handbook-fryingpan-text"}]
+		}
+	},
+	"shape": {"base": "foodandcooking:block/fryingpan"},
+	"textures": {
+		"metal": {"base": "game:block/metal/ingot/{metal}"},
+		"food": {"base": "foodandcooking:item/dish-omelette"},
+		"food2": {"base": "foodandcooking:item/dish-hash"}
+	},
+	"blockmaterial": "Metal",
+	"drawtype": "json",
+	"lightAbsorption": 0,
+	"replaceable": 900,
+	"resistance": 1,
+	"sidesolid": {"all": false},
+	"sideopaque": {"all": false},
+	"emitSideAo": {"all": false},
+	"collisionSelectionBox": {"x1": 0.15, "y1": 0, "z1": 0, "x2": 0.85, "y2": 0.15, "z2": 1},
+	"materialDensity": 4000,
+	"guiTransform": {"origin": {"x": 0.5, "y": 0.05, "z": 0.5}, "scale": 1.6},
+	"sounds": {"place": "game:block/metal", "hit": "game:block/metal", "break": "game:block/metal"}
+}

@@ -1,0 +1,298 @@
+{
+	"code": "riverfishraw",
+	"variantgroups": [
+		{
+			"code": "type",
+			"states": [
+				"grayling",
+				"barbel",
+				"tigerfish"
+			]
+		},
+		{
+			"code": "age",
+			"states": [
+				"adult",
+				"juvenile"
+			]
+		}
+	],
+	"shapeByType": {
+		"riverfishraw-grayling-adult": {
+			"base": "game:entity/animal/fish/freshwater/trout-adult"
+		},
+		"riverfishraw-grayling-juvenile": {
+			"base": "game:entity/animal/fish/freshwater/trout-juvenile"
+		},
+		"riverfishraw-barbel-adult": {
+			"base": "game:entity/animal/fish/freshwater/carp-adult"
+		},
+		"riverfishraw-barbel-juvenile": {
+			"base": "game:entity/animal/fish/freshwater/carp-juvenile"
+		},
+		"riverfishraw-tigerfish-adult": {
+			"base": "game:entity/animal/fish/freshwater/pickerel-adult"
+		},
+		"riverfishraw-tigerfish-juvenile": {
+			"base": "game:entity/animal/fish/freshwater/pickerel-juvenile"
+		}
+	},
+	"textures": {
+		"skin": {
+			"base": "riverfishing:entity/{type}"
+		}
+	},
+	"behaviors": [
+		{
+			"name": "GroundStorable",
+			"properties": {
+				"layoutByType": {
+					"*-juvenile": "Quadrants",
+					"*-grayling-*": "Quadrants",
+					"*": "Halves"
+				},
+				"collisionBox": {
+					"x1": 0,
+					"y1": 0,
+					"z1": 0,
+					"x2": 1,
+					"y2": 0.125,
+					"z2": 1
+				}
+			}
+		},
+		{
+			"name": "GroundStoredProcessable",
+			"properties": {
+				"processTime": 2,
+				"processedStacksByType": {
+					"riverfishraw-grayling-adult": [
+						{
+							"type": "item",
+							"code": "game:fish-raw",
+							"quantity": {
+								"avg": 2
+							}
+						}
+					],
+					"riverfishraw-barbel-adult": [
+						{
+							"type": "item",
+							"code": "game:fish-raw",
+							"quantity": {
+								"avg": 4
+							}
+						}
+					],
+					"riverfishraw-tigerfish-adult": [
+						{
+							"type": "item",
+							"code": "game:fish-raw",
+							"quantity": {
+								"avg": 4
+							}
+						}
+					],
+					"*": [
+						{
+							"type": "item",
+							"code": "game:fish-raw",
+							"quantity": {
+								"avg": 1
+							}
+						}
+					]
+				},
+				"toolDurabilityCost": 1,
+				"remainingItem": {
+					"type": "item",
+					"code": "game:bone-fish",
+					"quantity": 1
+				},
+				"tool": "knife",
+				"processingSound": "game:sounds/tool/groundcrafting/hidecut*",
+				"interactionHelpCode": "groundstoredaction-flay",
+				"handbookProcessIntoTitle": "groundstoredflaydesc-title",
+				"handbookCreatedByTitle": "handbook-createdby-groundstoredflaying",
+				"transferFreshness": true
+			}
+		}
+	],
+	"attributes": {
+		"handbook": {
+			"groupBy": [
+				"riverfishraw-*"
+			],
+			"extraSections": [
+				{
+					"title": "riverfishing:handbook-river-title",
+					"text": "riverfishing:handbook-river-text"
+				}
+			]
+		},
+		"groundStorageTransform": {
+			"translation": {
+				"x": 0,
+				"y": -0.16,
+				"z": 0
+			},
+			"rotation": {
+				"x": -90,
+				"y": 1,
+				"z": 30
+			},
+			"origin": {
+				"x": 0.5,
+				"y": 0.2,
+				"z": 0.5
+			}
+		},
+		"inFirePitProps": {
+			"transform": {
+				"translation": {
+					"x": -0.1,
+					"y": 0.12,
+					"z": 0
+				},
+				"rotation": {
+					"x": 0,
+					"y": -45,
+					"z": -90
+				},
+				"origin": {
+					"x": 0.5,
+					"y": 0.0625,
+					"z": 0.5
+				},
+				"scale": 0.95
+			},
+			"useFirepitModel": "Spit"
+		}
+	},
+	"combustiblePropsByType": {
+		"riverfishraw-grayling-adult": {
+			"meltingPoint": 150,
+			"meltingDuration": 90,
+			"smeltedRatio": 1,
+			"smeltingType": "cook",
+			"smeltedStack": {
+				"type": "item",
+				"code": "game:fishchunk-standard-2-cooked"
+			},
+			"requiresContainer": false
+		},
+		"riverfishraw-barbel-adult": {
+			"meltingPoint": 150,
+			"meltingDuration": 90,
+			"smeltedRatio": 1,
+			"smeltingType": "cook",
+			"smeltedStack": {
+				"type": "item",
+				"code": "game:fishchunk-standard-4-cooked"
+			},
+			"requiresContainer": false
+		},
+		"riverfishraw-tigerfish-adult": {
+			"meltingPoint": 150,
+			"meltingDuration": 90,
+			"smeltedRatio": 1,
+			"smeltingType": "cook",
+			"smeltedStack": {
+				"type": "item",
+				"code": "game:fishchunk-long-4-cooked"
+			},
+			"requiresContainer": false
+		},
+		"*": {
+			"meltingPoint": 150,
+			"meltingDuration": 90,
+			"smeltedRatio": 1,
+			"smeltingType": "cook",
+			"smeltedStack": {
+				"type": "item",
+				"code": "game:fish-cooked"
+			},
+			"requiresContainer": false
+		}
+	},
+	"storageFlags": 257,
+	"materialDensity": 600,
+	"maxstacksizeByType": {
+		"riverfishraw-grayling-*": 32,
+		"riverfishraw-barbel-*": 16,
+		"riverfishraw-tigerfish-*": 16
+	},
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"items": [
+			"*"
+		],
+		"riverlife": [
+			"*"
+		]
+	},
+	"heldRightReadyAnimation": "holdinglanternrighthand",
+	"heldTpIdleAnimation": "holdinglanternrighthand",
+	"transitionableProps": [
+		{
+			"type": "Perish",
+			"freshHours": {
+				"avg": 36
+			},
+			"transitionHours": {
+				"avg": 24
+			},
+			"transitionedStack": {
+				"type": "item",
+				"code": "game:rot"
+			},
+			"transitionRatio": 1
+		}
+	],
+	"guiTransform": {
+		"rotation": {
+			"x": 63,
+			"y": 2,
+			"z": -117
+		},
+		"origin": {
+			"x": 0.5,
+			"y": 0.12,
+			"z": 0.5
+		},
+		"scale": 2.4
+	},
+	"groundTransform": {
+		"rotation": {
+			"x": -90,
+			"y": 0,
+			"z": 0
+		},
+		"origin": {
+			"x": 0.5,
+			"y": 0.1,
+			"z": 0.5
+		},
+		"scale": 3
+	},
+	"tpHandTransform": {
+		"translation": {
+			"x": -0.9,
+			"y": -0.2,
+			"z": -0.6
+		},
+		"rotation": {
+			"x": 0,
+			"y": 0,
+			"z": 90
+		},
+		"origin": {
+			"x": 0.5,
+			"y": 0.1,
+			"z": 0.5
+		},
+		"scale": 0.8
+	}
+}

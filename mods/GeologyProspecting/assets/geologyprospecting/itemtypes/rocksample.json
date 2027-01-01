@@ -1,0 +1,11 @@
+{
+	code: "rocksample",
+	class: "geologyprospecting.RockSample",
+	maxstacksize: 1,
+	shape: { base: "geologyprospecting:item/rocksample" },
+	creativeinventory: { "general": ["*"], "items": ["*"], "geologyprospecting": ["*"] },
+	materialDensity: 1500,
+	guiTransform: { translation: { x: 0, y: 0, z: 0 }, rotation: { x: -20, y: -40, z: 0 }, origin: { x: 0.5, y: 0.2, z: 0.5 }, scale: 3 },
+	groundTransform: { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, origin: { x: 0.5, y: 0, z: 0.5 }, scale: 3 },
+	tpHandTransform: { translation: { x: -0.8, y: -0.15, z: -0.5 }, rotation: { x: 0, y: 0, z: 0 }, scale: 0.7 }
+}

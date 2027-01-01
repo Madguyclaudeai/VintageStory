@@ -1,0 +1,156 @@
+{
+	"code": "leycluster",
+	"class": "MagicGrowth",
+	"variantgroups": [
+		{
+			"code": "size",
+			"states": [
+				"small1",
+				"small2",
+				"small3"
+			]
+		},
+		{
+			"code": "aspect",
+			"states": [
+				"fire",
+				"water",
+				"earth",
+				"air",
+				"frost",
+				"life",
+				"light",
+				"shadow"
+			]
+		}
+	],
+	"attributes": {
+		"handbook": {
+			"groupBy": [
+				"leycluster-*-{aspect}"
+			]
+		}
+	},
+	"creativeinventory": {
+		"general": [
+			"leycluster-small1-*"
+		],
+		"magic": [
+			"*"
+		]
+	},
+	"shape": {
+		"base": "game:block/stone/mineral/{size}"
+	},
+	"drawtype": "json",
+	"randomizeRotations": true,
+	"randomDrawOffset": true,
+	"randomizeAxes": "xz",
+	"textures": {
+		"material": {
+			"base": "magic:block/leycrystal/bright-{aspect}1"
+		},
+		"material-top": {
+			"base": "magic:block/leycrystal/bright-{aspect}2"
+		}
+	},
+	"blockmaterial": "Stone",
+	"vertexFlags": {
+		"glowLevel": 150
+	},
+	"lightHsvByType": {
+		"leycluster-small1-fire": [
+			4,
+			7,
+			7
+		],
+		"leycluster-small1-water": [
+			41,
+			6,
+			7
+		],
+		"leycluster-small1-earth": [
+			6,
+			4,
+			7
+		],
+		"leycluster-small1-air": [
+			36,
+			2,
+			7
+		],
+		"leycluster-small1-frost": [
+			34,
+			5,
+			7
+		],
+		"leycluster-small1-life": [
+			20,
+			6,
+			7
+		],
+		"leycluster-small1-light": [
+			9,
+			4,
+			7
+		],
+		"leycluster-small1-shadow": [
+			49,
+			6,
+			7
+		]
+	},
+	"lightAbsorption": 0,
+	"replaceable": 400,
+	"resistance": 1.5,
+	"sidesolid": {
+		"all": false
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"sideao": {
+		"all": false
+	},
+	"collisionbox": null,
+	"selectionbox": {
+		"x1": 0.25,
+		"y1": 0,
+		"z1": 0.25,
+		"x2": 0.75,
+		"y2": 0.45,
+		"z2": 0.75
+	},
+	"drops": [
+		{
+			"type": "item",
+			"code": "leyshard-{aspect}",
+			"quantity": {
+				"avg": 1.6,
+				"var": 0.6
+			}
+		}
+	],
+	"sounds": {
+		"walk": "game:walk/stone",
+		"byTool": {
+			"Pickaxe": {
+				"hit": "game:block/rock-hit-pickaxe",
+				"break": "game:block/rock-break-pickaxe"
+			}
+		}
+	},
+	"guiTransform": {
+		"rotation": {
+			"x": -46,
+			"y": -89,
+			"z": -44
+		},
+		"origin": {
+			"x": 0.5,
+			"y": 0.35,
+			"z": 0.5
+		},
+		"scale": 1.44
+	}
+}

@@ -1,0 +1,47 @@
+[
+	{
+		"ingredientPattern": "C",
+		"width": 1,
+		"height": 1,
+		"ingredients": {
+			"C": {
+				"type": "item",
+				"code": "smoothterrain:soilclump-*",
+				"name": "fertility",
+				"quantity": 8,
+				"allowedVariants": [
+					"verylow",
+					"low",
+					"medium"
+				]
+			}
+		},
+		"output": {
+			"type": "block",
+			"code": "game:soil-{fertility}-none",
+			"quantity": 1
+		}
+	},
+	{
+		"ingredientPattern": "S",
+		"width": 1,
+		"height": 1,
+		"ingredients": {
+			"S": {
+				"type": "block",
+				"code": "game:soil-*-none",
+				"name": "fertility",
+				"allowedVariants": [
+					"verylow",
+					"low",
+					"medium"
+				]
+			}
+		},
+		"output": {
+			"type": "item",
+			"code": "smoothterrain:soilclump-{fertility}",
+			"quantity": 8
+		}
+	}
+]

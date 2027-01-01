@@ -1,0 +1,183 @@
+{
+	code: "riverford",
+	// BlockWaterfall and BlockWaterflowing merely contain some extra code for particle spawning, BlockWater contains code for extra checks on ambient sounds
+	classByType: {
+		"riverford-d-*": "BlockWaterfall",
+		"riverford-still-*": "RiverCurrents.BlockRiverStill",
+		"*": "RiverCurrents.BlockRiverWater",
+	},
+	behaviors:
+	[
+		{
+			name: "FiniteSpreadingLiquid",
+			properties:
+			{
+				spreadDelay: 75,
+				liquidCollisionSound: "sizzle",
+				sourceReplacementCode: "rock-obsidian",
+				flowingReplacementCode: "rock-basalt",
+				collidesWith: "lava"
+			}
+		}
+	],
+	attributes: {
+		smothersFire: true,
+		// Marks this block as river water: the RiverCurrents Harmony patch keeps its current instead of letting it go still.
+		riverCurrent: true,
+		// Ford: half-height water over a raised bed, where a river can be waded. Holds its level while fed (RiverCurrents.Ford).
+		riverFord: true,
+		fordLevel: 4,
+		// Speed tier for freezing (RiverCurrents.IceModel): rapids never freeze, slower water freezes sooner. The still variant of riverslow is the "still" tier.
+		riverTier: "calm",
+		// Spawn surface splash particles on full (height 7) blocks. Off for calm rivers: thousands of river blocks would each spawn them.
+		surfaceParticles: false,
+		iceBlockCode: "game:lakeice",
+		// Water wheels read this (BEBehaviorMPWaterWheel.getFlowSpeed); without it they see 0 and never turn.
+		flowSpeed: 1,
+		// Calm current: 0.0007 per axis drifts about 0.7 blocks/s (vanilla water's 0.0015 measured ~1.75 blocks/s in a river).
+		pushVectorByType: {
+			"riverford-n-*": { x: 0, y: 0, z: -0.0007 },
+			"riverford-ne-*": { x: 0.0007, y: 0, z: -0.0007 },
+			"riverford-e-*": { x: 0.0007, y: 0, z: 0 },
+			"riverford-se-*": { x: 0.0007, y: 0, z: 0.0007 },
+			"riverford-s-*": { x: 0, y: 0, z: 0.0007 },
+			"riverford-sw-*": { x: -0.0007, y: 0, z: 0.0007 },
+			"riverford-w-*": { x: -0.0007, y: 0, z: 0 },
+			"riverford-nw-*": { x: -0.0007, y: 0, z: -0.0007 },
+			"riverford-d-*": { x: 0, y: -0.003, z: 0 },
+		},
+		waterTightContainerProps: {
+			containable: true,
+			itemsPerLitre: 0.001,
+			whenFilled: { stack: { type: "item", code: "game:waterportion" } }
+		}
+	},
+	shape: { base: "game:block/basic/cube" },
+	variantgroups: [
+		{ code: "flow", states: ["n", "ne", "e", "se", "s", "sw", "w", "nw", "d", "still"] },
+		{ code: "height", states: ["1", "2", "3", "4", "5", "6", "7"] },
+	],
+	drawtype: "liquid",
+	renderpass: "liquid",
+	matterstate: "liquid",
+	blockmaterial: "water",
+	faceCullMode: "liquid",
+	liquidCode: "water",
+	snowCoverage: false,
+	materialdensity: 1000,
+	creativeinventory: { "general": ["*-n-4","*-e-4","*-s-4","*-w-4","*-ne-4","*-se-4","*-sw-4","*-nw-4"], "terrain": ["*-n-4","*-e-4","*-s-4","*-w-4","*-ne-4","*-se-4","*-sw-4","*-nw-4"] },
+	replaceable: 9500,
+	lightAbsorption: 1,
+	climateColorMap: "climateWaterTint",
+	drops: [],
+	liquidLevelByType: {
+		"*-1": 1,
+		"*-2": 2,
+		"*-3": 3,
+		"*-4": 4,
+		"*-5": 5,
+		"*-6": 6,
+		"*-7": 7,
+	},
+	textures: {
+		all: { base: "game:block/liquid/water" },
+		specialSecondTexture: { base: "game:block/liquid/water2" }
+	},
+	sidesolid: {
+		all: false
+	},
+	sideopaque: {
+		all: false
+	},
+	collisionbox: null,
+	selectionbox: null,
+	soundsByType: {
+		"riverford-still-*": {
+			place: "game:block/water",
+			inside: "game:walk/water",
+			ambient: "game:environment/waterwaves",
+			ambientBlockCount: 50
+		},
+		"riverford-d-*": { place: "game:block/water", inside: "game:walk/water", ambient: "game:environment/waterfall" },
+		"*": { place: "game:block/water", inside: "game:walk/water", ambient: "game:environment/creek" }
+	},
+	particlePropertiesByType: {
+		"riverford-still-*": [],
+		"riverford-d-*":
+			[
+			{
+				// North side
+				hsvaColor: [{ avg: 110, var: 0 }, { avg: 80, var: 40 }, { avg: 210, var: 30 },  { avg: 150, var: 25 }],
+				opacityEvolve: { transform: "quadratic", factor: -16 },
+				gravityEffect: { avg: 0.5, var: 0 },
+				posOffset: [ { avg: -0.1, var: 0.5 }, { avg: 0.8, var: 0.2 }, { avg: -0.55, var: 0.05 }],
+				velocity: [ { avg: 0, var: 0.1 }, { avg: 0, var: 0 }, { avg: 0, var: 0.1 }],
+				quantity: { avg: 0.2 },
+				lifeLength: { avg: 0.33 },
+				size: { avg: 0.4, var: 0.05 },
+				sizeEvolve: { transform: "linear", factor: 0.7 },
+				particleModel: "Quad"
+			},
+			{
+				// East side
+				hsvaColor: [{ avg: 110, var: 0 }, { avg: 80, var: 40 }, { avg: 210, var: 30 },  { avg: 150, var: 25 }],
+				opacityEvolve: { transform: "quadratic", factor: -16 },
+				gravityEffect: { avg: 0.5, var: 0 },
+				posOffset: [ { avg: 0.55, var: 0.05 }, { avg: 0.8, var: 0.2 }, { avg: 0, var: 0.5 }],
+				velocity: [ { avg: 0, var: 0.1 }, { avg: 0, var: 0 }, { avg: 0, var: 0.1 }],
+				quantity: { avg: 0.2 },
+				lifeLength: { avg: 0.33 },
+				size: { avg: 0.4, var: 0.05 },
+				sizeEvolve: { transform: "linear", factor: 0.7 },
+				particleModel: "Quad"
+			},
+			{
+				// South side
+				hsvaColor: [{ avg: 110, var: 0 }, { avg: 80, var: 40 }, { avg: 210, var: 30 },  { avg: 150, var: 25 }],
+				opacityEvolve: { transform: "quadratic", factor: -16 },
+				gravityEffect: { avg: 0.5, var: 0 },
+				posOffset: [ { avg: 0, var: 0.5 }, { avg: 0.8, var: 0.2 }, { avg: 0.55, var: 0.05 }],
+				velocity: [ { avg: 0, var: 0.1 }, { avg: 0, var: 0 }, { avg: 0, var: 0.1 }],
+				quantity: { avg: 0.2 },
+				lifeLength: { avg: 0.33 },
+				size: { avg: 0.4, var: 0.05 },
+				sizeEvolve: { transform: "linear", factor: 0.7 },
+				particleModel: "Quad"
+			},
+			{
+				// West side
+				hsvaColor: [{ avg: 110, var: 0 }, { avg: 80, var: 40 }, { avg: 210, var: 30 },  { avg: 150, var: 25 }],
+				opacityEvolve: { transform: "quadratic", factor: -16 },
+				gravityEffect: { avg: 0.5, var: 0 },
+				posOffset: [ { avg: -0.55, var: 0.05 }, { avg: 0.8, var: 0.2 }, { avg: 0, var: 0.5 }],
+				velocity: [ { avg: 0, var: 0.1 }, { avg: 0, var: 0 }, { avg: 0, var: 0.1 }],
+				quantity: { avg: 0.2 },
+				lifeLength: { avg: 0.33 },
+				size: { avg: 0.4, var: 0.05 },
+				sizeEvolve: { transform: "linear", factor: 0.7 },
+				particleModel: "Quad"
+			}
+		],
+		"*": [
+			{
+				// Up side
+				hsvaColor: [{ avg: 110, var: 0 }, { avg: 80, var: 40 }, { avg: 210, var: 30 },  { avg: 150, var: 25 }],
+				opacityEvolve: { transform: "quadratic", factor: -16 },
+				gravityEffect: { avg: 0.2, var: 0 },
+				posOffset: [ { avg: 0.5, var: 0.5 }, { avg: 0.7, var: 0.2 }, { avg: 0.5, var: 0.5 }],
+				velocity: [ { avg: 0, var: 0.1 }, { avg: 0, var: 0 }, { avg: 0, var: 0.1 }],
+				quantity: { avg: 1 },
+				lifeLength: { avg: 0.33 },
+				size: { avg: 0.05, var: 0 },
+				sizeEvolve: { transform: "linear", factor: 0.8 },
+				particleModel: "Quad"
+			}
+		]
+	},
+	heldTpIdleAnimation: "holdbothhandslarge", heldRightReadyAnimation: "heldblockready", heldTpUseAnimation: "twohandplaceblock",
+	tpHandTransform: {
+		translation: { x: -1.23, y: -0.91, z: -0.8 },
+		rotation: { x: -2, y: 25, z: -78 },
+		scale: 0.4
+	}
+}

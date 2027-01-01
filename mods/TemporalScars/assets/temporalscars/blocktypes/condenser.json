@@ -1,0 +1,57 @@
+{
+	"code": "condenser",
+	"class": "TemporalScars.BlockCondenser",
+	"entityClass": "TemporalScars.Condenser",
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"temporalscars": [
+			"*"
+		]
+	},
+	"drawtype": "json",
+	"blockmaterial": "Metal",
+	"replaceable": 90,
+	"resistance": 3.5,
+	"lightAbsorption": 0,
+	"sidesolid": {
+		"all": false
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"sideao": {
+		"all": false
+	},
+	"sounds": {
+		"place": "game:block/plate",
+		"break": "game:block/plate",
+		"hit": "game:block/plate",
+		"walk": "game:walk/stone"
+	},
+	"shape": {
+		"base": "temporalscars:block/condenser"
+	},
+	"lightHsv": [
+		21,
+		4,
+		6
+	],
+	"heldTpIdleAnimation": "holdbothhandslarge",
+	"heldRightReadyAnimation": "heldblockready",
+	"heldTpUseAnimation": "twohandplaceblock",
+	"tpHandTransform": {
+		"translation": {
+			"x": -1.23,
+			"y": -0.91,
+			"z": -0.8
+		},
+		"rotation": {
+			"x": -2,
+			"y": 25,
+			"z": -78
+		},
+		"scale": 0.4
+	}
+}

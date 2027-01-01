@@ -1,0 +1,21 @@
+{
+	code: "creature",
+	class: "ItemCreature",
+	maxstacksize: 64,
+	variantgroups: [ { code: "type", states: ["gator", "frog-green", "frog-brown", "frog-golden"] } ],
+	shapeByType: { "*-gator": { base: "entity/gator" }, "*": { base: "entity/frog" } },
+	texturesByType: {
+		"*-gator": { back: { base: "entity/gator/back" }, belly: { base: "entity/gator/belly" }, mouth: { base: "entity/gator/mouth" }, tooth: { base: "entity/gator/tooth" }, eye: { base: "entity/gator/eye" } },
+		"*-green": { skin: { base: "entity/frog/green" }, belly: { base: "entity/frog/belly" }, eye: { base: "entity/frog/eye" } },
+		"*-brown": { skin: { base: "entity/frog/brown" }, belly: { base: "entity/frog/belly" }, eye: { base: "entity/frog/eye" } },
+		"*-golden": { skin: { base: "entity/frog/golden" }, belly: { base: "entity/frog/belly" }, eye: { base: "entity/frog/eye" } }
+	},
+	creativeinventory: { "general": ["*"], "items": ["*"], "creatures": ["*"], "newclimates": ["*"] },
+	materialDensity: 600,
+	guiTransformByType: {
+		"*-gator": { rotate: true, translation: { x: 0, y: 0, z: 0 }, rotation: { x: -7, y: -40, z: -180 }, origin: { x: 0.5, y: 0.25, z: 0.5 }, scale: 0.7 },
+		"*": { rotate: true, translation: { x: 0, y: 2, z: 0 }, rotation: { x: -7, y: -40, z: -180 }, origin: { x: 0.5, y: 0.1, z: 0.5 }, scale: 4.5 }
+	},
+	groundTransform: { origin: { x: 0.5, y: 0, z: 0.5 }, scale: 2 },
+	tpHandTransform: { translation: { x: -0.7, y: -0.2, z: -0.6 }, scale: 0.4 }
+}

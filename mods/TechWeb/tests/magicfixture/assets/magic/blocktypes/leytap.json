@@ -1,0 +1,1 @@
+{ code: "leytap-steel", shape: { base: "game:block/basic/cube" }, blockmaterial: "Metal" }

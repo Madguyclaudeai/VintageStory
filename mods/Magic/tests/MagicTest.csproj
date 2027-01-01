@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Development only, never shipped. Build Magic first. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>MagicTest</AssemblyName>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <VSPath>$(VINTAGE_STORY)</VSPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="VintagestoryAPI"><HintPath>$(VSPath)/VintagestoryAPI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(VSPath)/Lib/0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VSEssentials"><HintPath>$(VSPath)/Mods/VSEssentials.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VSSurvivalMod"><HintPath>$(VSPath)/Mods/VSSurvivalMod.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Magic"><HintPath>../bin/package/Magic.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <Target Name="PackageMod" AfterTargets="Build">
+    <PropertyGroup><PkgDir>$(MSBuildProjectDirectory)/bin/package</PkgDir></PropertyGroup>
+    <RemoveDir Directories="$(PkgDir)" />
+    <Copy SourceFiles="modinfo.json;$(TargetPath)" DestinationFolder="$(PkgDir)" />
+    <ZipDirectory SourceDirectory="$(PkgDir)" DestinationFile="$(MSBuildProjectDirectory)/bin/MagicTest.zip" Overwrite="true" />
+  </Target>
+</Project>

@@ -1,0 +1,15 @@
+{
+  "type": "code",
+  "modid": "stoneage",
+  "name": "Stone Age Expansion",
+  "description": "More to do before you own a copper saw: hide tents and yurts you carry with you, bedrolls, cordage, bark, bone, shell and antler tools, fish hooks, drying racks and canoes.",
+  "authors": ["Ginest"],
+  "version": "0.3.1",
+  "side": "Universal",
+  "requiredOnClient": true,
+  "requiredOnServer": true,
+  "dependencies": {
+    "game": "1.23.0-rc.1",
+    "survival": ""
+  }
+}

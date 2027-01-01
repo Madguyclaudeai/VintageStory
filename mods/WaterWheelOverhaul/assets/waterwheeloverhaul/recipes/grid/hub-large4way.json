@@ -1,0 +1,13 @@
+{
+	ingredientPattern: "_H_,PSP",
+	// Both ingredients use {metal}, so the metals are limited here, for the whole recipe.
+	allowedVariants: { metal: ["iron", "meteoriciron", "steel"] },
+	ingredients: {
+		"H": { type: "item", tags: ["tool-hammer"], isTool: true, toolDurabilityCost: 10 },
+		"S": { type: "item", code: "game:hub-light4way-{metal}" },
+		"P": { type: "item", code: "game:metalplate-{metal}" }
+	},
+	width: 3,
+	height: 2,
+	output: { type: "item", code: "waterwheeloverhaul:hub-large4way-{metal}", quantity: 1 }
+}

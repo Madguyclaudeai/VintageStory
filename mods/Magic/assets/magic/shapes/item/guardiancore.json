@@ -1,0 +1,523 @@
+{
+	"textureWidth": 16,
+	"textureHeight": 16,
+	"textures": {
+		"crystal": "magic:block/leycrystal/bright-light1",
+		"stone": "magic:block/nexusheart/great"
+	},
+	"elements": [
+		{
+			"name": "core",
+			"from": [
+				6,
+				1.5,
+				6
+			],
+			"to": [
+				10,
+				5.5,
+				10
+			],
+			"faces": {
+				"north": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						8,
+						8
+					]
+				},
+				"south": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						8,
+						8
+					]
+				},
+				"east": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						8,
+						8
+					]
+				},
+				"west": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						8,
+						8
+					]
+				},
+				"up": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						8,
+						8
+					]
+				},
+				"down": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						8,
+						8
+					]
+				}
+			},
+			"rotationOrigin": [
+				8,
+				0,
+				8
+			],
+			"rotationY": 45
+		},
+		{
+			"name": "low",
+			"from": [
+				7,
+				0,
+				7
+			],
+			"to": [
+				9,
+				1.5,
+				9
+			],
+			"faces": {
+				"north": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						3.0
+					]
+				},
+				"south": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						3.0
+					]
+				},
+				"east": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						3.0
+					]
+				},
+				"west": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						3.0
+					]
+				},
+				"up": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				},
+				"down": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				}
+			}
+		},
+		{
+			"name": "high",
+			"from": [
+				7,
+				5.5,
+				7
+			],
+			"to": [
+				9,
+				7.5,
+				9
+			],
+			"faces": {
+				"north": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				},
+				"south": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				},
+				"east": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				},
+				"west": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				},
+				"up": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				},
+				"down": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				}
+			}
+		},
+		{
+			"name": "n",
+			"from": [
+				7,
+				2.5,
+				4.2
+			],
+			"to": [
+				9,
+				4.5,
+				6.0
+			],
+			"faces": {
+				"north": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				},
+				"south": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				},
+				"east": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						3.6,
+						4
+					]
+				},
+				"west": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						3.6,
+						4
+					]
+				},
+				"up": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						3.6
+					]
+				},
+				"down": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						3.6
+					]
+				}
+			},
+			"rotationOrigin": [
+				8,
+				0,
+				8
+			],
+			"rotationY": 45
+		},
+		{
+			"name": "s",
+			"from": [
+				7,
+				2.5,
+				10
+			],
+			"to": [
+				9,
+				4.5,
+				11.8
+			],
+			"faces": {
+				"north": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				},
+				"south": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				},
+				"east": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						3.6,
+						4
+					]
+				},
+				"west": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						3.6,
+						4
+					]
+				},
+				"up": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						3.6
+					]
+				},
+				"down": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						3.6
+					]
+				}
+			},
+			"rotationOrigin": [
+				8,
+				0,
+				8
+			],
+			"rotationY": 45
+		},
+		{
+			"name": "e",
+			"from": [
+				10,
+				2.5,
+				7
+			],
+			"to": [
+				11.8,
+				4.5,
+				9
+			],
+			"faces": {
+				"north": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						3.6,
+						4
+					]
+				},
+				"south": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						3.6,
+						4
+					]
+				},
+				"east": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				},
+				"west": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				},
+				"up": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						3.6,
+						4
+					]
+				},
+				"down": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						3.6,
+						4
+					]
+				}
+			},
+			"rotationOrigin": [
+				8,
+				0,
+				8
+			],
+			"rotationY": 45
+		},
+		{
+			"name": "w",
+			"from": [
+				4.2,
+				2.5,
+				7
+			],
+			"to": [
+				6.0,
+				4.5,
+				9
+			],
+			"faces": {
+				"north": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						3.6,
+						4
+					]
+				},
+				"south": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						3.6,
+						4
+					]
+				},
+				"east": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				},
+				"west": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						4,
+						4
+					]
+				},
+				"up": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						3.6,
+						4
+					]
+				},
+				"down": {
+					"texture": "#crystal",
+					"uv": [
+						0,
+						0,
+						3.6,
+						4
+					]
+				}
+			},
+			"rotationOrigin": [
+				8,
+				0,
+				8
+			],
+			"rotationY": 45
+		}
+	]
+}

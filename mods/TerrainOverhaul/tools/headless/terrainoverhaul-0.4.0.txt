@@ -1,0 +1,10 @@
+# Terrain Overhaul 0.4.0 headless checks (Debug Export command inbox)
+as console
+/valley stats
+/valley near 3000
+wait 10
+/valley probe 5
+/valley tour 3000
+wait 120
+/valley stats
+/rivergen stats

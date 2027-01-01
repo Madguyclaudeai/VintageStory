@@ -1,0 +1,26 @@
+{
+	code: "giantmushroom",
+	variantgroups: [ { code: "part", states: ["stem", "cap-red", "cap-brown", "cap-violet", "cap-blue", "gills"] } ],
+	creativeinventory: { "general": ["*"], "flora": ["*"], "newclimates": ["*"] },
+	shape: { base: "game:block/basic/cube" },
+	drawtype: "cube",
+	blockmaterial: "Wood",
+	attributesByType: {
+		"*-stem": { surveyColor: "d6cab0" }, "*-cap-red": { surveyColor: "a22c22" }, "*-cap-brown": { surveyColor: "744c2c" },
+		"*-cap-violet": { surveyColor: "5e4484" }, "*-cap-blue": { surveyColor: "2f6c88" }, "*-gills": { surveyColor: "6fe0cc" }
+	},
+	texturesByType: {
+		"*-stem": { all: { base: "block/ground/mushroomstem*" } },
+		"*-gills": { all: { base: "block/ground/glowgills" } },
+		"*": { all: { base: "block/ground/mushroom{part}" } }
+	},
+	lightHsvByType: { "*-gills": [ 28, 4, 9 ] },
+	vertexFlagsByType: { "*-gills": { glowLevel: 128 } },
+	combustibleProps: { burnTemperature: 500, burnDuration: 8 },
+	materialDensity: 300,
+	replaceable: 400,
+	resistance: 1.2,
+	sounds: { place: "game:block/plant", break: "game:block/plant", hit: "game:block/plant", walk: "game:walk/grass" },
+	heldTpIdleAnimation: "holdbothhandslarge", heldRightReadyAnimation: "heldblockready", heldTpUseAnimation: "twohandplaceblock",
+	tpHandTransform: { translation: { x: -1.23, y: -0.91, z: -0.8 }, rotation: { x: -2, y: 25, z: -78 }, scale: 0.4 }
+}

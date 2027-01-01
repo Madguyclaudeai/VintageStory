@@ -1,0 +1,23 @@
+[
+	{
+		"ingredientPattern": "SSS,RRR,S_S",
+		"ingredients": {"S": {"type": "item", "code": "game:stick"}, "R": {"type": "item", "code": "game:flaxtwine"}},
+		"width": 3,
+		"height": 3,
+		"output": {"type": "block", "code": "foodandcooking:hangingrack-north"}
+	},
+	{
+		"ingredientPattern": "SSS,RRR,S_S",
+		"ingredients": {"S": {"type": "item", "code": "game:stick"}, "R": {"type": "item", "code": "game:cattailtops"}},
+		"width": 3,
+		"height": 3,
+		"output": {"type": "block", "code": "foodandcooking:hangingrack-north"}
+	},
+	{
+		"ingredientPattern": "SSS,RRR,S_S",
+		"ingredients": {"S": {"type": "item", "code": "game:stick"}, "R": {"type": "item", "code": "game:papyrustops"}},
+		"width": 3,
+		"height": 3,
+		"output": {"type": "block", "code": "foodandcooking:hangingrack-north"}
+	}
+]

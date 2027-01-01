@@ -1,0 +1,21 @@
+{
+	"block-riverslow-*": "Slow river water",
+	"block-riverwater-*": "River water",
+	"block-riverrapids-*": "River rapids",
+	"block-riverice-still-*": "Still river ice",
+	"block-riverice-slow-*": "Slow river ice",
+	"block-riverice-calm-*": "River ice",
+	"block-sluicegate-*": "Sluice gate",
+	"block-flume-*": "Flume",
+	"block-riverspring": "River spring",
+	"blockhelp-sluicegate-close": "Close gate",
+	"blockhelp-sluicegate-open": "Open gate",
+	"block-riversaltslow-*": "Slow salt river water",
+	"block-riversalt-*": "Salt river water",
+	"block-riversaltrapids-*": "Salt river rapids",
+	"block-riverpool-*": "Reservoir water",
+	"block-riverford-*": "Ford water",
+	"block-riversink": "River sink (test)",
+	"block-riverflood-*": "Flood water",
+	"block-riverlow-*": "Low river water"
+}

@@ -1,0 +1,9 @@
+# A new world: generates the nearest scar and checks it. Look for [scartest] lines.
+/scar near
+/scartest load
+until everything is generated
+/scartest run
+wait 5
+/time add 20 days
+wait 6
+/scartest later

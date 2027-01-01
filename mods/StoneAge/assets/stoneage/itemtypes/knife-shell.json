@@ -1,0 +1,33 @@
+{
+	// Ready without knapping. Cuts like granite or chert, wears out a little sooner.
+	code: "knife-shell",
+	class: "ItemKnife",
+	tags: ["weapon", "weapon-melee", "tool-knife", "tool-trimming", "tool"],
+	tool: "knife",
+	damagedby: ["blockbreaking", "attacking"],
+	behaviors: [
+		{ name: "GroundStorable", properties: { layout: "WallHalves", wallOffY: 1, ctrlKey: true, selectionBox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.1, z2: 1 }, collisionBox: { x1: 0, y1: 0, z1: 0, x2: 0, y2: 0, z2: 0 } } },
+		{ name: "AnimationAuthoritative" },
+		{ name: "Buffable" }
+	],
+	attributes: {
+		attachableToEntity: { categoryCode: "toolholding" },
+		heldItemPitchFollow: 1,
+		knifeHitBlockAnimation: "knifecut",
+		knifeHitEntityAnimation: "knifestab",
+		rackable: true,
+		toolrackTransform: { translation: { x: -0.3, y: 0.6, z: -0.1 }, rotation: { x: 97, y: 180, z: 3 }, origin: { x: 0.5, y: 0, z: 0.5 }, scale: 1.8 },
+		groundStorageTransform: { translation: { x: 0, y: 0.04, z: -0.104 }, rotation: { x: 26, y: 88, z: -87 }, scale: 1 }
+	},
+	shape: { base: "item/knife-shell" },
+	heldTpHitAnimation: "knifestab",
+	miningspeed: { "plant": 1.1 },
+	attackpower: 0.75,
+	durability: 75,
+	maxstacksize: 1,
+	creativeinventory: { "general": ["*"], "items": ["*"], "tools": ["*"], "stoneage": ["*"] },
+	materialDensity: 600,
+	guiTransform: { rotate: false, translation: { x: 0, y: 0, z: 0 }, rotation: { x: -158, y: 0, z: 48 }, origin: { x: 0.48, y: 0.1, z: 0.5 }, scale: 2.41 },
+	groundTransform: { translation: { x: 0, y: 0, z: 0 }, rotation: { x: -90, y: 0, z: 0 }, origin: { x: 0.5, y: 0.5, z: 0.45 }, scale: 3.6 },
+	tpHandTransform: { translation: { x: -0.84, y: -0.11, z: -0.48 }, rotation: { x: 0, y: 0, z: -15 }, scale: 1 }
+}

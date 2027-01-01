@@ -1,0 +1,9 @@
+{
+	// Cool sea with towering kelp.
+	code: "kelpforest", group: "Earthly", weight: 2,
+	where: { minTemp: -4, maxTemp: 19, minHeight: -100, maxHeight: -5, minSea: 0.8, maxSea: 1 },
+	shape: { type: "shelf", depth: 11, amplitude: 14, scale: 80 },
+	features: [
+		{ type: "weeds", on: "water", perChunk: 7, minDepth: 5, maxDepth: 50, count: [14, 34], spread: 11, height: [6, 30], maxSlope: 12, noiseMin: 0.4, blocks: ["game:aquatic-kelp-section", "game:aquatic-kelp-top"] }
+	]
+}

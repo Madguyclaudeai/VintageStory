@@ -1,0 +1,44 @@
+{
+	code: "bedroll",
+	class: "BlockBed",
+	entityClassByType: { "*-head-*": "Bed" },
+	variantgroups: [
+		{ code: "material", states: ["fur"] },
+		{ code: "part", states: ["head", "feet"] },
+		{ code: "side", states: ["north", "east", "south", "west"] }
+	],
+	attributes: {
+		// Between the hay bed (0.583) and the wooden bed (0.708)
+		sleepEfficiency: 0.6458,
+		handbook: { groupBy: ["bedroll-{material}-*"] },
+		attachableToEntity: { categoryCode: "bedroll", attachedShape: { base: "block/bedroll/inventory" } }
+	},
+	shapeInventory: { base: "block/bedroll/inventory" },
+	shapeByType: {
+		"*-head-north": { base: "block/bedroll/head", rotateY: 90 },
+		"*-head-east": { base: "block/bedroll/head", rotateY: 0 },
+		"*-head-south": { base: "block/bedroll/head", rotateY: 270 },
+		"*-head-west": { base: "block/bedroll/head", rotateY: 180 },
+		"*-feet-north": { base: "block/bedroll/feet", rotateY: 90 },
+		"*-feet-east": { base: "block/bedroll/feet", rotateY: 0 },
+		"*-feet-south": { base: "block/bedroll/feet", rotateY: 270 },
+		"*-feet-west": { base: "block/bedroll/feet", rotateY: 180 }
+	},
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	creativeinventory: { "general": ["*-head-north"], "decorative": ["*-head-north"], "stoneage": ["*-head-north"] },
+	blockmaterial: "Cloth",
+	replaceable: 550,
+	resistance: 0.5,
+	lightAbsorption: 0,
+	maxStackSize: 1,
+	combustibleProps: { burnTemperature: 600, burnDuration: 20 },
+	selectionbox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.2, z2: 1 },
+	collisionbox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.15, z2: 1 },
+	sounds: { place: "game:block/cloth", break: "game:block/cloth", hit: "game:block/cloth", walk: "game:walk/cloth" },
+	materialDensity: 300,
+	heldTpIdleAnimation: "holdunderarm",
+	guiTransform: { rotation: { x: -22, y: -45, z: 0 }, origin: { x: 0.5, y: 0.25, z: 0.5 }, scale: 1.6 },
+	groundTransform: { origin: { x: 0.5, y: 0, z: 0.5 }, scale: 2.5 },
+	tpHandTransform: { translation: { x: -0.9, y: -0.3, z: -0.6 }, rotation: { x: 0, y: 90, z: 0 }, scale: 0.6 }
+}

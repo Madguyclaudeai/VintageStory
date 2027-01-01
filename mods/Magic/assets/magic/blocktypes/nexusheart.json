@@ -1,0 +1,88 @@
+{
+	"code": "nexusheart",
+	"class": "MagicNexusHeart",
+	"variantgroups": [
+		{
+			"code": "tier",
+			"states": [
+				"minor",
+				"major",
+				"great",
+				"overloaded",
+				"restored"
+			]
+		}
+	],
+	"creativeinventory": {
+		"magic": [
+			"*"
+		]
+	},
+	"shape": {
+		"base": "game:block/basic/cube"
+	},
+	"drawtype": "cube",
+	"blockmaterial": "Stone",
+	"textures": {
+		"all": {
+			"base": "magic:block/nexusheart/{tier}"
+		}
+	},
+	"lightHsvByType": {
+		"*-minor": [
+			34,
+			2,
+			14
+		],
+		"*-major": [
+			34,
+			2,
+			17
+		],
+		"*-great": [
+			34,
+			1,
+			20
+		],
+		"*-overloaded": [
+			34,
+			1,
+			23
+		],
+		"*-restored": [
+			9,
+			2,
+			23
+		]
+	},
+	"vertexFlags": {
+		"glowLevel": 230
+	},
+	"replaceable": 10,
+	"resistance": 1000,
+	"requiredMiningTier": 100,
+	"blastResistance": 10000,
+	"drops": [],
+	"sounds": {
+		"walk": "game:walk/stone",
+		"byTool": {
+			"Pickaxe": {
+				"hit": "game:block/rock-hit-pickaxe",
+				"break": "game:block/rock-break-pickaxe"
+			}
+		}
+	},
+	"tpHandTransform": {
+		"translation": {
+			"x": -1.23,
+			"y": -0.91,
+			"z": -0.8
+		},
+		"rotation": {
+			"x": -2,
+			"y": 25,
+			"z": -78
+		},
+		"scale": 0.4
+	}
+}

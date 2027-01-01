@@ -1,0 +1,16 @@
+{
+	code: "permafrost",
+	creativeinventory: { "general": ["*"], "terrain": ["*"], "newclimates": ["*"] },
+	shape: { base: "game:block/basic/cube" },
+	drawtype: "cube",
+	blockmaterial: "Soil",
+	drops: [ { type: "block", code: "game:soil-low-none", quantity: { avg: 1, var: 0 } } ],
+	attributes: { mapColorCode: "land", preventsDecay: true, surveyColor: "8a949a" },
+	textures: { all: { base: "block/ground/permafrost*" } },
+	replaceable: 400,
+	fertility: 20,
+	resistance: 4,
+	sounds: { place: "game:block/dirt", break: "game:block/dirt", hit: "game:block/dirt", walk: "game:walk/stone" },
+	heldTpIdleAnimation: "holdbothhandslarge", heldRightReadyAnimation: "heldblockready", heldTpUseAnimation: "twohandplaceblock",
+	tpHandTransform: { translation: { x: -1.23, y: -0.91, z: -0.8 }, rotation: { x: -2, y: 25, z: -78 }, scale: 0.4 }
+}

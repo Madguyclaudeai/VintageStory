@@ -1,0 +1,9 @@
+// The game's large bellows blow into forges and into this mod's furnaces, but do nothing for a bloomery. That is added
+// here. The game asks for 24 leather, 24 planks and 12 nails; here it is about a third of the leather and planks and
+// half the nails.
+[
+	{ file: "game:blocktypes/mechanics/bellows-large.json", op: "add", path: "/entityBehaviors/-", value: { name: "SmithingExpansion.PoweredBellows" }, side: "server" },
+	{ file: "game:recipes/grid/mechpowerblocks/mechanicalbellows.json", op: "replace", path: "/0/ingredients/N/quantity", value: 2, side: "server" },
+	{ file: "game:recipes/grid/mechpowerblocks/mechanicalbellows.json", op: "replace", path: "/0/ingredients/L/quantity", value: 3, side: "server" },
+	{ file: "game:recipes/grid/mechpowerblocks/mechanicalbellows.json", op: "replace", path: "/0/ingredients/P/quantity", value: 3, side: "server" }
+]

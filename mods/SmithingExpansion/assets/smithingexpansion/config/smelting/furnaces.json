@@ -1,0 +1,14 @@
+// Vanilla's bloomery takes 20 nuggets for a bloom; the blast furnace gets by with 16.
+[
+	{
+		machine: "blastfurnace", smeltsInto: "game:ironbloom", oreFactor: 0.8,
+		flux: ["game:lime", "game:stone-limestone", "game:stone-chalk", "game:stone-*marble"],
+		output: "smithingexpansion:castiron", outputTemperature: 1100, slag: "smithingexpansion:slag",
+		piecesPerFuel: 1, air: 8
+	},
+	{
+		machine: "fineryforge", input: "smithingexpansion:castiron",
+		output: "game:ironbloom", outputTemperature: 1000,
+		piecesPerFuel: 2, air: 5
+	}
+]

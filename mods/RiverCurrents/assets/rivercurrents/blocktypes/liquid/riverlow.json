@@ -1,0 +1,66 @@
+{
+	code: "riverlow",
+	// Seasonal low water (RiverCurrents.SeasonalRivers): edge shallows and fords drop to a thin layer in late summer and
+	// come back after. River water can't spread into it (replaceable below 5000), so the river leaves it alone.
+	class: "BlockWaterflowing",
+	attributes: {
+		smothersFire: true,
+		riverSeasonal: true,
+		pushVectorByType: {
+			"*-n": { x: 0, y: 0, z: -0.0003 },
+			"*-ne": { x: 0.0003, y: 0, z: -0.0003 },
+			"*-e": { x: 0.0003, y: 0, z: 0 },
+			"*-se": { x: 0.0003, y: 0, z: 0.0003 },
+			"*-s": { x: 0, y: 0, z: 0.0003 },
+			"*-sw": { x: -0.0003, y: 0, z: 0.0003 },
+			"*-w": { x: -0.0003, y: 0, z: 0 },
+			"*-nw": { x: -0.0003, y: 0, z: -0.0003 },
+		},
+		waterTightContainerProps: {
+			containable: true,
+			itemsPerLitre: 0.001,
+			whenFilled: { stack: { type: "item", code: "game:waterportion" } }
+		}
+	},
+	variantgroups: [
+		{ code: "kind", states: ["river", "ford"] },
+		{ code: "flow", states: ["n", "ne", "e", "se", "s", "sw", "w", "nw", "still"] },
+	],
+	liquidCode: "riverlow",
+	replaceable: 4900,
+	liquidLevel: 2,
+	// BlockWaterflowing needs one particle entry (it sets SwimOnLiquid on the first); quiet, like still water.
+	particleProperties: [
+		{
+			hsvaColor: [{ avg: 110, var: 0 }, { avg: 80, var: 40 }, { avg: 210, var: 30 }, { avg: 150, var: 25 }],
+			opacityEvolve: { transform: "quadratic", factor: -16 },
+			gravityEffect: { avg: 0.2, var: 0 },
+			posOffset: [ { avg: 0.5, var: 0.5 }, { avg: 0.7, var: 0.2 }, { avg: 0.5, var: 0.5 }],
+			velocity: [ { avg: 0, var: 0.1 }, { avg: 0, var: 0 }, { avg: 0, var: 0.1 }],
+			quantity: { avg: 0.05 },
+			lifeLength: { avg: 0.33 },
+			size: { avg: 0.05, var: 0 },
+			sizeEvolve: { transform: "linear", factor: 0.8 },
+			particleModel: "Quad"
+		}
+	],
+	drawtype: "liquid",
+	renderpass: "liquid",
+	matterstate: "liquid",
+	blockmaterial: "water",
+	faceCullMode: "liquid",
+	snowCoverage: false,
+	materialdensity: 1000,
+	lightAbsorption: 1,
+	climateColorMap: "climateWaterTint",
+	drops: [],
+	textures: {
+		all: { base: "game:block/liquid/water" },
+		specialSecondTexture: { base: "game:block/liquid/water2" }
+	},
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	collisionbox: null,
+	selectionbox: null,
+	sounds: { place: "game:block/water", inside: "game:walk/water", ambient: "game:environment/creek" },
+}

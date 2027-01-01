@@ -1,0 +1,22 @@
+{
+	// Wooded wetland: bald cypress standing in dark water, deep shade. Gators lie among the logs.
+	code: "swamp", group: "Earthly", weight: 1.6,
+	where: { minTemp: 11, maxTemp: 40, minRain: 0.55, minHeight: -8, maxHeight: 22, maxRelief: 16 },
+	maps: { rain: 0.85, forest: 0.45, shrubs: 0.4 },
+	shape: { type: "wetland", scale: 60, waterShare: 0.62, depth: 2.6, press: 14 },
+	ground: [
+		{ on: "water", layers: ["newclimates:mud*3"] },
+		{ on: "land", layers: ["newclimates:mud*2", "game:peat-none*1"], noiseMax: 0.42, clear: false },
+		{ on: "land", layers: ["game:soil-medium-sparse*1", "newclimates:mud*2"], clear: false }
+	],
+	features: [
+		{ type: "trees", on: "coast", perChunk: 16, minDepth: 1, maxDepth: 3, radius: [0.7, 1.25], chance: 0.5, trees: ["game:baldcypressswamp", "game:baldcypress"] },
+		{ type: "deadtree", on: "coast", perChunk: 0.7, minDepth: 1, maxDepth: 3, radius: [0.5, 0.9], height: [6, 11], blocks: ["newclimates:deadlog-ud", "newclimates:deadlog-ns", "newclimates:deadlog-we"] },
+		{ type: "fallenlog", on: "coast", perChunk: 0.8, minDepth: 1, maxDepth: 1, radius: [0.5, 0.9], height: [4, 7], blocks: ["game:log-placed-baldcypress-ud", "game:log-placed-baldcypress-ns", "game:log-placed-baldcypress-we"] },
+		{ type: "patch", on: "any", perChunk: 0.2, radius: [1.5, 3], height: [2, 2], blocks: ["newclimates:bogiron"] },
+		{ type: "plants", on: "water", perChunk: 5, count: [5, 14], spread: 6, minDepth: 1, maxDepth: 3, blocks: ["game:waterlily"] },
+		{ type: "plants", on: "land", perChunk: 6, count: [6, 16], spread: 6, blocks: ["game:fern-cinnamonfern", "game:fern-eaglefern", "game:tallfern"] },
+		{ type: "plants", on: "coast", perChunk: 2, count: [8, 20], spread: 7, minDepth: 1, maxDepth: 1, blocks: ["game:tallplant-brownsedge-land-normal-free"] }
+	],
+	atmosphere: { fog: 0.010, fogColor: [0.52, 0.60, 0.48], fogColorWeight: 0.45, brightness: 0.88, lightColor: [0.86, 0.95, 0.82] }
+}

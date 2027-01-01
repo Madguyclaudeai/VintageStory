@@ -1,0 +1,91 @@
+# River Currents 0.8.0 checks: great rivers, slope speeds, reach map, plus the dam, reservoir and canal regression.
+# Since 0.6.1 the scripted dam and canal checks built their river before the chunks had loaded and reported it empty;
+# builds now refuse until the chunks are in ('ready to build' in the log), and the script waits 60 s for them.
+as console
+/riverseason set normal
+/rivergen survey 12000
+wait 60
+/rivergen agree
+wait 45
+/rivergen agree 100 673257 327462
+wait 40
+/rivertest originspawn 230
+wait 60
+# 1. Canal 3 wide with a one-block step at canal row 8
+/rivertest build calm 48 5
+wait 5
+/rivertest canal 30 16 3 8
+wait 70
+/rivertest report
+# 2. Reservoir behind a 2-high dam with 4-high banks
+/rivertest build calm 48 5 fresh 4
+wait 15
+/rivertest report
+/rivertest trace on
+/rivertest dam 30 2
+wait 8
+/rivertest report
+/rivertest why 20 0 0
+/rivertest why 20 0 3
+/rivertest why 30 0 3
+wait 8
+/rivertest report
+/rivertest why 20 0 0
+/rivertest why 20 0 3
+/rivertest why 30 0 3
+wait 8
+/rivertest report
+/rivertest why 20 0 0
+/rivertest why 20 0 3
+/rivertest why 30 0 3
+wait 8
+/rivertest report
+/rivertest why 20 0 0
+/rivertest why 20 0 3
+/rivertest why 30 0 3
+wait 8
+/rivertest report
+/rivertest why 20 0 0
+/rivertest why 20 0 3
+/rivertest why 30 0 3
+wait 8
+/rivertest report
+/rivertest why 20 0 0
+/rivertest why 20 0 3
+/rivertest why 30 0 3
+wait 8
+/rivertest report
+/rivertest why 20 0 0
+/rivertest why 20 0 3
+/rivertest why 30 0 3
+wait 8
+/rivertest report
+/rivertest why 20 0 0
+/rivertest why 20 0 3
+/rivertest why 30 0 3
+wait 8
+/rivertest report
+/rivertest why 20 0 0
+/rivertest why 20 0 3
+/rivertest why 30 0 3
+wait 40
+/rivertest report
+# 3. Remove the dam: the reservoir should drain back to the river
+/rivertest undam 30
+wait 20
+/rivertest report
+/rivertest why 20 0 2
+wait 40
+/rivertest report
+wait 60
+/rivertest report
+/rivertest why 20 0 1
+/rivertest trace off
+/rivergen test 3000
+wait 30
+/rivergen pools 3000
+wait 40
+/riverseason test 3000
+wait 40
+/riverseason stats
+/rivergen stats

@@ -1,0 +1,56 @@
+{
+	"code": "rustedrelic",
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"items": [
+			"*"
+		],
+		"temporalscars": [
+			"*"
+		]
+	},
+	"shape": {
+		"base": "temporalscars:item/rustedrelic"
+	},
+	"maxstacksize": 32,
+	"attributes": {
+		"displaycaseable": true,
+		"shelvable": true
+	},
+	"guiTransform": {
+		"rotation": {
+			"x": -22,
+			"y": -45,
+			"z": 0
+		},
+		"origin": {
+			"x": 0.5,
+			"y": 0.3,
+			"z": 0.5
+		},
+		"scale": 2.2
+	},
+	"groundTransform": {
+		"origin": {
+			"x": 0.5,
+			"y": 0,
+			"z": 0.5
+		},
+		"scale": 3
+	},
+	"tpHandTransform": {
+		"translation": {
+			"x": -0.9,
+			"y": 0,
+			"z": -0.7
+		},
+		"origin": {
+			"x": 0.5,
+			"y": 0.1,
+			"z": 0.5
+		},
+		"scale": 0.6
+	}
+}

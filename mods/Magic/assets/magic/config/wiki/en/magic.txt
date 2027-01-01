@@ -1,0 +1,282 @@
+== magic | Magic
+opens: magic:*
+Leylines of glowing crystal run through the world. Each carries one kind of energy. Where different ones cross, a nexus grows its own landscape. Find them with a pendulum, tap them for energy, brew [potions](magic-potion), design your own spells, and win over the [guardians](magic-creatures).
+
+# Where to find it
+- **Nexus:** Anywhere in new land. Its leylines run out from it. Where they cross the lines of other nexuses, more minor ones grow, at least {magic:nexus-apart} blocks from any other. Kinds: Minor nexus, Major nexus, Great nexus, Overloaded nexus.
+- **Glowing plant:** On the ground above a strong leyline, fewer the further from it.
+
+# What leads to what
+- **Ley shards**: hold one.
+- **Sensing**, after Ley shards: read a leyline with a pendulum.
+- **Nexus**, after Sensing: find one and read it.
+- **Greater nexuses**, after Nexus: read one where three or more lines meet.
+- **Guardians**, after Greater nexuses: bond, dominate or slay one.
+- **Tapping**, after Sensing: place a [ley tap](magic-ley-tap) on a leyline.
+- **Refining**, after Tapping: take [refined crystal](magic-refined-crystal) from a refiner.
+- **Spellcraft**, after Refining: study a refined crystal at a [spell table](magic-spell-table).
+- **Many voices**, after Spellcraft: cast a spell that touches a creature.
+- **Shaping**, after Refining: bend or strengthen a line.
+- **Restoring**, after Shaping and Guardians: repair an [overloaded nexus](magic-landscapes).
+- **Alchemy**, after Ley shards: brew a potion in a [cauldron](magic-cauldron).
+
+# How it works
+- When lines of different energies cross, a nexus grows there with its own landscape, unless another nexus is within {magic:nexus-apart} blocks.
+- When a player hits ley crystal with any tool, nothing breaks.
+- When nobody is near a device, it catches up on the time when someone comes back.
+- When a harmful cone or burst goes out, it passes over players, traders and animals someone raised.
+
+# More pages
+[Energies (Magic)](magic-energies), [Ley shard](magic-ley-shard), [Glowpetal](magic-glowpetal), [Ley pendulum](magic-ley-pendulum), [Ley lamp](magic-ley-lamp), [Ley tap](magic-ley-tap), [Ley conduit](magic-ley-conduit), [Ley refiner](magic-ley-refiner), [Refined crystal](magic-refined-crystal), [Ley ward](magic-ley-ward), [Spell table](magic-spell-table), [Focus](magic-focus), [Guardian focus](magic-guardian-focus), [Cauldron](magic-cauldron), [Potion](magic-potion), [Glass vial](magic-glass-vial), [Ley shaper](magic-ley-shaper), [Creatures (Magic)](magic-creatures), [Landscapes (Magic)](magic-landscapes).
+
+== magic-energies | Energies (Magic)
+opens: magic:*
+# Fire
+- **Cast at others:** Burns a creature, or lights a firepit, torch or forge.
+- **Mantle on yourself:** Warms and dries you, sets alight whoever strikes you up close.
+- **Potion:** Hearth: warm, dry, safer from fire.
+- **Creature:** Ember [golem](magic-creatures).
+- **Spell cost:** {magic:cost-fire}.
+
+# Water
+- **Cast at others:** Puts out fires, waters farmland.
+- **Mantle on yourself:** Puts out flames on you, waters the farmland around you.
+- **Potion:** Gill: breathe under water.
+- **Creature:** Tide stag.
+- **Spell cost:** {magic:cost-water}.
+
+# Earth
+- **Cast at others:** Strikes hard and slows for a moment.
+- **Mantle on yourself:** Stone skin takes part of every blow.
+- **Potion:** Stone: blows hurt less.
+- **Creature:** Earth golem.
+- **Spell cost:** {magic:cost-earth}.
+
+# Air
+- **Cast at others:** Throws a creature back.
+- **Mantle on yourself:** Run faster, jump higher, land softer.
+- **Potion:** Feather: the same as the mantle.
+- **Creature:** Wind wisp.
+- **Spell cost:** {magic:cost-air}.
+
+# Frost
+- **Cast at others:** Freezes and slows.
+- **Mantle on yourself:** Slows whoever strikes you up close.
+- **Potion:** Stillness: hunger slows.
+- **Creature:** Rime stag.
+- **Spell cost:** {magic:cost-frost}.
+
+# Life
+- **Cast at others:** Heals a creature or player.
+- **Mantle on yourself:** Heals you.
+- **Potion:** Mending: wounds close slowly.
+- **Creature:** Verdant stag.
+- **Spell cost:** {magic:cost-life}.
+
+# Light
+- **Cast at others:** Leaves a light, sears drifters and their kind.
+- **Mantle on yourself:** Leaves a light above you.
+- **Potion:** Owl: see in the dark.
+- **Creature:** Dawn wisp.
+- **Spell cost:** {magic:cost-light}.
+
+# Shadow
+- **Cast at others:** Drains a creature, gives you half.
+- **Mantle on yourself:** Creatures notice you later.
+- **Potion:** Dusk: the same as the mantle.
+- **Creature:** Dusk wisp.
+- **Spell cost:** {magic:cost-shadow}.
+
+== magic-ley-shard | Ley shard
+things: magic:leyshard-*
+inside: yes
+Raw magic. Used in almost every recipe.
+**Where you get it:** Crystal growths on leylines, or dropped by [nexus](magic) creatures.
+
+== magic-glowpetal | Glowpetal
+things: magic:glowpetal-*
+inside: yes
+Changes a [potion](magic-potion): amber stronger, aqua lasts twice as long, teal more vials, violet shared, ice works beside another potion.
+**Where you get it:** [Glowing plants](magic) above leylines.
+
+== magic-ley-pendulum | Ley pendulum
+things: magic:pendulum
+inside: yes
+Leans toward the nearest leyline. On a line it shows the way to a [nexus](magic).
+Reaches {magic:pendulum-reach} blocks.
+
+# How it works
+- When a player holds a pendulum still, it leans toward the nearest line and says how far, unless no line is within {magic:pendulum-reach} blocks.
+
+== magic-ley-lamp | Ley lamp
+things: magic:leylamp-*
+inside: yes
+Light that never burns out.
+
+== magic-ley-tap | Ley tap
+things: magic:leytap-*
+inside: yes
+Draws a steady flow of energy from a line or [nexus](magic).
+**Where you get it:** Craft it, then place it on bare ley crystal.
+Draws: {magic:leytap-* efficiency%}.
+
+# How it works
+- When a tap stands on bare crystal, energy flows through conduits to every device on the network, unless the nexus is overloaded.
+- When devices on a network want more energy than the taps give, they all run slower, none stops.
+- When taps draw more than a calm [guardian](magic-creatures) puts up with, it warns at once, again after {magic:guardian-warns} seconds, and attacks after {magic:guardian-attacks} seconds, unless it is bonded or dominated.
+- When the taps draw less again, the guardian calms down.
+
+== magic-ley-conduit | Ley conduit
+things: magic:leyconduit-*
+inside: yes
+Carries energy from taps to devices.
+Loses {magic:conduit-loss}% per conduit.
+
+== magic-ley-refiner | Ley refiner
+things: magic:refiner
+inside: yes
+Melts shards into [refined crystal](magic-refined-crystal).
+{magic:refine-shards} shards make one crystal for {magic:refine-energy} energy, {magic:refine-other} times more on another kind of energy.
+
+== magic-refined-crystal | Refined crystal
+things: magic:refinedcrystal-*
+inside: yes
+Teaches spell effects, builds stronger things, pleases [guardians](magic-creatures), moves lines.
+**Where you get it:** [Ley refiner](magic-ley-refiner), or dropped by guardians.
+
+# How it works
+- When a player uses a refined crystal on a [spell table](magic-spell-table), the crystal is used up and they learn its effect for good, unless they already know it.
+
+== magic-ley-ward | Ley ward
+things: magic:leyward
+inside: yes
+No drifters, shivers, bowtorn or locusts appear near it.
+{magic:ward-reach} blocks around it, uses {magic:ward-energy} energy per hour.
+
+== magic-spell-table | Spell table
+things: magic:spelltable
+inside: yes
+Design spells, write them on a [focus](magic-focus), learn effects, fill nearby foci.
+Fills foci within {magic:table-reach} blocks, uses {magic:table-energy} energy per hour.
+
+# How it works
+- When a player uses a [refined crystal](magic-refined-crystal) on a spell table, the crystal is used up and they learn its effect for good, unless they already know it.
+
+== magic-focus | Focus
+things: magic:focus-copper-*, magic:focus-tinbronze-*, magic:focus-bismuthbronze-*, magic:focus-blackbronze-*, magic:focus-iron-*, magic:focus-meteoriciron-*, magic:focus-steel-*
+inside: yes
+Holds spells and the charge to cast them. Spells of its crystal’s kind cost {magic:focus-saves}% less.
+{magic:focus-spells} spells. Charge: {magic:focus-*-fire capacity}. Gains {magic:focus-gain} per hour.
+
+# How it works
+- When a player holds the right mouse button with a focus, it casts the chosen spell after half a second, unless the charge is too low.
+- When a focus is carried, it fills by itself, faster on a leyline or near a [spell table](magic-spell-table) with energy.
+
+== magic-guardian-focus | Guardian focus
+things: magic:focus-guardian-*
+inside: yes
+The strongest [focus](magic-focus). Keeps the spells of the steel one.
+Charge {magic:focus-guardian-* capacity}.
+
+== magic-cauldron | Cauldron
+things: magic:cauldron-*
+inside: yes
+Brews [potions](magic-potion).
+{magic:cauldron-litres} litres of water, {magic:cauldron-shards} shards, {magic:cauldron-hours} hours. Fills {magic:cauldron-vials} vials. Needs a fire, or {magic:cauldron-energy} energy per hour.
+
+== magic-potion | Potion
+things: magic:potion-*
+inside: yes
+Works like the potion in the Energies list. Two kinds in one are each weaker.
+**Where you get it:** [Cauldron](magic-cauldron), into a [glass vial](magic-glass-vial).
+Lasts {magic:potion-minutes} real minutes.
+
+# How it works
+- When a player drinks a potion, it replaces the last one, unless one of them was made with ice [glowpetals](magic-glowpetal).
+
+== magic-glass-vial | Glass vial
+things: magic:vial
+inside: yes
+Holds one [potion](magic-potion).
+
+== magic-ley-shaper | Ley shaper
+things: magic:leyshaper
+inside: yes
+Bends a line, strengthens it, or cuts overgrown crystal.
+Bends {magic:bend-reach} blocks at most, {magic:bend-crystals} crystals per {magic:bend-step} blocks. Strengthening: {magic:boost-crystals} crystals for {magic:boost-energy} more energy per hour.
+
+# How it works
+- When a player takes hold of a line with the shaper and uses it again up to {magic:bend-reach} blocks away, the line moves there and the old one turns to spent crystal, unless the spot is close to the line’s own [nexus](magic) or in land they can’t build on.
+- When a bent line crosses a line of another kind, a new nexus forms, and its landscape spreads over {magic:growth-days} days, unless another nexus is within {magic:nexus-apart} blocks.
+
+== magic-creatures | Creatures (Magic)
+opens: magic:*
+# Golem (fire, earth)
+- **What it looks like:** A walking figure of stone and crystal.
+- **How it acts:** Leaves you alone, hits back when hurt.
+
+# Stag (water, life, frost)
+- **What it looks like:** A glowing stag.
+- **How it acts:** Leaves you alone, runs when hurt.
+
+# Wisp (air, light, shadow)
+- **What it looks like:** A small floating light.
+- **How it acts:** Leaves you alone, runs when hurt.
+
+# Guardian of a major nexus
+- **What it looks like:** A giant golem, stag or wisp of the strongest energy, twice the size.
+- **How it acts:** Half are calm, half hostile. A calm one lets taps draw {magic:guardian-major}% of the [nexus](magic).
+
+# Guardian of a great nexus
+- **What it looks like:** The same.
+- **How it acts:** Half are calm, half hostile. A calm one lets taps draw {magic:guardian-great}%.
+
+# Guardian of the overloaded nexus
+- **What it looks like:** The same.
+- **How it acts:** Always hostile.
+
+# How it works
+- When taps draw more than a calm guardian puts up with, it warns at once, again after {magic:guardian-warns} seconds, and attacks after {magic:guardian-attacks} seconds, unless it is bonded or dominated.
+- When a player offers a calm guardian a [refined crystal](magic-refined-crystal) of the nexus’s energies, it puts up with {magic:guardian-offering}% more for good, and the player’s foci fill faster for {magic:guardian-blessing} minutes, unless it is angry.
+- When a player has given {magic:guardian-offerings} offerings and offers one more while sneaking, the guardian is bonded to them and their group.
+- When a hostile guardian is below {magic:dominate-below}% of its health and gets {magic:dominate-major} refined shadow crystals ({magic:dominate-great} at a great nexus, {magic:dominate-overloaded} at an overloaded one), it is dominated and serves the player and their group.
+- When a guardian is bonded or dominated, it sets no limit on taps and fights drifters and their kind.
+- When a guardian is killed, it drops its core and the nexus has no limit and no protector.
+- When {magic:guardian-days} days pass without a tap at a nexus whose guardian was killed, a new guardian comes.
+
+== magic-landscapes | Landscapes (Magic)
+opens: magic:*
+For each one: energies that meet; ground at a minor nexus; landmark.
+
+- **Ash hollow:** Fire and shadow. Crater {magic:height-ashhollow} blocks deep. Shards all over, obsidian.
+- **Aurora spire:** Frost and light. Mound {magic:height-auroraspire} blocks high. Tall spire, crystal of both kinds.
+- **Black ice:** Frost and shadow. Flat. Shards all over, glacier ice.
+- **Black pool:** Water and shadow. Basin {magic:height-blackpool} blocks deep, water. Shards all over, obsidian.
+- **Cinderfrost spire:** Fire and frost. Mound {magic:height-cinderfrost} blocks high. Tall spire, obsidian.
+- **Drifting garden:** Air and life. Crater {magic:height-driftinggarden} blocks deep. Floating rocks, glowing soil.
+- **Eclipse ring:** Light and shadow. Flat. Standing ring, crystal of both kinds.
+- **Ember grove:** Fire and life. Mound {magic:height-embergrove} blocks high. Giant tree, basalt.
+- **Floating rocks:** Earth and air. Crater {magic:height-floatingrocks} blocks deep. Floating rocks, granite.
+- **Frozen stones:** Earth and frost. Flat. Ring of standing stones, glacier ice.
+- **Geyser field:** Fire and water. Basin {magic:height-geysers} blocks deep, boiling water. Ring of standing stones, basalt.
+- **Glacier spire:** Water and frost. Mound {magic:height-glacierspire} blocks high. Tall spire, glacier ice.
+- **Glowing mire:** Water and earth. Basin {magic:height-mire} blocks deep, water. Ring of standing stones, shale.
+- **Great geode:** Earth and light. Flat. Open geode, granite.
+- **Grove pool:** Water and life. Basin {magic:height-grovepool} blocks deep, water. Giant tree, limestone.
+- **Hail arch:** Air and frost. Flat. Standing ring, glacier ice.
+- **Mirror pool:** Water and light. Basin {magic:height-mirrorpool} blocks deep, water. Hanging crystal over a plinth, white marble.
+- **Nightshade hollow:** Life and shadow. Crater {magic:height-nightshade} blocks deep. Giant tree, slate.
+- **Overloaded nexus:** All eight. Crater {magic:height-overloaded} blocks deep. A broken spire and overgrown crystal everywhere.
+- **Prism:** Air and light. Flat. Hanging crystal over a plinth, white marble.
+- **Root crown:** Earth and life. Mound {magic:height-rootcrown} blocks high. Giant tree, granite.
+- **Storm eye:** Water and air. Basin {magic:height-stormeye} blocks deep, water. Standing ring, basalt.
+- **Stormglass field:** Fire and air. Flat. Shards all over, stormglass.
+- **Sunken spire:** Earth and shadow. Crater {magic:height-sunkenspire} blocks deep. Tall spire, crystal of both kinds.
+- **Sunlit crown:** Life and light. Mound {magic:height-sunlitcrown} blocks high. Giant tree, white marble.
+- **Sunpyre:** Fire and light. Mound {magic:height-sunpyre} blocks high. Hanging crystal over a plinth, basalt.
+- **Volcano:** Fire and earth. Cone {magic:height-volcano} blocks high, lava. Spikes on the rim, obsidian.
+- **Whispering stones:** Air and shadow. Flat. Ring of standing stones, slate.
+- **Winter bloom:** Frost and life. Flat. Giant tree, glacier ice.
+
+# How it works
+- When the [guardian](magic-creatures) of an overloaded nexus is gone, {magic:repair-cut} overgrown crystals are cut, and the heart has {magic:repair-crystals} refined crystals of each kind, the [nexus](magic) is repaired and can be tapped.

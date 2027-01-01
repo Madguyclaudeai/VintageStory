@@ -1,0 +1,40 @@
+{
+	"code": "spit",
+	"class": "FoodAndCooking.BlockFireCooker",
+	"creativeinventory": {"general": ["*"]},
+	"maxstacksize": 1,
+	"attributes": {
+		"cookJob": "roast",
+		"maxBatches": 6,
+		"cookingContainerSlots": 4,
+		"maxContainerSlotStackSize": 18,
+		"cookingSlotCapacityLitres": 2,
+		"storageType": 1,
+		"maxTemperature": 250,
+		"firepitModel": "Spit",
+		"firepitShape": "block/spit-fire",
+		"firepitShapeFilled": "block/spit-filled",
+		"firepitRotateY": 53,
+		"handbook": {"extraSections": [{"title": "foodandcooking:handbook-spit-title", "text": "foodandcooking:handbook-spit-text"}]}
+	},
+	"shape": {"base": "foodandcooking:block/spit"},
+	"textures": {
+		"wood": {"base": "foodandcooking:item/board"},
+		"rope": {"base": "foodandcooking:item/rope"},
+		"food": {"base": "foodandcooking:item/dish-roastredmeat"},
+		"food2": {"base": "foodandcooking:item/dish-roastredmeat2"}
+	},
+	"blockmaterial": "Wood",
+	"drawtype": "json",
+	"lightAbsorption": 0,
+	"replaceable": 900,
+	"resistance": 0.5,
+	"sidesolid": {"all": false},
+	"sideopaque": {"all": false},
+	"emitSideAo": {"all": false},
+	"collisionSelectionBox": {"x1": 0, "y1": 0, "z1": 0.3, "x2": 1, "y2": 0.2, "z2": 0.7},
+	"combustibleProps": {"burnTemperature": 600, "burnDuration": 12, "requiresContainer": false},
+	"materialDensity": 400,
+	"guiTransform": {"origin": {"x": 0.5, "y": 0.05, "z": 0.5}, "scale": 1.6},
+	"sounds": {"place": "game:block/planks", "hit": "game:block/planks", "break": "game:block/planks"}
+}

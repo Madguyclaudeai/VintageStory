@@ -1,0 +1,13 @@
+{
+	code: "slag",
+	shape: { base: "smithingexpansion:item/slag" },
+	textures: { metal: { base: "smithingexpansion:item/slag" } },
+	creativeinventory: { "general": ["*"], "items": ["*"] },
+	maxstacksize: 64,
+	storageFlags: 5,
+	materialDensity: 2800,
+	behaviors: [{ name: "GroundStorable", properties: { layout: "Quadrants", collisionBox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.125, z2: 1 } } }],
+	guiTransform: { rotation: { x: 149, y: -36, z: 0 }, origin: { x: 0.5, y: 0.05, z: 0.5 }, scale: 2.8 },
+	groundTransform: { origin: { x: 0.5, y: 0, z: 0.5 }, scale: 3 },
+	tpHandTransform: { translation: { x: -0.9, y: -0.1, z: -0.6 }, scale: 0.7 }
+}

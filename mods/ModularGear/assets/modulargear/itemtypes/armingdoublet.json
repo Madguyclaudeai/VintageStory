@@ -1,0 +1,158 @@
+{
+  "code": "armingdoublet",
+  "class": "ModularGearGarment",
+  "maxstacksize": 1,
+  "storageFlags": 128,
+  "heldTpIdleAnimation": "holdunderarm",
+  "variantgroups": [
+    {
+      "code": "metal",
+      "states": [
+        "copper",
+        "tinbronze",
+        "bismuthbronze",
+        "blackbronze",
+        "iron",
+        "meteoriciron",
+        "steel",
+        "gold",
+        "silver"
+      ]
+    }
+  ],
+  "shape": {
+    "base": "game:entity/humanoid/seraph/armor/gambeson/body"
+  },
+  "textures": {
+    "seraph": {
+      "base": "game:block/transparent"
+    },
+    "material": {
+      "base": "game:entity/humanoid/serapharmor/sewn/linen"
+    }
+  },
+  "behaviors": [
+    {
+      "name": "Wearable"
+    }
+  ],
+  "durability": 900,
+  "renderAlphaTest": 0.25,
+  "creativeinventory": {
+    "general": [
+      "*"
+    ],
+    "items": [
+      "*"
+    ],
+    "clothing": [
+      "*"
+    ],
+    "modulargear": [
+      "*"
+    ]
+  },
+  "attributes": {
+    "clothescategory": "armorbody",
+    "visibleDamageEffect": true,
+    "footStepSound": "game:wearable/leather*",
+    "handbook": {
+      "groupBy": [
+        "armingdoublet-*"
+      ]
+    },
+    "attachableToEntity": {
+      "texturePrefixCode": "armingdoublet-{metal}",
+      "categoryCode": "armorbody",
+      "disableElements": [
+        "Waist",
+        "hideupperarm",
+        "hidelowerarm",
+        "mittenfrill-l",
+        "mittenfrill-r",
+        "glovefrill-l",
+        "glovefrill-r",
+        "ShirtFrontTile",
+        "ShirtBackTile",
+        "coatFrontTile",
+        "coatBackTile",
+        "shouldertextureFrontTile",
+        "shouldertextureBackTile"
+      ]
+    },
+    "defaultProtLoss": {
+      "perTierRelativeProtectionLoss": [
+        0.015,
+        0.075
+      ],
+      "perTierFlatDamageReductionLoss": [
+        0.05,
+        0.1
+      ]
+    },
+    "protectionModifiers": {
+      "relativeProtection": 0.7,
+      "flatDamageReduction": 0.7,
+      "protectionTier": 2
+    },
+    "statModifiers": {
+      "walkSpeed": -0.02,
+      "healingeffectivness": -0.05,
+      "hungerrate": 0.03
+    }
+  },
+  "guiTransform": {
+    "translation": {
+      "x": 3,
+      "y": 0,
+      "z": 0
+    },
+    "rotation": {
+      "x": -26,
+      "y": -46,
+      "z": -180
+    },
+    "origin": {
+      "x": 0.5,
+      "y": 1.11,
+      "z": 0.5
+    },
+    "scale": 1.37
+  },
+  "groundTransform": {
+    "translation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 90
+    },
+    "origin": {
+      "x": 0.34,
+      "y": 1.12,
+      "z": 0.5
+    },
+    "scale": 3.1
+  },
+  "tpHandTransform": {
+    "translation": {
+      "x": -1,
+      "y": -1.9,
+      "z": -0.5
+    },
+    "rotation": {
+      "x": 97,
+      "y": -168,
+      "z": 94
+    },
+    "origin": {
+      "x": 0.5,
+      "y": 1.5,
+      "z": 0.5
+    },
+    "scale": 0.67
+  }
+}

@@ -1,0 +1,31 @@
+{
+	"collectibles": [
+		"wiki-plants",
+		"wiki-farming",
+		"wiki-animals",
+		"wiki-tools",
+		"wiki-combat",
+		"wiki-clothing",
+		"wiki-mechanics",
+		"wiki-building",
+		"wiki-furniture",
+		"wiki-ground",
+		"wiki-ores",
+		"wiki-machines",
+		"wiki-materials",
+		"wiki-metal",
+		"wiki-ingredients",
+		"wiki-meals",
+		"wiki-drink",
+		"wiki-liquids",
+		"wiki-ruins",
+		"wiki-flora",
+		"wiki-fauna",
+		"wiki-engineering",
+		"wiki-geology",
+		"wiki-processing",
+		"wiki-food",
+		"wiki-gear",
+		"wiki-construction"
+	]
+}

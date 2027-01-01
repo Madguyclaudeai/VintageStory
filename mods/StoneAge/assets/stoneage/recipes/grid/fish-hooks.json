@@ -1,0 +1,46 @@
+[
+	{
+		ingredientPattern: "KBC",
+		ingredients: {
+			"K": { type: "item", tags: ["tool-knife"], isTool: true },
+			"B": { type: "item", code: "game:bone" },
+			"C": { type: "item", code: "stoneage:cord-*" }
+		},
+		width: 3, height: 1,
+		output: { type: "item", code: "stoneage:fishhook-bone", quantity: 4 }
+	},
+	{
+		ingredientPattern: "KBC",
+		ingredients: {
+			"K": { type: "item", tags: ["tool-knife"], isTool: true },
+			"B": { type: "item", code: "game:antler-{deer}-*" },
+			"C": { type: "item", code: "stoneage:cord-*" }
+		},
+		allowedVariants: { deer: ["whitetail", "redbrocket", "marsh", "water", "caribou", "pudu", "elk", "taruca", "guemal", "chital", "pampas", "fallow", "moose"] },
+		width: 3, height: 1,
+		output: { type: "item", code: "stoneage:fishhook-bone", quantity: 8 }
+	},
+	{
+		ingredientPattern: "KBC",
+		ingredients: {
+			"K": { type: "item", tags: ["tool-knife"], isTool: true },
+			"B": { type: "block", code: "game:seashell-{shell}-*" },
+			"C": { type: "item", code: "stoneage:cord-*" }
+		},
+		allowedVariants: { shell: ["scallop", "sundial", "turritella", "clam", "conch", "volute"] },
+		width: 3, height: 1,
+		output: { type: "item", code: "stoneage:fishhook-shell", quantity: 2 }
+	},
+	{
+		// Same as the base game's bait recipe: the pole itself puts the hook on its line
+		ingredientPattern: "P,B",
+		shapeless: true,
+		ingredients: {
+			"P": { type: "item", code: "game:fishingpole-simple-{type}" },
+			"B": { type: "item", code: "stoneage:fishhook-{hook}" }
+		},
+		allowedVariants: { type: ["wood", "bamboo"], hook: ["bone", "shell"] },
+		width: 1, height: 2,
+		output: { type: "item", code: "game:fishingpole-simple-{type}", quantity: 1 }
+	}
+]

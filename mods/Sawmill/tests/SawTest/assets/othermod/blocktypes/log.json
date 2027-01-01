@@ -1,0 +1,1 @@
+{ code: "log", variantgroups: [ { code: "type", states: ["placed"] }, { code: "wood", states: ["elm"] }, { code: "rotation", states: ["ud"] } ], shape: { base: "game:block/basic/cube" }, drawtype: "cube", blockmaterial: "Wood", textures: { all: { base: "game:block/wood/planks/generic" } } }

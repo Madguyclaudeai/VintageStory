@@ -1,0 +1,4 @@
+[
+  {"activity": "research:learned", "category": "research", "xp": 2, "free": 20, "codeFrom": ["subject", "property"], "whenAny": ["isNew", "narrowed"], "task": "learn", "requiresMods": ["research"]},
+  {"activity": "techweb:unlocked", "category": "research", "xp": 30, "free": 10, "codeFrom": ["node"], "task": "node", "requiresMods": ["techweb"]}
+]

@@ -1,0 +1,147 @@
+// Water Wheel Overhaul: our two wheels, next to the game's own small iron wheel.
+// Built on the game's water wheel classes (BlockWaterwheel + MPWaterWheel), so this is JSON only.
+// Like the game's wheel (1.23), each one starts by fitting two hubs onto a placed horizontal axle:
+//   bronze 3m: two small bronze hubs (see patches/hubs.json)
+//   iron 5m:   two large hubs (itemtypes/hub-large4way.json)
+// Wood, metal and hub looks come from the materials used (materialVariants), as in the game's wheel.
+// Every reference to a game asset is prefixed with "game:", because unprefixed codes resolve to this mod's domain.
+{
+	code: "waterwheel",
+	class: "BlockWaterwheel",
+	entityClass: "Generic",
+	entityBehaviors: [
+		{ name: "Burning" },
+		{ name: "MPWaterWheel", properties: {
+			diameterByType: { "*-5m-*": 5, "*": 3 },
+			// The game's default is 1.5, which only rapid water (flowSpeed 2) passes.
+			// 0.5 lets calm flowing water (flowSpeed 1) turn the wheel too. Its weaker push keeps it slower.
+			requiresMinFlowSpeed: 0.5
+		} },
+		{ name: "RightClickConstructable", properties: {
+			brokenDropsRatio: 1,
+			stagesByType: {
+				// Bronze: the game's build, but any wood will do.
+				"waterwheel-bronze-3m-*": [
+					{ addElements: [ "MainOrigin/ORIGIN2Hubs" ] },
+					{ requireStacks: [ { type: "block", name: "waterwheelbuilding-ingredient-supportbeams", code: "game:supportbeam-*", quantity: 16, storeWildCard: "wood" } ], addElements: ["MainOrigin/ORIGIN3Spokes"] },
+					{ requireStacks: [ { type: "item", code: "game:plank-{wood}", quantity: 48 }, { type: "item", code: "game:resin", quantity: 4 } ], addElements: ["MainOrigin/ORIGIN4Rims"] },
+					{ requireStacks: [ { type: "block", code: "game:supportbeam-{wood}", quantity: 16 }, { type: "item", code: "game:resin", quantity: 4 } ], addElements: ["MainOrigin/ORIGIN5Braces"] },
+					{ requireStacks: [ { type: "item", code: "game:metalnailsandstrips-*", storeWildCard: "metal", quantity: 8 } ], addElements: ["MainOrigin/ORIGIN6NailsStrips"] },
+					{ requireStacks: [ { type: "item", code: "game:plank-{wood}", quantity: 48 }, { type: "item", code: "game:resin", quantity: 4 } ], addElements: ["MainOrigin/ORIGIN7Paddles"] },
+					{ requireStacks: [ ], actionLangCode: "Launch" }
+				],
+				// Iron 5m: the game's quantities times 5/3, rounded. Strong woods only, as for the game's wheel.
+				"waterwheel-iron-5m-*": [
+					{ addElements: [ "MainOrigin/ORIGIN2Hubs" ] },
+					{ requireStacks: [ { type: "block", name: "waterwheelbuilding-ingredient-supportbeams", code: "game:supportbeam-*", allowedVariants: ["oak", "maple", "kapok", "redwood", "ebony", "walnut", "purpleheart"], quantity: 28, storeWildCard: "wood" } ], addElements: ["MainOrigin/ORIGIN3Spokes"] },
+					{ requireStacks: [ { type: "item", code: "game:plank-{wood}", quantity: 80 }, { type: "item", code: "game:resin", quantity: 7 } ], addElements: ["MainOrigin/ORIGIN4Rims"] },
+					{ requireStacks: [ { type: "block", code: "game:supportbeam-{wood}", quantity: 28 }, { type: "item", code: "game:resin", quantity: 7 } ], addElements: ["MainOrigin/ORIGIN5Braces"] },
+					{ requireStacks: [ { type: "item", code: "game:metalnailsandstrips-*", storeWildCard: "metal", quantity: 14 } ], addElements: ["MainOrigin/ORIGIN6NailsStrips"] },
+					{ requireStacks: [ { type: "item", code: "game:plank-{wood}", quantity: 80 }, { type: "item", code: "game:resin", quantity: 7 } ], addElements: ["MainOrigin/ORIGIN7Paddles"] },
+					{ requireStacks: [ ], actionLangCode: "Launch" }
+				]
+			}
+		} }
+	],
+	behaviors: [ { name: "HorizontalOrientable" }, { name: "BlockEntityInteract" } ],
+	collisionSelectionBoxes: [],
+	attributes: {
+		// What the space check and players bump into. Uses the same group names as the wheel's shape.
+		collisionShapeByType: {
+			"*-5m-*": { base: "waterwheeloverhaul:block/waterwheel5m-collision" },
+			"*": { base: "game:block/wood/mechanics/waterwheel3m-collision" }
+		},
+		mechanicalPower: {
+			rotationalInertiaByType: { "*-5m-*": 5, "*": 2 },
+			connectorFlags: "All"
+		},
+		shaftElements: {
+			wood: "MainOrigin/ORIGIN1WoodShaft/Woodshaft/*",
+			metal: "MainOrigin/ORIGIN1WoodShaft/metalshaft/*"
+		},
+		// Same as the game's wheel: looks follow the support beam wood, nail metal, hub metal and axle.
+		materialVariants: {
+			variantGroups: [
+				{ code: "wood", states: ["aged"], loadFromProperties: "game:block/wood" },
+				{ code: "metal", states: ["copper", "cupronickel", "tinbronze", "bismuthbronze", "blackbronze", "iron", "meteoriciron", "steel", "gold", "silver", "brass", "bismuth", "molybdochalkos", "electrum"] },
+				{ code: "shaftmetal", states: ["iron", "meteoriciron", "steel"] }
+			],
+			textures: {
+				wood: { base: "game:block/wood/debarked/{wood}" },
+				shaft: { base: "game:block/wood/debarked/{wood}" },
+				hub: { base: "game:block/metal/sheet-plain/{metal}3" },
+				metal: { base: "game:block/metal/sheet-plain/{metal}3" },
+				metalshaft: { base: "game:block/metal/plate/{shaftmetal}" }
+			}
+		},
+		handbook: { exclude: true }
+	},
+	variantgroups: [
+		{ code: "tier", states: ["bronze", "iron"] },
+		{ code: "size", states: ["3m", "5m"] },
+		{ code: "side", loadFromProperties: "abstract/horizontalorientation" }
+	],
+	allowedVariants: [ "waterwheel-bronze-3m-*", "waterwheel-iron-5m-*" ],
+	// Started from hubs on an axle, like the game's wheel, so not in the creative menu.
+	creativeinventory: {},
+	shapeByType: {
+		// The bronze wheel has its own copy of the game's shape: the mechanical power renderer
+		// keeps one mesh per shape, so sharing the game's path would mix the two wheels up.
+		"*-3m-*": {
+			base: "waterwheeloverhaul:block/waterwheel3m-bronze",
+			rotateYByType: { "*-north": 90, "*-east": 0, "*-south": 270, "*-west": 180 },
+			selectiveElements: ["MainOrigin/ORIGIN2Hubs/*", "MainOrigin/ORIGIN1WoodShaft/Woodshaft/*"]
+		},
+		"*-5m-*": {
+			base: "waterwheeloverhaul:block/waterwheel5m",
+			rotateYByType: { "*-north": 90, "*-east": 0, "*-south": 270, "*-west": 180 },
+			selectiveElements: ["MainOrigin/ORIGIN2Hubs/*", "MainOrigin/ORIGIN1WoodShaft/Woodshaft/*"]
+		}
+	},
+	blockmaterial: "Wood",
+	textures: {
+		wood: { base: "game:block/wood/planks/generic" },
+		shaft: { base: "game:block/wood/planks/generic" },
+		hub: { base: "game:block/metal/sheet-plain/iron2" },
+		metal: { base: "game:block/metal/sheet-plain/iron2" },
+		metalshaft: { base: "game:block/metal/plate/iron" },
+		cloth: { base: "game:block/cloth/linen/normal1" }
+	},
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	combustibleProps: {
+		burnTemperature: 600,
+		burnDuration: 20
+	},
+	rainPermeable: true,
+	drops: [
+		{ type: "block", code: "waterwheeloverhaul:waterwheel-{tier}-{size}-north" }
+	],
+	resistance: 3.5,
+	lightAbsorption: 0,
+	maxStackSize: 4,
+	guiTransformByType: {
+		"*-5m-*": { origin: { x: 0.45, y: 0.5, z: 0.5 }, scale: 1.05 },
+		"*": { origin: { x: 0.45, y: 0.5, z: 0.5 }, scale: 1.74 }
+	},
+	tpHandTransform: {
+		translation: { x: -0.5, y: -0.4, z: -0.4 },
+		rotation: { x: 0, y: -90, z: 0 },
+		scale: 1
+	},
+	groundTransform: {
+		translation: { x: -0.08, y: 0.24, z: 0 },
+		rotation: { x: 0, y: 0, z: 45 },
+		scale: 5
+	},
+	sounds: {
+		"hit": "game:block/planks",
+		"break": "game:block/planks",
+		"place": "game:block/planks",
+		"walk": "game:walk/wood"
+	},
+	heldSounds: {
+		"invpickup": { path: "game:held/ui-inventory/woodheavy/ui-woodheavy*", pitch: { avg: 1.0, var: 0.25 }, volume: { avg: 1.0, var: 0.0 } },
+		"invplace": { path: "game:held/ui-inventory/woodheavy/ui-woodheavy*", pitch: { avg: 1.0, var: 0.25 }, volume: { avg: 1.0, var: 0.0 } }
+	}
+}

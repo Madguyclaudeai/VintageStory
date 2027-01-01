@@ -1,0 +1,16 @@
+{
+	"block-waterwheel-bronze-3m-*": "Small bronze water wheel",
+	"block-waterwheel-iron-5m-*": "Large water wheel",
+
+	"item-hub-large4way-iron": "Large 4-way iron hub",
+	"item-hub-large4way-meteoriciron": "Large 4-way meteoric iron hub",
+	"item-hub-large4way-steel": "Large 4-way steel hub",
+	"item-handbooktitle-hub-large4way-*": "Uses",
+	"item-handbooktext-hub-large4way-*": "Used to start a <a href=\"handbook://craftinginfo-waterwheel\">large water wheel</a>, 5 blocks across. Hold two large hubs and <hk>rightmouse</hk> click a horizontal axle with a clear circle 5 blocks across around it, then follow the tooltips to build the wheel. Made from a small 4-way hub and two metal plates of the same metal.",
+
+	"game:item-hub-light4way-tinbronze": "Small 4-way tin bronze hub",
+	"game:item-hub-light4way-bismuthbronze": "Small 4-way bismuth bronze hub",
+	"game:item-hub-light4way-blackbronze": "Small 4-way black bronze hub",
+
+	"game:craftinginfo-waterwheel-text": "<strong>How to Construct</strong><br>Place a horizontal wooden or metal axle in the world, above or beside flowing water, then hold two hubs and <hk>rightmouse</hk> click the axle to fit them on it. From there, follow the tooltips to build the full wheel around the axle (Block Interaction Help must be on). You will need many support beams, boards, nails and strips, and resin. All support beams and boards must be of the same type of wood.<br><br><strong>Which wheel</strong><br>Two <a href=\"handbooksearch://small 4-way hub\">small 4-way hubs</a> of bronze make a small bronze water wheel, 3 blocks across. Any wood will do.<br>Two small 4-way hubs of iron or better make the small water wheel, 3 blocks across. Only certain stronger wood types will suffice.<br>Two <a href=\"handbooksearch://large 4-way hub\">large 4-way hubs</a> make the large water wheel, 5 blocks across. It reaches more water and needs about 5/3 of the materials, of the stronger woods.<br><br><strong>Where to Place</strong><br>The wheel's paddles must be in flowing water, not still water. Calm streams and rivers turn a wheel slowly; the rapid water found in streams at higher altitudes turns it much harder."
+}

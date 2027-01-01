@@ -1,0 +1,13 @@
+{
+	// Corrupted land. It never spreads, and cleansing salt turns it back bit by bit.
+	code: "blight", group: "Evil", weight: 1.4,
+	where: { minTemp: -8, minHeight: 1, maxHeight: 65, maxRelief: 26, maxSea: 0.12 },
+	maps: { forest: 0, shrubs: 0 },
+	shape: { type: "ridges", keep: 0.5, amplitude: 6, scale: 55, above: 2 },
+	ground: [ { layers: ["newclimates:blightsoil*3"] } ],
+	features: [
+		{ type: "deadtree", perChunk: 1.6, radius: [0.6, 1.4], height: [6, 14], maxSlope: 4, blocks: ["newclimates:blightwood-ud", "newclimates:blightwood-ns", "newclimates:blightwood-we"] },
+		{ type: "plants", perChunk: 7, count: [4, 14], spread: 5, blocks: ["newclimates:blightthorns"] }
+	],
+	atmosphere: { fog: 0.008, fogColor: [0.34, 0.22, 0.34], fogColorWeight: 0.6, brightness: 0.8, lightColor: [0.92, 0.78, 0.92] }
+}

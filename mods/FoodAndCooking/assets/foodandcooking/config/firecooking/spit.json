@@ -1,0 +1,81 @@
+// Only mushrooms that are safe to eat: cooking must not hide a poisonous one.
+[
+	{
+		"code": "meatskewer",
+		"job": "roast",
+		"ingredients": [
+			{"match": ["game:redmeat-raw", "game:bushmeat-raw", "game:poultry-raw"], "quantity": 1},
+			{"match": ["choppedveg", "game:vegetable-*"], "quantity": 1},
+			{"match": ["seasoning-*", "game:salt"], "optional": true}
+		],
+		"output": "dish-meatskewer",
+		"quantity": 2
+	},
+	{
+		"code": "fishskewer",
+		"job": "roast",
+		"ingredients": [
+			{"match": ["game:fish-raw"], "quantity": 1},
+			{"match": ["choppedveg", "game:vegetable-*"], "quantity": 1},
+			{"match": ["seasoning-*", "game:salt"], "optional": true}
+		],
+		"output": "dish-fishskewer",
+		"quantity": 2
+	},
+	{
+		"code": "mushroomskewer",
+		"job": "roast",
+		"ingredients": [
+			{
+				"match": [
+					"game:mushroom-fieldmushroom-normal*",
+					"game:mushroom-almondmushroom-normal*",
+					"game:mushroom-blacktrumpet-normal*",
+					"game:mushroom-chanterelle-normal*",
+					"game:mushroom-commonmorel-normal*",
+					"game:mushroom-greencrackedrussula-normal*",
+					"game:mushroom-indigomilkcap-normal*",
+					"game:mushroom-kingbolete-normal*",
+					"game:mushroom-lobster-normal*",
+					"game:mushroom-paddystraw-normal*",
+					"game:mushroom-puffball-normal*",
+					"game:mushroom-redwinecap-normal*",
+					"game:mushroom-saffronmilkcap-normal*",
+					"game:mushroom-bolete-normal*",
+					"game:mushroom-beardedtooth-normal*",
+					"game:mushroom-chickenofthewoods-normal*",
+					"game:mushroom-dryadsaddle-normal*",
+					"game:mushroom-pinkoyster-normal*",
+					"game:mushroom-whiteoyster-normal*",
+					"game:mushroom-shiitake-normal*"
+				],
+				"quantity": 2
+			},
+			{"match": ["choppedveg", "game:vegetable-*"], "quantity": 1},
+			{"match": ["seasoning-*", "game:salt"], "optional": true}
+		],
+		"output": "dish-mushroomskewer",
+		"quantity": 2
+	},
+	{
+		"code": "fruitskewer",
+		"job": "roast",
+		"ingredients": [{"match": ["game:fruit-*"], "quantity": 3}, {"match": ["game:honeyportion"], "litres": 0.2}],
+		"output": "dish-fruitskewer",
+		"quantity": 2,
+		"seconds": 20
+	},
+	{
+		"forEach": {"meat": ["redmeat", "bushmeat", "poultry"]},
+		"code": "roast{meat}",
+		"job": "roast",
+		"ingredients": [
+			{"match": ["game:{meat}-raw"], "quantity": 3},
+			{"match": ["game:fat", "game:fat-rendered"], "quantity": 1},
+			{"match": ["seasoning-*", "game:salt"], "optional": true}
+		],
+		"output": "dish-roast{meat}",
+		"quantity": 3,
+		"seconds": 60
+	}
+]

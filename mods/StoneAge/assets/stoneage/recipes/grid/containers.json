@@ -1,0 +1,71 @@
+[
+	{
+		ingredientPattern: "BGB,BCB",
+		ingredients: {
+			"B": { type: "item", code: "stoneage:bark-birch" },
+			"G": { type: "item", code: "stoneage:birchtar" },
+			"C": { type: "item", code: "stoneage:cord-*" }
+		},
+		width: 3, height: 2,
+		output: { type: "block", code: "stoneage:earlybucket-birchbark", quantity: 1 }
+	},
+	{
+		ingredientPattern: "BGB,BCB",
+		ingredients: {
+			"B": { type: "item", code: "stoneage:bark-birch" },
+			"G": { type: "item", code: "game:resin" },
+			"C": { type: "item", code: "stoneage:cord-*" }
+		},
+		width: 3, height: 2,
+		output: { type: "block", code: "stoneage:earlybucket-birchbark", quantity: 1 }
+	},
+	{
+		ingredientPattern: "BGB,BCB",
+		ingredients: {
+			"B": { type: "item", code: "stoneage:bark-birch" },
+			"G": { type: "item", code: "game:fat-rendered" },
+			"C": { type: "item", code: "stoneage:cord-*" }
+		},
+		width: 3, height: 2,
+		output: { type: "block", code: "stoneage:earlybucket-birchbark", quantity: 1 }
+	},
+	{
+		ingredientPattern: "BGB,BCB",
+		ingredients: {
+			"B": { type: "item", code: "stoneage:rawhide-dry" },
+			"G": { type: "item", code: "stoneage:birchtar" },
+			"C": { type: "item", code: "stoneage:cord-*" }
+		},
+		width: 3, height: 2,
+		output: { type: "block", code: "stoneage:earlybucket-rawhide", quantity: 1 }
+	},
+	{
+		ingredientPattern: "BGB,BCB",
+		ingredients: {
+			"B": { type: "item", code: "stoneage:rawhide-dry" },
+			"G": { type: "item", code: "game:resin" },
+			"C": { type: "item", code: "stoneage:cord-*" }
+		},
+		width: 3, height: 2,
+		output: { type: "block", code: "stoneage:earlybucket-rawhide", quantity: 1 }
+	},
+	{
+		ingredientPattern: "BGB,BCB",
+		ingredients: {
+			"B": { type: "item", code: "stoneage:rawhide-dry" },
+			"G": { type: "item", code: "game:fat-rendered" },
+			"C": { type: "item", code: "stoneage:cord-*" }
+		},
+		width: 3, height: 2,
+		output: { type: "block", code: "stoneage:earlybucket-rawhide", quantity: 1 }
+	},
+	{
+		ingredientPattern: "B_B,BCB",
+		ingredients: {
+			"B": { type: "item", code: "stoneage:bark-birch" },
+			"C": { type: "item", code: "stoneage:cord-*" }
+		},
+		width: 3, height: 2,
+		output: { type: "item", code: "stoneage:barkbasket", quantity: 1 }
+	}
+]

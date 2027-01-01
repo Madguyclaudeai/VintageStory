@@ -1,0 +1,60 @@
+{
+	"code": "frozencrystals",
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"temporalscars": [
+			"*"
+		]
+	},
+	"drawtype": "json",
+	"sidesolid": {
+		"all": false
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"sideao": {
+		"all": false
+	},
+	"lightAbsorption": 0,
+	"rainPermeable": true,
+	"replaceable": 90,
+	"resistance": 1.5,
+	"renderpass": "Transparent",
+	"blockmaterial": "Stone",
+	"shape": {
+		"base": "temporalscars:block/frozencrystals"
+	},
+	"lightHsv": [
+		25,
+		1,
+		4
+	],
+	"randomizeRotations": true,
+	"drops": [
+		{
+			"type": "item",
+			"code": "temporalscars:frozencrystal",
+			"quantity": {
+				"avg": 1.5,
+				"var": 0.5
+			}
+		}
+	],
+	"collisionSelectionBox": {
+		"x1": 0.25,
+		"y1": 0,
+		"z1": 0.25,
+		"x2": 0.75,
+		"y2": 0.55,
+		"z2": 0.75
+	},
+	"sounds": {
+		"place": "game:block/ceramicplace",
+		"break": "game:block/ceramicbreak",
+		"hit": "game:block/ceramicplace",
+		"walk": "game:walk/stone"
+	}
+}

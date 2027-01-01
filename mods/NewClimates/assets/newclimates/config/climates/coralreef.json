@@ -1,0 +1,10 @@
+{
+	// Warm sea with reef mounds full of colour.
+	code: "coralreef", group: "Earthly", weight: 1,
+	where: { minTemp: 19, minHeight: -100, maxHeight: -4, minSea: 0.8, maxSea: 1 },
+	shape: { type: "shelf", depth: 4, amplitude: 13, scale: 60 },
+	features: [
+		{ type: "boulder", on: "water", perChunk: 1.6, minDepth: 4, maxDepth: 40, radius: [2, 4.5], maxSlope: 12, noiseMin: 0.42, blocks: ["game:reefblock-blue", "game:reefblock-brown", "game:reefblock-green", "game:reefblock-red", "game:reefblock-tan", "game:reefblock-yellow"] },
+		{ type: "coral", on: "water", perChunk: 14, minDepth: 3, maxDepth: 40, count: [5, 14], spread: 6, maxSlope: 12, noiseMin: 0.4, blocks: ["game:coral-brain-blue-1", "game:coral-brain-red-2", "game:coral-brain-yellow-1", "game:coral-brain-tan-3", "game:coral-branched-purple-1", "game:coral-branched-red-2", "game:coral-branched-blue-1", "game:coral-branched-yellow-2"] }
+	]
+}

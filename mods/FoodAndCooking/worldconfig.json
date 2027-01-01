@@ -1,0 +1,6 @@
+{
+	"playStyles": [],
+	"worldConfigAttributes": [
+		{"category": "survivalchallenges", "code": "openFireCooking", "dataType": "bool", "default": "false"}
+	]
+}

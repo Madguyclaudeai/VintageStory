@@ -1,0 +1,11 @@
+{
+  "type": "code",
+  "modid": "cavesoverhaultest",
+  "name": "Caves Overhaul test",
+  "description": "Checks generated caves on a test server. Not for players.",
+  "authors": ["Ginest"],
+  "version": "0.1.0",
+  "side": "Server",
+  "requiredOnClient": false,
+  "dependencies": { "game": "1.22.7", "cavesoverhaul": "" }
+}

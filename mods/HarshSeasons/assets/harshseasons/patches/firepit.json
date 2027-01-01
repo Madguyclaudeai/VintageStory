@@ -1,0 +1,9 @@
+[
+	{
+		// Firepits warm their room a little, and fill it with smoke if there is no chimney.
+		"op": "add",
+		"path": "/entityBehaviors/-",
+		"value": { "name": "HarshSeasons.FirepitFire" },
+		"file": "game:blocktypes/wood/firepit.json"
+	}
+]

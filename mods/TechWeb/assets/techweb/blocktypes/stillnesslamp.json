@@ -1,0 +1,20 @@
+{
+	code: "stillnesslamp",
+	entityClass: "TechWeb.Field",
+	creativeinventory: { "general": ["*"] },
+	attributes: { field: { preserveRadius: 8, spoilRate: 0.5 } },
+	shape: { base: "techweb:block/stillnesslamp" },
+	blockmaterial: "Metal",
+	drawtype: "json",
+	lightHsv: [34, 4, 10],
+	lightAbsorption: 0,
+	replaceable: 100,
+	resistance: 3,
+	maxStackSize: 8,
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	emitSideAo: { all: false },
+	selectionbox: { x1: 0.28, y1: 0, z1: 0.28, x2: 0.72, y2: 0.9, z2: 0.72 },
+	collisionbox: { x1: 0.28, y1: 0, z1: 0.28, x2: 0.72, y2: 0.9, z2: 0.72 },
+	sounds: { place: "game:block/anvil", break: "game:block/anvil", hit: "game:block/anvil", walk: "game:walk/stone" }
+}

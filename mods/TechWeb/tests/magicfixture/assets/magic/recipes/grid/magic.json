@@ -1,0 +1,4 @@
+[
+	{ ingredientPattern: "S", width: 1, height: 1, ingredients: { "S": { type: "item", code: "magic:leyshard-fire" } }, output: { type: "item", code: "magic:focus-guardian-fire" } },
+	{ ingredientPattern: "S", width: 1, height: 1, ingredients: { "S": { type: "item", code: "magic:leyshard-light" } }, output: { type: "block", code: "magic:leytap-steel" } }
+]

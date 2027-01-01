@@ -1,0 +1,31 @@
+{
+	// Wooden channel for carrying water above the ground: off a noria or water screw, over a dip, onto a terrace.
+	code: "aqueduct",
+	class: "Irrigation.BlockChannel",
+	variantgroups: [
+		{ code: "water", states: ["dry", "wet"] },
+		{ code: "conn", states: ["none", "n", "e", "ne", "s", "ns", "es", "nes", "w", "nw", "ew", "new", "sw", "nsw", "esw", "nesw"] }
+	],
+	creativeinventory: { "general": ["aqueduct-dry-ns"], "mechanics": ["aqueduct-dry-ns"] },
+	attributes: {
+		handbook: { groupBy: ["aqueduct-*"] },
+		liquidBarrierOnSides: [1, 1, 1, 1, 1, 1]
+	},
+	shape: { base: "block/aqueduct/{water}-{conn}" },
+	drawtype: "json",
+	blockmaterial: "Wood",
+	textures: {
+		wood: { base: "game:block/wood/planks/generic" },
+		water: { base: "game:block/liquid/water" }
+	},
+	replaceable: 160,
+	resistance: 2,
+	lightAbsorption: 0,
+	sideopaque: { all: false },
+	sidesolid: { all: false },
+	emitSideAo: { all: false },
+	collisionSelectionBoxes: [{ x1: 0, y1: 0.4375, z1: 0, x2: 1, y2: 0.9375, z2: 1 }],
+	combustibleProps: { burnTemperature: 600, burnDuration: 10 },
+	sounds: { place: "game:block/planks", break: "game:block/planks", hit: "game:block/planks", walk: "game:walk/wood" },
+	drops: [{ type: "block", code: "aqueduct-dry-ns", quantity: { avg: 1 } }]
+}

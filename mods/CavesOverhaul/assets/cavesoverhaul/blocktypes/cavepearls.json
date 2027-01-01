@@ -1,0 +1,29 @@
+{
+	// Small round stones rolled smooth under dripping water. Ground to lime, or kept.
+	code: "cavepearls",
+	behaviors: [
+		{ name: "Unstable", properties: { attachedToFaces: ["down"] } },
+		{ name: "RightClickPickup", properties: { sound: "game:sounds/block/loosestone" } }
+	],
+	creativeinventory: { "general": ["*"], "terrain": ["*"] },
+	attributes: { shelvable: true, displaycaseable: true },
+	shape: { base: "block/cavepearls*" },
+	shapeInventory: { base: "block/cavepearls1" },
+	drawtype: "json",
+	textures: { pearl: { base: "block/cavepearl" } },
+	randomizeRotations: true,
+	doNotRenderAtLod2: true,
+	blockmaterial: "Stone",
+	replaceable: 3000,
+	resistance: 0.3,
+	lightAbsorption: 0,
+	sideopaque: { all: false },
+	sidesolid: { all: false },
+	sideao: { all: false },
+	collisionbox: null,
+	selectionbox: { x1: 0.2, y1: 0, z1: 0.2, x2: 0.8, y2: 0.2, z2: 0.8 },
+	grindingProps: { groundStack: { type: "item", code: "game:lime", stacksize: 4 } },
+	guiTransform: { rotation: { x: -30, y: 30, z: 0 }, origin: { x: 0.5, y: 0.1, z: 0.5 }, scale: 2.6 },
+	groundTransform: { origin: { x: 0.5, y: 0, z: 0.5 }, scale: 4 },
+	sounds: { place: "game:block/loosestone", break: "game:block/loosestone", hit: "game:block/loosestone", walk: "game:walk/stone" }
+}

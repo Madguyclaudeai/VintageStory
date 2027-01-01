@@ -1,0 +1,51 @@
+{
+	code: "flue",
+	class: "HarshSeasons.BlockFlue",
+	variantgroups: [
+		{ code: "material", states: ["andesite", "chalk", "chert", "conglomerate", "limestone", "claystone", "granite", "sandstone", "shale", "basalt", "peridotite", "phyllite", "slate", "bauxite", "suevite", "whitemarble", "greenmarble", "redmarble", "kimberlite", "black", "brown", "cream", "gray", "orange", "red", "tan"] }
+	],
+	attributes: {
+		reinforcable: true,
+		handbook: { groupBy: ["flue-*"], extraSections: [{ title: "harshseasons:handbook-heating-title", text: "harshseasons:handbook-heating-text" }] }
+	},
+	creativeinventory: { "general": ["*"], "decorative": ["*"] },
+	shape: { base: "block/flue" },
+	texturesByType: {
+		"*-black": { wall: { base: "game:block/clay/brick/four/running/cream1", overlays: ["game:block/clay/brick/four/running/black1"] } },
+		"*-brown": { wall: { base: "game:block/clay/brick/four/running/cream1", overlays: ["game:block/clay/brick/four/running/brown1"] } },
+		"*-cream": { wall: { base: "game:block/clay/brick/four/running/cream1", overlays: ["game:block/clay/brick/four/running/cream1"] } },
+		"*-gray": { wall: { base: "game:block/clay/brick/four/running/cream1", overlays: ["game:block/clay/brick/four/running/gray1"] } },
+		"*-orange": { wall: { base: "game:block/clay/brick/four/running/cream1", overlays: ["game:block/clay/brick/four/running/orange1"] } },
+		"*-red": { wall: { base: "game:block/clay/brick/four/running/cream1", overlays: ["game:block/clay/brick/four/running/red1"] } },
+		"*-tan": { wall: { base: "game:block/clay/brick/four/running/cream1", overlays: ["game:block/clay/brick/four/running/tan1"] } },
+		"*": { wall: { base: "game:block/stone/cobblestone/{material}1" } }
+	},
+	blockmaterial: "Ceramic",
+	replaceable: 500,
+	resistance: 3.5,
+	sounds: {
+		walk: "game:walk/stone",
+		byTool: {
+			"Pickaxe": { hit: "game:block/rock-hit-pickaxe", break: "game:block/rock-break-pickaxe" }
+		}
+	},
+	lightAbsorption: 1,
+	sidesolid: { all: true, up: false, down: false },
+	sideopaque: { all: false },
+	particleProperties: [
+		{
+			hsvaColor: [{ avg: 0, var: 0 }, { avg: 0, var: 0 }, { avg: 140, var: 20 }, { avg: 220, var: 50 }],
+			opacityEvolve: { transform: "quadratic", factor: -24 },
+			gravityEffect: { avg: 0, var: 0 },
+			posOffset: [ { avg: 0, var: 0.15 }, { avg: 0.5, var: 0 }, { avg: 0, var: 0.15 }],
+			velocity: [ { avg: 0, var: 0.05 }, { avg: 0.4, var: 0.05 }, { avg: 0, var: 0.05 }],
+			quantity: { avg: 0.1 },
+			size: { avg: 0.6, var: 0.08 },
+			sizeEvolve: { transform: "linear", factor: 3 },
+			particleModel: "Quad",
+			lifeLength: { avg: 8 },
+			selfPropelled: true,
+			windAffectednes: 0.7
+		}
+	]
+}

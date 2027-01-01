@@ -1,0 +1,45 @@
+{
+	"code": "stilldrops",
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"temporalscars": [
+			"*"
+		]
+	},
+	"drawtype": "json",
+	"blockmaterial": "Other",
+	"renderpass": "Transparent",
+	"randomDrawOffset": true,
+	"randomizeRotations": true,
+	"sidesolid": {
+		"all": false
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"sideao": {
+		"all": false
+	},
+	"lightAbsorption": 0,
+	"rainPermeable": true,
+	"collisionbox": null,
+	"shape": {
+		"base": "temporalscars:block/stilldrops"
+	},
+	"replaceable": 5000,
+	"resistance": 0.1,
+	"selectionbox": {
+		"x1": 0.1,
+		"y1": 0.1,
+		"z1": 0.1,
+		"x2": 0.9,
+		"y2": 0.9,
+		"z2": 0.9
+	},
+	"sounds": {
+		"break": "game:environment/smallsplash"
+	},
+	"drops": []
+}

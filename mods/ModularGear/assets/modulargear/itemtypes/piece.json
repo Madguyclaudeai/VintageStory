@@ -1,0 +1,234 @@
+{
+  "code": "piece",
+  "class": "ModularGearPiece",
+  "maxstacksize": 1,
+  "storageFlags": 128,
+  "heldTpIdleAnimation": "holdunderarm",
+  "variantgroups": [
+    {
+      "code": "piece",
+      "states": [
+        "helmet",
+        "gorget",
+        "breastplate",
+        "backplate",
+        "pauldron",
+        "rerebrace",
+        "vambrace",
+        "gauntlet",
+        "tassets",
+        "cuisse",
+        "greave",
+        "sabaton",
+        "warhelm",
+        "coat",
+        "sleeve",
+        "legguard"
+      ]
+    },
+    {
+      "code": "construction",
+      "states": [
+        "plate",
+        "brigandine",
+        "scale",
+        "lamellar"
+      ]
+    },
+    {
+      "code": "material",
+      "states": [
+        "wood",
+        "copper",
+        "tinbronze",
+        "bismuthbronze",
+        "blackbronze",
+        "iron",
+        "meteoriciron",
+        "steel",
+        "gold",
+        "silver"
+      ]
+    }
+  ],
+  "skipVariants": [
+    "piece-*-plate-wood"
+  ],
+  "allowedVariants": [
+    "piece-helmet-plate-*",
+    "piece-gorget-plate-*",
+    "piece-breastplate-plate-*",
+    "piece-backplate-plate-*",
+    "piece-pauldron-plate-*",
+    "piece-rerebrace-plate-*",
+    "piece-vambrace-plate-*",
+    "piece-gauntlet-plate-*",
+    "piece-tassets-plate-*",
+    "piece-cuisse-plate-*",
+    "piece-greave-plate-*",
+    "piece-sabaton-plate-*",
+    "piece-warhelm-brigandine-copper",
+    "piece-warhelm-brigandine-tinbronze",
+    "piece-warhelm-brigandine-bismuthbronze",
+    "piece-warhelm-brigandine-blackbronze",
+    "piece-warhelm-brigandine-iron",
+    "piece-warhelm-brigandine-meteoriciron",
+    "piece-warhelm-brigandine-steel",
+    "piece-coat-brigandine-copper",
+    "piece-coat-brigandine-tinbronze",
+    "piece-coat-brigandine-bismuthbronze",
+    "piece-coat-brigandine-blackbronze",
+    "piece-coat-brigandine-iron",
+    "piece-coat-brigandine-meteoriciron",
+    "piece-coat-brigandine-steel",
+    "piece-sleeve-brigandine-copper",
+    "piece-sleeve-brigandine-tinbronze",
+    "piece-sleeve-brigandine-bismuthbronze",
+    "piece-sleeve-brigandine-blackbronze",
+    "piece-sleeve-brigandine-iron",
+    "piece-sleeve-brigandine-meteoriciron",
+    "piece-sleeve-brigandine-steel",
+    "piece-legguard-brigandine-copper",
+    "piece-legguard-brigandine-tinbronze",
+    "piece-legguard-brigandine-bismuthbronze",
+    "piece-legguard-brigandine-blackbronze",
+    "piece-legguard-brigandine-iron",
+    "piece-legguard-brigandine-meteoriciron",
+    "piece-legguard-brigandine-steel",
+    "piece-warhelm-scale-copper",
+    "piece-warhelm-scale-tinbronze",
+    "piece-warhelm-scale-bismuthbronze",
+    "piece-warhelm-scale-blackbronze",
+    "piece-warhelm-scale-iron",
+    "piece-warhelm-scale-meteoriciron",
+    "piece-warhelm-scale-steel",
+    "piece-coat-scale-copper",
+    "piece-coat-scale-tinbronze",
+    "piece-coat-scale-bismuthbronze",
+    "piece-coat-scale-blackbronze",
+    "piece-coat-scale-iron",
+    "piece-coat-scale-meteoriciron",
+    "piece-coat-scale-steel",
+    "piece-sleeve-scale-copper",
+    "piece-sleeve-scale-tinbronze",
+    "piece-sleeve-scale-bismuthbronze",
+    "piece-sleeve-scale-blackbronze",
+    "piece-sleeve-scale-iron",
+    "piece-sleeve-scale-meteoriciron",
+    "piece-sleeve-scale-steel",
+    "piece-legguard-scale-copper",
+    "piece-legguard-scale-tinbronze",
+    "piece-legguard-scale-bismuthbronze",
+    "piece-legguard-scale-blackbronze",
+    "piece-legguard-scale-iron",
+    "piece-legguard-scale-meteoriciron",
+    "piece-legguard-scale-steel",
+    "piece-warhelm-lamellar-wood",
+    "piece-warhelm-lamellar-copper",
+    "piece-warhelm-lamellar-tinbronze",
+    "piece-warhelm-lamellar-bismuthbronze",
+    "piece-warhelm-lamellar-blackbronze",
+    "piece-coat-lamellar-wood",
+    "piece-coat-lamellar-copper",
+    "piece-coat-lamellar-tinbronze",
+    "piece-coat-lamellar-bismuthbronze",
+    "piece-coat-lamellar-blackbronze",
+    "piece-sleeve-lamellar-wood",
+    "piece-sleeve-lamellar-copper",
+    "piece-sleeve-lamellar-tinbronze",
+    "piece-sleeve-lamellar-bismuthbronze",
+    "piece-sleeve-lamellar-blackbronze",
+    "piece-legguard-lamellar-wood",
+    "piece-legguard-lamellar-copper",
+    "piece-legguard-lamellar-tinbronze",
+    "piece-legguard-lamellar-bismuthbronze",
+    "piece-legguard-lamellar-blackbronze"
+  ],
+  "shape": {
+    "base": "game:entity/humanoid/seraph/armor/{construction}/body"
+  },
+  "textures": {
+    "material": {
+      "base": "game:entity/humanoid/serapharmor/{construction}/{material}"
+    }
+  },
+  "durability": 100,
+  "renderAlphaTest": 0.25,
+  "creativeinventory": {
+    "general": [
+      "*"
+    ],
+    "items": [
+      "*"
+    ],
+    "clothing": [
+      "*"
+    ],
+    "modulargear": [
+      "*"
+    ]
+  },
+  "attributes": {
+    "visibleDamageEffect": true,
+    "protectionModifiers": {},
+    "handbook": {
+      "groupBy": [
+        "piece-{piece}-{construction}-*"
+      ]
+    }
+  },
+  "guiTransform": {
+    "translation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "rotation": {
+      "x": -26,
+      "y": -46,
+      "z": -180
+    },
+    "origin": {
+      "x": 0.5,
+      "y": 0.5,
+      "z": 0.5
+    },
+    "scale": 1.3
+  },
+  "groundTransform": {
+    "translation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "origin": {
+      "x": 0.5,
+      "y": 0,
+      "z": 0.5
+    },
+    "scale": 2.5
+  },
+  "tpHandTransform": {
+    "translation": {
+      "x": -0.8,
+      "y": -0.5,
+      "z": -0.5
+    },
+    "rotation": {
+      "x": 18,
+      "y": 169,
+      "z": 30
+    },
+    "origin": {
+      "x": 0.5,
+      "y": 0.5,
+      "z": 0.5
+    },
+    "scale": 0.45
+  }
+}

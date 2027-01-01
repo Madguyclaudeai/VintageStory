@@ -1,0 +1,73 @@
+{
+	"code": "dumpling",
+	"variantgroups": [{"code": "filling", "states": ["meat", "vegetable"]}, {"code": "state", "states": ["raw", "cooked"]}],
+	"maxstacksize": 64,
+	"behaviors": [
+		{
+			"name": "GroundStorable",
+			"properties": {"layout": "Quadrants", "collisionBox": {"x1": 0, "y1": 0, "z1": 0, "x2": 1, "y2": 0.125, "z2": 1}}
+		}
+	],
+	"attributes": {"displaycaseable": true, "shelvable": true, "handbook": {"groupBy": ["dumpling-*"]}},
+	"shape": {"base": "foodandcooking:item/dumplings"},
+	"creativeinventory": {"general": ["*"], "items": ["*"]},
+	"materialDensity": 600,
+	"textures": {"food": {"base": "foodandcooking:item/dumpling-{state}"}},
+	"attributesByType": {
+		"*-meat-*": {
+			"nutritionPropsWhenInMeal": {"satiety": 260, "health": 0, "foodcategory": "Protein"},
+			"foodPerk": {"dish": "dumplings", "variety": 2}
+		},
+		"*-vegetable-*": {
+			"nutritionPropsWhenInMeal": {"satiety": 230, "health": 0, "foodcategory": "Vegetable"},
+			"foodPerk": {"dish": "dumplings", "variety": 3}
+		}
+	},
+	"nutritionPropsByType": {
+		"*-meat-cooked": {"satiety": 210, "health": 0, "foodcategory": "Protein"},
+		"*-vegetable-cooked": {"satiety": 190, "health": 0, "foodcategory": "Vegetable"}
+	},
+	"combustiblePropsByType": {
+		"*-raw": {
+			"meltingPoint": 200,
+			"meltingDuration": 20,
+			"smeltedRatio": 1,
+			"smeltingType": "bake",
+			"smeltedStack": {"type": "item", "code": "dumpling-{filling}-cooked"},
+			"requiresContainer": false
+		}
+	},
+	"transitionablePropsByType": {
+		"*-raw": [
+			{
+				"type": "Perish",
+				"freshHours": {"avg": 48},
+				"transitionHours": {"avg": 24},
+				"transitionedStack": {"type": "item", "code": "game:rot"},
+				"transitionRatio": 1
+			}
+		],
+		"*-cooked": [
+			{
+				"type": "Perish",
+				"freshHours": {"avg": 120},
+				"transitionHours": {"avg": 36},
+				"transitionedStack": {"type": "item", "code": "game:rot"},
+				"transitionRatio": 1
+			}
+		]
+	},
+	"guiTransform": {
+		"translation": {"x": 0, "y": 0, "z": 0},
+		"rotation": {"x": -30, "y": 26, "z": 180},
+		"origin": {"x": 0.5, "y": 0.07, "z": 0.5},
+		"scale": 4.6
+	},
+	"groundTransform": {"origin": {"x": 0.5, "y": 0, "z": 0.5}, "scale": 4},
+	"tpHandTransform": {
+		"translation": {"x": -0.69, "y": -0.16, "z": -0.53},
+		"rotation": {"x": 88, "y": -85, "z": 2},
+		"origin": {"x": 0.5, "y": 0.13, "z": 0.5},
+		"scale": 0.8
+	}
+}

@@ -1,0 +1,19 @@
+// Close-woven linen: half as much makes the same windmill sails.
+{
+	code: "sailcloth",
+	behaviors: [{ name: "GroundStorable", properties: { layout: "Quadrants", ctrlKey: true, collisionBox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.125, z2: 1 } } }],
+	shape: { base: "game:item/resource/cloth" },
+	textures: { color: { base: "game:block/cloth/linen/offset1" } },
+	attributes: {
+		displaycaseable: true,
+		shelvable: true,
+		clothingRepairStrength: 0.5,
+		inContainerTexture: { base: "game:block/cloth/linen/offset1" }
+	},
+	creativeinventory: { "general": ["*"], "items": ["*"] },
+	maxstacksize: 32,
+	materialDensity: 120,
+	guiTransform: { rotation: { x: -166, y: 78, z: -45 }, origin: { x: 0.5, y: 0.1, z: 0.58 }, scale: 2.5 },
+	groundTransform: { translation: { x: 0, y: 0.25, z: 0 }, origin: { x: 0.5, y: 0.31, z: 0.53 }, scale: 4 },
+	tpHandTransform: { translation: { x: -1, y: -0.9, z: -1.35 }, rotation: { x: 99, y: -180, z: 180 }, scale: 0.49 }
+}

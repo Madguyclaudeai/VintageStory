@@ -1,0 +1,69 @@
+{
+	"code": "rusttuft",
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"temporalscars": [
+			"*"
+		]
+	},
+	"drawtype": "json",
+	"blockmaterial": "Plant",
+	"renderpass": "OpaqueNoCull",
+	"randomDrawOffset": true,
+	"randomizeRotations": true,
+	"sidesolid": {
+		"all": false
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"sideao": {
+		"all": false
+	},
+	"lightAbsorption": 0,
+	"rainPermeable": true,
+	"collisionbox": null,
+	"shape": {
+		"base": "temporalscars:block/rusttuft"
+	},
+	"textures": {
+		"tuft": {
+			"base": "temporalscars:block/rusttuft1",
+			"alternates": [
+				{
+					"base": "temporalscars:block/rusttuft2"
+				},
+				{
+					"base": "temporalscars:block/rusttuft3"
+				}
+			]
+		}
+	},
+	"replaceable": 4000,
+	"resistance": 0.25,
+	"selectionbox": {
+		"x1": 0.15,
+		"y1": 0,
+		"z1": 0.15,
+		"x2": 0.85,
+		"y2": 0.6,
+		"z2": 0.85
+	},
+	"sounds": {
+		"place": "game:block/plant",
+		"break": "game:block/plant",
+		"hit": "game:block/plant"
+	},
+	"drops": [
+		{
+			"type": "item",
+			"code": "game:drygrass",
+			"quantity": {
+				"avg": 0.5,
+				"var": 0
+			}
+		}
+	]
+}

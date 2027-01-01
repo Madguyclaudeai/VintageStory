@@ -1,0 +1,22 @@
+{
+	code: "deadlog",
+	variantgroups: [ { code: "axis", states: ["ud", "ns", "we"] } ],
+	behaviors: [ { name: "Pillar" } ],
+	creativeinventory: { "general": ["*-ud"], "terrain": ["*-ud"], "newclimates": ["*-ud"] },
+	shape: { base: "game:block/basic/cube" },
+	drawtype: "cube",
+	blockmaterial: "Wood",
+	attributes: { surveyColor: "8a8478" },
+	texturesByType: {
+		"*-ud": { "all": { base: "game:block/wood/bark/aged" }, "up": { base: "game:block/wood/treetrunk/aged" }, "down": { base: "game:block/wood/treetrunk/aged" } },
+		"*-ns": { "all": { base: "game:block/wood/bark/aged-h" }, "up": { base: "game:block/wood/bark/aged" }, "down": { base: "game:block/wood/bark/aged" }, "north": { base: "game:block/wood/treetrunk/aged" }, "south": { base: "game:block/wood/treetrunk/aged" } },
+		"*-we": { "all": { base: "game:block/wood/bark/aged-h" }, "west": { base: "game:block/wood/treetrunk/aged" }, "east": { base: "game:block/wood/treetrunk/aged" } }
+	},
+	replaceable: 400,
+	resistance: 2.5,
+	drops: [ { type: "item", code: "game:firewood", quantity: { avg: 3, var: 1 } } ],
+	combustibleProps: { burnTemperature: 700, burnDuration: 40 },
+	sounds: { place: "game:block/planks", walk: "game:walk/wood", hit: "game:block/planks", break: "game:block/planks", byTool: { "Axe": { hit: "game:block/chop", break: "game:block/planks" } } },
+	heldTpIdleAnimation: "holdbothhandslarge", heldRightReadyAnimation: "heldblockready", heldTpUseAnimation: "twohandplaceblock",
+	tpHandTransform: { translation: { x: -1.23, y: -0.91, z: -0.8 }, rotation: { x: -2, y: 25, z: -78 }, scale: 0.4 }
+}

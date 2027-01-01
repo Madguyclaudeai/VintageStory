@@ -1,0 +1,1896 @@
+{
+	"textureWidth": 16,
+	"textureHeight": 16,
+	"textures": {
+		"stone": "game:block/stone/rock/sandstone1",
+		"crystal": "magic:block/leycrystal/bright-earth1"
+	},
+	"elements": [
+		{
+			"name": "torso",
+			"from": [
+				5,
+				7,
+				3
+			],
+			"to": [
+				11,
+				16,
+				13
+			],
+			"rotationOrigin": [
+				8,
+				7,
+				8
+			],
+			"faces": {
+				"north": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						6,
+						9
+					]
+				},
+				"south": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						6,
+						9
+					]
+				},
+				"east": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						10,
+						9
+					]
+				},
+				"west": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						10,
+						9
+					]
+				},
+				"up": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						6,
+						10
+					]
+				},
+				"down": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						6,
+						10
+					]
+				}
+			},
+			"children": [
+				{
+					"name": "heart",
+					"from": [
+						-0.5,
+						3,
+						3.4
+					],
+					"to": [
+						1.1,
+						6.2,
+						6.6
+					],
+					"rotationOrigin": [
+						0.3,
+						4.6,
+						5.0
+					],
+					"faces": {
+						"north": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1.6,
+								3.2
+							]
+						},
+						"south": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1.6,
+								3.2
+							]
+						},
+						"east": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								3.2,
+								3.2
+							]
+						},
+						"west": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								3.2,
+								3.2
+							]
+						},
+						"up": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1.6,
+								3.2
+							]
+						},
+						"down": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1.6,
+								3.2
+							]
+						}
+					}
+				},
+				{
+					"name": "head",
+					"from": [
+						0.2,
+						8.4,
+						3
+					],
+					"to": [
+						4.2,
+						12.0,
+						7
+					],
+					"rotationOrigin": [
+						3,
+						9,
+						5
+					],
+					"faces": {
+						"north": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								4,
+								3.6
+							]
+						},
+						"south": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								4,
+								3.6
+							]
+						},
+						"east": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								4,
+								3.6
+							]
+						},
+						"west": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								4,
+								3.6
+							]
+						},
+						"up": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								4,
+								4
+							]
+						},
+						"down": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								4,
+								4
+							]
+						}
+					},
+					"children": [
+						{
+							"name": "eyes",
+							"from": [
+								-0.2,
+								1.4,
+								0.7
+							],
+							"to": [
+								0.2,
+								2.3,
+								3.3
+							],
+							"rotationOrigin": [
+								0.0,
+								1.85,
+								2.0
+							],
+							"faces": {
+								"north": {
+									"texture": "#crystal",
+									"uv": [
+										0,
+										0,
+										1,
+										1
+									]
+								},
+								"south": {
+									"texture": "#crystal",
+									"uv": [
+										0,
+										0,
+										1,
+										1
+									]
+								},
+								"east": {
+									"texture": "#crystal",
+									"uv": [
+										0,
+										0,
+										2.6,
+										1
+									]
+								},
+								"west": {
+									"texture": "#crystal",
+									"uv": [
+										0,
+										0,
+										2.6,
+										1
+									]
+								},
+								"up": {
+									"texture": "#crystal",
+									"uv": [
+										0,
+										0,
+										1,
+										2.6
+									]
+								},
+								"down": {
+									"texture": "#crystal",
+									"uv": [
+										0,
+										0,
+										1,
+										2.6
+									]
+								}
+							}
+						}
+					]
+				},
+				{
+					"name": "back1",
+					"from": [
+						4.6,
+						5,
+						2
+					],
+					"to": [
+						6.6,
+						12,
+						4
+					],
+					"rotationOrigin": [
+						5.6,
+						8.5,
+						3.0
+					],
+					"faces": {
+						"north": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								2,
+								7
+							]
+						},
+						"south": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								2,
+								7
+							]
+						},
+						"east": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								2,
+								7
+							]
+						},
+						"west": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								2,
+								7
+							]
+						},
+						"up": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								2,
+								2
+							]
+						},
+						"down": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								2,
+								2
+							]
+						}
+					},
+					"rotationY": 45,
+					"rotationZ": -28
+				},
+				{
+					"name": "back2",
+					"from": [
+						4.6,
+						4,
+						6
+					],
+					"to": [
+						6.2,
+						9.4,
+						7.6
+					],
+					"rotationOrigin": [
+						5.4,
+						6.7,
+						6.8
+					],
+					"faces": {
+						"north": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1.6,
+								5.4
+							]
+						},
+						"south": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1.6,
+								5.4
+							]
+						},
+						"east": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1.6,
+								5.4
+							]
+						},
+						"west": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1.6,
+								5.4
+							]
+						},
+						"up": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1.6,
+								1.6
+							]
+						},
+						"down": {
+							"texture": "#crystal",
+							"uv": [
+								0,
+								0,
+								1.6,
+								1.6
+							]
+						}
+					},
+					"rotationY": 45,
+					"rotationZ": -38
+				},
+				{
+					"name": "arm r",
+					"from": [
+						1.2,
+						-3,
+						-3.2
+					],
+					"to": [
+						4.2,
+						4.5,
+						-0.2
+					],
+					"rotationOrigin": [
+						2.7,
+						3.5,
+						-1.7000000000000002
+					],
+					"faces": {
+						"north": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								3,
+								7.5
+							]
+						},
+						"south": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								3,
+								7.5
+							]
+						},
+						"east": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								3,
+								7.5
+							]
+						},
+						"west": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								3,
+								7.5
+							]
+						},
+						"up": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								3,
+								3
+							]
+						},
+						"down": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								3,
+								3
+							]
+						}
+					},
+					"children": [
+						{
+							"name": "arm r fist",
+							"from": [
+								-0.6,
+								-3.4,
+								-0.6
+							],
+							"to": [
+								3.6,
+								0.6,
+								3.6
+							],
+							"rotationOrigin": [
+								1.5,
+								-1.4,
+								1.5
+							],
+							"faces": {
+								"north": {
+									"texture": "#stone",
+									"uv": [
+										0,
+										0,
+										4.2,
+										4
+									]
+								},
+								"south": {
+									"texture": "#stone",
+									"uv": [
+										0,
+										0,
+										4.2,
+										4
+									]
+								},
+								"east": {
+									"texture": "#stone",
+									"uv": [
+										0,
+										0,
+										4.2,
+										4
+									]
+								},
+								"west": {
+									"texture": "#stone",
+									"uv": [
+										0,
+										0,
+										4.2,
+										4
+									]
+								},
+								"up": {
+									"texture": "#stone",
+									"uv": [
+										0,
+										0,
+										4.2,
+										4.2
+									]
+								},
+								"down": {
+									"texture": "#stone",
+									"uv": [
+										0,
+										0,
+										4.2,
+										4.2
+									]
+								}
+							}
+						},
+						{
+							"name": "arm r spike",
+							"from": [
+								1,
+								6.8,
+								0.9
+							],
+							"to": [
+								2.4,
+								9.8,
+								2.3
+							],
+							"rotationOrigin": [
+								1.7,
+								8.3,
+								1.6
+							],
+							"faces": {
+								"north": {
+									"texture": "#crystal",
+									"uv": [
+										0,
+										0,
+										1.4,
+										3
+									]
+								},
+								"south": {
+									"texture": "#crystal",
+									"uv": [
+										0,
+										0,
+										1.4,
+										3
+									]
+								},
+								"east": {
+									"texture": "#crystal",
+									"uv": [
+										0,
+										0,
+										1.4,
+										3
+									]
+								},
+								"west": {
+									"texture": "#crystal",
+									"uv": [
+										0,
+										0,
+										1.4,
+										3
+									]
+								},
+								"up": {
+									"texture": "#crystal",
+									"uv": [
+										0,
+										0,
+										1.4,
+										1.4
+									]
+								},
+								"down": {
+									"texture": "#crystal",
+									"uv": [
+										0,
+										0,
+										1.4,
+										1.4
+									]
+								}
+							},
+							"rotationY": 45
+						}
+					]
+				},
+				{
+					"name": "arm l",
+					"from": [
+						1.2,
+						-3,
+						10.2
+					],
+					"to": [
+						4.2,
+						4.5,
+						13.2
+					],
+					"rotationOrigin": [
+						2.7,
+						3.5,
+						11.7
+					],
+					"faces": {
+						"north": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								3,
+								7.5
+							]
+						},
+						"south": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								3,
+								7.5
+							]
+						},
+						"east": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								3,
+								7.5
+							]
+						},
+						"west": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								3,
+								7.5
+							]
+						},
+						"up": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								3,
+								3
+							]
+						},
+						"down": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								3,
+								3
+							]
+						}
+					},
+					"children": [
+						{
+							"name": "arm l fist",
+							"from": [
+								-0.6,
+								-3.4,
+								-0.6
+							],
+							"to": [
+								3.6,
+								0.6,
+								3.6
+							],
+							"rotationOrigin": [
+								1.5,
+								-1.4,
+								1.5
+							],
+							"faces": {
+								"north": {
+									"texture": "#stone",
+									"uv": [
+										0,
+										0,
+										4.2,
+										4
+									]
+								},
+								"south": {
+									"texture": "#stone",
+									"uv": [
+										0,
+										0,
+										4.2,
+										4
+									]
+								},
+								"east": {
+									"texture": "#stone",
+									"uv": [
+										0,
+										0,
+										4.2,
+										4
+									]
+								},
+								"west": {
+									"texture": "#stone",
+									"uv": [
+										0,
+										0,
+										4.2,
+										4
+									]
+								},
+								"up": {
+									"texture": "#stone",
+									"uv": [
+										0,
+										0,
+										4.2,
+										4.2
+									]
+								},
+								"down": {
+									"texture": "#stone",
+									"uv": [
+										0,
+										0,
+										4.2,
+										4.2
+									]
+								}
+							}
+						},
+						{
+							"name": "arm l spike",
+							"from": [
+								1,
+								6.8,
+								0.9
+							],
+							"to": [
+								2.4,
+								9.8,
+								2.3
+							],
+							"rotationOrigin": [
+								1.7,
+								8.3,
+								1.6
+							],
+							"faces": {
+								"north": {
+									"texture": "#crystal",
+									"uv": [
+										0,
+										0,
+										1.4,
+										3
+									]
+								},
+								"south": {
+									"texture": "#crystal",
+									"uv": [
+										0,
+										0,
+										1.4,
+										3
+									]
+								},
+								"east": {
+									"texture": "#crystal",
+									"uv": [
+										0,
+										0,
+										1.4,
+										3
+									]
+								},
+								"west": {
+									"texture": "#crystal",
+									"uv": [
+										0,
+										0,
+										1.4,
+										3
+									]
+								},
+								"up": {
+									"texture": "#crystal",
+									"uv": [
+										0,
+										0,
+										1.4,
+										1.4
+									]
+								},
+								"down": {
+									"texture": "#crystal",
+									"uv": [
+										0,
+										0,
+										1.4,
+										1.4
+									]
+								}
+							},
+							"rotationY": 45
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "leg r",
+			"from": [
+				6.2,
+				0,
+				3.4
+			],
+			"to": [
+				9.8,
+				7,
+				7.0
+			],
+			"rotationOrigin": [
+				8,
+				7,
+				5.2
+			],
+			"faces": {
+				"north": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						3.6,
+						7
+					]
+				},
+				"south": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						3.6,
+						7
+					]
+				},
+				"east": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						3.6,
+						7
+					]
+				},
+				"west": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						3.6,
+						7
+					]
+				},
+				"up": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						3.6,
+						3.6
+					]
+				},
+				"down": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						3.6,
+						3.6
+					]
+				}
+			},
+			"children": [
+				{
+					"name": "leg r foot",
+					"from": [
+						-1.2,
+						0,
+						-0.3
+					],
+					"to": [
+						3.8,
+						1.6,
+						3.9
+					],
+					"rotationOrigin": [
+						1.3,
+						0.8,
+						1.8
+					],
+					"faces": {
+						"north": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								5,
+								1.6
+							]
+						},
+						"south": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								5,
+								1.6
+							]
+						},
+						"east": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								4.2,
+								1.6
+							]
+						},
+						"west": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								4.2,
+								1.6
+							]
+						},
+						"up": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								5,
+								4.2
+							]
+						},
+						"down": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								5,
+								4.2
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "leg l",
+			"from": [
+				6.2,
+				0,
+				9
+			],
+			"to": [
+				9.8,
+				7,
+				12.6
+			],
+			"rotationOrigin": [
+				8,
+				7,
+				10.8
+			],
+			"faces": {
+				"north": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						3.6,
+						7
+					]
+				},
+				"south": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						3.6,
+						7
+					]
+				},
+				"east": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						3.6,
+						7
+					]
+				},
+				"west": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						3.6,
+						7
+					]
+				},
+				"up": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						3.6,
+						3.6
+					]
+				},
+				"down": {
+					"texture": "#stone",
+					"uv": [
+						0,
+						0,
+						3.6,
+						3.6
+					]
+				}
+			},
+			"children": [
+				{
+					"name": "leg l foot",
+					"from": [
+						-1.2,
+						0,
+						-0.3
+					],
+					"to": [
+						3.8,
+						1.6,
+						3.9
+					],
+					"rotationOrigin": [
+						1.3,
+						0.8,
+						1.8
+					],
+					"faces": {
+						"north": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								5,
+								1.6
+							]
+						},
+						"south": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								5,
+								1.6
+							]
+						},
+						"east": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								4.2,
+								1.6
+							]
+						},
+						"west": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								4.2,
+								1.6
+							]
+						},
+						"up": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								5,
+								4.2
+							]
+						},
+						"down": {
+							"texture": "#stone",
+							"uv": [
+								0,
+								0,
+								5,
+								4.2
+							]
+						}
+					}
+				}
+			]
+		}
+	],
+	"animations": [
+		{
+			"name": "idle",
+			"code": "idle",
+			"quantityframes": 90,
+			"onActivityStopped": "EaseOut",
+			"onAnimationEnd": "Repeat",
+			"keyframes": [
+				{
+					"frame": 0,
+					"elements": {
+						"torso": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"arm r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 3,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"arm l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": -3,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"head": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						}
+					}
+				},
+				{
+					"frame": 45,
+					"elements": {
+						"torso": {
+							"offsetX": 0,
+							"offsetY": -0.2,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 2
+						},
+						"arm r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 6,
+							"rotationY": 0,
+							"rotationZ": 2
+						},
+						"arm l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": -6,
+							"rotationY": 0,
+							"rotationZ": 2
+						},
+						"head": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 8,
+							"rotationZ": 0
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "walk",
+			"code": "walk",
+			"quantityframes": 48,
+			"onActivityStopped": "EaseOut",
+			"onAnimationEnd": "Repeat",
+			"keyframes": [
+				{
+					"frame": 0,
+					"elements": {
+						"leg r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0.0
+						},
+						"leg l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -0.0
+						},
+						"arm r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"arm l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"torso": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 3
+						}
+					}
+				},
+				{
+					"frame": 12,
+					"elements": {
+						"leg r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 24.0
+						},
+						"leg l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -24.0
+						},
+						"arm r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -22
+						},
+						"arm l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 22
+						},
+						"torso": {
+							"offsetX": 0,
+							"offsetY": -0.3,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 4,
+							"rotationZ": 3
+						}
+					}
+				},
+				{
+					"frame": 24,
+					"elements": {
+						"leg r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0.0
+						},
+						"leg l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -0.0
+						},
+						"arm r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"arm l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"torso": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 3
+						}
+					}
+				},
+				{
+					"frame": 36,
+					"elements": {
+						"leg r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -24.0
+						},
+						"leg l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 24.0
+						},
+						"arm r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 22
+						},
+						"arm l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -22
+						},
+						"torso": {
+							"offsetX": 0,
+							"offsetY": -0.3,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": -4,
+							"rotationZ": 3
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "run",
+			"code": "run",
+			"quantityframes": 32,
+			"onActivityStopped": "EaseOut",
+			"onAnimationEnd": "Repeat",
+			"keyframes": [
+				{
+					"frame": 0,
+					"elements": {
+						"leg r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0.0
+						},
+						"leg l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -0.0
+						},
+						"arm r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"arm l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"torso": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 12
+						}
+					}
+				},
+				{
+					"frame": 8,
+					"elements": {
+						"leg r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 38.0
+						},
+						"leg l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -38.0
+						},
+						"arm r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -45
+						},
+						"arm l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 45
+						},
+						"torso": {
+							"offsetX": 0,
+							"offsetY": -0.5,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 7,
+							"rotationZ": 12
+						}
+					}
+				},
+				{
+					"frame": 16,
+					"elements": {
+						"leg r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0.0
+						},
+						"leg l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -0.0
+						},
+						"arm r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"arm l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"torso": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 12
+						}
+					}
+				},
+				{
+					"frame": 24,
+					"elements": {
+						"leg r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -38.0
+						},
+						"leg l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 38.0
+						},
+						"arm r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 45
+						},
+						"arm l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -45
+						},
+						"torso": {
+							"offsetX": 0,
+							"offsetY": -0.5,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": -7,
+							"rotationZ": 12
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "attack",
+			"code": "attack",
+			"quantityframes": 30,
+			"onActivityStopped": "PlayTillEnd",
+			"onAnimationEnd": "Stop",
+			"keyframes": [
+				{
+					"frame": 0,
+					"elements": {
+						"arm r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"arm l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"torso": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						}
+					}
+				},
+				{
+					"frame": 12,
+					"elements": {
+						"arm r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -150
+						},
+						"arm l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -150
+						},
+						"torso": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -12
+						}
+					}
+				},
+				{
+					"frame": 18,
+					"elements": {
+						"arm r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -40
+						},
+						"arm l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": -40
+						},
+						"torso": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 22
+						}
+					}
+				},
+				{
+					"frame": 29,
+					"elements": {
+						"arm r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"arm l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						},
+						"torso": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "die",
+			"code": "die",
+			"quantityframes": 40,
+			"onActivityStopped": "PlayTillEnd",
+			"onAnimationEnd": "Hold",
+			"keyframes": [
+				{
+					"frame": 0,
+					"elements": {
+						"torso": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 0
+						}
+					}
+				},
+				{
+					"frame": 22,
+					"elements": {
+						"torso": {
+							"offsetX": -2,
+							"offsetY": -5,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 70
+						},
+						"head": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 20
+						},
+						"arm r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 20,
+							"rotationY": 0,
+							"rotationZ": -30
+						},
+						"arm l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": -20,
+							"rotationY": 0,
+							"rotationZ": -30
+						}
+					}
+				},
+				{
+					"frame": 39,
+					"elements": {
+						"torso": {
+							"offsetX": -2,
+							"offsetY": -6.2,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 86
+						},
+						"head": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 0,
+							"rotationY": 0,
+							"rotationZ": 30
+						},
+						"arm r": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": 30,
+							"rotationY": 0,
+							"rotationZ": -40
+						},
+						"arm l": {
+							"offsetX": 0,
+							"offsetY": 0,
+							"offsetZ": 0,
+							"rotationX": -30,
+							"rotationY": 0,
+							"rotationZ": -40
+						}
+					}
+				}
+			]
+		}
+	]
+}

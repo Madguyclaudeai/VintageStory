@@ -1,0 +1,484 @@
+{
+ "textureWidth": 16,
+ "textureHeight": 16,
+ "textures": {
+  "soil": "game:block/soil/fertmedium",
+  "floor": "game:block/soil/fertmedium",
+  "water": "game:block/liquid/water"
+ },
+ "elements": [
+  {
+   "name": "floor",
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    8,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#soil",
+     "uv": [
+      0,
+      8,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#soil",
+     "uv": [
+      0,
+      8,
+      16,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#soil",
+     "uv": [
+      0,
+      8,
+      16,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#soil",
+     "uv": [
+      0,
+      8,
+      16,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#floor",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "down": {
+     "texture": "#soil",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "name": "corner-nw",
+   "from": [
+    0,
+    8,
+    0
+   ],
+   "to": [
+    4,
+    15,
+    4
+   ],
+   "faces": {
+    "north": {
+     "texture": "#soil",
+     "uv": [
+      12,
+      1,
+      16,
+      8
+     ]
+    },
+    "south": {
+     "texture": "#soil",
+     "uv": [
+      0,
+      1,
+      4,
+      8
+     ]
+    },
+    "east": {
+     "texture": "#soil",
+     "uv": [
+      12,
+      1,
+      16,
+      8
+     ]
+    },
+    "west": {
+     "texture": "#soil",
+     "uv": [
+      0,
+      1,
+      4,
+      8
+     ]
+    },
+    "up": {
+     "texture": "#soil",
+     "uv": [
+      0,
+      0,
+      4,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "name": "corner-ne",
+   "from": [
+    12,
+    8,
+    0
+   ],
+   "to": [
+    16,
+    15,
+    4
+   ],
+   "faces": {
+    "north": {
+     "texture": "#soil",
+     "uv": [
+      0,
+      1,
+      4,
+      8
+     ]
+    },
+    "south": {
+     "texture": "#soil",
+     "uv": [
+      12,
+      1,
+      16,
+      8
+     ]
+    },
+    "east": {
+     "texture": "#soil",
+     "uv": [
+      12,
+      1,
+      16,
+      8
+     ]
+    },
+    "west": {
+     "texture": "#soil",
+     "uv": [
+      0,
+      1,
+      4,
+      8
+     ]
+    },
+    "up": {
+     "texture": "#soil",
+     "uv": [
+      12,
+      0,
+      16,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "name": "corner-sw",
+   "from": [
+    0,
+    8,
+    12
+   ],
+   "to": [
+    4,
+    15,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#soil",
+     "uv": [
+      12,
+      1,
+      16,
+      8
+     ]
+    },
+    "south": {
+     "texture": "#soil",
+     "uv": [
+      0,
+      1,
+      4,
+      8
+     ]
+    },
+    "east": {
+     "texture": "#soil",
+     "uv": [
+      0,
+      1,
+      4,
+      8
+     ]
+    },
+    "west": {
+     "texture": "#soil",
+     "uv": [
+      12,
+      1,
+      16,
+      8
+     ]
+    },
+    "up": {
+     "texture": "#soil",
+     "uv": [
+      0,
+      12,
+      4,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "name": "corner-se",
+   "from": [
+    12,
+    8,
+    12
+   ],
+   "to": [
+    16,
+    15,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#soil",
+     "uv": [
+      0,
+      1,
+      4,
+      8
+     ]
+    },
+    "south": {
+     "texture": "#soil",
+     "uv": [
+      12,
+      1,
+      16,
+      8
+     ]
+    },
+    "east": {
+     "texture": "#soil",
+     "uv": [
+      0,
+      1,
+      4,
+      8
+     ]
+    },
+    "west": {
+     "texture": "#soil",
+     "uv": [
+      12,
+      1,
+      16,
+      8
+     ]
+    },
+    "up": {
+     "texture": "#soil",
+     "uv": [
+      12,
+      12,
+      16,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "name": "bank-w",
+   "from": [
+    0,
+    8,
+    4
+   ],
+   "to": [
+    4,
+    15,
+    12
+   ],
+   "faces": {
+    "north": {
+     "texture": "#soil",
+     "uv": [
+      12,
+      1,
+      16,
+      8
+     ]
+    },
+    "south": {
+     "texture": "#soil",
+     "uv": [
+      0,
+      1,
+      4,
+      8
+     ]
+    },
+    "east": {
+     "texture": "#soil",
+     "uv": [
+      4,
+      1,
+      12,
+      8
+     ]
+    },
+    "west": {
+     "texture": "#soil",
+     "uv": [
+      4,
+      1,
+      12,
+      8
+     ]
+    },
+    "up": {
+     "texture": "#soil",
+     "uv": [
+      0,
+      4,
+      4,
+      12
+     ]
+    }
+   }
+  },
+  {
+   "name": "wm",
+   "from": [
+    4,
+    12.5,
+    4
+   ],
+   "to": [
+    12,
+    12.5,
+    12
+   ],
+   "faces": {
+    "up": {
+     "texture": "#water",
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ]
+    }
+   },
+   "climateColorMap": "climateWaterTint",
+   "renderPass": 3
+  },
+  {
+   "name": "wn",
+   "from": [
+    4,
+    12.5,
+    0
+   ],
+   "to": [
+    12,
+    12.5,
+    4
+   ],
+   "faces": {
+    "up": {
+     "texture": "#water",
+     "uv": [
+      4,
+      0,
+      12,
+      4
+     ]
+    }
+   },
+   "climateColorMap": "climateWaterTint",
+   "renderPass": 3
+  },
+  {
+   "name": "ws",
+   "from": [
+    4,
+    12.5,
+    12
+   ],
+   "to": [
+    12,
+    12.5,
+    16
+   ],
+   "faces": {
+    "up": {
+     "texture": "#water",
+     "uv": [
+      4,
+      12,
+      12,
+      16
+     ]
+    }
+   },
+   "climateColorMap": "climateWaterTint",
+   "renderPass": 3
+  },
+  {
+   "name": "we",
+   "from": [
+    12,
+    12.5,
+    4
+   ],
+   "to": [
+    16,
+    12.5,
+    12
+   ],
+   "faces": {
+    "up": {
+     "texture": "#water",
+     "uv": [
+      12,
+      4,
+      16,
+      12
+     ]
+    }
+   },
+   "climateColorMap": "climateWaterTint",
+   "renderPass": 3
+  }
+ ]
+}

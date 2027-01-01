@@ -1,0 +1,4 @@
+# Modular Gear: runs from the server console, no player needed. Works on stacks in memory, not on the world.
+as console
+/modgeartest
+stop

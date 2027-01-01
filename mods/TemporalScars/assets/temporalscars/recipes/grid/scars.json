@@ -1,0 +1,268 @@
+[
+	{
+		"ingredientPattern": "_T_,SRS,_S_",
+		"width": 3,
+		"height": 3,
+		"ingredients": {
+			"T": {
+				"type": "item",
+				"code": "game:rope"
+			},
+			"S": {
+				"type": "item",
+				"code": "temporalscars:temporalshard"
+			},
+			"R": {
+				"type": "item",
+				"code": "temporalscars:rustedrelic"
+			}
+		},
+		"output": {
+			"type": "item",
+			"code": "temporalscars:charm"
+		}
+	},
+	{
+		"ingredientPattern": "SH",
+		"width": 2,
+		"height": 1,
+		"ingredients": {
+			"S": {
+				"type": "item",
+				"code": "temporalscars:temporalshard"
+			},
+			"H": {
+				"type": "item",
+				"code": "game:honeycomb"
+			}
+		},
+		"output": {
+			"type": "item",
+			"code": "temporalscars:lozenge",
+			"quantity": 4
+		},
+		"shapeless": true
+	},
+	{
+		"ingredientPattern": "SH",
+		"width": 2,
+		"height": 1,
+		"ingredients": {
+			"S": {
+				"type": "item",
+				"code": "temporalscars:temporalshard"
+			},
+			"H": {
+				"type": "item",
+				"code": "game:resin"
+			}
+		},
+		"output": {
+			"type": "item",
+			"code": "temporalscars:lozenge",
+			"quantity": 2
+		},
+		"shapeless": true
+	},
+	{
+		"ingredientPattern": "FSF,PGP,SRS",
+		"width": 3,
+		"height": 3,
+		"ingredients": {
+			"F": {
+				"type": "item",
+				"code": "temporalscars:frozencrystal"
+			},
+			"S": {
+				"type": "item",
+				"code": "temporalscars:temporalshard"
+			},
+			"P": {
+				"type": "item",
+				"code": "game:metalplate-*",
+				"allowedVariants": [
+					"iron",
+					"meteoriciron",
+					"steel"
+				]
+			},
+			"G": {
+				"type": "item",
+				"code": "game:gear-temporal"
+			},
+			"R": {
+				"type": "item",
+				"code": "temporalscars:rustedrelic"
+			}
+		},
+		"output": {
+			"type": "block",
+			"code": "temporalscars:anchor",
+			"quantity": 1
+		}
+	},
+	{
+		"ingredientPattern": "PSP,SRS,PSP",
+		"width": 3,
+		"height": 3,
+		"ingredients": {
+			"P": {
+				"type": "item",
+				"code": "game:metalplate-*",
+				"allowedVariants": [
+					"iron",
+					"meteoriciron",
+					"steel"
+				]
+			},
+			"S": {
+				"type": "item",
+				"code": "temporalscars:temporalshard"
+			},
+			"R": {
+				"type": "item",
+				"code": "temporalscars:rustedrelic"
+			}
+		},
+		"output": {
+			"type": "block",
+			"code": "temporalscars:cage-rib",
+			"quantity": 16
+		}
+	},
+	{
+		"ingredientPattern": "GSG,GFG,GSG",
+		"width": 3,
+		"height": 3,
+		"ingredients": {
+			"G": {
+				"type": "block",
+				"code": "game:glass-*"
+			},
+			"S": {
+				"type": "item",
+				"code": "temporalscars:temporalshard"
+			},
+			"F": {
+				"type": "item",
+				"code": "temporalscars:frozencrystal"
+			}
+		},
+		"output": {
+			"type": "block",
+			"code": "temporalscars:cage-panel",
+			"quantity": 16
+		}
+	},
+	{
+		"ingredientPattern": "PSP,FGF,PRP",
+		"width": 3,
+		"height": 3,
+		"ingredients": {
+			"P": {
+				"type": "item",
+				"code": "game:metalplate-*",
+				"allowedVariants": [
+					"iron",
+					"meteoriciron",
+					"steel"
+				]
+			},
+			"S": {
+				"type": "item",
+				"code": "temporalscars:temporalshard"
+			},
+			"F": {
+				"type": "item",
+				"code": "temporalscars:frozencrystal"
+			},
+			"G": {
+				"type": "item",
+				"code": "game:gear-temporal"
+			},
+			"R": {
+				"type": "item",
+				"code": "temporalscars:rustedrelic"
+			}
+		},
+		"output": {
+			"type": "block",
+			"code": "temporalscars:cage-regulator",
+			"quantity": 1
+		}
+	},
+	{
+		"ingredientPattern": "PSP,FBF,PRP",
+		"width": 3,
+		"height": 3,
+		"ingredients": {
+			"P": {
+				"type": "item",
+				"code": "game:metalplate-*",
+				"allowedVariants": [
+					"iron",
+					"meteoriciron",
+					"steel"
+				]
+			},
+			"S": {
+				"type": "item",
+				"code": "temporalscars:temporalshard"
+			},
+			"F": {
+				"type": "item",
+				"code": "temporalscars:frozencrystal"
+			},
+			"B": {
+				"type": "block",
+				"code": "game:glass-*"
+			},
+			"R": {
+				"type": "item",
+				"code": "temporalscars:rustedrelic"
+			}
+		},
+		"output": {
+			"type": "block",
+			"code": "temporalscars:condenser",
+			"quantity": 1
+		}
+	},
+	{
+		"ingredientPattern": "PSP,RGA,PSP",
+		"width": 3,
+		"height": 3,
+		"ingredients": {
+			"P": {
+				"type": "item",
+				"code": "game:metalplate-*",
+				"allowedVariants": [
+					"iron",
+					"meteoriciron",
+					"steel"
+				]
+			},
+			"S": {
+				"type": "item",
+				"code": "temporalscars:temporalshard"
+			},
+			"R": {
+				"type": "item",
+				"code": "temporalscars:rustedrelic"
+			},
+			"G": {
+				"type": "item",
+				"code": "game:gear-temporal"
+			},
+			"A": {
+				"type": "block",
+				"code": "game:woodenaxle-ud"
+			}
+		},
+		"output": {
+			"type": "block",
+			"code": "temporalscars:engine-north",
+			"quantity": 1
+		}
+	}
+]

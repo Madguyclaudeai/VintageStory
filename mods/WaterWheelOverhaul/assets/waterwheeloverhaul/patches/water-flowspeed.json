@@ -1,0 +1,8 @@
+// Calm rivers turn water wheels.
+// Ordinary flowing water gets a flow speed of 1 (rapid water stays at 2), and the game's own wheel
+// accepts anything above 0.5, as ours do. Rapid water pushes about 2.7 times harder, so it still gives more power.
+// A value of 1 does not change how water pushes entities (BlockWaterFlowing only scales the push above 1).
+[
+	{ op: "add", path: "/attributes/flowSpeed", value: 1, file: "game:blocktypes/liquid/water.json" },
+	{ op: "add", path: "/entityBehaviors/1/properties", value: { requiresMinFlowSpeed: 0.5 }, file: "game:blocktypes/mechanics/waterwheel.json" }
+]
