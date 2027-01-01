@@ -17,8 +17,10 @@ namespace Magic.Spells
     public class SpellDesign
     {
         public const int MaxLevel = 3, MaxNameLength = 24;
+        /// <summary>What a spell costs on a focus of its own crystal, compared to others.</summary>
+        internal const double AttunedCost = 0.75;
 
-        static readonly double[] effectCost = { 12, 6, 10, 8, 12, 16, 6, 14 };
+        internal static readonly double[] effectCost = { 12, 6, 10, 8, 12, 16, 6, 14 };
         static readonly double[] formCost = { 1, 1, 1.6, 2 };
 
         [ProtoMember(1)] public string Name = "";
@@ -53,7 +55,7 @@ namespace Magic.Spells
 
         /// <summary>Charge used by one cast. A focus made with a crystal of the spell's own aspect needs a quarter less.</summary>
         public double Cost(int attuned = -1)
-            => Math.Round(effectCost[Effect] * formCost[(int)Form] * (UsesPower ? Strength : 1) * (UsesReach ? 0.7 + 0.3 * Reach : 1) * (UsesDuration ? 0.7 + 0.3 * Duration : 1) * (attuned == Effect ? 0.75 : 1), 1);
+            => Math.Round(effectCost[Effect] * formCost[(int)Form] * (UsesPower ? Strength : 1) * (UsesReach ? 0.7 + 0.3 * Reach : 1) * (UsesDuration ? 0.7 + 0.3 * Duration : 1) * (attuned == Effect ? AttunedCost : 1), 1);
 
         /// <summary>Whether all parts are within their limits. Designs come from players, so check before using one.</summary>
         public bool Valid => Effect >= 0 && Effect < Aspects.Codes.Length && Enum.IsDefined(Form) && InRange(Power) && InRange(Reach) && InRange(Duration);

@@ -19,7 +19,7 @@ namespace Magic.Items
     {
         const float HoldSeconds = 1.2f;
         /// <summary>How far away it feels a line, in blocks. The player stat "magicReach" multiplies it.</summary>
-        const double BaseRange = 400;
+        internal const double BaseRange = 400;
         const double OnLine = 12;
 
         public override void OnHeldInteractStart(ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel, bool firstEvent, ref EnumHandHandling handling)

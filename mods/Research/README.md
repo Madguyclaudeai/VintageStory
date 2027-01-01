@@ -1,6 +1,6 @@
 # Research and Discovery
 
-> **0.12.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.11.2.
+> **0.13.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.11.2.
 
 Vintage Story 1.23.0-pre.5, needed on both server and client. Players learn how the world works by trying things. A journal fills in with what each player has found out, and the game's handbook sits inside it as a wiki: a page for every item and block, readable from the start.
 
@@ -110,6 +110,17 @@ Text. **Bold**, and a link to [another page](barrel) or [a guide of the game](ga
 ```
 
   The pages of everything matching `things` link here. A line `tab: wikistory` below the title lists the page in the story tab, with a spoiler warning. `config/wiki/guides.json` does the same for handbook guides: `{ "page code": [ "game:thing-*" ] }`. In a journal the page opens once the player has found one of the `things`, or anything in a line `opens: game:stick, game:drygrass`; with no `things`, or with `opens:` left empty, it is there from the start.
+  With `inside: yes` below `things`, the text stands on the page of that thing itself and isn't listed as a page of its own. Links to its page code lead there.
+
+  **Numbers** in the pages of your mod should come from what is loaded, not from the text. Put a name in braces, and what it stands for is filled in when the page is opened:
+  - `{mymod:reach}` is what your mod has set on the server, in the world's settings, which the game sends to every player:
+    ```csharp
+    // in StartServerSide
+    api.Event.SaveGameLoaded += () => api.World.Config.GetOrAddTreeAttribute("wikinumbers").SetDouble("mymod:reach", config.Reach);
+    ```
+  - `{mymod:gadget-* speed}` is the attribute `speed` of the things that fit: "copper 2, iron 4", or one number if all have the same. `{mymod:gadget-* share%}` turns 0.5 into 50%.
+
+  A name that nothing answers to shows as "?". The planning tool "Build blueprint" writes such a file from a plan, with `{?12}` for each number that still needs a name. `/wikitest` lists the ones that are missing. `mods/Magic` is a full example: `assets/magic/config/wiki/en/magic.txt` and `src/WikiNumbers.cs`.
 - **Parts of something bigger** go in `wholes` in the same `pages.json`: `{ "things": [ "mymod:palm-*" ], "parts": [ "mymod:coconut" ] }`. `pages` in place of `things` names pages that aren't about a thing, such as `"trees"`, and `"creatures"` stands for every creature that leaves the part.
 - **Things the handbook leaves out** but players meet go in `include` in the same `pages.json`: `"include": [ "mymod:forestmoss-*" ]`. Name one of each kind. The rest of the kind shares its page if a rule in `pages` says so.
 - **Where a thing is listed** can be said with a tag in its own file, without needing this mod: `"tags": [ "wiki-flora" ]`. `wiki-flora`, `wiki-fauna`, `wiki-geology`, `wiki-food`, `wiki-gear`, `wiki-construction` and `wiki-materials` name the tab, and the mod works out the category in it. The older `wiki-engineering` and `wiki-processing` still work: the first means gear or construction, the second construction or materials. To name the category as well: `wiki-plants`, `wiki-farming`, `wiki-animals`, `wiki-tools`, `wiki-combat`, `wiki-clothing`, `wiki-mechanics`, `wiki-building`, `wiki-furniture`, `wiki-ground`, `wiki-ores`, `wiki-machines`, `wiki-metal`, `wiki-liquids`, `wiki-ingredients`, `wiki-meals`, `wiki-drink`, `wiki-ruins`. A thing without a tag goes by `categories` in `pages.json`, then by a code like one of the game's (`mymod:ingot-*`), then by its class, its creative tab and its material.

@@ -32,7 +32,7 @@ namespace Magic.Ley
         /// <summary>Beyond this a line can't be felt.</summary>
         public const double LineReach = 48;
         /// <summary>Two nexuses are never closer than this.</summary>
-        const double MinNexusSpacing = 280;
+        internal const double MinNexusSpacing = 280;
 
         readonly long seed;
         readonly double cell, maxHalf, minHalf;
