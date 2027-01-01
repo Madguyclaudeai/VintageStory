@@ -1,6 +1,6 @@
 # Tech Web
 
-> **0.5.0 is the build for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.4.0.
+> **0.5.0 and later are for game 1.23** (made for 1.23.0-pre.5). For game 1.22.7 use 0.4.0.
 
 Vintage Story 1.23.0-pre.5, needed on both server and client. One web of mundane, magic and temporal knowledge. Nodes open by themselves as a player understands the world, and hybrid nodes open where two branches meet.
 
@@ -8,7 +8,9 @@ Nothing is ever locked. Anyone with the materials can make every device, with an
 
 ## In game
 
-**U** opens the web. Drag to move, scroll to zoom, click a node to see what it takes and gives and to light up the lines it hangs on.
+**U** opens the web. It has a page for each topic, with its tab at the top: metal, stone and earth, fire and light, food, tools and cloth, wood and machines, water and boats, magic, temporal, and where they meet. The tab shows how many of its techs are open.
+
+A page runs from left to right through the ages of stone, copper, bronze, iron and steel. Each tech hangs on one line at most, and lines never cross. What else it needs stands below its name, such as "+ Leather", until that is open. A green tick marks an open tech, a dashed frame one within reach. Click a tech to see what it takes, leads to and gives; the names in that text lead to their own page. On a small screen a page can be dragged or scrolled.
 
 With Research and Discovery 0.10.0 or later the web is a tab of its journal, across both pages with the node's text on the right one, and **U** opens and closes the book there. `.journaltab techweb off` gives the key back its own window. Without that mod, and in creative mode, the web opens in its own window.
 
@@ -54,7 +56,9 @@ No dependency is needed; without this mod the files do nothing. Put arrays of no
 |---|---|
 | `code` | Unique across all mods |
 | `branch` | `mundane`, `magic`, `temporal`, `artifice`, `clockwork`, `chronomancy` or `convergence` |
-| `tier` | Place within the branch, from 1. Later than its parents in the same branch; a wide tier takes up several rows |
+| `tier` | Place within the branch, from 1. Later than its parents in the same branch. Only decides the order in lists; its place on the page comes from its parents and age |
+| `topic` | Page it goes on, for mundane nodes: `metal`, `stone`, `fire`, `food`, `tools`, `machines` or `water`. Without one it joins its first mundane parent. Magic, temporal and hybrid nodes have their own pages |
+| `age` | Only for a node that begins one: `copper`, `bronze`, `iron` or `steel`. Whatever rests on it is placed in that age or a later one |
 | `icon` | Item or block code |
 | `title`, `text` | Lang keys. Default: `<modid>:techweb-<code>` and `<modid>:techweb-<code>-text` |
 | `parents` | Nodes that have to be open first. A parent that doesn't exist is ignored |

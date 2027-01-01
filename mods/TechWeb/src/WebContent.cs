@@ -14,6 +14,10 @@ namespace TechWeb
         public string Code;
         public string Branch;
         public int Tier = 1;
+        /// <summary>The page it is on. Magic and temporal nodes and the hybrids have theirs already; a mundane node without one goes to its first parent's.</summary>
+        public string Topic;
+        /// <summary>For a node that begins one: copper, bronze, iron or steel. All that rests on it belongs to that age or a later one.</summary>
+        public string Age;
         /// <summary>Item or block code of the picture.</summary>
         public string Icon;
         /// <summary>Lang keys. Default to "domain:techweb-code" and "domain:techweb-code-text".</summary>
@@ -62,7 +66,10 @@ namespace TechWeb
     {
         public const string Folder = "config/techweb/nodes/";
 
+        public static readonly string[] Ages = { "stone", "copper", "bronze", "iron", "steel" };
+
         public Dictionary<string, NodeDef> Nodes { get; } = new();
+        readonly Dictionary<string, int> ages = new(), depths = new();
 
         public static WebContent Load(ICoreAPI api) =>
             new(LoadDefs(api), api.ModLoader.IsModEnabled, message => api.Logger.Warning("[techweb] " + message));
@@ -98,6 +105,33 @@ namespace TechWeb
 
             DropParentsThatAreMissing(warn);
             DropWhatCannotOpen(warn);
+            foreach (NodeDef node in Nodes.Values)
+            {
+                if (node.Topic != null && !Topics.All.Contains(node.Topic)) warn($"Node '{node.Code}' has an unknown topic '{node.Topic}', which is ignored.");
+                if (node.Age != null && !Ages.Contains(node.Age)) warn($"Node '{node.Code}' has an unknown age '{node.Age}', which is ignored.");
+            }
+        }
+
+        public string TopicOf(NodeDef node)
+        {
+            if (node.Topic != null && Topics.All.Contains(node.Topic)) return node.Topic;
+            if (node.Branch is Branches.Magic or Branches.Temporal) return node.Branch;
+            if (node.Branch != Branches.Mundane) return Topics.Meeting;
+            return node.Parents.Select(parent => Nodes[parent]).FirstOrDefault(parent => parent.Branch == Branches.Mundane) is NodeDef from ? TopicOf(from) : "tools";
+        }
+
+        /// <summary>Index in Ages: the latest one that it or anything it rests on begins.</summary>
+        public int AgeOf(NodeDef node)
+        {
+            if (!ages.TryGetValue(node.Code, out int age)) ages[node.Code] = age = Math.Max(Math.Max(0, Array.IndexOf(Ages, node.Age)), node.Parents.Select(parent => AgeOf(Nodes[parent])).DefaultIfEmpty(0).Max());
+            return age;
+        }
+
+        /// <summary>Length of the longest way to it.</summary>
+        public int DepthOf(string code)
+        {
+            if (!depths.TryGetValue(code, out int depth)) depths[code] = depth = 1 + Nodes[code].Parents.Select(DepthOf).DefaultIfEmpty(0).Max();
+            return depth;
         }
 
         /// <summary>A parent from a mod that isn't installed must not block its children.</summary>

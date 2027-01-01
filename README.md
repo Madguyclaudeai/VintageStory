@@ -28,7 +28,7 @@ A series of Vintage Story overhaul mods. Each mod lives in its own folder under 
 | Smithing Expansion | [`mods/SmithingExpansion`](mods/SmithingExpansion) | 0.3.0 | 0.2.1 |
 | Smooth Terrain | [`mods/SmoothTerrain`](mods/SmoothTerrain) | 0.7.0 | 0.6.1 |
 | Stone Age Expansion | [`mods/StoneAge`](mods/StoneAge) | 0.3.0 | 0.2.0 |
-| Tech Web | [`mods/TechWeb`](mods/TechWeb) | 0.5.0 | 0.4.0 |
+| Tech Web | [`mods/TechWeb`](mods/TechWeb) | 0.6.0 | 0.4.0 |
 | Temporal Scars | [`mods/TemporalScars`](mods/TemporalScars) | 0.2.0 | 0.1.0 |
 | Terrain Overhaul | [`mods/TerrainOverhaul`](mods/TerrainOverhaul) | 0.13.0 | 0.12.0 |
 | Water Wheel Overhaul | [`mods/WaterWheelOverhaul`](mods/WaterWheelOverhaul) | 0.2.0 | 0.1.1 |

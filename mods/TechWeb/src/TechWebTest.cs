@@ -103,10 +103,37 @@ namespace TechWeb
                 Check(sapi.World.GridRecipes.Any(recipe => recipe.Output.ResolvedItemStack is ItemStack made && WildcardUtil.Match(pattern, made.Collectible.Code.ToString())), "a recipe makes " + output);
             }
 
-            var layout = new WebLayout(system.Web);
-            var places = layout.Positions.Values.ToList();
-            bool apart = !places.SelectMany((a, i) => places.Skip(i + 1).Select(b => Math.Max(Math.Abs(a.x - b.x), Math.Abs(a.y - b.y)))).Any(gap => gap < WebLayout.NodeSize + 4);
-            Check(places.Count == system.Web.Nodes.Count && apart, "every node has its own place on the screen");
+            CheckPages(system.Web);
+        }
+
+        /// <summary>Measured on the lines as they are drawn, not on how they were laid out.</summary>
+        void CheckPages(WebContent web)
+        {
+            var pages = Topics.All.Select(topic => new TopicPage(web, topic)).ToList();
+            Check(pages.SelectMany(page => page.Places.Keys).OrderBy(code => code).SequenceEqual(web.Nodes.Keys.OrderBy(code => code)), "every node is on one page " + string.Join(", ", pages.Select(page => page.Topic + " " + page.Nodes.Count + " in " + page.Columns + "x" + page.Rows)));
+            Check(web.Nodes.Values.All(node => node.Branch != Branches.Mundane || Topics.All.Contains(node.Topic)), "every mundane node names its topic");
+            var wrong = new List<string>();
+            foreach (TopicPage page in pages)
+            {
+                var view = new PageView(page, 780, 560);
+                if (page.Places.Values.Distinct().Count() != page.Places.Count) wrong.Add(page.Topic + " has two nodes in one place");
+                var parts = new List<(string From, string To, double X1, double Y1, double X2, double Y2)>();
+                foreach (var (to, from) in page.LineFrom)
+                {
+                    var line = view.LineTo(to);
+                    if (line.ToX <= line.TurnX || line.ToY < line.FromY) wrong.Add(from + " to " + to + " runs backwards");
+                    parts.Add((from, to, line.FromX, line.FromY, line.TurnX, line.FromY));
+                    parts.Add((from, to, line.TurnX, line.FromY, line.TurnX, line.ToY));
+                    parts.Add((from, to, line.TurnX, line.ToY, line.ToX, line.ToY));
+                }
+                foreach (var part in parts)
+                {
+                    wrong.AddRange(parts.Where(other => other.From != part.From && other.X1 <= part.X2 && other.X2 >= part.X1 && other.Y1 <= part.Y2 && other.Y2 >= part.Y1).Select(other => part.To + " touches " + other.To));
+                    wrong.AddRange(page.Places.Keys.Where(node => node != part.From && node != part.To && view.PlaceOf(node) is var at && part.X1 < at.X + PageView.NodeSize / 2 && part.X2 > at.X - PageView.NodeSize / 2 && part.Y1 < at.Y + PageView.NodeSize / 2 && part.Y2 > at.Y - PageView.NodeSize / 2).Select(node => part.To + " runs through " + node));
+                }
+                wrong.AddRange(page.Nodes.Where(node => page.Ages.Count > 0 && page.Ages[^1] is var last && !page.Ages.Any(age => age.Code == WebContent.Ages[web.AgeOf(node)] && page.Places[node.Code].Column >= age.From && page.Places[node.Code].Column < age.From + age.Width)).Select(node => node.Code + " is in the wrong age"));
+            }
+            Check(wrong.Count == 0, "no lines cross or run through a node " + string.Join("; ", wrong.Take(8)));
         }
 
         void BadContent()

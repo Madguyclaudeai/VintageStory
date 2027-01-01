@@ -133,16 +133,25 @@ namespace TechWebTests
             dialog.SingleComposer.PostRender(0.1f);
         });
 
-        /// <summary>Clicks a node through the element, as the mouse would.</summary>
+        /// <summary>Clicks a topic's tab and then a node on its page, as the mouse would.</summary>
         static bool Click(ICoreClientAPI capi, WebPage page, GuiComposer gui, string node)
         {
-            var element = gui.GetElement("web");
-            var layout = (WebLayout)AccessTools.Field(typeof(WebPage), "layout").GetValue(page);
-            var view = (WebView)AccessTools.Field(typeof(WebPage), "view").GetValue(page);
-            (view.X, view.Y) = layout.Positions[node];
-            var at = new MouseEvent((int)(element.Bounds.absX + element.Bounds.InnerWidth / 2), (int)(element.Bounds.absY + element.Bounds.InnerHeight / 2), EnumMouseButton.Left, 0);
-            element.OnMouseDown(capi, at);
-            element.OnMouseUp(capi, at);
+            static void At(ICoreClientAPI capi, GuiElement element, double x, double y)
+            {
+                var at = new MouseEvent((int)(element.Bounds.absX + x * RuntimeEnv.GUIScale), (int)(element.Bounds.absY + y * RuntimeEnv.GUIScale), EnumMouseButton.Left, 0);
+                element.OnMouseDown(capi, at);
+                element.OnMouseUp(capi, at);
+            }
+            int topic = page.Pages.FindIndex(one => one.Places.ContainsKey(node));
+            GuiElement topics = gui.GetElement("topics"), web = gui.GetElement("web");
+            var tab = WebPainter.TabAt(topic, page.Pages.Count, topics.Bounds.InnerWidth / RuntimeEnv.GUIScale);
+            At(capi, topics, tab.X + tab.Width / 2, tab.Y + 15);
+            if (page.Current != page.Pages[topic]) return false;
+            PageView view = ((GuiElementWeb)web).View;
+            var (column, row) = view.Page.Places[node];
+            view.ScrollTo((column + 0.5) * view.Column - view.Width / 2, row * view.Row - view.Height / 2);
+            var (x, y) = view.PlaceOf(node);
+            At(capi, web, x, y);
             return page.Selected == node;
         }
 
@@ -163,7 +172,7 @@ namespace TechWebTests
             var system = TechWebSystem.Of(sapi);
             var client = new WebClient(capi, system);
             // Someone in the middle of the stone and copper age
-            var open = system.Web.Nodes.Values.Where(node => node.Branch == "mundane" && node.Tier <= 4).Select(node => node.Code);
+            var open = system.Web.Nodes.Values.Where(node => node.Branch == "mundane" && system.Web.AgeOf(node) == 0 || node.Code is "mundane-copper" or "mundane-smithing" or "mundane-carpentry" or "mundane-barrels" or "temporal-rust").Select(node => node.Code);
             foreach (string node in open) client.Progress.Open.Add(node);
             var page = (WebPage)AccessTools.Property(typeof(WebClient), "Page").GetValue(client);
             var shown = (IDictionary)AccessTools.Field(typeof(WebPage), "shown").GetValue(page);
@@ -175,6 +184,15 @@ namespace TechWebTests
             Check("the key opens the web's own window", window.IsOpened() && shown.Count == 1);
             Check("a click chooses a node", Click(capi, page, window.SingleComposer, system.Web.Nodes.Keys.Skip(9).First()), page.Selected);
             Paint(window, System.IO.Path.Combine(folder, "techweb-window.png"));
+            Check("every node can be reached by its tab in the window", system.Web.Nodes.Keys.All(node => Click(capi, page, window.SingleComposer, node)));
+            foreach (var (width, height) in new[] { (1280, 720), (1024, 768), (1920, 1080) })
+            {
+                window.TryClose();
+                (screen.Width, screen.Height, area) = (width, height, new WindowArea(width, height));
+                window.TryOpen();
+                ElementBounds all = window.SingleComposer.Bounds;
+                Check("the window fits a screen of " + width + " by " + height, all.OuterWidth <= width && all.OuterHeight <= height, all.OuterWidth + " by " + all.OuterHeight);
+            }
             sapi.Logger.Notification("[techwebtest] the longest text is {0} high in the window", Longest(page, system.Web, window.SingleComposer));
             handler(null);
             Check("and closes it", !window.IsOpened() && shown.Count == 0);
@@ -199,6 +217,16 @@ namespace TechWebTests
                 ElementBounds web = gui.GetElement("web").Bounds, text = gui.GetRichtext("text").Bounds, clip = text.ParentBounds;
                 Check("the text stands beside the web, on the page", web.absX + web.OuterWidth < clip.absX && clip.absX + clip.OuterWidth < gui.Bounds.absX + gui.Bounds.OuterWidth, web.OuterWidth / scale + " and " + clip.OuterWidth / scale + " wide, " + web.OuterHeight / scale + " high");
                 float longest = Longest(page, system.Web, gui);
+                if (width == 1920 || width == 1024)
+                {
+                    foreach (TopicPage one in page.Pages)
+                    {
+                        page.TurnTo(one);
+                        Paint(book, System.IO.Path.Combine(folder, "topic-" + width + "-" + one.Topic + ".png"));
+                    }
+                }
+                Check("every topic can be opened by its tab, and every node on it clicked", system.Web.Nodes.Keys.All(node => Click(capi, page, gui, node)));
+                Check("a node is scrolled into view", system.Web.Nodes.Keys.Reverse().All(node => { page.Select(node); var at = ((GuiElementWeb)gui.GetElement("web")).View is var v ? v.PlaceOf(node) : default; return at.X > 0 && at.X < web.InnerWidth / scale && at.Y > 0 && at.Y < web.InnerHeight / scale; }));
                 Click(capi, page, gui, "mundane-iron");
                 Paint(book, System.IO.Path.Combine(folder, "techweb-tab-" + width + "x" + height + ".png"));
                 // Down to the end of the longest text
